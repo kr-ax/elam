@@ -8,7 +8,7 @@ und auf dem echten Board.
 | Datei | Zweck |
 |---|---|
 | `platformio.ini` | Board, Framework, Pinbelegung des NUCLEO, Baudrate 9600 |
-| `boards/nucleo_c031c6.json` | Board-Beschreibung – **nicht löschen** (sonst „Unknown board ID“) |
+| `boards/nucleo_c031c6.json` | Board-Beschreibung – **nicht löschen** (sonst „Unknown board ID“); beruht auf PlatformIO (Apache 2.0), siehe `boards/LIESMICH.md` |
 | `src/main.cpp` | Blinkly: LED LD4 (PA5) blinkt mit 1 Hz, Ausgabe auf der Konsole |
 | `.vscode/extensions.json` | schlägt PlatformIO und ELAM zur Installation vor |
 
@@ -25,3 +25,8 @@ und auf dem echten Board.
 
 Hinweis: Im normalen PowerShell-Terminal ist der Befehl `pio` unbekannt – Häkchen ✓ benutzen oder über
 *PlatformIO: New Terminal* ein PlatformIO-Terminal öffnen.
+
+## Lizenz
+
+Vorlage und Sketch: MIT-Lizenz, Copyright (c) 2026 Alexander Kramer. Die Board-Datei steht unter der Apache License 2.0
+(siehe `boards/LIESMICH.md`). Die Bibliothek Keypad wird von PlatformIO beim Bauen heruntergeladen und ist nicht Teil der Vorlage.

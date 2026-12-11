@@ -1,3 +1,12 @@
 {
-  "recommendations": ["platformio.platformio-ide", "m0plus.m0plus-sim"]
+    // See http://go.microsoft.com/fwlink/?LinkId=827846
+    // for the documentation about the extensions.json format
+    "recommendations": [
+        "m0plus.m0plus-sim",
+        "platformio.platformio-ide"
+    ],
+    "unwantedRecommendations": [
+        "ms-vscode.cpptools-extension-pack",
+        "pioarduino.pioarduino-ide"
+    ]
 }
