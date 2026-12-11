@@ -1,0 +1,17 @@
+{
+  "name": "@m0plus/core",
+  "version": "0.1.0",
+  "description": "Cortex-M0+ (ARMv6-M) Emulator-Kern für STM32C031C6",
+  "type": "module",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json",
+    "gen:encodings": "COLLECT=1 node --test --test-concurrency=1 \"test/*.test.ts\" > /dev/null; python3 tools/gen_encodings.py"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

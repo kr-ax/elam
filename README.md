@@ -1,0 +1,110 @@
+# ELAM – Educational Lab for Automation and Microcontrollers
+
+ELAM ist eine Erweiterung für Visual Studio Code, die Programme für das Board **NUCLEO-C031C6**
+(STM32C031C6, Arm Cortex-M0+) simuliert, ganz ohne echte Platine. Schülerinnen und Schüler schreiben ihren
+Sketch wie gewohnt in PlatformIO mit dem Arduino-Framework (STM32duino), bauen ihn und sehen in ELAM, was der
+Mikrocontroller und die angeschlossene Hardware damit tun.
+
+ELAM ist für den Unterricht an beruflichen Schulen entstanden (Mikrocontrollertechnik, Automatisierungstechnik).
+Die Oberfläche ist auf Deutsch.
+
+![Startseite mit dem Maskottchen Elam](docs/bilder/start.png)
+
+## Was ELAM kann
+
+- **Echter Prozessor statt Nachbau der Arduino-Funktionen:** ELAM führt die fertige `firmware.elf` Befehl für
+  Befehl auf einem nachgebildeten Cortex-M0+ aus. GPIO, Timer, PWM, ADC, externe Interrupts, USART, SPI und I2C
+  sind nach dem Referenzhandbuch des STM32C031 modelliert.
+- **Lernsituationen mit anschaulicher Hardware:** Ampel, Bahnübergang, Förderband, Wetterstation und weitere
+  Aufbauten reagieren auf das Programm. Eingänge wie Taster, Sensoren und Schalter lassen sich bedienen, bei
+  Tastern auf Wunsch mit Prellen.
+- **Musterlösungen:** Zu fast jeder Lernsituation gibt es eine eingebaute Musterlösung (Haken „Musterlösung“).
+  Für die Lernsituation „Markise mit Windwächter“ ist keine Musterlösung veröffentlicht.
+- **Blick in den Controller:** Pinout mit Zustand jedes Pins, Timing-Diagramm, Assembler, Codespeicher, Stack,
+  Pipeline und eine Timer-Seite mit Rechner für `setPrescaleFactor()` und `setOverflow()`.
+- **MQTT-Protokollanalyse:** In der Wetterstation spricht der Controller über ein WLAN-Modul mit einem
+  simulierten Broker. Ablauf, Pakete, Broker-Zustand und AT-Befehle lassen sich Byte für Byte nachverfolgen.
+
+![Lernsituation Wetterstation mit MQTT](docs/bilder/wetterstation.png)
+
+| Pinout | MQTT-Ablauf |
+|---|---|
+| ![Pinout des STM32C031C6](docs/bilder/pinout.png) | ![MQTT-Ablaufdiagramm](docs/bilder/mqtt.png) |
+
+### Lernsituationen
+
+| Gruppe | Lernsituationen |
+|---|---|
+| GPIOs | Blinkly, Ampel, Ampel mit Kontaktschleife, Ampel mit Kontaktschleife und 7-Segment-Anzeige, Besucherzähler mit Taster (Prellen), Schrittmotor mit H-Brücke, Codeschloss mit Matrixtastatur |
+| Timer | Bahnübergang mit Zug, Drehzahlmessung mit Capture-Compare, Flaschen-Förderband mit Zähler, Markise mit Windwächter |
+| PWM | Servomotor, Schranke mit Servo, Flaschen-Förderband |
+| ADC | Wassertank mit Füllstandssensor, Dämmerungsschalter |
+| UART | Zutritt mit RFID-Karte |
+| MQTT | Wetterstation (UART + WLAN-Modul) |
+| SPI | Meldeleuchten mit Schieberegister 74HC595 |
+| I2C | Ampel über I2C-Portexpander PCF8574 |
+
+## Installation
+
+Voraussetzung: Visual Studio Code mit der Erweiterung **PlatformIO IDE**.
+
+1. Die Datei `elam-X.Y.Z.vsix` unter **Releases** herunterladen.
+2. In VS Code links **Erweiterungen** öffnen, oben auf **⋯** klicken und **Aus VSIX installieren …** wählen.
+3. Ein PlatformIO-Projekt für das NUCLEO-C031C6 öffnen (Vorlage: [`sketches/vorlage-blinkly`](sketches/vorlage-blinkly)),
+   bauen und über den Befehl **ELAM: Simulator öffnen** starten.
+
+## Aufbau des Repositorys
+
+| Ordner | Inhalt |
+|---|---|
+| `packages/core` | Simulator-Kern: Cortex-M0+ (ARMv6-M), Bus, Peripherie des STM32C031, ELF-Lader, Disassembler – TypeScript ohne Laufzeit-Abhängigkeiten |
+| `packages/vscode-extension` | VS-Code-Erweiterung: Oberfläche, Lernsituationen (`src/scenes`), Musterlösungen (`loesungen/`, Quellen in `loesungen/quellen/`) |
+| `sketches` | Vorlagen und Sketche für die Lernsituationen, Quellen der Musterlösungen, PlatformIO-Projekte zum Neuübersetzen der Musterlösungen |
+
+## Selbst bauen
+
+Voraussetzung: Node.js ab Version 22.18 (führt TypeScript direkt aus).
+
+```bash
+npm ci                                  # Abhängigkeiten installieren
+cd packages/vscode-extension
+npm run build                           # erzeugt dist/extension.js und dist/worker.js
+npm run package                         # erzeugt die .vsix-Datei (mit @vscode/vsce)
+```
+
+Tests:
+
+```bash
+cd packages/core && npm test              # Simulator-Kern, ca. 1 Minute
+cd packages/vscode-extension && npm test  # Erweiterung, dauert lange (über 50 Minuten)
+```
+
+Die Musterlösungen (`.elf`) werden mit PlatformIO gebaut, siehe [`sketches/nachbauen`](sketches/nachbauen).
+Einige Tests brauchen die Musterlösung der Lernsituation „Markise“ (`markise.elf`), die nicht veröffentlicht ist;
+diese Tests schlagen deshalb fehl.
+
+## Handbücher und Datenblätter
+
+Die Unterlagen von STMicroelectronics gibt es kostenlos bei ST:
+
+| Dokument | Inhalt |
+|---|---|
+| [UM2953 – Board-Handbuch NUCLEO-C031C6](https://www.st.com/resource/en/user_manual/um2953-stm32-nucleo64-board-mb1717-stmicroelectronics.pdf) | Aufbau des Boards, LEDs, Taster, Arduino- und Morpho-Stecker mit Pinbelegung |
+| [DS13867 – Datenblatt STM32C031](https://www.st.com/resource/en/datasheet/stm32c031c6.pdf) | Pinbelegung, Alternativfunktionen, elektrische Daten |
+| [RM0490 – Referenzhandbuch STM32C0](https://www.st.com/resource/en/reference_manual/rm0490-stm32c0-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) | Alle Register und Peripherie im Detail (GPIO, Timer, ADC, USART, SPI, I2C …) |
+
+Weitere Unterlagen stehen auf der [Produktseite des NUCLEO-C031C6](https://www.st.com/en/evaluation-tools/nucleo-c031c6.html).
+
+## Lizenz
+
+ELAM steht unter der [MIT-Lizenz](LICENSE), Copyright (c) 2026 Alexander Kramer.
+
+Die mitgelieferten Musterlösungen enthalten Code aus dem STM32duino-Core und weiteren Bibliotheken unter eigenen
+Lizenzen (u. a. LGPL 2.1). Einzelheiten stehen in
+[`packages/vscode-extension/THIRD-PARTY-NOTICES.md`](packages/vscode-extension/THIRD-PARTY-NOTICES.md).
+
+STM32, STM32duino und NUCLEO sind Marken bzw. Projekte von STMicroelectronics; Arm und Cortex sind Marken von
+Arm Limited. ELAM ist ein unabhängiges Projekt und steht in keiner Verbindung zu diesen Unternehmen.
+Referenzhandbuch und Datenblätter sind nicht Teil dieses Repositorys (siehe Links oben).
+
+ELAM wurde mit Unterstützung durch KI (Claude, Anthropic) entwickelt.

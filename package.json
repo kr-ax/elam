@@ -1,0 +1,8 @@
+{
+  "name": "m0plus-workspace",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "test": "npm test -w @m0plus/core"
+  }
+}

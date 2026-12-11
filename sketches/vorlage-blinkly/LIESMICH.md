@@ -1,0 +1,27 @@
+# ELAM – Arbeitsvorlage „Blinkly“
+
+Fertiges PlatformIO-Projekt für das NUCLEO-C031C6 – Ausgangspunkt für eigene Programme im Simulator ELAM
+und auf dem echten Board.
+
+## Inhalt
+
+| Datei | Zweck |
+|---|---|
+| `platformio.ini` | Board, Framework, Pinbelegung des NUCLEO, Baudrate 9600 |
+| `boards/nucleo_c031c6.json` | Board-Beschreibung – **nicht löschen** (sonst „Unknown board ID“) |
+| `src/main.cpp` | Blinkly: LED LD4 (PA5) blinkt mit 1 Hz, Ausgabe auf der Konsole |
+| `.vscode/extensions.json` | schlägt PlatformIO und ELAM zur Installation vor |
+
+## Neues Projekt aus der Vorlage
+
+1. Ordner kopieren und umbenennen (z. B. `ampel-mueller`).
+2. Ordner in VS Code öffnen (*Datei → Ordner öffnen*).
+3. `src/main.cpp` bearbeiten – Name, Klasse, Datum eintragen.
+4. Bauen: oben rechts auf das Häkchen ✓ klicken. Die Datei entsteht unter `.pio/build/nucleo_c031c6/firmware.elf`.
+5. Simulator: Befehlspalette (`Strg+Umschalt+P`) → **ELAM: Simulator öffnen**. ELAM findet die `firmware.elf`
+   automatisch und lädt sie nach jedem neuen Build neu. Lernsituation wählen, ▶ Start.
+6. Echtes Board: Board per USB anschließen, unten in der Statusleiste auf den Pfeil → (Upload) klicken.
+   Konsole: Stecker-Symbol (Serial Monitor), Baudrate 9600.
+
+Hinweis: Im normalen PowerShell-Terminal ist der Befehl `pio` unbekannt – Häkchen ✓ benutzen oder über
+*PlatformIO: New Terminal* ein PlatformIO-Terminal öffnen.

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.vsix
+*.map
+.pio/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,71 @@
+{
+  "name": "m0plus-sim",
+  "displayName": "ELAM – Educational Lab for Automation and Microcontrollers",
+  "description": "ELAM: simuliert PlatformIO-Firmware für das NUCLEO-C031C6 (STM32C031, Cortex-M0+) direkt in VS Code – mit Lernsituationen für den Unterricht.",
+  "version": "0.16.1",
+  "publisher": "m0plus",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Education",
+    "Debuggers",
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "m0plus.openSimulator",
+        "title": "ELAM: Simulator öffnen",
+        "icon": "$(circuit-board)"
+      },
+      {
+        "command": "m0plus.selectElf",
+        "title": "ELAM: ELF-Datei auswählen …"
+      }
+    ],
+    "configuration": {
+      "title": "ELAM",
+      "properties": {
+        "m0plus.elfPath": {
+          "type": "string",
+          "default": "",
+          "description": "Pfad zur Firmware-ELF (absolut oder relativ zum Workspace). Leer = automatisch .pio/build/*/firmware.elf suchen."
+        },
+        "m0plus.clockHz": {
+          "type": "number",
+          "default": 48000000,
+          "description": "Systemtakt in Hz für die Umrechnung von Zyklen in Zeit (STM32C031: 48 MHz)."
+        },
+        "m0plus.autoReload": {
+          "type": "boolean",
+          "default": true,
+          "description": "ELF nach jedem PlatformIO-Build automatisch neu laden und starten."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc -p tsconfig.json",
+    "pretest": "node esbuild.mjs",
+    "test": "node --test \"test/*.test.ts\"",
+    "package": "npm run build && vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "@m0plus/core": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0"
+  },
+  "author": "Alexander Kramer"
+}

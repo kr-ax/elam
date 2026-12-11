@@ -1,0 +1,54 @@
+# Szenario „Meldeleuchten mit Schieberegister (SPI)“ (seit 0.13.0): Leuchten, 74HC595-Register, Busmonitor, Taster.
+# Vorher: node tools/ui-check/gen.ts && node tools/ui-check/gen-shiftreg.ts
+import json, os, tempfile
+from playwright.sync_api import sync_playwright
+
+OUT = os.environ.get('M0_UI', os.path.join(tempfile.gettempdir(), 'm0-ui'))
+S = json.load(open(os.path.join(OUT, 'shiftreg-snaps.json')))
+errors, fails = [], []
+def check(cond, msg):
+    print(('ok   ' if cond else 'FAIL ') + msg)
+    if not cond: fails.append(msg)
+OVER = '''() => { const svg = document.querySelector('#stage svg'); const out = []; const s = svg.getBoundingClientRect();
+  svg.querySelectorAll('text').forEach(t => { if (!t.textContent) return; const r = t.getBoundingClientRect();
+    if (r.width && (r.left < s.left - 1 || r.right > s.right + 1 || r.top < s.top - 1 || r.bottom > s.bottom + 1)) out.push(t.textContent); }); return out; }'''
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for theme, width in (('dark', 1100), ('light', 1100), ('dark', 640)):
+        tag = f'[{theme} {width}]'
+        big = width > 800
+        pg = b.new_page(viewport={'width': width, 'height': 1000})
+        pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
+        pg.on('console', lambda m: errors.append(m.text[:160]) if m.type in ('error', 'warning') else None)
+        pg.goto('file://' + os.path.join(OUT, f'page_{theme}.html'))
+        posted = lambda cmd: pg.evaluate('c => (window.__posted || []).filter(m => m.cmd === c).map(m => m.value)', cmd)
+        feed = lambda s: (pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"spi.elf"}, "*")', s), pg.wait_for_timeout(120))
+        svgtext = lambda: pg.text_content('#stage svg')
+        shot = lambda name: pg.locator('#stage').screenshot(path=os.path.join(OUT, f'shiftreg_{name}_{theme}.png')) if big else None
+        groups = dict(pg.eval_on_selector_all('#scenario optgroup', 'e => e.map(g => [g.label, [...g.querySelectorAll("option")].map(o => o.value)])'))
+        check('meldeleuchten' in groups.get('SPI', []), f'{tag} Meldeleuchten in Gruppe SPI')
+        pg.select_option('#scenario', 'meldeleuchten')
+        check(posted('scene')[-1] == {'id': 'shiftreg'}, f'{tag} sendet scene')
+        st = svgtext()
+        for w in ['74HC595', 'SRCLK', 'RCLK', 'Schieberegister', 'Ausgangsregister', 'Störung Motor', 'Quittieren', 'Wartung', 'Busmonitor']:
+            check(w in st, f'{tag} Text „{w}“')
+        feed(S['four'])
+        st = svgtext()
+        check('0x08 = 0b00001000' in st and 'leuchtet: H4' in st and 'RCLK ↑' in st, f'{tag} 0x08 → H4')
+        shot('08')
+        feed(S['a5'])
+        st = svgtext()
+        check('leuchtet: H1, H3, H6, H8' in st and '750 kHz' in st, f'{tag} 0xA5, Takt 750 kHz')
+        shot('a5')
+        feed(S['first'])
+        check('9 Takte' in svgtext(), f'{tag} erster Rahmen 9 Takte (Flanke beim Einschalten)')
+        n0 = len(posted('sceneParam'))
+        btn = pg.locator('#stage svg .kp-key').nth(0); bb = btn.bounding_box()
+        pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); pg.mouse.down(); pg.mouse.up()
+        check(posted('sceneParam')[n0:] == [{'name': 'b1', 'value': 1}, {'name': 'b1', 'value': 0}], f'{tag} Taster Störung')
+        check(not any(w in svgtext() for w in ['Punkte', 'Auswertung', 'erledigt']), f'{tag} keine Auswertung')
+        check(pg.evaluate(OVER) == [], f'{tag} kein Text außerhalb {pg.evaluate(OVER)}')
+        pg.close()
+    b.close()
+check(errors == [], f'keine Konsolenfehler {errors[:3]}')
+print('FERTIG', 'FEHLER: ' + str(len(fails)) if fails else 'alles ok')

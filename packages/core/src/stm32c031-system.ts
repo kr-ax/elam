@@ -1,0 +1,179 @@
+/**
+ * Minimale Cortex-M0+-Systemperipherie: SysTick, NVIC und SCB->SHPR2/3.
+ *
+ * Vereinfachungen:
+ * - SysTick zählt pro verbrauchtem CPU-Zyklus um 1 herunter (die Zyklenwerte
+ *   der CPU sind Näherungen); CLKSOURCE wird nicht unterschieden.
+ * - NVIC: nur 32 IRQs, ISER/ICER/ISPR/ICPR/IPR. Ein Peripheriemodell löst
+ *   über `raise(irq)` eine Unterbrechung aus; sie wird nur gepended, wenn aktiviert.
+ * - Es werden nur die oberen 2 Prioritätsbits gespeichert (wie beim Cortex-M0+).
+ */
+import { Bus, type AccessSize, type Device } from './bus.ts';
+import type { CortexM0Plus } from './cpu.ts';
+import { EXC_SVCALL, EXC_PENDSV, EXC_SYSTICK, EXC_IRQ_BASE } from './cpu.ts';
+
+export const CORTEX_M0P_SYSTEM = {
+  SYSTICK_BASE: 0xe000_e010,
+  NVIC_BASE: 0xe000_e100,
+  NVIC_SIZE: 0x400,
+  SHPR_BASE: 0xe000_ed1c,
+} as const;
+
+export interface CortexM0PlusSystemModel {
+  /** Aktivierte IRQs (Bitmaske, Bit n = IRQ n). */
+  readonly irqEnabled: number;
+  /** Peripherie meldet IRQ n (0..31). Wird nur wirksam, wenn der IRQ aktiviert ist. */
+  raise(irq: number): void;
+  reset(): void;
+}
+
+const lane = (size: AccessSize): number => (size === 4 ? 0xffff_ffff : (1 << (size * 8)) - 1);
+const rd = (w: number, off: number, size: AccessSize): number => (w >>> ((off & 3) * 8)) & lane(size);
+function wr(w: number, off: number, size: AccessSize, v: number): number {
+  const sh = (off & 3) * 8;
+  const m = (lane(size) << sh) >>> 0;
+  return ((w & ~m) | ((v << sh) & m)) >>> 0;
+}
+
+export function attachCortexM0PlusSystem(bus: Bus, cpu: CortexM0Plus): CortexM0PlusSystemModel {
+  // ---- SysTick
+  let ctrl = 0;
+  let load = 0;
+  let val = 0;
+  let countFlag = false;
+
+  const systick: Device = {
+    read(offset, size) {
+      const reg = offset & ~3;
+      let w = 0;
+      if (reg === 0x0) {
+        w = (ctrl & 0b111) | (countFlag ? 1 << 16 : 0);
+        countFlag = false;
+      } else if (reg === 0x4) w = load;
+      else if (reg === 0x8) w = val;
+      else if (reg === 0xc) w = 0x4000_0000; // SKEW=1, TENMS=0 (nicht kalibriert)
+      return rd(w, offset, size);
+    },
+    write(offset, size, value) {
+      const reg = offset & ~3;
+      if (reg === 0x0) ctrl = wr(ctrl, offset, size, value) & 0b111;
+      else if (reg === 0x4) load = wr(load, offset, size, value) & 0xff_ffff;
+      else if (reg === 0x8) {
+        val = 0;
+        countFlag = false;
+      }
+    },
+  };
+  bus.mapDevice('SysTick', CORTEX_M0P_SYSTEM.SYSTICK_BASE, 0x10, systick);
+
+  cpu.tickers.push((cycles: number) => {
+    if ((ctrl & 1) === 0) return;
+    let left = cycles;
+    while (left > 0) {
+      if (val === 0) {
+        val = load;
+        if (load === 0) return;
+        left--;
+        continue;
+      }
+      if (left < val) {
+        val -= left;
+        return;
+      }
+      left -= val;
+      val = 0;
+      countFlag = true;
+      if (ctrl & 2) cpu.pend(EXC_SYSTICK);
+      val = load;
+      if (load === 0) return;
+    }
+  });
+
+  cpu.eventSources.push(() => ((ctrl & 3) === 3 ? (val === 0 ? Math.max(load, 1) : val) : Infinity));
+
+  // ---- NVIC
+  let enabled = 0;
+  /** Nur für gesperrte IRQs: die Anforderung bleibt gemerkt und wird beim Freigeben (ISER) wirksam. */
+  let latched = 0;
+  /** Pending-Maske für ISPR/ICPR-Lesen: gemerkte (gesperrte) IRQs plus die in der CPU anstehenden. */
+  const pendingMask = (): number => {
+    let m = latched;
+    for (let i = 0; i < 32; i++) if (cpu.pending.has(EXC_IRQ_BASE + i)) m |= 1 << i;
+    return m >>> 0;
+  };
+  const request = (i: number): void => {
+    if ((enabled >>> i) & 1) cpu.pend(EXC_IRQ_BASE + i);
+    else latched = (latched | (1 << i)) >>> 0;
+  };
+  const iprBytes = new Uint8Array(32);
+  const syncPriorities = (): void => {
+    for (let i = 0; i < 32; i++) cpu.priorities.set(EXC_IRQ_BASE + i, iprBytes[i]);
+  };
+
+  const nvic: Device = {
+    read(offset, size) {
+      const reg = offset & ~3;
+      if (reg === 0x000 || reg === 0x080) return rd(enabled, offset, size);
+      if (reg === 0x100 || reg === 0x180) return rd(pendingMask(), offset, size);
+      if (reg >= 0x300 && reg < 0x320) {
+        const i = reg - 0x300;
+        const w = (iprBytes[i] | (iprBytes[i + 1] << 8) | (iprBytes[i + 2] << 16) | (iprBytes[i + 3] << 24)) >>> 0;
+        return rd(w, offset, size);
+      }
+      return 0;
+    },
+    write(offset, size, value) {
+      const reg = offset & ~3;
+      const v = wr(0, offset, size, value);
+      if (reg === 0x000) {
+        enabled = (enabled | v) >>> 0;
+        // Eine bereits gemerkte Anforderung wird mit der Freigabe wirksam (wie die Hardware).
+        for (let i = 0; i < 32; i++) if ((v >>> i) & 1 && (latched >>> i) & 1) cpu.pend(EXC_IRQ_BASE + i);
+        latched = (latched & ~v) >>> 0;
+      } else if (reg === 0x080) enabled = (enabled & ~v) >>> 0;
+      else if (reg === 0x100) {
+        for (let i = 0; i < 32; i++) if ((v >>> i) & 1) request(i);
+      } else if (reg === 0x180) {
+        latched = (latched & ~v) >>> 0;
+        for (let i = 0; i < 32; i++) if ((v >>> i) & 1) cpu.unpend(EXC_IRQ_BASE + i);
+      } else if (reg >= 0x300 && reg < 0x320) {
+        const i = reg - 0x300;
+        const sh = (offset & 3) * 8;
+        const bytes = size === 4 ? 4 : size;
+        for (let b = 0; b < bytes; b++) iprBytes[i + (sh >> 3) + b] = ((value >>> (b * 8)) & 0xff) & 0xc0;
+        syncPriorities();
+      }
+    },
+  };
+  bus.mapDevice('NVIC (Teilmodell)', CORTEX_M0P_SYSTEM.NVIC_BASE, 0x400, nvic);
+
+  // ---- SHPR2 (SVCall) und SHPR3 (PendSV, SysTick)
+  const shpr = new Uint32Array(2);
+  const shprDev: Device = {
+    read(offset, size) {
+      return rd(shpr[(offset >> 2) & 1], offset, size);
+    },
+    write(offset, size, value) {
+      const i = (offset >> 2) & 1;
+      shpr[i] = wr(shpr[i], offset, size, value) & (i === 0 ? 0xc000_0000 : 0xc0c0_0000);
+      cpu.priorities.set(EXC_SVCALL, shpr[0] >>> 24);
+      cpu.priorities.set(EXC_PENDSV, (shpr[1] >>> 16) & 0xff);
+      cpu.priorities.set(EXC_SYSTICK, shpr[1] >>> 24);
+    },
+  };
+  bus.mapDevice('SCB.SHPR2/3', CORTEX_M0P_SYSTEM.SHPR_BASE, 8, shprDev);
+
+  return {
+    get irqEnabled() { return enabled; },
+    raise(irq: number) {
+      request(irq);
+    },
+    reset() {
+      ctrl = load = val = 0;
+      countFlag = false;
+      enabled = latched = 0;
+      iprBytes.fill(0);
+      shpr.fill(0);
+    },
+  };
+}

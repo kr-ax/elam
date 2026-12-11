@@ -1,0 +1,25 @@
+# UI-Prüfung der Webview (Headless-Chromium)
+
+Prüft die Hardware-Ansicht ohne VS Code: Testseiten mit eingesetzten Beispielzuständen, Screenshots und Klick-/Tastaturtests.
+
+```
+pip install playwright && python -m playwright install chromium
+node tools/ui-check/gen.ts            # erzeugt Seiten und Zustände im Temp-Ordner m0-ui
+python tools/ui-check/shot.py         # Screenshots (dunkel, hell, schmal, leer)
+python tools/ui-check/interact.py     # Auswahl per Maus/Tastatur, Live-Update, Umschalter, Laufzeit
+```
+Nur für die Entwicklung; im VSIX nicht enthalten (siehe .vscodeignore).
+
+Seit 0.13.3 öffnet die Webview mit der **Startseite** (Elam). `gen.ts` schaltet in `page_dark/light.html` nach dem Laden
+auf „Hardwareaufbau“ um (die übrigen Skripte erwarten das) und schreibt zusätzlich `page_start_dark/light.html`:
+```
+node tools/ui-check/gen.ts /tmp/m0-ui && M0_UI=/tmp/m0-ui python3 tools/ui-check/start.py   # Startseite, Kopfzeile, Urheberhinweis
+```
+
+Seit 0.14.0 hat die Oberfläche links eine Leiste mit **Start | Sketch | Timing | Prozessor** (IDs `nav-start`, `nav-sketch`,
+`nav-timing`, `nav-cpu`), Sketch zeigt nur die Lernsituation (seit 0.15.0 ohne Unterpunkte),
+Prozessor die Unterpunkte `sub-chip-btn` (Pinout, seit 0.15.0), `sub-code-btn`, `sub-mem-btn`, `sub-stack-btn`, `sub-pipe-btn`, `sub-timer-btn`. `gen.ts`
+schaltet `page_dark/light.html` nach dem Laden auf Sketch. Navigation und Pipeline „Einfach/Ausführlich“:
+```
+node tools/ui-check/gen.ts /tmp/m0-ui && node tools/ui-check/gen-nav.ts /tmp/m0-ui && M0_UI=/tmp/m0-ui python3 tools/ui-check/nav.py
+```

@@ -1,0 +1,2189 @@
+/** HTML der Simulator-Oberfläche (Webview). Enthält keine externen Ressourcen. */
+import { SCENARIOS, DEFAULT_SCENARIO } from './scenarios.ts';
+import { ELAM_CSS, ELAM_ICON, START_HTML } from './elamview.ts';
+import { CHIP_CSS, CHIP_HTML, CHIP_JS, chipData } from './chipview.ts';
+import { TIMING_CSS, TIMING_HTML, TIMING_JS } from './timingview.ts';
+import { CONSOLE_CSS, CONSOLE_HTML, CONSOLE_JS } from './consoleview.ts';
+import { TIMER_CSS, TIMER_HTML, TIMER_JS } from './timerview.ts';
+import { CROSSING_CSS, CROSSING_HTML, CROSSING_JS } from './crossingview.ts';
+import { CROSSING } from './scenes/crossing.ts';
+import { CONVEYOR } from './scenes/conveyor.ts';
+import { CONVEYOR_CSS, CONVEYOR_JS } from './conveyorview.ts';
+import { SERVO_JS } from './servoview.ts';
+import { SERVOMOTOR_JS, SERVOMOTOR_DATA } from './servomotorview.ts';
+import { STEPPER_JS } from './stepperview.ts';
+import { ADC_CSS, ADC_JS } from './adcview.ts';
+import { KEYPAD_CSS, KEYPAD_JS } from './keypadview.ts';
+import { RPM_JS } from './rpmview.ts';
+import { BOTTLES_JS } from './bottlesview.ts';
+import { AWNING_JS } from './awningview.ts';
+import { WEATHER_JS } from './weatherview.ts';
+import { MQTT_CSS, MQTT_HTML, MQTT_JS } from './mqttview.ts';
+import { WEATHER } from './scenes/weather.ts';
+import { RFID_JS } from './rfidview.ts';
+import { SHIFTREG_JS } from './shiftregview.ts';
+import { PCF_JS } from './pcfview.ts';
+import { PCF } from './scenes/pcf8574.ts';
+import { SHIFTREG } from './scenes/shiftreg.ts';
+import { RFID } from './scenes/rfid.ts';
+import { RPM } from './scenes/rpm.ts';
+import { BOTTLES } from './scenes/bottles.ts';
+import { AWNING } from './scenes/awning.ts';
+import { KEYPAD } from './scenes/keypad.ts';
+import { TANK } from './scenes/tank.ts';
+import { DUSK } from './scenes/dusk.ts';
+
+export function getWebviewHtml(nonce: string, cspSource: string, version = ''): string {
+  const ver = String(version).replace(/[^0-9A-Za-z.+-]/g, '');
+  // '<' maskieren, damit die JSON-Daten das <script>-Element nie vorzeitig beenden können
+  const scenarioJson = JSON.stringify({ scenarios: SCENARIOS, fallback: DEFAULT_SCENARIO, chip: chipData(), crossing: CROSSING, conveyor: CONVEYOR, tank: TANK, dusk: DUSK, servomotor: SERVOMOTOR_DATA, keypad: KEYPAD, rpm: RPM, bottles: BOTTLES, awning: AWNING, weather: WEATHER, rfid: RFID, shiftreg: SHIFTREG, pcf: PCF }).replace(/</g, '\\u003c');
+  return /* html */ `<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src ${cspSource} data:;">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ELAM</title>
+<style nonce="${nonce}">
+  :root { --card: #1b2230; --card2: #232c3d; --ink: #e8edf5; --muted: #8b97ab; --accent: #4aa3ff; }
+  body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); padding: 14px; margin: 0; }
+  .top { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .top h2 { margin: 0; font-weight: 600; font-size: 1.15em; }
+  .pick { display: flex; align-items: center; gap: 8px; }
+  .pick label { opacity: .75; }
+  .pick .solbox { display: flex; align-items: center; gap: 4px; opacity: 1; cursor: pointer; white-space: nowrap; }
+  .pick .solbox.off { opacity: .45; cursor: default; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 14px; }
+  button, select { font: inherit; padding: 4px 12px; color: var(--vscode-button-foreground);
+    background: var(--vscode-button-background); border: 1px solid transparent; border-radius: 3px; cursor: pointer; }
+  button:hover { background: var(--vscode-button-hoverBackground); }
+  button.secondary, select { color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background);
+    border-color: var(--vscode-dropdown-border); }
+  button:disabled { opacity: .5; cursor: default; }
+  #desc { margin: 0 0 10px; opacity: .85; }
+  .stage { max-width: 640px; border-radius: 12px; padding: 18px 12px 10px;
+    background: radial-gradient(120% 90% at 50% 0%, var(--card2), var(--card)); border: 1px solid #33405a;
+    box-shadow: 0 6px 22px rgba(0,0,0,.28); }
+  .stage svg { display: block; margin: 0 auto; width: 100%; height: auto; max-height: 380px; }
+  .stage text { font-family: var(--vscode-font-family), system-ui, sans-serif; }
+  .car { cursor: grab; touch-action: none; }
+  .pbtn { cursor: pointer; touch-action: none; }
+  .pbtn:focus-visible { outline: 2px solid var(--vscode-focusBorder); }
+  .clk { cursor: pointer; }
+  .clk:focus-visible { outline: 2px solid var(--vscode-focusBorder); }
+  .car.drag { cursor: grabbing; }
+  .car:focus-visible { outline: 2px solid var(--vscode-focusBorder); }
+  .glow { transition: opacity .06s linear; }
+  .stats { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin-top: 14px; font-variant-numeric: tabular-nums; font-size: .92em; }
+  .stats dt { opacity: .65; } .stats dd { margin: 0; }
+  #msg { margin-top: 8px; min-height: 1.4em; }
+  #msg.error { color: var(--vscode-errorForeground); }
+  #file { opacity: .65; font-size: .88em; margin-top: 10px; word-break: break-all; }
+  .tabs { display: flex; gap: 2px; margin: 4px 0 12px; border-bottom: 1px solid var(--vscode-panel-border, #444); }
+  .tab { background: transparent; color: var(--vscode-foreground); border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 14px; opacity: .7; }
+  .tab:hover { background: var(--vscode-toolbar-hoverBackground, rgba(128,128,128,.15)); }
+  .tab.active { opacity: 1; border-bottom-color: var(--vscode-focusBorder, #4aa3ff); font-weight: 600; }
+  [hidden] { display: none !important; }
+  .subtabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 4px 0 12px; border-bottom: 1px solid var(--vscode-panel-border, #444); }
+  .tab.sub { padding: 4px 12px; font-size: .95em; }
+  /* ---- Navigation (seit 0.14.0): links Bereiche, oben Unterpunkte ---- */
+  .bar2 { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin: -6px 0 4px; }
+  .bar2 .pick { flex-wrap: wrap; }
+  .shell { display: flex; align-items: flex-start; gap: 0; border-top: 1px solid var(--vscode-panel-border, #444); margin: 4px -14px 0; }
+  nav.side { position: sticky; top: 0; flex: 0 0 160px; align-self: stretch; box-sizing: border-box; padding: 10px 6px; display: flex; flex-direction: column; gap: 2px;
+    border-right: 1px solid var(--vscode-panel-border, #444); background: rgba(128,128,128,.06); min-height: calc(100vh - 40px); }
+  nav.side button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: transparent; color: var(--vscode-foreground);
+    border: 0; border-left: 3px solid transparent; border-radius: 3px; padding: 8px 10px; }
+  nav.side button:hover { background: var(--vscode-toolbar-hoverBackground, rgba(128,128,128,.15)); }
+  nav.side button.active { border-left-color: var(--vscode-focusBorder, #4aa3ff); font-weight: 600; background: rgba(74,163,255,.16); }
+  nav.side .ic { width: 18px; text-align: center; font-size: 1.1em; opacity: .85; flex: 0 0 18px; }
+  nav.side .fold { white-space: nowrap; margin-top: 10px; opacity: .7; font-size: .88em; border-top: 1px solid var(--vscode-panel-border, #444); border-radius: 0; padding-top: 10px; }
+  .shell.mini nav.side { flex-basis: 44px; }
+  .shell.mini nav.side .lbl { display: none; }
+  .shell.mini nav.side button { justify-content: center; gap: 0; padding: 8px 0; }
+  .main { flex: 1 1 auto; min-width: 0; padding: 10px 14px 4px; }
+  .main > section > .subtabs:first-child { margin-top: 0; }
+  .pbar { position: sticky; top: 0; z-index: 5; padding: 6px 0; background: var(--vscode-editor-background); border-bottom: 1px solid var(--vscode-panel-border, #444); }
+  .bplist { margin-top: 6px; font-size: .9em; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+  .bplist .bpc { display: inline-flex; gap: 5px; align-items: center; padding: 1px 8px; border-radius: 10px; border: 1px solid rgba(229,72,77,.6); background: rgba(229,72,77,.12); cursor: pointer; font-family: var(--vscode-editor-font-family, monospace); }
+  .bplist .bpc.here { background: rgba(229,72,77,.35); font-weight: 600; }
+  .bplist .bpc::before { content: '●'; color: #e5484d; }
+  .bplist .bpc:hover { text-decoration: line-through; }
+  .dbgbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 8px; }
+  .dbgbar label.chk { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .hint { opacity: .7; font-size: .9em; margin: 0 0 10px; }
+  /* Erklärungen erst auf Wunsch (seit 0.14.2): i-Knopf blendet .ibox mit gleichem Schlüssel ein */
+  .ibtn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: 20px; height: 20px; min-width: 20px; padding: 0; margin: 0 0 0 2px;
+    border-radius: 10px; border: 1.5px solid #4aa3ff; background: transparent; color: #4aa3ff; font: italic 700 13px Georgia, 'Times New Roman', serif; line-height: 1; vertical-align: middle; flex: none; }
+  .ibtn:hover, .ibtn.on { background: #4aa3ff; color: #fff; }
+  .ibtn.wide { width: auto; padding: 0 8px 0 7px; font: inherit; font-size: .85em; }
+  .ibtn.wide b { font: italic 700 13px Georgia, 'Times New Roman', serif; }
+  .ibox { position: relative; border-left: 3px solid #4aa3ff; background: rgba(74,163,255,.10); padding: 6px 30px 6px 10px; margin: 0 0 10px; border-radius: 3px; font-size: .92em; }
+  .ibox[hidden] { display: none; }
+  .ibox p { opacity: 1; margin: 0; font-size: 1em; max-width: none; }
+  .ibox p + p { margin-top: 6px; }
+  .ibox .ix { position: absolute; right: 3px; top: 3px; background: none; border: 0; color: inherit; opacity: .6; padding: 2px 6px; font-size: 13px; }
+  .ibox .ix:hover { opacity: 1; background: none; }
+  .dbg { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+  .code { flex: 1 1 520px; min-width: 360px; }
+  .side { flex: 0 0 250px; }
+  .fhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .fhead select { max-width: 280px; }
+  .fmeta { opacity: .65; font-size: .88em; }
+  .listing { font-family: var(--vscode-editor-font-family, monospace); font-size: var(--vscode-editor-font-size, 13px);
+    border: 1px solid var(--vscode-panel-border, #444); border-radius: 4px; max-height: 430px; overflow: auto; background: var(--vscode-editor-background); }
+  .ln { display: grid; grid-template-columns: 38px 92px 92px minmax(150px, 1fr); gap: 0 8px; padding: 1px 6px 1px 0; white-space: pre; align-items: center; }
+  .ln .g { cursor: pointer; text-align: center; height: 1.4em; line-height: 1.4em; }
+  .ln .g:hover::before { content: '●'; color: #e5484d; opacity: .35; }
+  .ln.bp .g::before { content: '●'; color: #e5484d; opacity: 1; }
+  .ln .a { opacity: .6; } .ln .h { opacity: .45; }
+  .ln .c { opacity: .55; font-style: italic; }
+  .ln .t b { font-weight: 600; }
+  .ln.data .t { opacity: .6; }
+  .ln.pc { background: var(--vscode-editor-stackFrameHighlightBackground, rgba(255,230,0,.22)); outline: 1px solid rgba(255,200,0,.5); }
+  .ln .g::before { content: ''; display: inline-block; width: 1.1em; }
+  .ln.pc .g::after { content: '▶'; color: #f5c000; display: inline-block; width: 1.1em; }
+  .ln.pc.bp .g::after { color: #fff; }
+  .ln.pc.bp { outline: 2px solid #e5484d; background: linear-gradient(90deg, rgba(229,72,77,.30), var(--vscode-editor-stackFrameHighlightBackground, rgba(255,230,0,.22)) 60%); }
+  .ln.pc.bp .g { font-weight: 700; }
+  .regs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px 10px; font-family: var(--vscode-editor-font-family, monospace); font-size: .92em; }
+  .reg { display: flex; justify-content: space-between; gap: 6px; padding: 1px 6px; border-radius: 3px; background: rgba(128,128,128,.10); }
+  .reg span:first-child { opacity: .65; }
+  .reg.chg { background: rgba(245,192,0,.28); }
+  .flags { display: flex; gap: 6px; margin: 10px 0 6px; }
+  .flag { padding: 1px 9px; border-radius: 10px; background: rgba(128,128,128,.14); opacity: .6; font-weight: 600; }
+  .flag.on { background: #2f7d4f; color: #fff; opacity: 1; }
+  .cpuinfo { font-size: .9em; opacity: .85; line-height: 1.6; margin-top: 6px; }
+  h3 { margin: 12px 0 6px; font-size: 1em; }
+  h3.h0 { margin-top: 0; }
+  /* ---- Pipeline-Ansicht ---- */
+  .pnote { border-left: 3px solid #4aa3ff; background: rgba(74,163,255,.10); padding: 6px 10px; margin: 0 0 10px; border-radius: 3px; font-size: .92em; }
+  .pstages { display: grid; grid-template-columns: repeat(5, minmax(120px, 1fr)); gap: 8px; margin: 8px 0 4px; }
+  .pstg { border: 1px solid var(--vscode-panel-border, #444); border-radius: 6px; overflow: hidden; background: rgba(128,128,128,.06); }
+  .pstg h4 { margin: 0; padding: 4px 8px; font-size: .95em; display: flex; justify-content: space-between; align-items: baseline; color: #fff; }
+  .pstg h4 small { font-weight: 400; opacity: .85; font-size: .78em; }
+  .pstg[data-i="0"] h4 { background: #3b6fb6; } .pstg[data-i="1"] h4 { background: #7b57b4; }
+  .pstg[data-i="2"] h4 { background: #2f8a55; } .pstg[data-i="3"] h4 { background: #b3731f; }
+  .pstg[data-i="4"] h4 { background: #1f8a91; }
+  .pcard { padding: 8px; min-height: 118px; font-size: .9em; }
+  .pcard .pa { opacity: .6; font-family: var(--vscode-editor-font-family, monospace); font-size: .85em; }
+  .pcard .pt { font-family: var(--vscode-editor-font-family, monospace); margin: 2px 0; word-break: break-word; }
+  .pcard .pt b { font-weight: 700; }
+  .pcard .pc { opacity: .6; font-style: italic; font-size: .85em; }
+  .pcard .pd { margin-top: 4px; opacity: .9; }
+  .pcard.stalled { background: rgba(245,160,0,.20); outline: 2px solid #f5a000; outline-offset: -2px; }
+  .pcard.flushed { background: rgba(229,72,77,.14); } .pcard.flushed .pt { text-decoration: line-through; opacity: .7; }
+  .pcard.flushed .pd { color: #e5484d; }
+  .pcard.bubble { display: flex; align-items: center; justify-content: center; text-align: center; opacity: .9; font-weight: 600; border: 2px dashed; margin: 6px; border-radius: 6px; min-height: 100px; }
+  .pcard.bubble.stall { color: #f5a000; } .pcard.bubble.flush { color: #e5484d; }
+  .pcard.empty { opacity: .35; display: flex; align-items: center; justify-content: center; }
+  .fwdtag { display: inline-block; margin: 4px 4px 0 0; padding: 0 7px; border-radius: 9px; background: #2f7d4f; color: #fff; font-size: .82em; }
+  .real2 { display: grid; grid-template-columns: 1fr 4fr; gap: 8px; margin: 0 0 12px; font-size: .85em; }
+  .real2 div { text-align: center; padding: 3px 6px; border-radius: 4px; border: 1px dashed var(--vscode-panel-border, #666); opacity: .85; }
+  .pstats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 6px 0 10px; font-variant-numeric: tabular-nums; font-size: .92em; }
+  .pstats span b { font-weight: 600; }
+  .prow { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  .pev { flex: 1 1 340px; min-width: 260px; }
+  .pev ul { margin: 4px 0 0; padding-left: 18px; line-height: 1.5; } .pev li.warn { color: #f5a000; } .pev li.bad { color: #e5484d; }
+  .pregs { flex: 0 0 250px; }
+  .diagwrap { overflow-x: auto; margin-top: 4px; }
+  table.diag { border-collapse: collapse; font-size: .88em; }
+  table.diag th, table.diag td { border: 1px solid var(--vscode-panel-border, #444); padding: 2px 6px; text-align: center; min-width: 38px; }
+  table.diag th { font-weight: 600; opacity: .8; } table.diag th.cur { background: rgba(245,192,0,.25); opacity: 1; }
+  table.diag td.lbl { text-align: left; white-space: pre; font-family: var(--vscode-editor-font-family, monospace); min-width: 170px; }
+  td.c-IF { background: #3b6fb6; color: #fff; } td.c-ID { background: #7b57b4; color: #fff; } td.c-EX { background: #2f8a55; color: #fff; }
+  td.c-MEM { background: #b3731f; color: #fff; } td.c-WB { background: #1f8a91; color: #fff; }
+  td.c-stall { background: repeating-linear-gradient(45deg, #f5a000, #f5a000 4px, #c47f00 4px, #c47f00 8px); color: #000; font-weight: 600; }
+  td.c-x { background: rgba(229,72,77,.22); color: #e5484d; text-decoration: line-through; }
+  td.c-fwd::after { content: ' ⇢'; }
+  /* ---- Speicher- und Stack-Ansicht ---- */
+  .mono { font-family: var(--vscode-editor-font-family, monospace); font-size: var(--vscode-editor-font-size, 13px); }
+  .mbar { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 8px; }
+  .mbar input[type=text] { font: inherit; width: 110px; padding: 3px 6px; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, #555); border-radius: 3px; }
+  .mem { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+  .hexbox { flex: 0 1 auto; border: 1px solid var(--vscode-panel-border, #444); border-radius: 4px; background: var(--vscode-editor-background); padding: 6px 8px; overflow-x: auto; }
+  .hrow { display: flex; gap: 10px; white-space: pre; align-items: center; }
+  .hrow .ha { opacity: .6; }
+  .hrow .hb { display: flex; gap: 0; }
+  .hrow .hb span { display: inline-block; width: 2.3ch; text-align: center; border-radius: 2px; margin-right: 1px; }
+  .hrow .hb span:nth-child(4n) { margin-right: 6px; }
+  .hrow .hc { opacity: .65; letter-spacing: 1px; }
+  .hb span.na { opacity: .3; }
+  .hb span.v0 { background: rgba(74,163,255,.20); } .hb span.v1 { background: rgba(120,200,120,.20); }
+  .hb span.f0 { background: rgba(190,120,220,.20); } .hb span.f1 { background: rgba(220,160,90,.20); }
+  .hb span.sp { outline: 1px solid #e5484d; background: rgba(229,72,77,.28); }
+  .hb span.pcb { outline: 1px solid #f5c000; background: rgba(245,192,0,.28); }
+  .hb span.chg { background: rgba(245,192,0,.55); color: #000; }
+  .hnote { font-size: .88em; opacity: .75; margin: 6px 0 0; }
+  .ibox.hbox { margin: 6px 0 0; }
+  .vars { flex: 1 1 320px; min-width: 300px; max-height: 330px; overflow: auto; border: 1px solid var(--vscode-panel-border, #444); border-radius: 4px; }
+  table.vt { border-collapse: collapse; width: 100%; font-size: .9em; }
+  table.vt th { text-align: left; position: sticky; top: 0; background: var(--vscode-editor-background); padding: 3px 8px; border-bottom: 1px solid var(--vscode-panel-border, #444); }
+  table.vt td { padding: 2px 8px; border-bottom: 1px solid rgba(128,128,128,.12); }
+  table.vt tr.vrow { cursor: pointer; } table.vt tr.vrow:hover { background: var(--vscode-list-hoverBackground, rgba(128,128,128,.15)); }
+  table.vt td.chg { background: rgba(245,192,0,.35); }
+  .ramsum { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 6px 0 8px; font-variant-numeric: tabular-nums; font-size: .92em; }
+  .rambar { display: flex; height: 22px; border-radius: 4px; overflow: hidden; border: 1px solid var(--vscode-panel-border, #555); margin: 4px 0 2px; max-width: 760px; }
+  .rambar div { height: 100%; } .rb-data { background: #3b6fb6; } .rb-free { background: rgba(128,128,128,.15); } .rb-leg { border: 1px solid #777; } .rb-stack { background: #c9473f; }
+  .rblegend { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; font-size: .84em; margin-bottom: 10px; }
+  .rblegend span { opacity: .85; }
+  .rblegend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
+  .stk { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  .stkbox { flex: 1 1 560px; min-width: 420px; }
+  .callbox { flex: 0 0 300px; }
+  table.st { border-collapse: collapse; width: 100%; }
+  table.st th { text-align: left; padding: 3px 8px; font-size: .88em; opacity: .75; border-bottom: 1px solid var(--vscode-panel-border, #444); }
+  table.st td { padding: 1px 8px; white-space: pre; }
+  table.st td.o { opacity: .6; text-align: right; }
+  table.st td.l { white-space: normal; font-family: var(--vscode-font-family); font-size: .92em; }
+  table.st tr.spr { background: rgba(229,72,77,.22); outline: 1px solid rgba(229,72,77,.6); }
+  table.st tr.k-return td.l { color: #4cc38a; font-weight: 600; }
+  table.st tr.k-code td.l, table.st tr.k-ram td.l { color: #6aa9ff; }
+  table.st tr.k-frame { background: rgba(190,120,220,.14); } table.st tr.k-frame td:first-child { border-left: 3px solid #b878dc; }
+  table.st tr.k-excret td.l { color: #d9a441; }
+  table.st tr.k-data { opacity: .8; }
+  table.st td.chg { background: rgba(245,192,0,.35); }
+  table.st tr.cut td { text-align: center; opacity: .6; font-style: italic; }
+  .stwarn { border-left: 3px solid #e5484d; background: rgba(229,72,77,.12); padding: 6px 10px; margin: 0 0 10px; border-radius: 3px; }
+  ol.calls { margin: 0; padding-left: 22px; font-size: .92em; line-height: 1.55; }
+  ol.calls li small { display: block; opacity: .65; line-height: 1.3; margin-bottom: 4px; }
+  /* ---- Blockdiagramm ---- */
+  .dpwrap { overflow-x: auto; border: 1px solid var(--vscode-panel-border, #444); border-radius: 6px; background: var(--vscode-editor-background); margin: 8px 0; }
+  svg.dp { display: block; width: 100%; min-width: 760px; height: auto; }
+  svg.dp text { font-family: var(--vscode-font-family), system-ui, sans-serif; font-size: 13px; fill: var(--vscode-foreground); }
+  svg.dp text.m { font-family: var(--vscode-editor-font-family, monospace); }
+  svg.dp text.small { font-size: 12px; } svg.dp text.tiny { font-size: 10.5px; }
+  svg.dp text.bold { font-weight: 700; } svg.dp text.hd { font-size: 14px; font-weight: 600; }
+  svg.dp text.dim { opacity: .6; } svg.dp text.bad { fill: #e5484d; } svg.dp text.warn { fill: #f5a000; }
+  svg.dp text.chip { fill: #fff; font-weight: 600; font-size: 13px; }
+  svg.dp text.pend { fill: #d99a00; }
+  svg.dp .bx { fill: var(--vscode-editor-background); stroke: var(--vscode-foreground); stroke-opacity: .5; stroke-width: 1.4; }
+  svg.dp .bx.on { stroke: #f5c000; stroke-opacity: 1; stroke-width: 2.4; }
+  svg.dp .bx.pr { fill: rgba(128,128,128,.22); }
+  svg.dp .bx.pr.on { fill: rgba(245,192,0,.20); }
+  svg.dp .w { fill: none; stroke: var(--vscode-foreground); stroke-opacity: .42; stroke-width: 1.6; }
+  svg.dp .w.dash { stroke-dasharray: 6 4; }
+  svg.dp .w.s1 { stroke: #f5c000; stroke-opacity: 1; stroke-width: 3; }
+  svg.dp .w.s2 { stroke: #2f9e5f; stroke-opacity: 1; stroke-width: 3; }
+  svg.dp .w.s3 { stroke: #e5484d; stroke-opacity: 1; stroke-width: 3; }
+  svg.dp .ahc0 { fill: var(--vscode-foreground); fill-opacity: .5; } svg.dp .ahc1 { fill: #f5c000; }
+  svg.dp .ahc2 { fill: #2f9e5f; } svg.dp .ahc3 { fill: #e5484d; }
+  svg.dp .w.fw.s0 { stroke-opacity: .2; }
+  svg.dp .w.hid { stroke-opacity: 0; }
+  /* ---- Pipeline: Schaltbild einfach (seit 0.14.0) ---- */
+  .pseg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: rgba(128,128,128,.16); }
+  .pseg button { background: transparent; color: var(--vscode-foreground); border: 0; border-radius: 999px; padding: 3px 14px; opacity: .72; }
+  .pseg button:hover { background: rgba(128,128,128,.18); opacity: 1; }
+  .pseg button.active { background: var(--vscode-button-background); color: var(--vscode-button-foreground); opacity: 1; }
+  .phead { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 14px 0 4px; }
+  .phead h3 { margin: 0; }
+  svg.sdp { min-width: 820px; }
+  svg.sdp text.ins { font-family: var(--vscode-editor-font-family, monospace); font-size: 14px; font-weight: 600; }
+  svg.sdp text.m { font-size: 13px; }
+  svg.sdp text.m.tiny { font-size: 11.5px; }
+  svg.sdp text.fwt { fill: #2f9e5f; font-weight: 600; }
+  svg.sdp circle.jn { fill: var(--vscode-foreground); fill-opacity: .55; }
+  svg.sdp circle.jn.on { fill: #f5c000; fill-opacity: 1; }
+  svg.sdp text.ins.dim { opacity: .45; }
+  svg.dp text.hd { paint-order: stroke; stroke-width: 8px; stroke-linejoin: round; }
+  @supports (fill: color-mix(in srgb, red 9%, blue)) {
+    svg.dp .band0 { fill: color-mix(in srgb, #3b6fb6 11%, var(--vscode-editor-background)); fill-opacity: 1; }
+    svg.dp .band1 { fill: color-mix(in srgb, #7b57b4 11%, var(--vscode-editor-background)); fill-opacity: 1; }
+    svg.dp .band2 { fill: color-mix(in srgb, #2f8a55 11%, var(--vscode-editor-background)); fill-opacity: 1; }
+    svg.dp .band3 { fill: color-mix(in srgb, #b3731f 11%, var(--vscode-editor-background)); fill-opacity: 1; }
+    svg.dp .band4 { fill: color-mix(in srgb, #1f8a91 11%, var(--vscode-editor-background)); fill-opacity: 1; }
+    svg.dp text.hd0 { stroke: color-mix(in srgb, #3b6fb6 11%, var(--vscode-editor-background)); }
+    svg.dp text.hd1 { stroke: color-mix(in srgb, #7b57b4 11%, var(--vscode-editor-background)); }
+    svg.dp text.hd2 { stroke: color-mix(in srgb, #2f8a55 11%, var(--vscode-editor-background)); }
+    svg.dp text.hd3 { stroke: color-mix(in srgb, #b3731f 11%, var(--vscode-editor-background)); }
+    svg.dp text.hd4 { stroke: color-mix(in srgb, #1f8a91 11%, var(--vscode-editor-background)); }
+  }
+  svg.dp .rfr { fill: rgba(128,128,128,.10); stroke: none; }
+  svg.dp .rfr.rd { fill: rgba(74,163,255,.32); } svg.dp .rfr.wr { fill: rgba(47,158,95,.38); }
+  svg.dp .rfr.chg { stroke: #f5c000; stroke-width: 1.4; }
+  svg.dp .rfr.pend { stroke: #d99a00; stroke-width: 1.4; stroke-dasharray: 4 2; }
+${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}${ADC_CSS}${KEYPAD_CSS}${ELAM_CSS}${MQTT_CSS}</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">${ELAM_ICON}<h2>ELAM</h2><span class="long">Educational Lab for Automation and Microcontrollers</span></div>
+</div>
+<div class="bar">
+  <button id="start">▶ Start</button>
+  <button id="pause" class="secondary">⏸ Pause</button>
+  <button id="reset" class="secondary">⟲ Reset</button>
+  <button id="load" class="secondary">ELF wählen …</button>
+  <label>Tempo
+    <select id="speed">
+      <option value="0.00001">0,00001×</option>
+      <option value="0.0001">0,0001×</option>
+      <option value="0.001">0,001×</option>
+      <option value="0.01">0,01×</option>
+      <option value="0.1">0,1×</option>
+      <option value="0.5">0,5×</option>
+      <option value="1" selected>1× (Echtzeit)</option>
+      <option value="2">2×</option>
+      <option value="10">10×</option>
+      <option value="max">max</option>
+    </select>
+  </label>
+</div>
+<div class="bar2">
+  <div class="pick">
+    <label for="scenario">Lernsituation / Aufbau</label>
+    <select id="scenario"></select>
+    <label class="solbox" id="sol-label"><input type="checkbox" id="solution"> Musterlösung</label>
+  </div>
+</div>
+<div id="msg"></div>
+<div class="shell" id="shell">
+<nav class="side" id="side" aria-label="Bereiche">
+  <button class="nav" id="nav-start" data-area="start" title="Start"><span class="ic">⌂</span><span class="lbl">Start</span></button>
+  <button class="nav" id="nav-sketch" data-area="sketch" title="Sketch: Lernsituation"><span class="ic">✎</span><span class="lbl">Sketch</span></button>
+  <button class="nav" id="nav-timing" data-area="timing" title="Timing-Diagramm"><span class="ic">∿</span><span class="lbl">Timing</span></button>
+  <button class="nav" id="nav-cpu" data-area="cpu" title="Prozessor: Pinout, Assembler, Codespeicher, Stack, Pipeline, Timer"><span class="ic">▦</span><span class="lbl">Prozessor</span></button>
+  <button class="nav" id="nav-mqtt" data-area="mqtt" title="MQTT: Ablauf, Pakete, Broker, AT-Befehle"><span class="ic">⇄</span><span class="lbl">MQTT</span></button>
+  <button class="fold" id="nav-fold" title="Leiste ein- oder ausklappen"><span class="ic">«</span><span class="lbl">Leiste einklappen</span></button>
+</nav>
+<div class="main" id="main">
+${START_HTML}
+<section id="tab-hw" hidden>
+<div id="view-parts"><p id="desc"></p><div class="stage" id="stage-box"><div id="stage"></div></div>${CROSSING_HTML}</div>
+<div id="view-timing" hidden>${TIMING_HTML}</div>
+${CONSOLE_HTML}
+<dl class="stats">
+  <dt>Zustand</dt><dd id="s-state">–</dd>
+  <dt>Simulierte Zeit</dt><dd id="s-time">–</dd>
+  <dt>Zyklen</dt><dd id="s-cycles">–</dd>
+  <dt>PC</dt><dd id="s-pc">–</dd>
+  <dt>Geschwindigkeit</dt><dd id="s-factor">–</dd>
+</dl>
+</section>
+<section id="tab-dbg" hidden>
+  <div class="dbgbar">
+    <label class="chk"><input type="checkbox" id="dbg-on"> Debug-Modus</label>
+    <button id="step" class="secondary" title="Genau einen Befehl ausführen">⤵ Einzelschritt</button>
+    <button id="stepover" class="secondary" title="Unterprogrammaufruf (bl) komplett ausführen, z. B. delay()">⤼ Schritt über</button>
+    <button type="button" class="ibtn" data-info="dbg" title="Erklärung ein-/ausblenden" aria-expanded="false">i</button>
+  </div>
+  <div class="ibox" data-ibox="dbg" hidden><button type="button" class="ix" data-info="dbg" title="Ausblenden" aria-label="Erklärung ausblenden">✕</button><p class="hint" id="dbg-hint"></p></div>
+  <div class="subtabs" role="tablist">
+    <button class="tab sub" id="sub-chip-btn" role="tab" data-sub="chip" title="Alle Pins des Controllers im Gehäuse LQFP48">Pinout</button>
+    <button class="tab sub active" id="sub-code-btn" role="tab" data-sub="code">Assembler</button>
+    <button class="tab sub" id="sub-mem-btn" role="tab" data-sub="mem">Codespeicher</button>
+    <button class="tab sub" id="sub-stack-btn" role="tab" data-sub="stack">Stack</button>
+    <button class="tab sub" id="sub-pipe-btn" role="tab" data-sub="pipe">Pipeline</button>
+    <button class="tab sub" id="sub-timer-btn" role="tab" data-sub="timer">Timer</button>
+  </div>
+  <section id="sub-chip" hidden><div id="view-chip">${CHIP_HTML}</div></section>
+  <section id="sub-code">
+  <div class="dbg">
+    <div class="code">
+      <div class="fhead">
+        <label for="fsel">Funktion</label>
+        <select id="fsel"></select>
+        <button id="topc" class="secondary">Zum PC</button>
+        <span class="fmeta" id="fmeta"></span>
+      </div>
+      <div class="listing" id="listing"></div>
+      <div class="bplist" id="bplist"></div>
+    </div>
+    <div class="side">
+      <h3 class="h0">Register</h3>
+      <div class="regs" id="regs"></div>
+      <div class="flags" id="flags"></div>
+      <div class="cpuinfo" id="cpuinfo"></div>
+    </div>
+  </div>
+</section>
+<section id="sub-pipe" hidden>
+  <div class="dbgbar pbar">
+    <button id="p-clk" title="Alle Befehle eine Stufe weiter">⏭ Takt</button>
+    <button id="p-ins" class="secondary" title="So viele Takte, bis ein weiterer Befehl in WB fertig ist">⤵ bis Befehl fertig</button>
+    <button id="p-play" class="secondary">▶ Abspielen</button>
+    <label>Tempo
+      <select id="p-speed"><option value="1">1 Takt/s</option><option value="2" selected>2 Takte/s</option><option value="4">4 Takte/s</option><option value="10">10 Takte/s</option></select>
+    </label>
+    <label>Hazards
+      <select id="p-mode">
+        <option value="forward">Stall + Forwarding</option>
+        <option value="stall">nur Stall (ohne Forwarding)</option>
+        <option value="none">ideal (Hazards ausgeblendet)</option>
+      </select>
+    </label>
+    <button id="p-refill" class="secondary" title="Pipeline leeren und ab dem PC neu füllen">⟲ Pipeline leeren</button>
+    <button type="button" class="ibtn" data-info="pipe" title="Erklärung ein-/ausblenden" aria-expanded="false">i</button>
+  </div>
+  <div class="ibox" data-ibox="pipe" hidden><button type="button" class="ix" data-info="pipe" title="Ausblenden" aria-label="Erklärung ausblenden">✕</button><p><b>Lehrbuchmodell:</b> klassische 5-stufige Pipeline (IF, ID, EX, MEM, WB). Der echte Cortex-M0+ im STM32C031 hat nur <b>2 Stufen</b> (Fetch und Decode/Execute). Das Modell ändert nichts am Ergebnis der Simulation, es macht nur das Fließband-Prinzip sichtbar.</p><p class="hint" id="p-hint"></p></div>
+  <h3>Mehrtaktdiagramm</h3>
+  <div class="diagwrap"><table class="diag" id="p-diag"></table></div>
+  <div class="phead">
+    <h3>Schaltbild</h3>
+    <div class="pseg" role="group" aria-label="Schaltbild">
+      <button id="p-simple" class="active" title="Fünf Stufen nebeneinander, nur die wichtigsten Blöcke">Einfach</button>
+      <button id="p-full" title="Vollständiger Datenpfad mit Multiplexern und Pipeline-Registern">Ausführlich</button>
+    </div>
+    <button type="button" class="ibtn wide" data-info="pcol" title="Erklärung ein-/ausblenden" aria-expanded="false"><b>i</b>Farben</button>
+  </div>
+  <div id="p-simple-box">
+    <div class="dpwrap"><svg id="sdp" class="dp sdp" viewBox="0 0 1100 480" role="img" aria-label="Vereinfachter Datenpfad der Pipeline"></svg></div>
+    <div class="ibox" data-ibox="pcol" hidden><button type="button" class="ix" data-info="pcol" title="Ausblenden" aria-label="Erklärung ausblenden">✕</button><p class="hint">In jeder Stufe steht der Befehl, der gerade dort bearbeitet wird. Gelb = aktiver Weg in diesem Takt, grün = Forwarding (Ergebnis wird direkt weitergereicht), rot gestrichelt = Sprung.</p></div>
+  </div>
+  <div id="p-full-box" hidden>
+    <div class="dpwrap"><svg id="dp" class="dp" viewBox="0 0 900 1090" role="img" aria-label="Blockdiagramm der Pipeline"></svg></div>
+    <div class="ibox" data-ibox="pcol" hidden><button type="button" class="ix" data-info="pcol" title="Ausblenden" aria-label="Erklärung ausblenden">✕</button><p class="hint">Blockdiagramm: Die Pipeline-Register (IF/ID, ID/EX, EX/MEM, MEM/WB) enthalten den Zwischenstand des Befehls in der jeweils nächsten Stufe. Gelb = aktiver Weg in diesem Takt, grün = Forwarding, rot = Sprung bzw. verworfene Befehle.</p></div>
+  </div>
+  <h3>Stufen im aktuellen Takt</h3>
+  <div class="pstages" id="p-stages"></div>
+  <div class="real2"><div>Echter M0+: Stufe 1 · Fetch</div><div>Echter M0+: Stufe 2 · Decode + Execute (entspricht ID, EX, MEM und WB zusammen)</div></div>
+  <div class="pstats" id="p-stats"></div>
+  <div class="prow">
+    <div class="pev"><h3 class="h0">Was passiert in diesem Takt?</h3><ul id="p-events"></ul></div>
+    <div class="pregs"><h3 class="h0">Registerdatei (Stand nach WB)</h3><div class="regs" id="p-regs"></div><div class="flags" id="p-flags"></div></div>
+  </div>
+</section>
+<section id="sub-mem" hidden>
+  <div class="mbar">
+    <button id="m-sram" class="secondary" title="Anfang des RAM (0x20000000)">SRAM</button>
+    <button id="m-flash" class="secondary" title="Anfang des Flash (0x08000000)">Flash</button>
+    <button id="m-sp" class="secondary" title="Zum Stackpointer springen">→ SP</button>
+    <button id="m-pc" class="secondary" title="Zum Programmzähler springen">→ PC</button>
+    <label>Adresse <input type="text" id="m-addr" placeholder="0x20000000" spellcheck="false"></label>
+    <button id="m-go" class="secondary">Gehe zu</button>
+    <button id="m-prev" class="secondary" title="256 Byte zurück">◀</button>
+    <button id="m-next" class="secondary" title="256 Byte vor">▶</button>
+    <label class="chk"><input type="checkbox" id="m-follow"> SP folgen</label>
+    <span class="fmeta" id="m-region"></span>
+    <button type="button" class="ibtn" data-info="mem" title="Erklärung ein-/ausblenden" aria-expanded="false">i</button><button type="button" class="ibtn wide" data-info="memcol" title="Erklärung ein-/ausblenden" aria-expanded="false"><b>i</b>Farben</button>
+  </div>
+  <div class="ibox" data-ibox="mem" hidden><button type="button" class="ix" data-info="mem" title="Ausblenden" aria-label="Erklärung ausblenden">✕</button><p class="hint">Die Bytes stehen so im Speicher, wie der Cortex-M0+ sie sieht (Little Endian: das niedrigste Byte steht an der niedrigsten Adresse). Peripherie-Register werden nicht gelesen, weil schon das Lesen Zustand ändern kann; sie erscheinen als „--“.</p></div>
+  <div class="mem">
+    <div>
+      <div class="hexbox mono" id="m-hex"></div>
+      <div class="ibox hbox" data-ibox="memcol" hidden><button type="button" class="ix" data-info="memcol" title="Ausblenden" aria-label="Erklärung ausblenden">✕</button><p class="hnote">Rot: Stackpointer (4 Byte) · Gelb umrandet: Programmzähler (Befehl) · Gelb gefüllt: seit dem letzten Halt geändert · Blau/Grün/Lila/Orange: zusammengehörige Variable bzw. Funktion (Mauszeiger darüber zeigt den Namen)</p></div>
+    </div>
+    <div class="vars"><table class="vt mono" id="m-vars"></table></div>
+  </div>
+</section>
+<section id="sub-stack" hidden>
+  <div id="s-warn" class="stwarn" hidden></div>
+  <div class="ramsum" id="s-sum"></div>
+  <div class="rambar" id="s-bar"></div>
+  <div class="rblegend"><span><i class="rb-data"></i>globale Variablen / Heap</span><span><i class="rb-free rb-leg"></i>frei</span><span><i class="rb-stack"></i>Stack (belegt)</span><button type="button" class="ibtn" data-info="stack" title="Erklärung ein-/ausblenden" aria-expanded="false">i</button></div>
+  <div class="ibox" data-ibox="stack" hidden><button type="button" class="ix" data-info="stack" title="Ausblenden" aria-label="Erklärung ausblenden">✕</button><p class="hint">Der Stack wächst bei ARM nach unten: <b>push</b> verkleinert den SP, <b>pop</b> vergrößert ihn. Oben steht der Stack-Anfang (höchste Adresse), unten der aktuelle SP. Die Deutung der Wörter ist eine Schätzung aus dem Programmablauf – der Prozessor kennt keine „Funktionsrahmen“.</p></div>
+  <div class="stk">
+    <div class="stkbox mono"><table class="st" id="s-tab"></table></div>
+    <div class="callbox">
+      <h3 class="h0">Aufrufkette (geschätzt)</h3>
+      <ol class="calls" id="s-calls"></ol>
+    </div>
+  </div>
+</section>
+<section id="sub-timer" hidden>
+  ${TIMER_HTML}
+</section>
+</section>
+${MQTT_HTML}
+<div id="file">Keine Firmware geladen.</div>
+</div>
+</div>
+<script nonce="${nonce}">
+  const vscode = acquireVsCodeApi();
+  const DATA = ${scenarioJson};
+  const $ = (id) => document.getElementById(id);
+  const post = (cmd, value) => vscode.postMessage({ type: 'cmd', cmd, value });
+  const NS = 'http://www.w3.org/2000/svg';
+
+  // ---------- Zeichnen der Bauteile (nur der Aufbau, ohne Controller) ----------
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function text(parent, x, y, str, size, fill, weight, anchor) {
+    const t = el('text', { x, y, 'font-size': size, fill, 'font-weight': weight || 400, 'text-anchor': anchor || 'middle' }, parent);
+    t.textContent = str;
+    return t;
+  }
+  function pinTag(parent, cx, y, title, sub, fill) {
+    const w = 112, h = sub ? 46 : 32;
+    el('rect', { x: cx - w / 2, y, width: w, height: h, rx: 8, fill: '#10151f', stroke: fill, 'stroke-width': 1.6 }, parent);
+    text(parent, cx, y + (sub ? 20 : 21), title, 16, fill, 700);
+    if (sub) text(parent, cx, y + 37, sub, 11.5, '#9aa7bd');
+  }
+  /** Gibt { update(outputs) } zurück. Jede Bauteilart legt sich in ein <g>. */
+  function drawLed(g, part, id) {
+    const c = part.color;
+    const defs = el('defs', {}, g);
+    const glass = el('radialGradient', { id: 'glass' + id, cx: '38%', cy: '30%', r: '75%' }, defs);
+    el('stop', { offset: '0', 'stop-color': '#5b6678' }, glass);
+    el('stop', { offset: '1', 'stop-color': '#262d3b' }, glass);
+    const lit = el('radialGradient', { id: 'lit' + id, cx: '40%', cy: '32%', r: '78%' }, defs);
+    el('stop', { offset: '0', 'stop-color': '#ffffff' }, lit);
+    el('stop', { offset: '0.35', 'stop-color': c }, lit);
+    el('stop', { offset: '1', 'stop-color': c, 'stop-opacity': '0.78' }, lit);
+    const halo = el('radialGradient', { id: 'halo' + id }, defs);
+    el('stop', { offset: '0', 'stop-color': c, 'stop-opacity': '0.65' }, halo);
+    el('stop', { offset: '1', 'stop-color': c, 'stop-opacity': '0' }, halo);
+
+    text(g, 0, 18, part.label, 18, '#e8edf5', 600);
+
+    // Zuleitungen
+    el('path', { d: 'M-18 180 V212 L-60 253', stroke: '#c9ced8', 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' }, g);
+    el('path', { d: 'M18 180 V212 L60 253', stroke: '#c9ced8', 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' }, g);
+
+    // Halo (leuchtet nur bei AN)
+    const glow = el('circle', { class: 'glow', cx: 0, cy: 128, r: 118, fill: 'url(#halo' + id + ')', opacity: 0 }, g);
+
+    // Gehäuse: Kuppel + Rand
+    el('path', { d: 'M-52 168 V108 A52 52 0 0 1 52 108 V168 Z', fill: 'url(#glass' + id + ')', stroke: '#6c7890', 'stroke-width': 2 }, g);
+    const litBody = el('path', { class: 'glow', d: 'M-52 168 V108 A52 52 0 0 1 52 108 V168 Z', fill: 'url(#lit' + id + ')', opacity: 0 }, g);
+    el('rect', { x: -60, y: 166, width: 120, height: 14, rx: 4, fill: '#8a93a6', stroke: '#5c667a', 'stroke-width': 1.5 }, g);
+    // Glanzlicht
+    el('path', { d: 'M-34 112 A34 34 0 0 1 -12 80', stroke: '#ffffff', 'stroke-opacity': 0.5, 'stroke-width': 5, 'stroke-linecap': 'round', fill: 'none' }, g);
+    // Innenleben (Anode/Kathode), nur schematisch
+    el('path', { d: 'M-18 168 V132 M18 168 V120 H-4', stroke: '#333c4c', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round', opacity: 0.8 }, g);
+
+    // Anschlüsse mit Pin-Beschriftung
+    pinTag(g, -60, 252, part.signal, part.pinNote + ' · +', '#ffcf5a');
+    pinTag(g, 60, 252, 'GND', 'Masse · −', '#8fa3c0');
+
+    const state = text(g, 0, 42, 'AUS', 14, '#9aa7bd', 700);
+    return {
+      update(out) {
+        const on = !!out[part.signal];
+        glow.setAttribute('opacity', on ? 1 : 0);
+        litBody.setAttribute('opacity', on ? 1 : 0);
+        state.textContent = on ? 'AN  ·  ' + part.signal + ' = HIGH' : 'AUS  ·  ' + part.signal + ' = LOW';
+        state.setAttribute('fill', on ? part.color : '#9aa7bd');
+      },
+    };
+  }
+  /** Ampel: Gehäuse mit Lampen von oben nach unten; jede Lampe trägt ihr Pin-Schild und leuchtet bei HIGH. */
+  function drawTraffic(g, part, id) {
+    const hx = -70;
+    text(g, 0, 18, part.label, 18, '#e8edf5', 600);
+    el('rect', { x: hx - 3, y: 234, width: 6, height: 18, fill: '#c9ced8' }, g);
+    el('rect', { x: hx - 62, y: 26, width: 124, height: 210, rx: 18, fill: '#1b2230', stroke: '#6c7890', 'stroke-width': 2 }, g);
+    const ups = [];
+    part.lamps.forEach((lamp, i) => {
+      const cy = 60 + i * 64;
+      const defs = el('defs', {}, g);
+      const halo = el('radialGradient', { id: 'th' + id + i }, defs);
+      el('stop', { offset: '0', 'stop-color': lamp.color, 'stop-opacity': '0.7' }, halo);
+      el('stop', { offset: '1', 'stop-color': lamp.color, 'stop-opacity': '0' }, halo);
+      const glow = el('circle', { cx: hx, cy: cy, r: 62, fill: 'url(#th' + id + i + ')', opacity: 0 }, g);
+      el('circle', { cx: hx, cy: cy, r: 29, fill: '#10151f', stroke: '#4a566c', 'stroke-width': 2 }, g);
+      const dim = el('circle', { cx: hx, cy: cy, r: 24, fill: lamp.color, opacity: 0.16 }, g);
+      const lit = el('circle', { cx: hx, cy: cy, r: 24, fill: lamp.color, opacity: 0 }, g);
+      const shine = el('circle', { cx: hx - 7, cy: cy - 8, r: 6, fill: '#ffffff', opacity: 0 }, g);
+      el('path', { d: 'M' + (hx + 62) + ' ' + cy + ' H' + (hx + 100), stroke: '#c9ced8', 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' }, g);
+      pinTag(g, hx + 156, cy - 23, lamp.signal, lamp.pinNote + ' · ' + lamp.label, lamp.color);
+      ups.push(function (out) {
+        const on = !!out[lamp.signal];
+        glow.setAttribute('opacity', on ? 1 : 0);
+        lit.setAttribute('opacity', on ? 1 : 0);
+        shine.setAttribute('opacity', on ? 0.55 : 0);
+        dim.setAttribute('opacity', on ? 0 : 0.16);
+      });
+    });
+    pinTag(g, hx, 250, 'GND', 'Masse · −', '#8fa3c0');
+    return { update(out) { ups.forEach((u) => u(out)); } };
+  }
+  // ---------- Externe Eingänge (von der Oberfläche getrieben) ----------
+  let inputLevels = {};
+  function sendInputs() { post('inputs', inputLevels); }
+  /** Straße aus der Vogelperspektive: Ampel, Kontaktschleife im Boden und ein ziehbares Auto. */
+  function drawRoadLight(g, part, id) {
+    const hx = 550;
+    const loop = part.loop;
+    const disp = part.display || null;
+    const dy = disp ? 130 : 0;
+    const top = g;
+    text(top, 400, 18, part.label, 18, '#e8edf5', 600);
+
+    // 7-Segment-Anzeige (oben links), Segmente a bis g = PB0 bis PB6
+    const segUps = [];
+    if (disp) {
+      const dx0 = 20, dy0 = 34;
+      el('rect', { x: dx0, y: dy0, width: 78, height: 96, rx: 10, fill: '#0b0e14', stroke: '#6c7890', 'stroke-width': 2 }, top);
+      const T = 8, L = 40, X = dx0 + 15, Y = dy0 + 10;
+      const H = function (cy) { return (X + 3) + ',' + cy + ' ' + (X + 3 + T / 2) + ',' + (cy - T / 2) + ' ' + (X + 3 + L - T / 2) + ',' + (cy - T / 2) + ' ' + (X + 3 + L) + ',' + cy + ' ' + (X + 3 + L - T / 2) + ',' + (cy + T / 2) + ' ' + (X + 3 + T / 2) + ',' + (cy + T / 2); };
+      const V = function (cx, y0) { return cx + ',' + (y0 + 3) + ' ' + (cx + T / 2) + ',' + (y0 + 3 + T / 2) + ' ' + (cx + T / 2) + ',' + (y0 + 3 + L / 2 + 6) + ' ' + cx + ',' + (y0 + 3 + L / 2 + 6 + 3) + ' ' + (cx - T / 2) + ',' + (y0 + 3 + L / 2 + 6) + ' ' + (cx - T / 2) + ',' + (y0 + 3 + T / 2); };
+      const pts = [
+        H(Y), V(X + L + 3, Y), V(X + L + 3, Y + 38), H(Y + 76), V(X + 3, Y + 38), V(X + 3, Y), H(Y + 38),
+      ];
+      disp.segments.forEach(function (seg, i) {
+        const dim = el('polygon', { points: pts[i], fill: seg.color, opacity: 0.13 }, top);
+        const lit = el('polygon', { points: pts[i], fill: seg.color, opacity: 0 }, top);
+        segUps.push(function (out) { const on = !!out[seg.signal]; lit.setAttribute('opacity', on ? 1 : 0); dim.setAttribute('opacity', on ? 0 : 0.13); });
+        // kleines Pin-Schild: Pin und Segmentname
+        const tx = 132 + i * 58;
+        el('rect', { x: tx - 27, y: 60, width: 54, height: 44, rx: 7, fill: '#10151f', stroke: seg.color, 'stroke-width': 1.5 }, top);
+        text(top, tx, 79, seg.signal, 13, seg.color, 700);
+        text(top, tx, 96, 'Seg. ' + seg.label.slice(-1), 11, '#9aa7bd');
+      });
+      // Sammelleitung: je Segment eine Leitung von der Anzeige zum Pin-Schild (unter den Schildern zusammengefasst)
+      const busY = 116, lastX = 132 + (disp.segments.length - 1) * 58;
+      let bus = 'M' + (dx0 + 78) + ' ' + busY + ' H' + lastX;
+      disp.segments.forEach(function (seg, i) { bus += ' M' + (132 + i * 58) + ' ' + busY + ' V103'; });
+      el('path', { d: bus, stroke: '#c9ced8', 'stroke-width': 3, 'stroke-linecap': 'round', fill: 'none' }, top);
+      text(top, 330, 52, disp.label + ' (gemeinsame Kathode: Segment leuchtet bei HIGH)', 12, '#9aa7bd');
+    }
+
+    g = el('g', { transform: 'translate(0,' + dy + ')' }, top);
+    const road = { x: 0, y: 125, w: 470, h: 120 };
+    const lane = { y: road.y + road.h / 2, h: road.h / 2 };       // rechte Fahrspur (Fahrtrichtung nach rechts = untere Hälfte)
+    const lp = { x: 250, y: lane.y + 6, w: 90, h: lane.h - 12 };
+
+    // Ampel (Anzeige wie im Szenario "Ampel")
+    el('rect', { x: hx - 3, y: 234, width: 6, height: 18, fill: '#c9ced8' }, g);
+    el('rect', { x: hx - 62, y: 26, width: 124, height: 210, rx: 18, fill: '#1b2230', stroke: '#6c7890', 'stroke-width': 2 }, g);
+    const ups = segUps.map(function (u) { return { update: u }; });
+    part.lamps.forEach((lamp, i) => {
+      const cy = 60 + i * 64;
+      const defs = el('defs', {}, g);
+      const halo = el('radialGradient', { id: 'rh' + id + i }, defs);
+      el('stop', { offset: '0', 'stop-color': lamp.color, 'stop-opacity': '0.7' }, halo);
+      el('stop', { offset: '1', 'stop-color': lamp.color, 'stop-opacity': '0' }, halo);
+      const glow = el('circle', { cx: hx, cy: cy, r: 62, fill: 'url(#rh' + id + i + ')', opacity: 0 }, g);
+      el('circle', { cx: hx, cy: cy, r: 29, fill: '#10151f', stroke: '#4a566c', 'stroke-width': 2 }, g);
+      const dim = el('circle', { cx: hx, cy: cy, r: 24, fill: lamp.color, opacity: 0.16 }, g);
+      const lit = el('circle', { cx: hx, cy: cy, r: 24, fill: lamp.color, opacity: 0 }, g);
+      const shine = el('circle', { cx: hx - 7, cy: cy - 8, r: 6, fill: '#ffffff', opacity: 0 }, g);
+      el('path', { d: 'M' + (hx + 62) + ' ' + cy + ' H' + (hx + 100), stroke: '#c9ced8', 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' }, g);
+      pinTag(g, hx + 156, cy - 23, lamp.signal, lamp.pinNote + ' · ' + lamp.label, lamp.color);
+      ups.push({ update: function (out) {
+        const on = !!out[lamp.signal];
+        glow.setAttribute('opacity', on ? 1 : 0);
+        lit.setAttribute('opacity', on ? 1 : 0);
+        shine.setAttribute('opacity', on ? 0.55 : 0);
+        dim.setAttribute('opacity', on ? 0 : 0.16);
+      } });
+    });
+    pinTag(g, hx, 250, 'GND', 'Masse · −', '#8fa3c0');
+
+    // Straße: Mittellinie teilt in zwei Fahrspuren, Haltelinie nur in der rechten (unteren) Spur
+    el('rect', { x: road.x, y: road.y, width: road.w, height: road.h, fill: '#2b3242' }, g);
+    el('path', { d: 'M0 ' + road.y + ' H' + road.w + ' M0 ' + (road.y + road.h) + ' H' + road.w, stroke: '#8a93a6', 'stroke-width': 3, fill: 'none' }, g);
+    el('path', { d: 'M0 ' + lane.y + ' H' + road.w, stroke: '#e8edf5', 'stroke-opacity': 0.55, 'stroke-width': 2.5, 'stroke-dasharray': '16 14', fill: 'none' }, g);
+    el('rect', { x: 448, y: lane.y + 2, width: 8, height: lane.h - 2, fill: '#e8edf5', opacity: 0.85 }, g);
+    // Fahrtrichtungspfeil in der Gegenspur (nur zur Orientierung)
+    el('path', { d: 'M60 ' + (road.y + 30) + ' H40 M48 ' + (road.y + 24) + ' L40 ' + (road.y + 30) + ' L48 ' + (road.y + 36), stroke: '#566075', 'stroke-width': 2.5, 'stroke-linecap': 'round', fill: 'none' }, g);
+
+    // Kontaktschleife in der rechten Spur (im Boden, sichtbar) mit Anschluss zum Pin
+    const loopRect = el('rect', { x: lp.x, y: lp.y, width: lp.w, height: lp.h, rx: 6, fill: '#ffcf5a', 'fill-opacity': 0.06, stroke: '#ffcf5a', 'stroke-width': 2.5, 'stroke-dasharray': '7 5' }, g);
+    el('path', { d: 'M' + (lp.x + 12) + ' ' + (lp.y + 12) + ' H' + (lp.x + lp.w - 12) + ' V' + (lp.y + lp.h / 2) + ' H' + (lp.x + 12) + ' V' + (lp.y + lp.h - 12) + ' H' + (lp.x + lp.w - 12), stroke: '#ffcf5a', 'stroke-opacity': 0.5, 'stroke-width': 2, fill: 'none' }, g);
+    // Anschluss beginnt an der Schleife selbst (nicht am Fahrbahnrand) und endet im Pin-Schild
+    el('path', { d: 'M' + (lp.x + lp.w / 2) + ' ' + (lp.y + lp.h) + ' V264', stroke: '#c9ced8', 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' }, g);
+    pinTag(g, lp.x + lp.w / 2, 262, loop.signal, loop.pinNote + ' · Eingang', '#ffcf5a');
+    const stateTxt = text(g, 150, 100, 'Schleife frei', 14, '#9aa7bd', 700);
+    text(g, 150, 82, 'Auto mit der Maus ziehen (bleibt in seiner Spur)', 12, '#9aa7bd');
+
+    // Auto (von oben, fährt nach rechts) – bleibt in der rechten Spur
+    const CW = 88, CH = 40;
+    const car = el('g', { tabindex: 0, role: 'slider', 'aria-label': 'Auto verschieben (Pfeiltasten)', 'aria-valuemin': 0, 'aria-valuemax': 100, class: 'car' }, g);
+    el('rect', { x: 0, y: 0, width: CW, height: CH, rx: 11, fill: '#4aa3ff', stroke: '#1d4f86', 'stroke-width': 2 }, car);
+    el('rect', { x: 53, y: 5, width: 17, height: CH - 10, rx: 5, fill: '#bfe0ff', opacity: 0.9 }, car);
+    el('rect', { x: 18, y: 5, width: 28, height: CH - 10, rx: 6, fill: '#2f7fd1' }, car);
+    el('rect', { x: 9, y: 5, width: 7, height: CH - 10, rx: 4, fill: '#bfe0ff', opacity: 0.7 }, car);
+    el('rect', { x: 81, y: 5, width: 5, height: 9, rx: 2, fill: '#fff3b0' }, car);
+    el('rect', { x: 81, y: CH - 14, width: 5, height: 9, rx: 2, fill: '#fff3b0' }, car);
+    [[13, -3], [59, -3], [13, CH - 5], [59, CH - 5]].forEach((w) => { el('rect', { x: w[0], y: w[1], width: 18, height: 8, rx: 3, fill: '#10151f' }, car); });
+    const minX = 4, maxX = road.w - CW - 4;
+    const minY = lane.y + 4, maxY = road.y + road.h - CH - 4;      // nur die rechte Spur
+    const pos = { x: 40, y: (minY + maxY) / 2 };
+    function onLoop() {
+      const cx = pos.x + CW / 2, cy = pos.y + CH / 2;
+      return cx >= lp.x && cx <= lp.x + lp.w && cy >= lp.y && cy <= lp.y + lp.h;
+    }
+    function place(sendNow) {
+      pos.x = Math.max(minX, Math.min(maxX, pos.x));
+      pos.y = Math.max(minY, Math.min(maxY, pos.y));
+      car.setAttribute('transform', 'translate(' + pos.x + ',' + pos.y + ')');
+      car.setAttribute('aria-valuenow', Math.round(((pos.x - minX) / (maxX - minX)) * 100));
+      const on = onLoop();
+      loopRect.setAttribute('fill-opacity', on ? 0.35 : 0.06);
+      loopRect.setAttribute('stroke-width', on ? 4 : 2.5);
+      stateTxt.textContent = on ? 'Schleife besetzt · ' + loop.signal + ' = HIGH' : 'Schleife frei · ' + loop.signal + ' = LOW';
+      stateTxt.setAttribute('fill', on ? '#ffcf5a' : '#9aa7bd');
+      if (inputLevels[loop.signal] !== on) {
+        inputLevels[loop.signal] = on;
+        if (sendNow) sendInputs();
+      }
+    }
+    let drag = null;
+    function toSvg(ev) {
+      const s = g.ownerSVGElement;
+      const pt = s.createSVGPoint();
+      pt.x = ev.clientX; pt.y = ev.clientY;
+      return pt.matrixTransform(g.getScreenCTM().inverse());
+    }
+    car.addEventListener('pointerdown', function (ev) {
+      const p = toSvg(ev);
+      drag = { dx: p.x - pos.x, dy: p.y - pos.y };
+      car.setPointerCapture(ev.pointerId);
+      car.classList.add('drag');
+      ev.preventDefault();
+    });
+    car.addEventListener('pointermove', function (ev) {
+      if (!drag) return;
+      const p = toSvg(ev);
+      pos.x = p.x - drag.dx; pos.y = p.y - drag.dy;
+      place(true);
+    });
+    const endDrag = function () { drag = null; car.classList.remove('drag'); };
+    car.addEventListener('pointerup', endDrag);
+    car.addEventListener('pointercancel', endDrag);
+    car.addEventListener('keydown', function (ev) {
+      const step = ev.shiftKey ? 40 : 12;
+      if (ev.key === 'ArrowLeft') pos.x -= step;
+      else if (ev.key === 'ArrowRight') pos.x += step;
+      else if (ev.key === 'ArrowUp') pos.y -= step;
+      else if (ev.key === 'ArrowDown') pos.y += step;
+      else return;
+      ev.preventDefault();
+      place(true);
+    });
+    place(false);
+    return { update(out) { ups.forEach((u) => u.update(out)); } };
+  }
+
+  /** Besucherzähler: Museumseingang, Drucktaster (prellt), Reset-Taster, 7-Segment-Anzeige, Lampen und Mini-Oszilloskop. */
+  function drawCounter(g, part, id) {
+    const btn = part.button, rst = part.reset, disp = part.display;
+    const lampFree = part.lamps[0], lampFull = part.lamps[1];
+    const st = vscode.getState() || {};
+    const bounce = { on: st.bounceOn !== undefined ? !!st.bounceOn : part.bounceMs > 0, ms: Number(st.bounceMs) || part.bounceMs || 5 };
+    function sendBounce() {
+      post('bounce', { pins: [btn.signal, rst.signal], ms: bounce.on ? bounce.ms : 0 });
+      saveState({ bounceOn: bounce.on, bounceMs: bounce.ms });
+    }
+    text(g, 450, 18, part.label, 18, '#e8edf5', 600);
+    const defs = el('defs', {}, g);
+    const defsGrad = function (gid, c0, c1) {
+      const gr = el('linearGradient', { id: gid + id, x1: '0', y1: '0', x2: '0', y2: '1' }, defs);
+      el('stop', { offset: '0', 'stop-color': c0 }, gr);
+      el('stop', { offset: '1', 'stop-color': c1 }, gr);
+    };
+    defsGrad('wall', '#d9dfeb', '#aab4c8');
+    defsGrad('cap', '#ff7a7e', '#c4232a');
+    defsGrad('capd', '#c4232a', '#8e1218');
+    defsGrad('rcap', '#7fb2ff', '#2f64c4');
+    defsGrad('rcapd', '#2f64c4', '#1d3f80');
+    const warm = el('radialGradient', { id: 'warm' + id, cx: '50%', cy: '70%', r: '70%' }, defs);
+    el('stop', { offset: '0', 'stop-color': '#ffe3a0' }, warm);
+    el('stop', { offset: '1', 'stop-color': '#c98a2b' }, warm);
+
+    // ---- Museum (links)
+    el('rect', { x: 0, y: 292, width: 330, height: 5, rx: 2, fill: '#3a4358' }, g);
+    el('polygon', { points: '28,128 150,64 272,128', fill: 'url(#wall' + id + ')', stroke: '#6c7890', 'stroke-width': 2 }, g);
+    el('polygon', { points: '56,124 150,76 244,124', fill: 'none', stroke: '#8a93a6', 'stroke-width': 1.5 }, g);
+    el('rect', { x: 28, y: 128, width: 244, height: 20, rx: 3, fill: '#c3cbdb', stroke: '#6c7890', 'stroke-width': 2 }, g);
+    text(g, 150, 143, 'M U S E U M', 13, '#2b3242', 800);
+    [44, 92, 194, 242].forEach(function (cx) {
+      el('rect', { x: cx - 2, y: 148, width: 28, height: 116, fill: '#e6ebf4', stroke: '#8a93a6', 'stroke-width': 1.5 }, g);
+      el('rect', { x: cx - 5, y: 148, width: 34, height: 7, rx: 2, fill: '#c3cbdb', stroke: '#8a93a6', 'stroke-width': 1 }, g);
+      el('rect', { x: cx - 5, y: 258, width: 34, height: 7, rx: 2, fill: '#c3cbdb', stroke: '#8a93a6', 'stroke-width': 1 }, g);
+      el('path', { d: 'M' + (cx + 6) + ' 158 V256 M' + (cx + 14) + ' 158 V256', stroke: '#b9c2d3', 'stroke-width': 1.5, fill: 'none' }, g);
+    });
+    el('path', { d: 'M126 264 V196 A24 24 0 0 1 174 196 V264 Z', fill: 'url(#warm' + id + ')', stroke: '#6c7890', 'stroke-width': 2 }, g);
+    el('path', { d: 'M150 172 V264', stroke: '#8a5a1a', 'stroke-width': 2 }, g);
+    el('rect', { x: 14, y: 264, width: 272, height: 10, rx: 2, fill: '#b9c2d3', stroke: '#6c7890', 'stroke-width': 1.5 }, g);
+    el('rect', { x: 2, y: 274, width: 296, height: 12, rx: 2, fill: '#aab4c8', stroke: '#6c7890', 'stroke-width': 1.5 }, g);
+    // Besucher auf der Treppe
+    [[70, '#4aa3ff'], [112, '#ff8a4a'], [188, '#9a6bff'], [226, '#3ddc6a']].forEach(function (v) {
+      el('circle', { cx: v[0], cy: 236, r: 7, fill: '#f1d2b3', stroke: '#8a6a4a', 'stroke-width': 1 }, g);
+      el('path', { d: 'M' + (v[0] - 9) + ' 266 V248 Q' + v[0] + ' 238 ' + (v[0] + 9) + ' 248 V266 Z', fill: v[1], stroke: '#10151f', 'stroke-width': 1, 'stroke-opacity': 0.5 }, g);
+    });
+
+    // ---- Anzeigetafel mit zwei Lampen über dem Taster
+    el('rect', { x: 336, y: 38, width: 150, height: 64, rx: 10, fill: '#1b2230', stroke: '#6c7890', 'stroke-width': 2 }, g);
+    const lampUps = [];
+    [[lampFree, 376, 'frei'], [lampFull, 446, 'voll']].forEach(function (l, i) {
+      const lamp = l[0], cx = l[1], cy = 64;
+      const halo = el('radialGradient', { id: 'cl' + id + i }, defs);
+      el('stop', { offset: '0', 'stop-color': lamp.color, 'stop-opacity': '0.7' }, halo);
+      el('stop', { offset: '1', 'stop-color': lamp.color, 'stop-opacity': '0' }, halo);
+      const glow = el('circle', { cx: cx, cy: cy, r: 46, fill: 'url(#cl' + id + i + ')', opacity: 0 }, g);
+      el('circle', { cx: cx, cy: cy, r: 20, fill: '#10151f', stroke: '#4a566c', 'stroke-width': 2 }, g);
+      const dim = el('circle', { cx: cx, cy: cy, r: 16, fill: lamp.color, opacity: 0.16 }, g);
+      const lit = el('circle', { cx: cx, cy: cy, r: 16, fill: lamp.color, opacity: 0 }, g);
+      const shine = el('circle', { cx: cx - 5, cy: cy - 6, r: 4, fill: '#ffffff', opacity: 0 }, g);
+      text(g, cx, 96, l[2] === 'frei' ? 'Platz frei' : 'Haus voll', 11.5, '#9aa7bd', 600);
+      lampUps.push(function (out) {
+        const on = !!out[lamp.signal];
+        glow.setAttribute('opacity', on ? 1 : 0); lit.setAttribute('opacity', on ? 1 : 0);
+        shine.setAttribute('opacity', on ? 0.55 : 0); dim.setAttribute('opacity', on ? 0 : 0.16);
+      });
+    });
+
+    // ---- Zähl-Taster (Drucktaster auf Gehäuse)
+    function makeButton(cx, cy, r, cLo, cHi, caption, sig, big) {
+      const grp = el('g', { tabindex: 0, role: 'button', 'aria-label': caption + ' (gedrückt halten, auch Leertaste)', class: 'pbtn' }, g);
+      el('rect', { x: cx - r - 14, y: cy - 12, width: 2 * (r + 14), height: r + 34 + (big ? 6 : 0), rx: 12, fill: '#2b3242', stroke: '#6c7890', 'stroke-width': 2 }, grp);
+      el('ellipse', { cx: cx, cy: cy + 4, rx: r + 5, ry: r - 2, fill: '#10151f' }, grp);
+      el('circle', { cx: cx, cy: cy + 10, r: r + 2, fill: '#10151f' }, grp);
+      const cap = el('g', {}, grp);
+      const body = el('circle', { cx: cx, cy: cy, r: r, fill: 'url(#' + cHi + id + ')', stroke: '#10151f', 'stroke-width': 2 }, cap);
+      el('circle', { cx: cx - r * 0.3, cy: cy - r * 0.35, r: r * 0.28, fill: '#ffffff', opacity: 0.35 }, cap);
+      text(grp, cx, cy + r + 22, caption, big ? 13 : 12, '#e8edf5', 700);
+      const bottom = cy - 12 + r + 34 + (big ? 6 : 0);
+      el('rect', { x: cx - 6, y: bottom, width: 12, height: 292 - bottom, fill: '#8a93a6', stroke: '#5c667a', 'stroke-width': 1.5 }, g);
+      return { grp: grp, cap: cap, body: body, cLo: cLo, cHi: cHi };
+    }
+    const b1 = makeButton(400, 142, 30, 'capd', 'cap', 'Besucher zählen', btn.signal, true);
+    const b2 = makeButton(540, 142, 20, 'rcapd', 'rcap', 'Zähler auf 0', rst.signal, false);
+    const pressed = {};
+    function applyPress(b, sig, on) {
+      if (!!pressed[sig] === on) return;
+      pressed[sig] = on;
+      b.cap.setAttribute('transform', on ? 'translate(0,7)' : 'translate(0,0)');
+      b.body.setAttribute('fill', 'url(#' + (on ? b.cLo : b.cHi) + id + ')');
+      if (on) inputLevels[sig] = false; else delete inputLevels[sig];
+      sendInputs();
+      drawWire();
+    }
+    [[b1, btn.signal], [b2, rst.signal]].forEach(function (pair) {
+      const b = pair[0], sig = pair[1];
+      b.grp.addEventListener('pointerdown', function (ev) { b.grp.setPointerCapture(ev.pointerId); applyPress(b, sig, true); ev.preventDefault(); });
+      const up = function () { applyPress(b, sig, false); };
+      b.grp.addEventListener('pointerup', up);
+      b.grp.addEventListener('pointercancel', up);
+      b.grp.addEventListener('keydown', function (ev) { if ((ev.key === ' ' || ev.key === 'Enter') && !ev.repeat) { ev.preventDefault(); applyPress(b, sig, true); } });
+      b.grp.addEventListener('keyup', function (ev) { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); applyPress(b, sig, false); } });
+      b.grp.addEventListener('blur', up);
+    });
+    text(g, 400, 112, 'Maus gedrückt halten oder Leertaste', 11, '#9aa7bd');
+
+    // ---- 7-Segment-Anzeige (rechts)
+    const dx0 = 618, dy0 = 40;
+    text(g, dx0 + 70, 34, disp.label, 13, '#9aa7bd', 600);
+    el('rect', { x: dx0, y: dy0, width: 140, height: 212, rx: 14, fill: '#0b0e14', stroke: '#6c7890', 'stroke-width': 2.5 }, g);
+    const T2 = 18, L2 = 86, X = dx0 + 24, Y = dy0 + 23;
+    const Hh = function (cy) { return (X + 3) + ',' + cy + ' ' + (X + 3 + T2 / 2) + ',' + (cy - T2 / 2) + ' ' + (X + 3 + L2 - T2 / 2) + ',' + (cy - T2 / 2) + ' ' + (X + 3 + L2) + ',' + cy + ' ' + (X + 3 + L2 - T2 / 2) + ',' + (cy + T2 / 2) + ' ' + (X + 3 + T2 / 2) + ',' + (cy + T2 / 2); };
+    const half = 83;
+    const Vv = function (cx, y0) { const len = half - 6; return cx + ',' + (y0 + 3) + ' ' + (cx + T2 / 2) + ',' + (y0 + 3 + T2 / 2) + ' ' + (cx + T2 / 2) + ',' + (y0 + 3 + len - T2 / 2) + ' ' + cx + ',' + (y0 + 3 + len) + ' ' + (cx - T2 / 2) + ',' + (y0 + 3 + len - T2 / 2) + ' ' + (cx - T2 / 2) + ',' + (y0 + 3 + T2 / 2); };
+    const spts = [Hh(Y), Vv(X + L2 + 3, Y), Vv(X + L2 + 3, Y + half), Hh(Y + 2 * half), Vv(X + 3, Y + half), Vv(X + 3, Y), Hh(Y + half)];
+    const segUps = [];
+    const segOn = [0, 0, 0, 0, 0, 0, 0];
+    disp.segments.forEach(function (seg, i) {
+      const dim = el('polygon', { points: spts[i], fill: seg.color, opacity: 0.12 }, g);
+      const lit = el('polygon', { points: spts[i], fill: seg.color, opacity: 0 }, g);
+      segUps.push(function (out) { const on = !!out[seg.signal]; segOn[i] = on ? 1 : 0; lit.setAttribute('opacity', on ? 1 : 0); dim.setAttribute('opacity', on ? 0 : 0.12); });
+      const ty = dy0 + 6 + i * 30;
+      el('rect', { x: 788, y: ty, width: 104, height: 26, rx: 6, fill: '#10151f', stroke: seg.color, 'stroke-width': 1.4 }, g);
+      text(g, 840, ty + 18, seg.signal + ' · Seg. ' + seg.label.slice(-1), 12.5, seg.color, 700);
+      el('path', { d: 'M' + (dx0 + 140) + ' ' + (ty + 13) + ' H788', stroke: '#c9ced8', 'stroke-opacity': 0.55, 'stroke-width': 1.5, fill: 'none' }, g);
+    });
+    const DIGITS = { 63: '0', 6: '1', 91: '2', 79: '3', 102: '4', 109: '5', 125: '6', 7: '7', 127: '8', 111: '9', 64: '–', 0: '(aus)' };
+    const digitTxt = text(g, dx0 + 70, 274, 'Anzeige: –', 13, '#e8edf5', 700);
+    text(g, dx0 + 70, 290, 'gemeinsame Kathode: Segment an bei HIGH', 10.5, '#9aa7bd');
+
+    // ---- Verdrahtung (unten links): Taster gegen Masse
+    const wire = el('g', {}, g);
+    const levelTxt = {};
+    function drawWire() {
+      wire.textContent = '';
+      [[btn, 322, b1], [rst, 400, b2]].forEach(function (row) {
+        const sg = row[0], y = row[1], isDown = !!pressed[sg.signal];
+        pinTag(wire, 62, y, sg.signal, sg.pinNote.split(' · ')[0].replace('Arduino ', '') + ' · Eingang', '#ffcf5a');
+        el('path', { d: 'M118 ' + (y + 23) + ' H196', stroke: '#c9ced8', 'stroke-width': 3, 'stroke-linecap': 'round', fill: 'none' }, wire);
+        el('circle', { cx: 196, cy: y + 23, r: 4, fill: '#c9ced8' }, wire);
+        el('path', { d: 'M196 ' + (y + 23) + (isDown ? ' L262 ' + (y + 23) : ' L258 ' + (y + 3)), stroke: isDown ? '#ffcf5a' : '#e8edf5', 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' }, wire);
+        el('circle', { cx: 266, cy: y + 23, r: 4, fill: '#c9ced8' }, wire);
+        el('path', { d: 'M266 ' + (y + 23) + ' H298', stroke: '#c9ced8', 'stroke-width': 3, 'stroke-linecap': 'round', fill: 'none' }, wire);
+        pinTag(wire, 354, y, 'GND', 'Masse', '#8fa3c0');
+        text(wire, 231, y + 52, isDown ? 'Taster geschlossen' : 'Taster offen', 11.5, isDown ? '#ffcf5a' : '#9aa7bd', 600);
+        const lv = text(wire, 80, y + 64, '', 11.5, '#9aa7bd', 700);
+        levelTxt[sg.signal] = lv;
+      });
+      text(wire, 190, 482, 'Pull-up im Controller: pinMode(…, INPUT_PULLUP)', 11, '#9aa7bd');
+    }
+    drawWire();
+
+    // ---- Mini-Oszilloskop (unten rechts)
+    const SX = 444, SY = 306, SW = 446, SH = 198;
+    el('rect', { x: SX, y: SY, width: SW, height: SH, rx: 12, fill: '#0b0e14', stroke: '#6c7890', 'stroke-width': 2 }, g);
+    text(g, SX + 14, SY + 22, 'Oszilloskop ' + btn.signal + ' · letzte Flanke', 13, '#e8edf5', 700).setAttribute('text-anchor', 'start');
+    const px0 = SX + 44, px1 = SX + SW - 26, py0 = SY + 118, py1 = SY + 156;
+    const scope = el('g', {}, g);
+    const info1 = text(g, SX + 14, SY + 76, '', 12, '#ffcf5a', 700); info1.setAttribute('text-anchor', 'start');
+    const info2 = text(g, SX + 14, SY + 92, '', 11, '#9aa7bd'); info2.setAttribute('text-anchor', 'start');
+    // Bedienung: Prellen an/aus und Dauer
+    const ctl = el('g', {}, g);
+    function drawCtl() {
+      ctl.textContent = '';
+      const tg = el('g', { class: 'clk', role: 'switch', tabindex: 0, 'aria-checked': bounce.on ? 'true' : 'false', 'aria-label': 'Prellen der Taster' }, ctl);
+      el('title', {}, tg).textContent = 'Schaltet das Prellen der Taster im Simulator an oder aus';
+      el('rect', { x: SX + SW - 150, y: SY + 8, width: 40, height: 20, rx: 10, fill: bounce.on ? '#3ddc6a' : '#4a566c' }, tg);
+      el('circle', { cx: SX + SW - 150 + (bounce.on ? 30 : 10), cy: SY + 18, r: 8, fill: '#ffffff' }, tg);
+      text(ctl, SX + SW - 102, SY + 23, bounce.on ? 'Prellen an' : 'Prellen aus', 12, '#e8edf5', 700).setAttribute('text-anchor', 'start');
+      const toggle = function () { bounce.on = !bounce.on; sendBounce(); drawCtl(); };
+      tg.addEventListener('click', toggle);
+      tg.addEventListener('keydown', function (ev) { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); toggle(); } });
+      text(ctl, SX + 14, SY + 52, 'Prelldauer des Tasters:', 11.5, bounce.on ? '#e8edf5' : '#9aa7bd', 600).setAttribute('text-anchor', 'start');
+      [1, 2, 5, 10, 20].forEach(function (ms, i) {
+        const cx = SX + 160 + i * 46;
+        const chip = el('g', { class: 'clk', role: 'button', tabindex: 0, 'aria-label': 'Prelldauer ' + ms + ' Millisekunden' }, ctl);
+        el('title', {}, chip).textContent = 'So lange (' + ms + ' ms) springt der Pegel beim Drücken und Loslassen hin und her, bevor er ruhig ist';
+        const sel = bounce.ms === ms;
+        el('rect', { x: cx, y: SY + 38, width: 42, height: 18, rx: 9, fill: sel && bounce.on ? '#ffcf5a' : 'none', stroke: bounce.on ? '#ffcf5a' : '#4a566c', 'stroke-width': 1.4, opacity: bounce.on ? 1 : 0.5 }, chip);
+        text(chip, cx + 21, SY + 51, ms + ' ms', 11, sel && bounce.on ? '#10151f' : '#e8edf5', 700);
+        const pick = function () { bounce.ms = ms; if (!bounce.on) bounce.on = true; sendBounce(); drawCtl(); };
+        chip.addEventListener('click', pick);
+        chip.addEventListener('keydown', function (ev) { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); pick(); } });
+      });
+    }
+    drawCtl();
+    let scopeKey = '';
+    function drawScope() {
+      const a = (typeof T !== 'undefined' && T.ev[btn.signal]) || [];
+      const clk = (typeof T !== 'undefined' && T.clockHz) || 48000000;
+      const key = a.length + ':' + (a.length ? a[a.length - 2] : 0) + ':' + (a.length ? a[a.length - 1] : 0);
+      if (key === scopeKey) return;
+      scopeKey = key;
+      scope.textContent = '';
+      // Raster
+      el('rect', { x: px0, y: py0 - 14, width: px1 - px0, height: py1 - py0 + 28, fill: 'none', stroke: '#2b3242', 'stroke-width': 1 }, scope);
+      el('path', { d: 'M' + px0 + ' ' + py0 + ' H' + px1 + ' M' + px0 + ' ' + py1 + ' H' + px1, stroke: '#566075', 'stroke-width': 1, 'stroke-dasharray': '3 4', fill: 'none' }, scope);
+      text(scope, px0 - 6, py0 + 4, 'HIGH', 10, '#9aa7bd').setAttribute('text-anchor', 'end');
+      text(scope, px0 - 6, py1 + 4, 'LOW', 10, '#9aa7bd').setAttribute('text-anchor', 'end');
+      if (a.length < 4) {
+        info1.textContent = 'Noch keine Flanke aufgezeichnet';
+        info2.textContent = 'Taster drücken – hier erscheint die Pegelfolge am Pin.';
+        info1.setAttribute('fill', '#9aa7bd');
+        return;
+      }
+      const lastT = a[a.length - 2] / clk;
+      let first = lastT;
+      for (let k = a.length / 2 - 1; k >= 0; k--) { const t = a[k * 2] / clk; if (first - t < 0.05) first = t; else break; }
+      let n = 0, falls = 0;
+      for (let k = 0; k < a.length / 2; k++) { const t = a[k * 2] / clk; if (t >= first - 1e-9) { n++; if (!a[k * 2 + 1]) falls++; } }
+      const span = lastT - first;
+      const nice = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1];
+      let win = 0.1;
+      for (let i = 0; i < nice.length; i++) if (nice[i] >= Math.max(span * 1.35, 0.0005) / 0.85) { win = nice[i]; break; }
+      const t0 = first - 0.1 * win, t1 = t0 + win;
+      const X = function (t) { return px0 + ((t - t0) / win) * (px1 - px0); };
+      const lvlAt = function (c) { let l = 1; for (let k = 0; k < a.length / 2; k++) { if (a[k * 2] <= c) l = a[k * 2 + 1]; else break; } return l; };
+      let lvl = lvlAt(t0 * clk);
+      let d = 'M' + X(t0).toFixed(1) + ' ' + (lvl ? py0 : py1);
+      for (let k = 0; k < a.length / 2; k++) {
+        const t = a[k * 2] / clk;
+        if (t <= t0 || t > t1) continue;
+        const x = X(t).toFixed(1), nl = a[k * 2 + 1];
+        d += ' L' + x + ' ' + (lvl ? py0 : py1) + ' L' + x + ' ' + (nl ? py0 : py1);
+        lvl = nl;
+      }
+      d += ' L' + X(t1).toFixed(1) + ' ' + (lvl ? py0 : py1);
+      // Zeitachse in ms ab erster Flanke
+      const tick = win / 5;
+      for (let i = -1; i <= 6; i++) {
+        const tt = first + i * tick;
+        if (tt < t0 - 1e-12 || tt > t1 + 1e-12) continue;
+        el('path', { d: 'M' + X(tt).toFixed(1) + ' ' + (py0 - 14) + ' V' + (py1 + 14), stroke: '#2b3242', 'stroke-width': 1 }, scope);
+        const ms = i * tick * 1000;
+        text(scope, X(tt), py1 + 28, (ms === 0 ? '0' : (ms > 0 ? '+' : '') + ms.toFixed(tick * 1000 >= 1 ? 0 : 1).replace('.', ',')) + (i === 5 || i === 4 ? ' ms' : ''), 10, '#9aa7bd');
+      }
+      el('path', { d: d, fill: 'none', stroke: '#2b3242', 'stroke-width': 6, 'stroke-linejoin': 'miter' }, scope);
+      el('path', { d: d, fill: 'none', stroke: n > 2 ? '#ff8a4a' : '#ffcf5a', 'stroke-width': 2.4, 'stroke-linejoin': 'miter' }, scope);
+      info1.textContent = n === 1 ? 'Eine saubere Flanke' : n + ' Pegelwechsel in ' + (span * 1000).toFixed(span < 0.01 ? 2 : 1).replace('.', ',') + ' ms';
+      info1.setAttribute('fill', n > 2 ? '#ff8a4a' : '#ffcf5a');
+      info2.textContent = n === 1 ? 'So sieht ein idealer Taster aus.' : (lvl ? (falls > 0 ? 'Loslassen: ' + falls + ' × HIGH→LOW – zählt ein naives Programm mit!' : 'Prellen beim Loslassen: Hin und Her, dann Ruhe.') : falls + ' × HIGH→LOW bei 1 Druck!');
+    }
+
+    return {
+      update(out) {
+        lampUps.forEach(function (u) { u(out); });
+        segUps.forEach(function (u) { u(out); });
+        let m = 0; for (let i = 0; i < 7; i++) m |= segOn[i] << i;
+        digitTxt.textContent = 'Anzeige: ' + (DIGITS[m] !== undefined ? DIGITS[m] : '?');
+        if (typeof T !== 'undefined') {
+          [btn, rst].forEach(function (sg) {
+            const a = T.ev[sg.signal], lv = levelTxt[sg.signal];
+            if (!lv) return;
+            const v = a && a.length ? a[a.length - 1] : 1;
+            lv.textContent = 'Pegel am Pin: ' + (v ? 'HIGH (1)' : 'LOW (0)');
+            lv.setAttribute('fill', v ? '#9aa7bd' : '#ffcf5a');
+          });
+        }
+        drawScope();
+      },
+      init() { sendBounce(); },
+    };
+  }
+${CROSSING_JS}
+${CONVEYOR_JS}
+${SERVO_JS}
+${SERVOMOTOR_JS}
+${STEPPER_JS}
+${KEYPAD_JS}
+${RPM_JS}
+${BOTTLES_JS}
+${AWNING_JS}
+${WEATHER_JS}
+${MQTT_JS}
+${RFID_JS}
+${SHIFTREG_JS}
+${PCF_JS}
+${ADC_JS}
+  const DRAWERS = { led: drawLed, traffic: drawTraffic, roadlight: drawRoadLight, counter: drawCounter, crossing: drawCrossing, conveyor: drawConveyor, servo: drawServo, servomotor: drawServomotor, stepper: drawStepper, keypad: drawKeypad, rpm: drawRpm, bottles: drawBottles, awning: drawAwning, weather: drawWeather, rfid: drawRfid, shiftreg: drawShiftReg, pcf8574: drawPcf, tank: drawTank, dusk: drawDusk };
+  const SCENE_TYPES = ['crossing', 'conveyor', 'servo', 'servomotor', 'stepper', 'keypad', 'rpm', 'bottles', 'awning', 'weather', 'rfid', 'shiftreg', 'pcf8574', 'tank', 'dusk'];
+${CHIP_JS}
+${TIMING_JS}
+${TIMER_JS}
+${CONSOLE_JS}
+
+  let updaters = [];
+  let current = null;
+  let lastStateSnap = null;
+  function render(scenario) {
+    current = scenario;
+    $('desc').textContent = scenario.description || '';
+    $('desc').hidden = !scenario.description;
+    const stage = $('stage');
+    stage.textContent = '';
+    updaters = [];
+    const hasScene = scenario.parts.some((part) => SCENE_TYPES.indexOf(part.type) >= 0);
+    $('stage-box').classList.toggle('wide', hasScene);
+    if (!hasScene) { $('scene-ui').textContent = ''; $('scene-ui').hidden = true; post('scene', { id: null }); }
+    renderInfo(scenario);
+    const slotOf = (part) => (SCENE_TYPES.indexOf(part.type) >= 0 ? 1100 : part.type === 'counter' ? 900 : part.type === 'roadlight' ? 800 : part.type === 'traffic' ? 400 : 260);
+    inputLevels = {};
+    const total = scenario.parts.reduce((a, part) => a + slotOf(part), 0);
+    const tallH = scenario.parts.some((part) => part.type === 'stepper') ? 530 : scenario.parts.some((part) => part.type === 'keypad') ? 490 : scenario.parts.some((part) => part.type === 'rpm') ? 640 : scenario.parts.some((part) => part.type === 'bottles') ? 540 : scenario.parts.some((part) => part.type === 'awning') ? 560 : scenario.parts.some((part) => part.type === 'weather') ? 560 : scenario.parts.some((part) => part.type === 'rfid') ? 560 : scenario.parts.some((part) => part.type === 'shiftreg') ? 520 : scenario.parts.some((part) => part.type === 'pcf8574') ? 510 : scenario.parts.some((part) => part.type === 'servomotor') ? 625 : scenario.parts.some((part) => part.type === 'servo') ? 380 : scenario.parts.some((part) => part.type === 'tank' || part.type === 'dusk') ? 450 : hasScene ? 440 : scenario.parts.some((part) => part.type === 'counter') ? 520 : scenario.parts.some((part) => part.type === 'roadlight') ? (scenario.parts.some((part) => part.display) ? 450 : 320) : 310;
+    const svg = el('svg', { viewBox: '0 0 ' + total + ' ' + tallH, role: 'img', 'aria-label': scenario.title });
+    let acc = 0;
+    scenario.parts.forEach((part, i) => {
+      const w = slotOf(part);
+      const g = el('g', { transform: 'translate(' + (part.type === 'roadlight' || part.type === 'counter' || SCENE_TYPES.indexOf(part.type) >= 0 ? acc : acc + w / 2 - (part.type === 'traffic' ? 40 : 0)) + ',10)' }, svg);
+      acc += w;
+      const draw = DRAWERS[part.type];
+      if (draw) { const u = draw(g, part, i); updaters.push(u); if (u.init) u.init(); }
+    });
+    T.forced = scenario.parts.some((part) => part.type === 'counter');
+    if (!T.forced) post('bounce', { pins: [], ms: 0 });
+    timingSync();
+    stage.appendChild(svg);
+    updaters.forEach((u) => u.update(lastOutputs, lastStateSnap));
+    chipScenario(scenario);
+    sendInputs();
+  }
+
+  // ---------- Menü ----------
+  let lastOutputs = {};
+  function saveState(patch) { vscode.setState(Object.assign({}, vscode.getState() || {}, patch)); }
+
+  // ---------- Erklärungen auf Wunsch (seit 0.14.2) ----------
+  // Knöpfe mit data-info="k" schalten alle .ibox[data-ibox="k"] und Karten [data-ifold="k"]; offene Schlüssel bleiben im Zustand.
+  const infoOpen = Object.assign({}, (vscode.getState() || {}).info || {});
+  function infoShow(key, on) {
+    if (on) infoOpen[key] = true; else delete infoOpen[key];
+    document.querySelectorAll('[data-ibox="' + key + '"]').forEach((e) => { e.hidden = !on; });
+    document.querySelectorAll('[data-ifold="' + key + '"]').forEach((e) => { e.classList.toggle('open', on); });
+    document.querySelectorAll('[data-info="' + key + '"]').forEach((b) => {
+      if (b.classList.contains('ibtn')) b.classList.toggle('on', on);
+      if (!b.classList.contains('ix')) b.setAttribute('aria-expanded', on ? 'true' : 'false');
+    });
+    saveState({ info: Object.assign({}, infoOpen) });
+  }
+  document.querySelectorAll('[data-info]').forEach((b) => {
+    b.addEventListener('click', () => infoShow(b.dataset.info, !infoOpen[b.dataset.info]));
+  });
+  Object.keys(infoOpen).forEach((k) => infoShow(k, true));
+  const sel = $('scenario');
+  const groups = {};
+  DATA.scenarios.forEach((s) => {
+    let og = groups[s.group];
+    if (!og) { og = document.createElement('optgroup'); og.label = s.group; groups[s.group] = og; sel.appendChild(og); }
+    const o = document.createElement('option');
+    o.value = s.id; o.textContent = s.title; og.appendChild(o);
+  });
+  // Musterlösung (seit 0.12.0): gilt nur für das gewählte Szenario; beim Wechsel aus (die Erweiterung stoppt sie
+  // und lädt die eigene Firmware, ohne zu starten). Die Erweiterung meldet solutions/solution/solutionSeq im Zustand.
+  const solBox = $('solution');
+  let solutions = [];
+  let solSeq = -1;
+  let curScenario = null;
+  function solSync() {
+    const ok = solutions.indexOf(curScenario) >= 0;
+    solBox.disabled = !ok;
+    $('sol-label').classList.toggle('off', !ok);
+    $('sol-label').title = ok ? 'Musterlösung dieses Szenarios laden und starten (ohne eigene firmware.elf)' : 'Für dieses Szenario gibt es keine Musterlösung.';
+  }
+  solBox.onchange = () => post('solution', solBox.checked ? curScenario : null);
+  function choose(id) {
+    const s = DATA.scenarios.find((x) => x.id === id) || DATA.scenarios.find((x) => x.id === DATA.fallback);
+    if (solBox.checked && s.id !== curScenario) { solBox.checked = false; post('solution', null); }
+    curScenario = s.id;
+    sel.value = s.id;
+    solSync();
+    saveState({ scenario: s.id });
+    render(s);
+  }
+  sel.onchange = () => choose(sel.value);
+  choose((vscode.getState() || {}).scenario || DATA.fallback);
+  // ---------- Navigation (seit 0.14.0) ----------
+  // Links die Bereiche Start | Sketch | Timing | Prozessor, oben die Unterpunkte des Bereichs.
+  // Intern bleiben die Abschnitte tab-start, tab-hw (Sketch und Timing) und tab-dbg (Prozessor) mit ihren Unterreitern,
+  // damit alle Ansichten wie bisher melden können, ob sie sichtbar sind (tview, pview, sview, mview, tmview).
+  const TABS = ['start', 'hw', 'dbg', 'mqtt'];
+  const SUBS = ['chip', 'code', 'pipe', 'mem', 'stack', 'timer'];
+  const AREAS = ['start', 'sketch', 'timing', 'cpu', 'mqtt'];
+  let curTab = 'start';
+  let curSub = 'code';
+  let curArea = 'start';
+  function showTab(name, sub) {
+    curTab = name;
+    if (sub && SUBS.indexOf(sub) >= 0) curSub = sub;
+    TABS.forEach((t) => { $('tab-' + t).hidden = name !== t; });
+    SUBS.forEach((t) => {
+      $('sub-' + t).hidden = curSub !== t;
+      $('sub-' + t + '-btn').classList.toggle('active', curSub === t);
+    });
+    timingHw(curTab === 'hw');
+    const dbg = curTab === 'dbg';
+    post('pview', dbg && curSub === 'pipe');
+    post('sview', dbg && curSub === 'stack');
+    timerShown(dbg && curSub === 'timer');
+    post('mview', dbg && curSub === 'mem' ? memBase : null);
+    if (!(dbg && curSub === 'pipe')) stopPlay();
+    if (dbg && curSub === 'code') { lastReq = 0; refreshListing(true); }
+    if (lastSnap) { updatePipeline(lastSnap); updateMemory(lastSnap); updateStack(lastSnap); timerUpdate(lastSnap); }
+  }
+  function showArea(area, sub) {
+    if (AREAS.indexOf(area) < 0) area = 'start';
+    curArea = area;
+    AREAS.forEach((a) => {
+      const b = $('nav-' + a);
+      b.classList.toggle('active', a === area);
+      if (a === area) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    // Seit 0.15.0 ist Pinout ein Unterpunkt des Prozessors; Sketch zeigt nur noch die Lernsituation.
+    if (area === 'sketch') showView('parts');
+    else if (area === 'timing') showView('timing');
+    showTab(area === 'cpu' ? 'dbg' : area === 'start' ? 'start' : area === 'mqtt' ? 'mqtt' : 'hw', area === 'cpu' ? sub : undefined);
+    if (area === 'mqtt' && typeof mqShow === 'function') mqShow(MQ.sub);
+    saveState({ area: curArea, sub: curSub });
+  }
+  document.querySelectorAll('nav.side button[data-area]').forEach((b) => { b.onclick = () => showArea(b.dataset.area); });
+  document.querySelectorAll('.tab[data-sub]').forEach((b) => { b.onclick = () => showArea('cpu', b.dataset.sub); });
+  function navMini(on) {
+    $('shell').classList.toggle('mini', on);
+    $('nav-fold').querySelector('.ic').textContent = on ? '»' : '«';
+    $('nav-fold').querySelector('.lbl').textContent = on ? 'Leiste ausklappen' : 'Leiste einklappen';
+    $('nav-fold').setAttribute('aria-expanded', on ? 'false' : 'true');
+    saveState({ navMini: on });
+  }
+  $('nav-fold').onclick = () => navMini(!$('shell').classList.contains('mini'));
+  // ---------- Startseite (seit 0.13.3) ----------
+  {
+    const box = $('start-groups');
+    const seen = [];
+    DATA.scenarios.forEach((s) => { if (seen.indexOf(s.group) < 0) seen.push(s.group); });
+    seen.forEach((g) => {
+      const b = document.createElement('button'); b.className = 'secondary'; b.textContent = g;
+      b.title = 'Erste Lernsituation der Gruppe ' + g + ' öffnen';
+      b.onclick = () => { const s = DATA.scenarios.find((x) => x.group === g); if (s) choose(s.id); showArea('sketch', 'parts'); };
+      box.appendChild(b);
+    });
+    $('start-go').onclick = () => showArea('sketch', 'parts');
+  }
+
+  // ---------- Debug-Ansicht ----------
+  let funcs = [], listing = null, follow = true, lastReq = 0, wantAddr = null;
+  let rows = new Map(), pcRow = null, bpKey = '', regBase = null, regCur = null, lastSnap = null;
+  const hex8 = (n) => '0x' + (n >>> 0).toString(16).padStart(8, '0');
+  const REGN = ['r0','r1','r2','r3','r4','r5','r6','r7','r8','r9','r10','r11','r12'];
+
+  function fillFunctions() {
+    const fs = $('fsel');
+    fs.textContent = '';
+    funcs.forEach((f, i) => {
+      const o = document.createElement('option');
+      o.value = String(f.address);
+      o.textContent = f.name;
+      fs.appendChild(o);
+    });
+    if (listing) fs.value = String(listing.address);
+  }
+  function renderListing() {
+    const box = $('listing');
+    box.textContent = '';
+    rows = new Map(); pcRow = null; bpKey = '';
+    if (!listing) {
+      const d = document.createElement('div');
+      d.style.padding = '10px'; d.style.opacity = '.7';
+      d.textContent = lastSnap && lastSnap.state === 'empty' ? 'Keine Firmware geladen.' : 'Für diese Adresse gibt es keine Funktionsinformation (ELF ohne Symbole oder PC im RAM).';
+      box.appendChild(d);
+      $('fmeta').textContent = '';
+      return;
+    }
+    $('fsel').value = String(listing.address);
+    $('fmeta').textContent = hex8(listing.address) + ' · ' + listing.size + ' Byte';
+    const frag = document.createDocumentFragment();
+    listing.lines.forEach((l) => {
+      const r = document.createElement('div');
+      r.className = 'ln' + (l.data ? ' data' : '');
+      const g = document.createElement('span'); g.className = 'g'; g.title = 'Haltepunkt setzen/entfernen';
+      g.onclick = () => post('bp', l.address);
+      const a = document.createElement('span'); a.className = 'a'; a.textContent = hex8(l.address);
+      const h = document.createElement('span'); h.className = 'h'; h.textContent = l.hex;
+      const t = document.createElement('span'); t.className = 't';
+      const sp = l.text.indexOf(' ');
+      if (sp < 0) { const b = document.createElement('b'); b.textContent = l.text; t.appendChild(b); }
+      else {
+        const b = document.createElement('b'); b.textContent = l.text.slice(0, sp); t.appendChild(b);
+        t.appendChild(document.createTextNode(l.text.slice(sp)));
+      }
+      if (l.comment) { const c = document.createElement('span'); c.className = 'c'; c.textContent = '   ; ' + l.comment; t.appendChild(c); }
+      r.appendChild(g); r.appendChild(a); r.appendChild(h); r.appendChild(t);
+      rows.set(l.address, r);
+      frag.appendChild(r);
+    });
+    box.appendChild(frag);
+    markPc(true);
+    markBreakpoints();
+  }
+  function markPc(scroll) {
+    if (!lastSnap) return;
+    const pc = lastSnap.cpu.pc;
+    const r = rows.get(pc) || null;
+    if (r === pcRow) { if (scroll && r) r.scrollIntoView({ block: 'nearest' }); return; }
+    if (pcRow) pcRow.classList.remove('pc');
+    pcRow = r;
+    if (r) { r.classList.add('pc'); if (scroll) r.scrollIntoView({ block: 'nearest' }); }
+  }
+  function markBreakpoints() {
+    if (!lastSnap) return;
+    const key = lastSnap.breakpoints.join(',');
+    if (key === bpKey) return;
+    bpKey = key;
+    const set = new Set(lastSnap.breakpoints);
+    rows.forEach((r, addr) => r.classList.toggle('bp', set.has(addr)));
+  }
+  /** Fragt die Funktion am PC an, wenn „folgen“ aktiv ist und sie nicht schon angezeigt wird. */
+  function refreshListing(force) {
+    if (!lastSnap || $('tab-dbg').hidden) return;
+    const f = lastSnap.cpu.func;
+    if (!follow && !force) return;
+    if (follow && f && listing && listing.address === f.address) return;
+    if (follow && !f && !listing && !force) return;
+    const now = Date.now();
+    if (!force && now - lastReq < 250) return;
+    lastReq = now;
+    post('listing', follow ? null : wantAddr);
+  }
+  $('fsel').onchange = (e) => { follow = false; wantAddr = Number(e.target.value); post('listing', wantAddr); };
+  $('topc').onclick = () => { follow = true; wantAddr = null; post('listing', null); };
+  $('dbg-on').onchange = (e) => post('debug', e.target.checked);
+  $('step').onclick = () => { follow = true; post('step'); };
+  $('stepover').onclick = () => { follow = true; post('stepOver'); };
+
+  const EXC = { 2: 'NMI', 3: 'HardFault', 11: 'SVCall', 14: 'PendSV', 15: 'SysTick' };
+  function updateRegs(s) {
+    const c = s.cpu;
+    const vals = c.r.concat([c.sp, c.lr, c.pc]);
+    const names = REGN.concat(['SP', 'LR', 'PC']);
+    const box = $('regs');
+    if (box.childElementCount !== names.length) {
+      box.textContent = '';
+      names.forEach((n) => {
+        const d = document.createElement('div'); d.className = 'reg';
+        d.appendChild(document.createElement('span')).textContent = n;
+        d.appendChild(document.createElement('span'));
+        box.appendChild(d);
+      });
+    }
+    const still = s.state !== 'running';
+    // regBase = Stand vor der letzten Änderung, regCur = aktueller Stand. Die Markierung bleibt
+    // stehen, auch wenn derselbe Stand mehrfach gemeldet wird (z. B. im Leerlauf).
+    if (!still || regCur === null) { regBase = null; regCur = vals.slice(); }
+    else if (vals.some((v, i) => v !== regCur[i])) { regBase = regCur; regCur = vals.slice(); }
+    names.forEach((n, i) => {
+      const d = box.children[i];
+      d.children[1].textContent = hex8(vals[i]);
+      d.classList.toggle('chg', still && regBase !== null && regBase[i] !== vals[i]);
+    });
+    const fl = $('flags');
+    if (fl.childElementCount !== 4) {
+      fl.textContent = '';
+      ['N', 'Z', 'C', 'V'].forEach((n) => { const e = document.createElement('span'); e.className = 'flag'; e.textContent = n; fl.appendChild(e); });
+    }
+    [c.n, c.z, c.c, c.v].forEach((v, i) => fl.children[i].classList.toggle('on', v));
+    const where = c.func ? c.func.name + (c.func.offset ? ' + ' + c.func.offset : '') : '–';
+    const mode = c.ipsr === 0 ? 'Thread-Modus' : 'in Ausnahme ' + (EXC[c.ipsr] || (c.ipsr >= 16 ? 'IRQ ' + (c.ipsr - 16) : c.ipsr));
+    $('cpuinfo').textContent = '';
+    [['Funktion', where], ['Modus', mode], ['PRIMASK', c.primask ? '1 (Interrupts gesperrt)' : '0'], ['Schlaf', c.sleeping ? 'ja (wartet auf Interrupt)' : 'nein']]
+      .forEach((p) => { const d = document.createElement('div'); d.textContent = p[0] + ': ' + p[1]; $('cpuinfo').appendChild(d); });
+  }
+  function updateDebug(s) {
+    lastSnap = s;
+    $('dbg-on').checked = !!s.debug;
+    const can = s.debug && (s.state === 'ready' || s.state === 'paused' || s.state === 'running');
+    $('step').disabled = !can;
+    $('stepover').disabled = !can;
+    $('dbg-hint').textContent = s.debug
+      ? 'Einzelschritt hält die laufende Simulation an. Mit dem Punkt links neben einem Befehl setzt du einen Haltepunkt; Start führt ab hier weiter aus.'
+      : 'Debug-Modus aus: Die Simulation läuft ungestört in Echtzeit. Einzelschritt und Haltepunkte sind erst im Debug-Modus aktiv.';
+    updateRegs(s);
+    markPc(s.state !== 'running');
+    markBreakpoints();
+    updateBpList(s);
+    refreshListing(false);
+  }
+  function updateBpList(s) {
+    const box = $('bplist');
+    const key = s.breakpoints.join(',') + '|' + s.pc;
+    if (box.dataset.key === key) return;
+    box.dataset.key = key;
+    box.textContent = '';
+    if (!s.breakpoints.length) { box.textContent = 'Keine Haltepunkte gesetzt.'; return; }
+    const h = document.createElement('span'); h.textContent = 'Haltepunkte (Klick entfernt):'; box.appendChild(h);
+    s.breakpoints.slice().sort((a, b) => a - b).forEach((a) => {
+      const f = funcs.find((x) => a >= x.address && a < x.address + x.size);
+      const c = document.createElement('span');
+      c.className = 'bpc' + (a === (s.pc >>> 0) ? ' here' : '');
+      c.textContent = hex8(a) + (f ? ' (' + f.name + (a > f.address ? ' + ' + (a - f.address) : '') + ')' : '') + (a === (s.pc >>> 0) ? ' · hier angehalten' : '');
+      c.title = 'Haltepunkt entfernen';
+      c.onclick = () => post('bp', a);
+      box.appendChild(c);
+    });
+  }
+
+  // ---------- Blockdiagramm der Pipeline ----------
+  const DPCOL = ['#3b6fb6', '#7b57b4', '#2f8a55', '#b3731f', '#1f8a91'];
+  const DPNAME = ['IF · Befehl holen', 'ID · Dekodieren', 'EX · Ausführen', 'MEM · Speicher', 'WB · Zurückschreiben'];
+  const DP = { t: {}, w: {}, b: {}, rows: [] };
+  (function buildDatapath() {
+    const svg = $('dp');
+    const defs = el('defs', {}, svg);
+    for (let k = 0; k < 4; k++) {
+      const m = el('marker', { id: 'ah' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 10, markerHeight: 10, markerUnits: 'userSpaceOnUse', orient: 'auto' }, defs);
+      el('path', { d: 'M0 0 L10 5 L0 10 z', class: 'ahc' + k }, m);
+    }
+    const gBg = el('g', {}, svg), gW = el('g', {}, svg), gB = el('g', {}, svg), gT = el('g', {}, svg);
+    const wire = (name, d, dash) => {
+      const p = el('path', { d: d, class: 'w s0' + (dash ? ' dash' : ''), 'marker-end': 'url(#ah0)' }, gW);
+      DP.w[name] = p; p.dataset.dash = dash ? '1' : ''; p.dataset.fw = /^f[AB]/.test(name) ? '1' : ''; p.dataset.hide = /^rp/.test(name) ? '1' : '';
+    };
+    const box = (name, x, y, w, h, cls) => { DP.b[name] = el('rect', { x: x, y: y, width: w, height: h, rx: 4, class: 'bx ' + (cls || '') }, gB); };
+    const tx = (name, x, y, str, cls, anchor) => {
+      const t = el('text', { x: x, y: y, class: cls || '', 'text-anchor': anchor || 'start' }, gT);
+      t.textContent = str; if (name) DP.t[name] = t; return t;
+    };
+
+    // Bänder und Beschriftung der Stufen
+    for (let i = 0; i < 5; i++) {
+      const top = i * 224;
+      el('rect', { x: 0, y: top, width: 900, height: 190, class: 'band band' + i, fill: DPCOL[i], 'fill-opacity': 0.09 }, gBg);
+      el('rect', { x: 24, y: top + 8, width: 176, height: 24, rx: 4, fill: DPCOL[i] }, gB);
+      el('text', { x: 112, y: top + 25, 'text-anchor': 'middle', class: 'chip' }, gT).textContent = DPNAME[i];
+      tx('h' + i, 212, top + 25, '–', 'm hd hd' + i);
+    }
+    // Pipeline-Register
+    const bars = ['IF/ID', 'ID/EX', 'EX/MEM', 'MEM/WB'];
+    bars.forEach((n, i) => {
+      const y = i * 224 + 196;
+      DP.b['bar' + i] = el('rect', { x: 24, y: y, width: 626, height: 22, rx: 3, class: 'bx pr' }, gB);
+      tx(null, 32, y + 15, n, 'bold');
+      tx('bar' + i, 100, y + 15, '–', 'm small');
+    });
+
+    // ---- IF (oben = 0)
+    wire('pc_fl', 'M300 71 H420');
+    wire('pc_ad', 'M245 94 V118');
+    wire('ad_mx', 'M190 130 H106');
+    wire('mx_pc', 'M78 108 V71 H190');
+    wire('red', 'M34 528 H14 V150 H50');
+    wire('fl_b0', 'M545 128 V196');
+    box('pc', 190, 48, 110, 46); tx(null, 245, 65, 'PC', 'dim small', 'middle'); tx('pc', 245, 85, '–', 'm', 'middle');
+    box('mx', 50, 108, 56, 62); tx(null, 78, 134, 'MUX', 'small', 'middle');
+    tx(null, 112, 123, 'PC+n', 'dim tiny'); tx(null, 20, 146, 'Ziel', 'dim tiny'); tx('mxs', 78, 161, '', 'tiny', 'middle');
+    box('ad', 190, 118, 110, 34); tx('add', 245, 133, 'PC + 2', 'small', 'middle'); tx('addv', 245, 147, '', 'm tiny', 'middle');
+    box('fl', 420, 44, 250, 84); tx(null, 545, 62, 'Programmspeicher (Flash)', 'bold small', 'middle');
+    tx(null, 432, 86, 'Adresse', 'dim small'); tx('fla', 658, 86, '–', 'm', 'end');
+    tx(null, 432, 110, 'Befehl', 'dim small'); tx('flb', 658, 110, '–', 'm', 'end');
+    tx('rdt', 20, 183, '', 'bad tiny');
+    // Legende
+    tx(null, 696, 54, 'Legende', 'bold small');
+    [['s1', 'aktiver Weg im Takt'], ['s2', 'Forwarding'], ['s3', 'Sprung / verworfen']].forEach((x, i) => {
+      el('path', { d: 'M696 ' + (70 + i * 18) + ' h30', class: 'w ' + x[0] }, gW);
+      tx(null, 734, 74 + i * 18, x[1], 'small');
+    });
+    tx(null, 696, 134, 'Echter Cortex-M0+: nur 2 Stufen,', 'dim tiny');
+    tx(null, 696, 146, 'IF = Fetch, ID bis WB zusammen', 'dim tiny');
+    tx(null, 696, 158, '= Decode + Execute.', 'dim tiny');
+
+    // ---- ID (oben = 224)
+    wire('b0_dec', 'M175 218 V272');
+    wire('dec_b1', 'M175 364 V420');
+    wire('imm_b1', 'M395 376 V420');
+    wire('rpA', 'M290 294 H676 V266 H686');
+    wire('rpB', 'M290 322 H664 V266 H686');
+    box('dec', 60, 272, 230, 92); tx(null, 175, 290, 'Befehlsdekoder', 'bold small', 'middle');
+    tx(null, 72, 312, 'Operation', 'dim small'); tx('dop', 282, 312, '–', 'm', 'end');
+    tx(null, 72, 332, 'liest', 'dim small'); tx('drd', 282, 332, '–', 'm', 'end');
+    tx(null, 72, 352, 'schreibt', 'dim small'); tx('dwr', 282, 352, '–', 'm', 'end');
+    box('imm', 330, 336, 130, 40); tx(null, 395, 352, 'Konstante', 'dim small', 'middle'); tx('dimm', 395, 369, '–', 'm', 'middle');
+    tx('rpAt', 300, 288, '', 'm small'); tx('rpBt', 300, 316, '', 'm small');
+    tx('dstall', 480, 392, '', 'warn bold small');
+
+    // ---- EX (oben = 448)
+    wire('b1_mA', 'M256 442 V504');
+    wire('b1_mB', 'M326 442 V504');
+    wire('b1_br', 'M112 442 V496');
+    wire('mA_alu', 'M256 544 V560');
+    wire('mB_alu', 'M326 544 V560');
+    wire('alu_val', 'M347 572 H420');
+    wire('alu_b2', 'M291 612 V644');
+    wire('fA1', 'M216 644 V518 H230');
+    wire('fA2', 'M206 868 V532 H230');
+    wire('fB1', 'M372 644 V518 H352');
+    wire('fB2', 'M384 868 V532 H352');
+    box('br', 34, 496, 156, 64); tx(null, 112, 514, 'Sprung-Logik', 'bold small', 'middle'); tx('brt', 112, 538, 'kein Sprung', 'm small', 'middle');
+    box('mA', 230, 504, 52, 40); tx(null, 256, 519, 'A', 'bold small', 'middle'); tx('mAs', 256, 535, 'ID/EX', 'tiny', 'middle');
+    box('mB', 300, 504, 52, 40); tx(null, 326, 519, 'B', 'bold small', 'middle'); tx('mBs', 326, 535, 'ID/EX', 'tiny', 'middle');
+    DP.b.alu = el('polygon', { points: '232,560 270,560 291,574 312,560 350,560 336,612 246,612', class: 'bx' }, gB);
+    tx(null, 291, 589, 'ALU', 'dim tiny', 'middle'); tx('aluop', 291, 605, '–', 'm bold small', 'middle');
+    box('vals', 420, 496, 230, 128); tx(null, 535, 513, 'ALU-Werte', 'bold small', 'middle');
+    tx('la', 430, 536, 'A', 'dim small'); tx('va', 642, 536, '–', 'm', 'end');
+    tx('lb', 430, 560, 'B', 'dim small'); tx('vb', 642, 560, '–', 'm', 'end');
+    tx('lr', 430, 584, 'Ergebnis', 'dim small'); tx('vr', 642, 584, '–', 'm', 'end');
+    tx(null, 430, 608, 'Flags NZCV', 'dim small'); tx('vf', 642, 608, '–', 'm', 'end');
+
+    // ---- MEM (oben = 672)
+    wire('b2_ad', 'M109 666 V728');
+    wire('b2_sr', 'M430 666 V716');
+    wire('ad_sr', 'M184 756 H300');
+    wire('sr_b3', 'M560 772 H620 V868');
+    wire('byp', 'M640 666 V868', true);
+    box('mad', 34, 728, 150, 56); tx('mal', 109, 746, 'Adresse', 'dim small', 'middle'); tx('ma', 109, 771, '–', 'm', 'middle');
+    box('sr', 300, 716, 260, 118); tx('srt', 430, 734, 'Datenspeicher', 'bold small', 'middle');
+    tx('srm', 430, 752, 'kein Zugriff', 'small', 'middle');
+    for (let k = 0; k < 4; k++) tx('srw' + k, 312, 774 + k * 16, '', 'm small');
+    tx('bypt', 646, 760, 'ALU-Ergebnis', 'dim tiny'); tx(null, 646, 771, 'ohne Speicher', 'dim tiny');
+
+    // ---- WB (oben = 896)
+    wire('b3_mx', 'M150 890 V956');
+    wire('mx_wb', 'M180 981 H210');
+    wire('wr', 'M470 996 H792 V604');
+    box('wmx', 120, 956, 60, 50); tx(null, 150, 978, 'MUX', 'small', 'middle'); tx('wms', 150, 996, '', 'tiny', 'middle');
+    box('wb', 210, 948, 260, 100); tx(null, 340, 966, 'Zurückschreiben', 'bold small', 'middle');
+    for (let k = 0; k < 4; k++) tx('wbw' + k, 224, 988 + k * 16, '', 'm');
+    tx('wbs', 340, 1040, '', 'dim tiny', 'middle');
+
+    // ---- Registerdatei (rechts, über ID bis EX)
+    box('rf', 686, 236, 212, 364, ''); tx(null, 792, 254, 'Registerdatei', 'bold small', 'middle');
+    for (let i = 0; i < 15; i++) {
+      const y = 266 + i * 22;
+      const rect = el('rect', { x: 690, y: y, width: 204, height: 20, rx: 3, class: 'rfr' }, gB);
+      const nm = el('text', { x: 696, y: y + 14, class: 'm small' }, gT);
+      const vl = el('text', { x: 728, y: y + 14, class: 'm small' }, gT);
+      const pe = el('text', { x: 800, y: y + 14, class: 'm small pend' }, gT);
+      const tg = el('text', { x: 891, y: y + 14, class: 'tiny bold', 'text-anchor': 'end' }, gT);
+      DP.rows.push({ rect: rect, nm: nm, vl: vl, pe: pe, tg: tg });
+    }
+    // Erklärung über der Registerdatei (seit 0.14.1): unten läuft die Rückschreib-Leitung von WB herein
+    tx(null, 690, 186, 'Gelb: Wert ist berechnet, aber noch', 'dim tiny');
+    tx(null, 690, 198, 'nicht in WB zurückgeschrieben (→).', 'dim tiny');
+    tx(null, 690, 214, 'L = gelesen (ID), S = geschrieben (WB)', 'dim tiny');
+  })();
+
+  function dpSetW(name, st) {
+    const p = DP.w[name];
+    p.setAttribute('class', 'w s' + st + (p.dataset.dash ? ' dash' : '') + (p.dataset.fw ? ' fw' : ''));
+    if (p.dataset.hide && st === 0) { p.setAttribute('class', 'w s0 hid'); p.removeAttribute('marker-end'); return; }
+    p.setAttribute('marker-end', 'url(#ah' + st + ')');
+  }
+  function dpT(name, str) { DP.t[name].textContent = str; }
+  function dpBox(name, on) { DP.b[name].classList.toggle('on', !!on); }
+  const regRow = (label) => {
+    if (label === 'sp') return 13;
+    if (label === 'lr') return 14;
+    const m = /^r([0-9]+)$/.exec(label);
+    return m ? Number(m[1]) : -1;
+  };
+  const hexN = (v, bytes) => '0x' + (v >>> 0).toString(16).padStart(bytes * 2, '0');
+  const flagTxt = (f) => (f.n ? 1 : 0) + ' ' + (f.z ? 1 : 0) + ' ' + (f.c ? 1 : 0) + ' ' + (f.v ? 1 : 0);
+
+  function updateDatapath(p) {
+    Object.keys(DP.w).forEach((k) => dpSetW(k, 0));
+    Object.keys(DP.b).forEach((k) => dpBox(k, false));
+    const S = p.stages.map((st) => st.slot);
+    const live = (sl) => !!sl && sl.state !== 'flushed';
+    const rdRows = new Set(), wrRows = new Set();
+
+    // Kopfzeilen: welcher Befehl ist in der Stufe?
+    p.stages.forEach((st, i) => {
+      const sl = st.slot, t = DP.t['h' + i];
+      if (!sl) dpT('h' + i, st.bubble === 'stall' ? 'Bubble (Wartetakt)' : st.bubble === 'flush' ? 'Bubble (verworfen)' : 'leer');
+      else dpT('h' + i, hex8(sl.addr) + '   ' + sl.text + (sl.state === 'flushed' ? '   (verworfen)' : sl.state === 'stalled' ? '   (wartet)' : ''));
+      t.setAttribute('class', 'm hd hd' + i + (sl && sl.state === 'flushed' ? ' bad' : sl && sl.state === 'stalled' ? ' warn' : (!sl ? ' dim' : '')));
+    });
+
+    // ---- IF
+    {
+      const sl = S[0], on = live(sl);
+      const red = p.redirect !== null && p.redirect !== undefined;
+      dpT('pc', sl ? hex8(sl.addr) : '–');
+      dpT('fla', sl ? hex8(sl.addr) : '–');
+      dpT('flb', sl && sl.hex ? sl.hex : '–');
+      const sz = sl && sl.hex && sl.hex.replace(/[^0-9a-fA-F]/g, '').length >= 8 ? 4 : 2;
+      dpT('add', 'PC + ' + sz);
+      dpT('addv', sl ? '= ' + hex8(sl.addr + sz) : '');
+      dpT('mxs', red ? 'Ziel' : sl && sl.state === 'stalled' ? 'PC hält' : sl ? 'PC+n' : '');
+      dpT('rdt', red ? 'PC ← ' + hex8(p.redirect) + ' (Sprung/Ausnahme in EX)' : '');
+      dpBox('pc', on); dpBox('fl', on); dpBox('ad', on); dpBox('mx', on || red);
+      if (on) {
+        dpSetW('pc_fl', 1); dpSetW('pc_ad', 1); dpSetW('fl_b0', 1);
+        if (sl.state !== 'stalled') { dpSetW('ad_mx', red ? 0 : 1); dpSetW('mx_pc', red ? 0 : 1); }
+      }
+      if (red) { dpSetW('red', 3); dpSetW('mx_pc', 3); }
+    }
+
+    // ---- ID
+    {
+      const sl = S[1], on = live(sl);
+      const dp = sl ? sl.dp : null;
+      dpT('dop', dp ? dp.op : '–');
+      dpT('drd', dp && dp.reads.length ? dp.reads.map((r) => r.label).join(', ') : '–');
+      dpT('dwr', dp && dp.dests.length ? dp.dests.join(', ') : '–');
+      dpT('dimm', dp && dp.imm !== undefined ? '#' + dp.imm : '–');
+      dpT('rpAt', ''); dpT('rpBt', '');
+      dpT('dstall', sl && sl.state === 'stalled' ? '⏸ Wartetakt (Hazard): ID hält den Befehl fest' : '');
+      dpBox('dec', on); dpBox('imm', on && dp.imm !== undefined);
+      if (on) {
+        dpSetW('b0_dec', 1); dpSetW('dec_b1', 1);
+        if (dp.imm !== undefined) dpSetW('imm_b1', 1);
+        [['rpA', 'rpAt', 676, 294], ['rpB', 'rpBt', 664, 322]].forEach((pt, k) => {
+          const r = dp.reads[k]; if (!r) return;
+          const row = regRow(r.label);
+          dpT(pt[1], (k === 0 ? 'Lesen 1: ' : 'Lesen 2: ') + r.label + ' = ' + hex8(r.value));
+          if (row >= 0) {
+            rdRows.add(row);
+            DP.w[pt[0]].setAttribute('d', 'M290 ' + pt[3] + ' H' + pt[2] + ' V' + (276 + row * 22) + ' H686');
+            dpSetW(pt[0], 1);
+          }
+        });
+      }
+    }
+
+    // ---- EX
+    {
+      const sl = S[2], on = live(sl) && sl.dp.executed;
+      const dp = sl ? sl.dp : null;
+      dpT('aluop', on ? dp.op : '–');
+      dpT('la', 'A'); dpT('lb', 'B'); dpT('lr', 'Ergebnis');
+      dpT('va', '–'); dpT('vb', '–'); dpT('vr', '–'); dpT('vf', '–');
+      dpT('mAs', 'ID/EX'); dpT('mBs', 'ID/EX');
+      dpT('brt', on && sl.kind === 'branch' ? (dp.taken ? 'genommen → ' + hex8(dp.target) : 'nicht genommen') : 'kein Sprung');
+      if (on) {
+        dpBox('alu', true); dpBox('vals', true); dpBox('br', sl.kind === 'branch');
+        if (dp.opA) { dpT('la', 'A (' + dp.opA.label + ')'); dpT('va', hex8(dp.opA.value)); dpBox('mA', true); dpSetW('mA_alu', 1); }
+        if (dp.opB) { dpT('lb', 'B (' + dp.opB.label + ')'); dpT('vb', hex8(dp.opB.value)); dpBox('mB', true); dpSetW('mB_alu', 1); }
+        if (dp.result) { dpT('lr', 'Ergebnis (' + dp.result.label + ')'); dpT('vr', hex8(dp.result.value)); dpSetW('alu_val', 1); }
+        if (dp.flagsOut) dpT('vf', flagTxt(dp.flagsOut) + ' (neu)'); else dpT('vf', 'unverändert');
+        dpSetW('alu_b2', 1);
+        if (dp.opA) dpSetW('b1_mA', dp.fwdA ? 0 : 1);
+        if (dp.opB) dpSetW('b1_mB', dp.fwdB ? 0 : 1);
+        if (dp.fwdA) { dpT('mAs', dp.fwdA); dpSetW(dp.fwdA === 'EX/MEM' ? 'fA1' : 'fA2', 2); }
+        if (dp.fwdB) { dpT('mBs', dp.fwdB); dpSetW(dp.fwdB === 'EX/MEM' ? 'fB1' : 'fB2', 2); }
+        if (sl.kind === 'branch') { dpSetW('b1_br', 1); if (dp.taken) dpSetW('red', 3); }
+      }
+    }
+
+    // ---- MEM
+    {
+      const sl = S[3], on = live(sl) && sl.dp.executed;
+      const m = on ? sl.dp.mem : null;
+      for (let k = 0; k < 4; k++) dpT('srw' + k, '');
+      dpT('ma', '–'); dpT('mal', 'Adresse');
+      dpT('srt', 'Datenspeicher'); dpT('srm', on ? 'kein Speicherzugriff' : '–');
+      if (m) {
+        const reg = m.addr >= 0x20000000 && m.addr < 0x40000000 ? 'SRAM' : m.addr >= 0x08000000 && m.addr < 0x10000000 ? 'Flash' : m.addr >= 0x40000000 ? 'Peripherie' : 'Speicher';
+        dpT('srt', 'Datenspeicher (' + reg + ')');
+        dpT('ma', hex8(m.addr)); dpT('mal', m.viaSp ? 'Adresse (aus SP)' : 'Adresse');
+        dpT('srm', (m.load ? 'LESEN' : 'SCHREIBEN') + ' · ' + (m.words.length > 1 ? m.words.length + ' Wörter' : m.size + ' Byte'));
+        m.words.slice(0, 4).forEach((w, k) => {
+          if (m.words.length > 4 && k === 3) { dpT('srw3', '… +' + (m.words.length - 3) + ' weitere'); return; }
+          dpT('srw' + k, hex8(m.addr + 4 * k) + '  ' + w.label + ' = ' + hexN(w.value, m.size));
+        });
+        dpBox('mad', true); dpBox('sr', true);
+        dpSetW('b2_ad', 1); dpSetW('ad_sr', 1);
+        if (m.load) dpSetW('sr_b3', 1); else dpSetW('b2_sr', 1);
+      } else if (on) {
+        dpSetW('byp', 1);
+      }
+    }
+
+    // ---- WB
+    {
+      const sl = S[4], on = live(sl) && sl.dp.executed;
+      for (let k = 0; k < 4; k++) dpT('wbw' + k, '');
+      dpT('wbs', ''); dpT('wms', '');
+      if (on) {
+        const w = sl.dp.writes.map((x) => x.label + ' ← ' + hex8(x.value));
+        if (sl.dp.flagsOut) w.push('Flags NZCV ← ' + flagTxt(sl.dp.flagsOut));
+        if (!w.length) dpT('wbw0', 'schreibt kein Register');
+        w.slice(0, 4).forEach((x, k) => dpT('wbw' + k, x));
+        const fromMem = sl.kind === 'load';
+        dpT('wbs', w.length ? (fromMem ? 'Quelle: Lesewert aus dem Speicher' : 'Quelle: ALU-Ergebnis') : '');
+        dpT('wms', w.length ? (fromMem ? 'Speicher' : 'ALU') : '');
+        dpBox('wb', true); dpBox('wmx', w.length > 0);
+        if (w.length) { dpSetW('b3_mx', 1); dpSetW('mx_wb', 1); dpSetW('wr', 1); }
+        sl.dp.writes.forEach((x) => { const r = regRow(x.label); if (r >= 0) wrRows.add(r); });
+      }
+    }
+
+    // ---- Pipeline-Register
+    {
+      const a = S[1], b = S[2], c = S[3], d = S[4];
+      dpT('bar0', live(a) ? 'Befehl ' + a.hex + ' (' + a.text + ') · PC ' + hex8(a.addr) : '–');
+      dpBox('bar0', live(a));
+      const ex = live(b) && b.dp.executed ? b.dp : null;
+      dpT('bar1', ex ? 'A = ' + (ex.opA ? hex8(ex.opA.value) : '–') + ' · B = ' + (ex.opB ? hex8(ex.opB.value) : '–') + ' · Ziel: ' + (ex.dests.length ? ex.dests.join(', ') : 'kein Register') : '–');
+      dpBox('bar1', !!ex);
+      const me = live(c) && c.dp.executed ? c.dp : null;
+      dpT('bar2', me ? (me.result ? me.result.label + ' = ' + hex8(me.result.value) : 'kein ALU-Ergebnis') + (me.mem && !me.mem.load ? ' · Schreibdaten: ' + me.mem.words.map((x) => x.label).join(', ') : '') : '–');
+      dpBox('bar2', !!me);
+      const wb = live(d) && d.dp.executed ? d.dp : null;
+      dpT('bar3', wb ? (wb.writes.length ? wb.writes.map((x) => x.label + ' = ' + hex8(x.value)).join(', ') : 'nichts zu schreiben') : '–');
+      dpBox('bar3', !!wb);
+    }
+
+    // ---- Registerdatei
+    p.regs.forEach((r, i) => {
+      const row = DP.rows[i]; if (!row) return;
+      row.nm.textContent = r.name; row.vl.textContent = hex8(r.value);
+      row.pe.textContent = r.pending !== undefined ? '→' + hex8(r.pending) : '';
+      row.tg.textContent = (rdRows.has(i) ? 'L' : '') + (wrRows.has(i) ? 'S' : '');
+      row.rect.setAttribute('class', 'rfr' + (rdRows.has(i) ? ' rd' : '') + (wrRows.has(i) ? ' wr' : '') + (r.changed ? ' chg' : '') + (r.pending !== undefined ? ' pend' : ''));
+      row.nm.setAttribute('class', 'm small' + (r.name === 'SP' ? ' bold' : ''));
+    });
+  }
+
+  // ---------- Schaltbild „Einfach“ (seit 0.14.0) ----------
+  // Fünf Stufen nebeneinander, 7 Blöcke, ohne Multiplexer und Pipeline-Register. Daten wie im ausführlichen Bild.
+  const SD = { t: {}, w: {}, b: {} };
+  (function buildSimple() {
+    const svg = $('sdp');
+    const defs = el('defs', {}, svg);
+    for (let k = 0; k < 4; k++) {
+      const m = el('marker', { id: 'sah' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 11, markerHeight: 11, markerUnits: 'userSpaceOnUse', orient: 'auto' }, defs);
+      el('path', { d: 'M0 0 L10 5 L0 10 z', class: 'ahc' + k }, m);
+    }
+    const gBg = el('g', {}, svg), gW = el('g', {}, svg), gB = el('g', {}, svg), gT = el('g', {}, svg);
+    const COLX = [0, 205, 425, 665, 870], COLW = [200, 215, 235, 200, 230];
+    for (let i = 0; i < 5; i++) {
+      const cx = COLX[i] + COLW[i] / 2;
+      el('rect', { x: COLX[i], y: 0, width: COLW[i], height: 480, rx: 6, class: 'band band' + i, fill: DPCOL[i], 'fill-opacity': 0.09 }, gBg);
+      el('rect', { x: COLX[i] + 10, y: 10, width: COLW[i] - 20, height: 28, rx: 5, fill: DPCOL[i] }, gB);
+      el('text', { x: cx, y: 29, 'text-anchor': 'middle', class: 'chip' }, gT).textContent = DPNAME[i];
+      SD.t['h' + i] = el('text', { x: cx, y: 62, 'text-anchor': 'middle', class: 'ins' }, gT);
+      SD.t['hs' + i] = el('text', { x: cx, y: 80, 'text-anchor': 'middle', class: 'small' }, gT);
+    }
+    const wire = (name, d, opt) => {
+      const p = el('path', { d: d, class: 'w s0', 'marker-end': 'url(#sah0)' }, gW);
+      SD.w[name] = p; p.dataset.dash = opt && opt.dash ? '1' : ''; p.dataset.hide = opt && opt.hide ? '1' : '';
+      p.dataset.nohead = opt && opt.nohead ? '1' : '';
+    };
+    const box = (name, x, y, w, h) => { SD.b[name] = el('rect', { x: x, y: y, width: w, height: h, rx: 6, class: 'bx' }, gB); };
+    const tx = (name, x, y, str, cls) => {
+      const t = el('text', { x: x, y: y, class: cls || '', 'text-anchor': 'middle' }, gT);
+      t.textContent = str; if (name) SD.t[name] = t; return t;
+    };
+    // Leitungen. ALU-Eingänge: oben Operand 2 (Register oder Konstante), unten Operand 1 (Register); Forwarding von unten.
+    // Die Führung ist kreuzungsfrei: Operand 2 senkrecht bei x = 440, Operand 1 bei x = 455, Konstante mündet bei (440, 240).
+    wire('pc_fl', 'M100 174 V228');
+    wire('pc_add', 'M170 136 H195 V104 H140 V116');
+    wire('fl_dec', 'M180 270 H223');
+    wire('dec_rf', 'M312 312 V338');
+    wire('imm', 'M400 240 H440 V220 H468');
+    wire('rfB', 'M400 372 H440 V220 H468');
+    wire('rfA', 'M400 404 H455 V300 H468');
+    wire('alu_out', 'M600 260 H645', { nohead: true });
+    wire('alu_mem', 'M645 260 H688');
+    wire('mem_wb', 'M840 260 H893');
+    wire('byp', 'M645 260 V350 H885 V292 H893', { dash: true });
+    wire('wb_rf', 'M985 312 V462 H312 V452');
+    wire('fw', 'M930 312 V430 H520 V310', { hide: true });
+    wire('br', 'M535 202 V92 H60 V116', { dash: true, hide: true });
+    // Blöcke
+    box('pc', 30, 118, 140, 56); tx(null, 100, 140, 'PC', 'bold small'); tx('pcv', 100, 162, '–', 'm');
+    tx('addl', 182, 129, '+2', 'tiny');
+    box('fl', 20, 230, 160, 82); tx(null, 100, 252, 'Programmspeicher', 'bold small'); tx(null, 100, 270, '(Flash)', 'dim small'); tx('flv', 100, 296, '–', 'm');
+    box('dec', 225, 230, 175, 82); tx(null, 312, 252, 'Befehlsdekoder', 'bold small'); tx('dop', 312, 274, '–', 'm'); tx('dinf', 312, 298, '', 'dim small');
+    tx(null, 416, 211, 'Konstante', 'dim tiny');
+    SD.jn = el('circle', { cx: 440, cy: 240, r: 3, class: 'jn' }, gW);
+    box('rf', 225, 340, 175, 110); tx(null, 312, 360, 'Registerdatei', 'bold small'); tx(null, 312, 377, 'r0 … r12, SP, LR, PC', 'dim tiny');
+    tx('rf1', 312, 398, '', 'm tiny'); tx('rf2', 312, 415, '', 'm tiny'); tx('rf3', 312, 436, '', 'm tiny');
+    SD.b.alu = el('polygon', { points: '470,200 600,232 600,288 470,320 470,276 486,260 470,244', class: 'bx' }, gB);
+    tx(null, 530, 234, 'ALU', 'bold small'); tx('aop', 532, 252, '–', 'm tiny'); tx('ar1', 532, 269, '', 'm tiny'); tx('ar2', 532, 285, '', 'm tiny');
+    box('mem', 690, 210, 150, 100); tx('mt', 765, 236, 'Datenspeicher', 'bold small'); tx('mr', 765, 254, '', 'dim small');
+    tx('m1', 765, 278, '–', 'small'); tx('m2', 765, 296, '', 'm tiny');
+    box('wb', 895, 210, 180, 100); tx(null, 985, 236, 'Zurückschreiben', 'bold small');
+    tx('w1', 985, 262, '', 'm tiny'); tx('w2', 985, 280, '', 'm tiny'); tx('w3', 985, 298, '', 'dim small');
+    tx('bypl', 800, 344, 'Ergebnis ohne Speicher', 'dim tiny');
+    tx('fwl', 700, 424, '', 'small');
+    tx('brl', 545, 150, '', 'bad small'); tx('brl2', 545, 166, '', 'bad small');
+    SD.t.brl.setAttribute('text-anchor', 'start'); SD.t.brl2.setAttribute('text-anchor', 'start');
+  })();
+  function sdW(name, st) {
+    const p = SD.w[name];
+    if (p.dataset.hide && st === 0) { p.setAttribute('class', 'w s0 hid'); p.removeAttribute('marker-end'); return; }
+    p.setAttribute('class', 'w s' + st + (p.dataset.dash ? ' dash' : ''));
+    if (st > 0) p.parentNode.appendChild(p); // aktive Leitung oben, gemeinsame Abschnitte bleiben farbig
+    if (p.dataset.nohead) p.removeAttribute('marker-end'); else p.setAttribute('marker-end', 'url(#sah' + st + ')');
+  }
+  function sdT(name, str) { SD.t[name].textContent = str; }
+  function sdBox(name, on) { SD.b[name].classList.toggle('on', !!on); }
+  const cut = (str, n) => (str.length > n ? str.slice(0, n - 1) + '…' : str);
+  function updateSimple(p) {
+    Object.keys(SD.w).forEach((k) => sdW(k, 0));
+    Object.keys(SD.b).forEach((k) => sdBox(k, false));
+    SD.jn.setAttribute('class', 'jn');
+    ['rf1', 'rf2', 'rf3', 'ar1', 'ar2', 'm2', 'w1', 'w2', 'w3', 'fwl', 'brl', 'brl2', 'dinf', 'mr'].forEach((k) => sdT(k, ''));
+    const S = p.stages.map((st) => st.slot);
+    const live = (sl) => !!sl && sl.state !== 'flushed';
+    p.stages.forEach((st, i) => {
+      const sl = st.slot;
+      sdT('h' + i, sl ? cut(sl.text, i === 2 ? 26 : 24) : st.bubble ? 'Bubble' : 'leer');
+      sdT('hs' + i, !sl ? (st.bubble === 'stall' ? 'Wartetakt' : st.bubble === 'flush' ? 'verworfen' : '') : sl.state === 'flushed' ? 'verworfen' : sl.state === 'stalled' ? 'wartet' : '');
+      const cls = sl && sl.state === 'flushed' ? ' bad' : (sl && sl.state === 'stalled') || st.bubble === 'stall' ? ' warn' : !sl ? ' dim' : '';
+      SD.t['h' + i].setAttribute('class', 'ins' + cls);
+      SD.t['hs' + i].setAttribute('class', 'small' + (cls || ' dim'));
+    });
+    // IF
+    {
+      const sl = S[0], on = live(sl);
+      sdT('pcv', sl ? hex8(sl.addr) : '–');
+      sdT('flv', sl && sl.hex ? sl.hex : '–');
+      sdT('addl', sl && sl.hex && sl.hex.replace(/[^0-9a-fA-F]/g, '').length >= 8 ? '+4' : '+2');
+      sdBox('pc', on); sdBox('fl', on);
+      if (on) { sdW('pc_fl', 1); sdW('fl_dec', 1); if (sl.state !== 'stalled') sdW('pc_add', 1); }
+    }
+    // ID
+    {
+      const sl = S[1], on = live(sl), dp = sl ? sl.dp : null;
+      sdT('dop', dp ? dp.op : '–');
+      if (dp) sdT('dinf', dp.dests.length ? 'Ziel ' + dp.dests.join(', ') + (dp.imm !== undefined ? ' · #' + dp.imm : '') : dp.imm !== undefined ? 'Konstante #' + dp.imm : '');
+      sdBox('dec', on);
+      if (on) {
+        sdW('dec_rf', dp.reads.length ? 1 : 0);
+        dp.reads.slice(0, 2).forEach((r, k) => sdT('rf' + (k + 1), 'liest ' + r.label + ' = ' + hex8(r.value)));
+        if (dp.reads.length) sdBox('rf', true);
+      }
+    }
+    // EX
+    {
+      const sl = S[2], on = live(sl) && sl.dp.executed, dp = sl ? sl.dp : null;
+      sdT('aop', on ? dp.op : '–');
+      if (on) {
+        sdBox('alu', true);
+        const isImm = (o) => !!o && /^#/.test(o.label);
+        // Operand 1 unten, Operand 2 oben; eine Konstante läuft über den oberen Eingang
+        if (dp.opA) sdW(isImm(dp.opA) ? 'imm' : 'rfA', dp.fwdA && !isImm(dp.opA) ? 0 : 1);
+        if (dp.opB) sdW(isImm(dp.opB) ? 'imm' : 'rfB', dp.fwdB && !isImm(dp.opB) ? 0 : 1);
+        SD.jn.setAttribute('class', 'jn' + ((dp.opA && isImm(dp.opA)) || (dp.opB && isImm(dp.opB)) ? ' on' : ''));
+        if (sl.kind === 'branch') {
+          sdT('ar1', dp.taken ? 'Sprung' : 'kein Sprung');
+          if (dp.taken) sdT('ar2', '→ ' + hex8(dp.target));
+        } else if (dp.result) {
+          sdT('ar1', dp.result.label + ' =');
+          sdT('ar2', hex8(dp.result.value));
+        }
+        const f = dp.fwdA || dp.fwdB;
+        if (f) {
+          const fromMem = f === 'EX/MEM';
+          SD.w.fw.setAttribute('d', 'M' + (fromMem ? 765 : 930) + ' 312 V430 H520 V310');
+          sdW('fw', 2);
+          const lbl = dp.fwdA ? dp.opA.label : dp.opB.label;
+          sdT('fwl', 'Forwarding aus ' + (fromMem ? 'MEM' : 'WB') + ': ' + lbl + ' ist schon fertig');
+          SD.t.fwl.setAttribute('class', 'small fwt');
+        }
+      }
+    }
+    if (p.redirect !== null && p.redirect !== undefined) {
+      sdW('br', 3); sdT('brl', 'Sprungziel'); sdT('brl2', '→ ' + hex8(p.redirect));
+    }
+    // MEM
+    {
+      const sl = S[3], on = live(sl) && sl.dp.executed;
+      const m = on ? sl.dp.mem : null;
+      sdT('m1', on ? 'nicht benutzt' : '–'); sdT('mt', 'Datenspeicher');
+      SD.t.m1.setAttribute('class', 'small' + (on && !m ? ' dim' : ''));
+      if (m) {
+        const reg = m.addr >= 0x20000000 && m.addr < 0x40000000 ? 'SRAM' : m.addr >= 0x08000000 && m.addr < 0x10000000 ? 'Flash' : m.addr >= 0x40000000 ? 'Peripherie' : 'Speicher';
+        sdT('mr', '(' + reg + ')');
+        sdT('m1', (m.load ? 'LESEN' : 'SCHREIBEN') + ' · ' + (m.words.length > 1 ? m.words.length + ' Wörter' : m.size + ' Byte'));
+        sdT('m2', hex8(m.addr));
+        sdBox('mem', true); sdW('alu_out', 1); sdW('alu_mem', 1);
+        if (m.load) sdW('mem_wb', 1);
+      } else if (on) {
+        sdW('alu_out', 1); sdW('byp', 1);
+      }
+    }
+    // WB
+    {
+      const sl = S[4], on = live(sl) && sl.dp.executed;
+      if (on) {
+        const w = sl.dp.writes.map((x) => x.label + ' ← ' + hex8(x.value));
+        if (sl.dp.flagsOut) w.push('NZCV ← ' + flagTxt(sl.dp.flagsOut));
+        sdT('w1', w[0] || 'schreibt nichts');
+        if (w[1]) sdT('w2', w.length > 2 ? w[1] + ' …' : w[1]);
+        sdT('w3', sl.dp.writes.length ? 'in die Registerdatei' : '');
+        sdBox('wb', true);
+        if (sl.dp.writes.length) {
+          sdW('wb_rf', 1); sdBox('rf', true);
+          const x = sl.dp.writes[0];
+          sdT('rf3', 'WB: ' + x.label + ' = ' + hex8(x.value));
+        }
+      }
+    }
+  }
+  function pDetail(full) {
+    $('p-simple').classList.toggle('active', !full);
+    $('p-full').classList.toggle('active', full);
+    $('p-simple-box').hidden = full; $('p-full-box').hidden = !full;
+    saveState({ pfull: full });
+    if (lastSnap && lastSnap.pipeline) { if (full) updateDatapath(lastSnap.pipeline); else updateSimple(lastSnap.pipeline); }
+  }
+  $('p-simple').onclick = () => pDetail(false);
+  $('p-full').onclick = () => pDetail(true);
+  pDetail(!!(vscode.getState() || {}).pfull);
+
+  // ---------- Pipeline-Ansicht (Lehrbuchmodell) ----------
+  const STG = ['IF', 'ID', 'EX', 'MEM', 'WB'];
+  const STG_SUB = ['Befehl holen', 'Dekodieren', 'Ausführen', 'Speicher', 'Zurückschreiben'];
+  const pstageBox = [];
+  (function buildStages() {
+    const box = $('p-stages');
+    STG.forEach((n, i) => {
+      const d = document.createElement('div'); d.className = 'pstg'; d.dataset.i = String(i);
+      const h = document.createElement('h4'); h.textContent = n;
+      const sm = document.createElement('small'); sm.textContent = STG_SUB[i]; h.appendChild(sm);
+      const c = document.createElement('div'); c.className = 'pcard empty';
+      d.appendChild(h); d.appendChild(c); box.appendChild(d); pstageBox.push(c);
+    });
+  })();
+  let playTimer = null;
+  function stopPlay() {
+    if (playTimer) { clearInterval(playTimer); playTimer = null; }
+    $('p-play').textContent = '▶ Abspielen';
+  }
+  function startPlay() {
+    stopPlay();
+    const per = Number($('p-speed').value) || 2;
+    playTimer = setInterval(() => post('pstep', 1), Math.round(1000 / per));
+    $('p-play').textContent = '⏸ Anhalten';
+  }
+  $('p-clk').onclick = () => post('pstep', 1);
+  $('p-ins').onclick = () => post('pinstr');
+  $('p-refill').onclick = () => post('prefill');
+  $('p-play').onclick = () => { if (playTimer) stopPlay(); else startPlay(); };
+  $('p-speed').onchange = () => { if (playTimer) startPlay(); };
+  $('p-mode').onchange = (e) => { saveState({ pmode: e.target.value }); post('pmode', e.target.value); };
+
+  function fillCard(card, st) {
+    card.textContent = '';
+    const sl = st.slot;
+    if (!sl) {
+      if (st.bubble) {
+        card.className = 'pcard bubble ' + st.bubble;
+        card.textContent = st.bubble === 'stall' ? 'Bubble (Wartetakt)' : 'Bubble (verworfen)';
+      } else { card.className = 'pcard empty'; card.textContent = '–'; }
+      return;
+    }
+    card.className = 'pcard ' + (sl.state === 'ok' ? '' : sl.state);
+    const a = document.createElement('div'); a.className = 'pa'; a.textContent = hex8(sl.addr);
+    const t = document.createElement('div'); t.className = 'pt';
+    const sp = sl.text.indexOf(' ');
+    const b = document.createElement('b'); b.textContent = sp < 0 ? sl.text : sl.text.slice(0, sp);
+    t.appendChild(b); if (sp >= 0) t.appendChild(document.createTextNode(sl.text.slice(sp)));
+    card.appendChild(a); card.appendChild(t);
+    if (sl.comment) { const c = document.createElement('div'); c.className = 'pc'; c.textContent = sl.comment; card.appendChild(c); }
+    const d = document.createElement('div'); d.className = 'pd'; d.textContent = sl.detail; card.appendChild(d);
+    sl.fwd.forEach((f) => { const g = document.createElement('span'); g.className = 'fwdtag'; g.textContent = '⇢ ' + f; card.appendChild(g); });
+  }
+  function cellInfo(code) {
+    if (!code) return { cls: '', txt: '' };
+    if (code === 'EXf') return { cls: 'c-EX c-fwd', txt: 'EX' };
+    if (code[0] === 's') return { cls: 'c-stall', txt: code.slice(1) };
+    if (code[0] === 'x') return { cls: 'c-x', txt: code.slice(1) };
+    return { cls: 'c-' + code, txt: code };
+  }
+  function updatePipeline(s) {
+    const tabOpen = !$('tab-dbg').hidden && !$('sub-pipe').hidden;
+    const can = s.state === 'ready' || s.state === 'paused' || s.state === 'running';
+    ['p-clk', 'p-ins', 'p-refill'].forEach((id) => { $(id).disabled = !can; });
+    if (!can && playTimer) stopPlay();
+    if (!tabOpen) return;
+    const p = s.pipeline;
+    if (p) $('p-mode').value = p.mode;
+    $('p-hint').textContent = s.state === 'running'
+      ? 'Die Simulation läuft in Echtzeit. „Takt“ hält sie an und führt ab dem aktuellen Stand im Lehrbuchmodell weiter.'
+      : 'Jeder Takt schiebt alle Befehle eine Stufe weiter. Der Befehl wird beim Eintritt in EX vom echten Emulator ausgeführt. Die Registerdatei im Diagramm zeigt, was bis WB geschrieben ist; gelb markierte Werte (→) sind schon berechnet, aber noch nicht zurückgeschrieben. Deshalb ist der SP im Assembler dem Modell bis zu 2 Takte voraus.';
+    if (!p) return;
+    if ($('p-full-box').hidden) updateSimple(p); else updateDatapath(p);
+    p.stages.forEach((st, i) => fillCard(pstageBox[i], st));
+    const stats = $('p-stats'); stats.textContent = '';
+    [['Takt', String(p.cycle)], ['Befehle fertig (WB)', String(p.retired)],
+     ['Takte pro Befehl', p.cpi == null ? '–' : p.cpi.toFixed(2).replace('.', ',')],
+     ['Wartetakte (Stall)', String(p.stallCycles)], ['verworfene Befehle', String(p.flushedInsns)],
+     ['nächster Fetch', hex8(p.fetchPc)], ['echte M0+-Zyklen', s.cycles.toLocaleString('de-DE')]]
+      .forEach((x) => { const e = document.createElement('span'); e.textContent = x[0] + ': '; const b = document.createElement('b'); b.textContent = x[1]; e.appendChild(b); stats.appendChild(e); });
+    const ev = $('p-events'); ev.textContent = '';
+    const lines = p.events.length ? p.events : [p.cycle === 0 ? 'Noch kein Takt ausgeführt. „Takt“ startet das Fließband.' : 'Nichts Besonderes: jeder Befehl rückt eine Stufe weiter.'];
+    lines.forEach((l) => {
+      const li = document.createElement('li'); li.textContent = l;
+      if (/^Stall|Hazard/.test(l)) li.className = 'warn';
+      if (/verworfen|Ausnahme|angehalten|BKPT|Lockup/.test(l)) li.className = 'bad';
+      ev.appendChild(li);
+    });
+    // Registerdatei
+    const rb = $('p-regs');
+    if (rb.childElementCount !== p.regs.length) {
+      rb.textContent = '';
+      p.regs.forEach((r) => { const d = document.createElement('div'); d.className = 'reg'; d.appendChild(document.createElement('span')).textContent = r.name; d.appendChild(document.createElement('span')); rb.appendChild(d); });
+    }
+    p.regs.forEach((r, i) => { rb.children[i].children[1].textContent = hex8(r.value); rb.children[i].classList.toggle('chg', r.changed); });
+    const fb = $('p-flags');
+    if (fb.childElementCount !== 4) { fb.textContent = ''; ['N', 'Z', 'C', 'V'].forEach((n) => { const e = document.createElement('span'); e.className = 'flag'; e.textContent = n; fb.appendChild(e); }); }
+    [p.flags.n, p.flags.z, p.flags.c, p.flags.v].forEach((v, i) => fb.children[i].classList.toggle('on', v));
+    // Mehrtaktdiagramm
+    const tb = $('p-diag'); tb.textContent = '';
+    const head = document.createElement('tr');
+    const h0 = document.createElement('th'); h0.textContent = 'Takt'; head.appendChild(h0);
+    p.columns.forEach((c, i) => { const h = document.createElement('th'); h.textContent = String(c); if (i === p.columns.length - 1) h.className = 'cur'; head.appendChild(h); });
+    tb.appendChild(head);
+    p.rows.forEach((r) => {
+      const tr = document.createElement('tr');
+      const l = document.createElement('td'); l.className = 'lbl'; l.textContent = hex8(r.addr) + '  ' + r.text; tr.appendChild(l);
+      r.cells.forEach((code) => { const ci = cellInfo(code); const td = document.createElement('td'); td.className = ci.cls; td.textContent = ci.txt; tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+  }
+
+
+  // ---------- Speicher-Ansicht ----------
+  let memBase = 0x08000000; // Codespeicher öffnet mit dem Flash (seit 0.14.0)
+  let memPrev = null; // { base, bytes, vars }
+  const hexRows = [];
+  (function buildHex() {
+    const box = $('m-hex');
+    for (let r = 0; r < 16; r++) {
+      const row = document.createElement('div'); row.className = 'hrow';
+      const a = document.createElement('span'); a.className = 'ha';
+      const b = document.createElement('span'); b.className = 'hb';
+      const cells = [];
+      for (let i = 0; i < 16; i++) { const c = document.createElement('span'); c.textContent = '--'; b.appendChild(c); cells.push(c); }
+      const t = document.createElement('span'); t.className = 'hc';
+      row.appendChild(a); row.appendChild(b); row.appendChild(t); box.appendChild(row);
+      hexRows.push({ a, cells, t });
+    }
+  })();
+  function gotoMem(addr) {
+    memBase = (Math.max(0, Math.min(0xffffff00, addr)) & ~15) >>> 0;
+    memPrev = null;
+    post('mview', memBase);
+  }
+  $('m-sram').onclick = () => { $('m-follow').checked = false; gotoMem(0x20000000); };
+  $('m-flash').onclick = () => { $('m-follow').checked = false; gotoMem(0x08000000); };
+  $('m-sp').onclick = () => { if (lastSnap) gotoMem(lastSnap.cpu.sp & ~255); };
+  $('m-pc').onclick = () => { $('m-follow').checked = false; if (lastSnap) gotoMem(lastSnap.cpu.pc & ~255); };
+  $('m-prev').onclick = () => { $('m-follow').checked = false; gotoMem(memBase - 256); };
+  $('m-next').onclick = () => { $('m-follow').checked = false; gotoMem(memBase + 256); };
+  function goInput() {
+    const t = $('m-addr').value.trim().replace(/^0x/i, '');
+    if (!/^[0-9a-fA-F]{1,8}$/.test(t)) { $('m-region').textContent = 'Ungültige Adresse – bitte hexadezimal, z. B. 0x20000000'; return; }
+    $('m-follow').checked = false;
+    gotoMem(parseInt(t, 16));
+  }
+  $('m-go').onclick = goInput;
+  $('m-addr').onkeydown = (e) => { if (e.key === 'Enter') goInput(); };
+  const hx2 = (n) => n.toString(16).padStart(2, '0');
+  function updateMemory(s) {
+    if ($('tab-dbg').hidden || $('sub-mem').hidden || !s.memory) return;
+    const m = s.memory, w = m.window;
+    if ($('m-follow').checked) {
+      const want = (m.sp & ~255) >>> 0;
+      if (want !== memBase) { gotoMem(want); return; }
+    }
+    if (w.base !== memBase) return; // Antwort für eine ältere Anfrage
+    const still = s.state !== 'running';
+    const same = memPrev && memPrev.base === w.base;
+    const owner = new Array(w.length).fill(-1);
+    // engere (kleinere) Bereiche gewinnen; Variablen vor Funktionen
+    const order = w.ranges.map((r, i) => i).sort((a, b) => (w.ranges[b].size - w.ranges[a].size));
+    order.forEach((ri) => { const r = w.ranges[ri]; for (let k = Math.max(r.address, w.base); k < Math.min(r.address + r.size, w.base + w.length); k++) owner[k - w.base] = ri; });
+    for (let r = 0; r < 16; r++) {
+      const row = hexRows[r];
+      row.a.textContent = hex8(w.base + r * 16);
+      let ascii = '';
+      for (let i = 0; i < 16; i++) {
+        const k = r * 16 + i, b = w.bytes[k], addr = w.base + k, c = row.cells[i];
+        c.textContent = b < 0 ? '--' : hx2(b);
+        ascii += b >= 0x20 && b < 0x7f ? String.fromCharCode(b) : '·';
+        let cls = b < 0 ? 'na' : '';
+        const ri = owner[k];
+        if (ri >= 0) { const rg = w.ranges[ri]; cls += ' ' + (rg.kind === 'variable' ? 'v' : 'f') + (ri % 2); c.title = rg.name + ' (' + hex8(rg.address) + ' + ' + (addr - rg.address) + ')'; } else c.title = hex8(addr);
+        if (addr >= m.sp && addr < m.sp + 4) cls += ' sp';
+        if (addr >= (m.pc & ~1) && addr < (m.pc & ~1) + 2) cls += ' pcb';
+        if (still && same && memPrev.bytes[k] !== b) cls += ' chg';
+        c.className = cls.trim();
+      }
+      row.t.textContent = ascii;
+    }
+    $('m-region').textContent = w.region ? w.region + ' · ' + hex8(w.base) + ' – ' + hex8(w.base + w.length - 1) : 'nicht abgebildeter Adressbereich (Zugriff würde einen HardFault auslösen)';
+    // Variablen
+    const vt = $('m-vars');
+    vt.textContent = '';
+    const head = document.createElement('tr');
+    ['Variable', 'Adresse', 'Größe', 'Wert'].forEach((h) => { const th = document.createElement('th'); th.textContent = h; head.appendChild(th); });
+    vt.appendChild(head);
+    const pv = memPrev && memPrev.vars;
+    if (!m.vars.length) {
+      const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 4; td.style.opacity = '.7';
+      td.textContent = 'Keine Variablen im ELF gefunden.'; tr.appendChild(td); vt.appendChild(tr);
+    }
+    m.vars.forEach((v) => {
+      const tr = document.createElement('tr'); tr.className = 'vrow'; tr.title = 'Zur Variable springen';
+      tr.onclick = () => { $('m-follow').checked = false; gotoMem(v.address); };
+      const cells = [v.name, hex8(v.address), v.size + ' B'];
+      cells.forEach((t) => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
+      const td = document.createElement('td');
+      const txt = td_text(v);
+      td.textContent = txt;
+      const old = pv ? pv.get(v.address) : undefined;
+      if (still && old !== undefined && old !== txt) td.className = 'chg';
+      tr.appendChild(td); vt.appendChild(tr);
+    });
+    const map = new Map(); m.vars.forEach((v) => map.set(v.address, td_text(v)));
+    memPrev = { base: w.base, bytes: w.bytes.slice(), vars: still ? map : (memPrev && memPrev.vars) || map };
+  }
+  function td_text(v) {
+    if (v.value !== null) return '0x' + v.value.toString(16).padStart(v.size * 2, '0') + '  (' + v.value + ')';
+    return v.bytes.map((b) => (b < 0 ? '--' : hx2(b))).join(' ') + (v.size > v.bytes.length ? ' …' : '');
+  }
+
+  // ---------- Stack-Ansicht ----------
+  let stkPrev = null;
+  function updateStack(s) {
+    if ($('tab-dbg').hidden || $('sub-stack').hidden || !s.stack) return;
+    const k = s.stack;
+    const still = s.state !== 'running';
+    const warn = $('s-warn');
+    if (k.state === 'overflow') { warn.hidden = false; warn.textContent = 'Stack-Überlauf: Der SP liegt unter dem Ende der globalen Variablen (' + hex8(k.dataEnd) + '). Der Stack überschreibt Variablen oder den Heap.'; }
+    else if (k.state === 'outside') { warn.hidden = false; warn.textContent = 'Der SP (' + hex8(k.sp) + ') zeigt nicht ins RAM (oder ist nicht durch 4 teilbar). Ein Zugriff über den Stack würde einen HardFault auslösen.'; }
+    else warn.hidden = true;
+    const sum = $('s-sum'); sum.textContent = '';
+    const dec = (n) => n.toLocaleString('de-DE');
+    [['SP', hex8(k.sp)], ['Stack-Anfang', hex8(k.top)], ['belegt', dec(k.usedBytes) + ' Byte'],
+     ['frei bis Variablen/Heap', k.freeBytes === null ? '–' : dec(k.freeBytes) + ' Byte'],
+     ['tiefster beobachteter SP', k.deepestSp === null ? '–' : hex8(k.deepestSp) + ' (' + dec(k.top - k.deepestSp) + ' Byte)']]
+      .forEach((x) => { const e = document.createElement('span'); e.textContent = x[0] + ': '; const b = document.createElement('b'); b.textContent = x[1]; e.appendChild(b); sum.appendChild(e); });
+    // RAM-Balken
+    const bar = $('s-bar'); bar.textContent = '';
+    const total = k.ramEnd - k.ramBase;
+    const dataPart = k.dataEnd === null ? 0 : Math.max(0, Math.min(k.dataEnd, k.ramEnd) - k.ramBase);
+    const spC = Math.max(k.ramBase, Math.min(k.sp, k.ramEnd));
+    const stackPart = Math.max(0, k.top - spC);
+    const freePart = Math.max(0, total - dataPart - stackPart - Math.max(0, k.ramEnd - k.top));
+    [['rb-data', dataPart, 'globale Variablen / Heap: ' + dec(dataPart) + ' Byte'], ['rb-free', freePart, 'frei: ' + dec(freePart) + ' Byte'], ['rb-stack', stackPart, 'Stack: ' + dec(stackPart) + ' Byte']]
+      .forEach((x) => { const d = document.createElement('div'); d.className = x[0]; d.style.width = (100 * x[1] / total) + '%'; d.title = x[2]; bar.appendChild(d); });
+    // Wörter, hohe Adressen oben
+    const tb = $('s-tab'); tb.textContent = '';
+    const hr = document.createElement('tr');
+    ['Adresse', 'SP +', 'Wert', 'Deutung'].forEach((h) => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+    tb.appendChild(hr);
+    if (k.truncated) {
+      const tr = document.createElement('tr'); tr.className = 'cut'; const td = document.createElement('td'); td.colSpan = 4;
+      td.textContent = '… weiter oben liegen ältere Einträge (bis ' + hex8(k.top) + ') …'; tr.appendChild(td); tb.appendChild(tr);
+    }
+    if (!k.words.length) {
+      const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 4; td.style.opacity = '.7';
+      td.textContent = k.state === 'empty' ? 'Der Stack ist leer (SP = Stack-Anfang).' : 'Keine lesbaren Stack-Einträge.'; tr.appendChild(td); tb.appendChild(tr);
+    }
+    const prev = stkPrev && stkPrev.sp === k.sp ? stkPrev.map : null;
+    const cur = new Map();
+    for (let i = k.words.length - 1; i >= 0; i--) {
+      const w = k.words[i];
+      const tr = document.createElement('tr'); tr.className = 'k-' + w.kind + (w.offset === 0 ? ' spr' : '');
+      const a = document.createElement('td'); a.textContent = hex8(w.address);
+      const o = document.createElement('td'); o.className = 'o'; o.textContent = String(w.offset);
+      const v = document.createElement('td'); v.textContent = hex8(w.value);
+      if (still && prev && prev.get(w.address) !== w.value) v.className = 'chg';
+      cur.set(w.address, w.value);
+      const l = document.createElement('td'); l.className = 'l'; l.textContent = (w.offset === 0 ? '◀ SP   ' : '') + w.label;
+      tr.appendChild(a); tr.appendChild(o); tr.appendChild(v); tr.appendChild(l); tb.appendChild(tr);
+    }
+    stkPrev = { sp: k.sp, map: still ? cur : (stkPrev ? stkPrev.map : cur) };
+    const ol = $('s-calls'); ol.textContent = '';
+    k.calls.forEach((c) => {
+      const li = document.createElement('li');
+      const b = document.createElement('b'); b.textContent = c.where; li.appendChild(b);
+      const sm = document.createElement('small'); sm.textContent = c.text; li.appendChild(sm);
+      ol.appendChild(li);
+    });
+  }
+
+  // ---------- Steuerung & Status ----------
+  $('start').onclick = () => post('start');
+  $('pause').onclick = () => post('pause');
+  $('reset').onclick = () => post('reset');
+  $('load').onclick = () => post('load');
+  $('speed').onchange = (e) => { post('speed', e.target.value); const tsl = $('tm-slow'); if ([].some.call(tsl.options, (o) => o.value === e.target.value)) tsl.value = e.target.value; };
+  const names = { empty: 'keine Firmware', ready: 'bereit', running: 'läuft', paused: 'pausiert', halted: 'angehalten', error: 'Fehler' };
+  window.addEventListener('message', (ev) => {
+    const m = ev.data;
+    if (m.type === 'functions') { funcs = m.functions; fillFunctions(); return; }
+    if (m.type === 'listing') { listing = m.listing; renderListing(); return; }
+    if (m.type !== 'state') return;
+    const s = m.snapshot;
+    lastOutputs = s.outputs || {};
+    lastStateSnap = s;
+    timingUpdate(s);
+    updaters.forEach((u) => u.update(lastOutputs, s));
+    chipUpdate(s);
+    consoleUpdate(s);
+    mqttUpdate(s);
+    $('file').textContent = m.file || 'Keine Firmware geladen.';
+    if (Array.isArray(m.solutions)) { solutions = m.solutions; solSync(); }
+    if (typeof m.solutionSeq === 'number' && m.solutionSeq !== solSeq) { solSeq = m.solutionSeq; solBox.checked = !!m.solution && m.solution === curScenario; }
+    $('s-state').textContent = names[s.state] || s.state;
+    $('s-time').textContent = s.simSeconds.toFixed(3) + ' s';
+    $('s-cycles').textContent = s.cycles.toLocaleString('de-DE');
+    $('s-pc').textContent = '0x' + (s.pc >>> 0).toString(16).padStart(8, '0');
+    $('s-factor').textContent = s.realtimeFactor == null ? '–' : s.realtimeFactor.toFixed(2) + '× Echtzeit';
+    const msg = $('msg'); msg.textContent = s.message; msg.className = s.state === 'error' ? 'error' : '';
+    const running = s.state === 'running';
+    $('start').disabled = !(s.state === 'ready' || s.state === 'paused');
+    $('pause').disabled = !running;
+    $('reset').disabled = s.state === 'empty';
+    if (m.speedValue) { $('speed').value = m.speedValue; const tsl = $('tm-slow'); if ([].some.call(tsl.options, (o) => o.value === m.speedValue)) tsl.value = m.speedValue; }
+    updateDebug(s);
+    updatePipeline(s);
+    updateMemory(s);
+    updateStack(s);
+    timerUpdate(s);
+  });
+  { // Beim Öffnen immer die Startseite (Entscheidung Nutzer 29.11.2026). Gemerkt bleiben Unterpunkt im Prozessor,
+    // und die eingeklappte Leiste (seit 0.15.0 liegt Pinout im Prozessor). Alte Stände (bis 0.13.x) kannten tab/sub bzw. pipe/mem/stack als Reiter.
+    const st = vscode.getState() || {};
+    let sub = st.sub;
+    if (SUBS.indexOf(st.tab) >= 0) sub = st.tab;
+    curSub = SUBS.indexOf(sub) >= 0 ? sub : 'code';
+    navMini(!!st.navMini);
+    showArea('start');
+  }
+  { const pm = (vscode.getState() || {}).pmode; if (pm) { $('p-mode').value = pm; post('pmode', pm); } }
+  post('ready');
+  sendInputs();
+</script>
+<div class="credit">Alexander Kramer${ver ? ' · v' + ver : ''}</div>
+</body>
+</html>`;
+}

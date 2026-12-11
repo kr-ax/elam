@@ -1,0 +1,1079 @@
+/**
+ * VS-Code-unabhängiger Simulator: verbindet Emulator-Kern, Peripherie und ELF-Lader
+ * und stellt eine zeitgesteuerte Ausführung bereit. Dadurch ist er ohne VS Code testbar.
+ */
+import {
+  CortexM0Plus,
+  createStm32c031Bus,
+  loadStm32c031Elf,
+  attachStm32c031Gpio,
+  attachStm32c031ScbVtor,
+  attachStm32c031Flash,
+  attachCortexM0PlusSystem,
+  attachStm32c031Crc,
+  attachStm32c031Syscfg,
+  attachStm32c031Usart,
+  attachStm32c031Exti,
+  attachStm32c031Timer,
+  attachStm32c031Adc,
+  ADC_CHANNEL_PINS,
+  type Stm32C031AdcModel,
+  type AdcConversion,
+  connectTimerOutputs,
+  connectTimerInputs,
+  attachUsartPins,
+  attachStm32c031Spi,
+  type Stm32C031SpiModel,
+  attachStm32c031I2c,
+  type Stm32C031I2cModel,
+  STM32C031_TIMERS,
+  EXC_IRQ_BASE,
+  type Stm32C031TimerModel,
+  type TimerView,
+  STM32C031_USART1,
+  STM32C031_USART2,
+  type Stm32C031UsartModel,
+  type Stm32C031ExtiModel,
+  parseElfSymbols,
+  findFunction,
+  listFunction,
+  disassembleThumb,
+  PipelineModel,
+  readMemoryWindow,
+  buildStackView,
+  buildVariables,
+  type MemoryWindow,
+  type VariableView,
+  type StackView,
+  type HazardMode,
+  type PipelineView,
+  type Stm32C031GpioModel,
+  type PackagePinState,
+  LQFP48_PINS,
+  packagePin,
+  packagePinStates,
+  type ElfSymbols,
+  type FunctionListing,
+} from '@m0plus/core';
+import { CrossingScene } from './scenes/crossing.ts';
+import { ConveyorScene } from './scenes/conveyor.ts';
+import { ServoScene } from './scenes/servo.ts';
+import { ServomotorScene } from './scenes/servomotor.ts';
+import { StepperScene } from './scenes/stepper.ts';
+import { KeypadScene } from './scenes/keypad.ts';
+import { RpmScene, type Tim3Info } from './scenes/rpm.ts';
+import { BottlesScene } from './scenes/bottles.ts';
+import { AwningScene } from './scenes/awning.ts';
+import { WeatherScene } from './scenes/weather.ts';
+import { RfidScene } from './scenes/rfid.ts';
+import { ShiftRegScene } from './scenes/shiftreg.ts';
+import { PcfScene } from './scenes/pcf8574.ts';
+import { TankScene } from './scenes/tank.ts';
+import { DuskScene } from './scenes/dusk.ts';
+import { SCENE_IDS, type SimScene, type SceneId, type SceneCmd, type SceneView } from './scenes/scene.ts';
+
+/** Szenen mit eigenem Umwelt-Modell (zyklengenau im Simulator gerechnet). */
+export type { SceneId, SceneCmd };
+export { SCENE_IDS };
+
+/** Ausgangspegel aller Gehäusepins (alle false, wenn keine Pin-Zustände vorliegen). */
+export function pinOutputs(pins: readonly PackagePinState[]): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  for (const p of LQFP48_PINS) out[p.name] = false;
+  for (const p of pins) out[p.name] = p.outHigh;
+  return out;
+}
+
+/** Zeichen der seriellen Schnittstelle: [Folgenummer, USART-Nummer 1|2, Byte]. */
+export type ConsoleItem = [seq: number, usart: 1 | 2, byte: number];
+
+/**
+ * Konsole (Serial): Zeichen, die die Firmware über USART1/USART2 sendet. `items` enthält nur noch nicht
+ * quittierte Zeichen; der Empfänger leert seinen Text, wenn sich `epoch` ändert (Reset, ELF neu geladen).
+ */
+export interface ConsoleView {
+  epoch: number;
+  items: ConsoleItem[];
+  last: number;
+  /** Zeichen, die wegen des Ringpuffers verloren gingen */
+  dropped: number;
+}
+
+/** Pegelwechsel: [Folgenummer, Zyklenzähler, Pinname, Pegel 0/1]. */
+export type TimingEventTuple = [seq: number, cycle: number, pin: string, level: 0 | 1];
+
+/**
+ * Daten für das Timing-Diagramm. `events` enthält nur noch nicht quittierte Ereignisse
+ * (inkrementell); der Empfänger verwirft Doppelte über die Folgenummer und leert seinen Speicher,
+ * wenn sich `epoch` ändert (Reset, ELF neu geladen).
+ */
+export interface TimingView {
+  epoch: number;
+  clockHz: number;
+  events: TimingEventTuple[];
+  /** Folgenummer des letzten Ereignisses in `events` (sonst die zuletzt quittierte). */
+  last: number;
+  /** Vom Ringpuffer des Kerns verworfene Ereignisse. */
+  dropped: number;
+  /** Im Code verwendete Pins (Modus weicht vom Reset ab), z. B. ["PA2", "PA11"]. */
+  used: string[];
+  /** Seit 0.13.11: Einstellungen zum Dekodieren der Bussignale in der Ansicht (Takte je Bit; 0 = nicht eingerichtet). */
+  bus?: { uartBit: number; spiBit: number; cpol: boolean; cpha: boolean; lsbFirst: boolean };
+}
+
+/** Timer für die Lehransicht: Modellzustand plus NVIC-Sicht und Name des Interrupt-Handlers. */
+export interface TimerSnapshot extends TimerView {
+  nvicEnabled: boolean;
+  nvicPending: boolean;
+  nvicActive: boolean;
+  /** Funktion im Vektor des Update-IRQ (z. B. "TIM3_IRQHandler") */
+  handler: string | null;
+  /** Anzahl Eintritte in den Handler seit dem Reset */
+  isrEntries: number;
+}
+
+/**
+ * ADC für die Lupe (seit 0.10.0): letzte Wandlung und – falls die Firmware STM32duino-`analogRead` benutzt – die
+ * Auflösung, die `analogRead` zurückgibt (aus den Variablen `_readResolution`/`_internalReadResolution` der ELF).
+ */
+export interface AdcSnapshot {
+  enabled: boolean;
+  conversions: number;
+  adcClockHz: number;
+  last: AdcConversion | null;
+  /** Auflösung (Bit), die analogRead() liefert; null = unbekannt (keine STM32duino-Variablen) */
+  readBits: number | null;
+  /** Auflösung (Bit), mit der STM32duino den ADC betreibt; null = unbekannt */
+  internalBits: number | null;
+  /** Pins der gewählten Kanäle und der letzten Wandlung (für die Chip-Ansicht) */
+  pins: string[];
+}
+
+export type SimState = 'empty' | 'ready' | 'running' | 'paused' | 'halted' | 'error';
+
+export interface SimSnapshot {
+  state: SimState;
+  ledOn: boolean;
+  /** Digitale Ausgänge des Controllers nach Port-Pin, z. B. { PA5: true }: true = Pin wird aktiv auf HIGH getrieben.
+   *  Enthält alle 45 GPIO-Pins des LQFP48. */
+  outputs: Record<string, boolean>;
+  /** Zustand aller 45 GPIO-Pins des LQFP48 in Pinnummern-Reihenfolge; leer, solange keine Firmware geladen ist. */
+  pins: PackagePinState[];
+  cycles: number;
+  simSeconds: number;
+  pc: number;
+  /** Verhältnis simulierte Zeit zu echter Zeit (1 = Echtzeit); null solange unbekannt. */
+  realtimeFactor: number | null;
+  speed: number;
+  message: string;
+  /** Debug-Modus eingeschaltet (Einzelschritt, Haltepunkte) */
+  debug: boolean;
+  /** Registerstand für die Debug-Ansicht */
+  cpu: CpuView;
+  /** Gesetzte Haltepunkte (Adressen) */
+  breakpoints: number[];
+  /** Pipeline-Lehrbuchmodell; null, solange die Pipeline-Ansicht nicht geöffnet ist */
+  pipeline: PipelineView | null;
+  /** Speicherfenster und Variablen; null, solange die Speicher-Ansicht nicht geöffnet ist */
+  memory: MemoryView | null;
+  /** Stack-Deutung; null, solange die Stack-Ansicht nicht geöffnet ist */
+  stack: StackView | null;
+  /** Pegelverlauf für das Timing-Diagramm; null, solange die Ansicht geschlossen ist */
+  timing: TimingView | null;
+  /** Textausgabe der Firmware (Serial); null, solange nichts gesendet wurde */
+  console: ConsoleView | null;
+  /** Timer (TIM1, TIM3, TIM14, TIM16, TIM17); null, solange die Timer-Ansicht geschlossen ist */
+  timers: TimerSnapshot[] | null;
+  /** Szene mit Umwelt-Modell (Bahnübergang, Förderband); null, solange keine Szene aktiv ist */
+  scene: SceneView | null;
+  /** ADC (letzte Wandlung); null, solange die Firmware den ADC nicht benutzt hat */
+  adc: AdcSnapshot | null;
+}
+
+export interface MemoryView {
+  window: MemoryWindow;
+  vars: VariableView[];
+  sp: number;
+  pc: number;
+}
+
+export interface CpuView {
+  r: number[]; // r0..r12
+  sp: number;
+  lr: number;
+  pc: number;
+  n: boolean;
+  z: boolean;
+  c: boolean;
+  v: boolean;
+  primask: boolean;
+  /** 0 = Thread-Modus, sonst Nummer der laufenden Ausnahme */
+  ipsr: number;
+  sleeping: boolean;
+  /** Funktion, in der der PC gerade steht */
+  func: { name: string; address: number; offset: number } | null;
+}
+
+export interface FunctionEntry { name: string; address: number; size: number }
+
+export const EMPTY_CPU: CpuView = {
+  r: new Array(13).fill(0), sp: 0, lr: 0, pc: 0, n: false, z: false, c: false, v: false,
+  primask: false, ipsr: 0, sleeping: false, func: null,
+};
+
+export class Simulator {
+  private cpu!: CortexM0Plus;
+  private gpio!: Stm32C031GpioModel;
+  private elf: Uint8Array | null = null;
+  private state: SimState = 'empty';
+  private message = 'Keine Firmware geladen.';
+  private speed = 1;
+  private targetCycles = 0;
+  private lastWall = 0;
+  private factor: number | null = null;
+  private factorWallStart = 0;
+  private factorCycleStart = 0;
+  private symbols: ElfSymbols = { functions: [], dataRanges: [] };
+  private debug = false;
+  private readonly userBreakpoints = new Set<number>();
+  private pipe: PipelineModel | null = null;
+  private pipeMode: HazardMode = 'forward';
+  private pipeWanted = false;
+  private memBase: number | null = null;
+  private stackWanted = false;
+  private minSp: number | null = null;
+  private epoch = 0;
+  private timingWanted = false;
+  private timingSent = 0;
+  private consoleLog: ConsoleItem[] = [];
+  private consoleSeq = 0;
+  private consoleSent = 0;
+  private consoleDropped = 0;
+  private usarts: Stm32C031UsartModel[] = [];
+  private timers: Stm32C031TimerModel[] = [];
+  private adc: Stm32C031AdcModel | null = null;
+  private timersWanted = false;
+  private irqEnabled: () => number = () => 0;
+  /** Eintritte in Interrupt-Handler je IRQ-Nummer (für die Timer-Ansicht) */
+  private isrCount = new Map<number, number>();
+  /** Von der Oberfläche gesetzte Eingangspegel (z. B. "PA7" → true); bleiben über Reset erhalten. */
+  private inputs = new Map<string, boolean>();
+  /** Pins, deren Pegelwechsel mit Kontaktprellen abgespielt werden (z. B. Taster), und die Prelldauer in ms (0 = aus). */
+  private bouncePins = new Set<string>();
+  private bounceMs = 0;
+  /** Geplante Pegel (Prellfolge), aufsteigend nach Zyklus. `level` null = Pin losgelassen. */
+  private bounceQueue: Array<{ at: number; name: string; level: boolean | null }> = [];
+  /** Aktive Szene (Bahnübergang) oder null; ihre Eingangspins kann die Oberfläche nicht überschreiben. */
+  private scene: SimScene | null = null;
+  /** Bis zu dieser Folgenummer hat die Szene das GPIO-Protokoll gelesen. */
+  private sceneSeen = 0;
+  /** SPI1 (seit 0.13.0) – für Busmonitor-Szenen */
+  spi: Stm32C031SpiModel | null = null;
+  /** I2C1 (seit 0.13.0) – Szenen hängen ihre Bausteine an */
+  i2c: Stm32C031I2cModel | null = null;
+
+  readonly clockHz: number;
+
+  constructor(clockHz = 48_000_000) {
+    this.clockHz = clockHz;
+  }
+
+  /** Lädt eine ELF-Datei und setzt die Simulation auf den Reset-Zustand. */
+  load(elfBytes: Uint8Array): void {
+    this.elf = elfBytes;
+    this.symbols = parseElfSymbols(elfBytes);
+    this.userBreakpoints.clear();
+    this.resetHardware();
+  }
+
+  /** Setzt CPU und Peripherie zurück (Firmware bleibt geladen). */
+  reset(): void {
+    if (!this.elf) return;
+    this.resetHardware();
+  }
+
+  private resetHardware(): void {
+    const bus = createStm32c031Bus();
+    const cpu = new CortexM0Plus(bus);
+    let exti: Stm32C031ExtiModel | null = null;
+    let timerIn: ((port: 'A', pin: number, level: boolean) => void) | null = null;
+    let usartPinIn: ((port: 'A', pin: number, level: boolean) => void) | null = null;
+    const gpio = attachStm32c031Gpio(bus, { now: () => cpu.cycles, onPinChange: (port, pin, level) => { exti?.pinChanged(port, pin, level); timerIn?.(port as 'A', pin, level); usartPinIn?.(port as 'A', pin, level); } });
+    attachStm32c031ScbVtor(bus, cpu);
+    attachStm32c031Flash(bus);
+    const system = attachCortexM0PlusSystem(bus, cpu);
+    this.consoleLog = [];
+    this.consoleSeq = 0;
+    this.consoleSent = 0;
+    this.consoleDropped = 0;
+    let usart1Pins: ReturnType<typeof attachUsartPins> | null = null;
+    const tx = (n: 1 | 2) => (byte: number, cycle: number): void => {
+      if (n === 1) usart1Pins?.txByte(byte, cycle);   // seit 0.13.0: Pinsignal an PB6 (USART1_TX)
+      this.consoleSeq++;
+      this.consoleLog.push([this.consoleSeq, n, byte]);
+      if (this.consoleLog.length > 16384) { this.consoleLog.shift(); this.consoleDropped++; }
+    };
+    this.usarts = [
+      attachStm32c031Usart(bus, gpio, STM32C031_USART1, { now: () => cpu.cycles, raise: (n) => system.raise(n), onTx: tx(1) }),
+      attachStm32c031Usart(bus, gpio, STM32C031_USART2, { now: () => cpu.cycles, raise: (n) => system.raise(n), onTx: tx(2) }),
+    ];
+    exti = attachStm32c031Exti(bus, { raise: (n) => system.raise(n), pinLevel: (port, pin) => gpio.pinLevel(port, pin) });
+    attachStm32c031Crc(bus);
+    attachStm32c031Syscfg(bus, gpio);
+    const irqBusy = (n: number): boolean =>
+      ((system.irqEnabled >>> n) & 1) === 0 || cpu.pending.has(EXC_IRQ_BASE + n) || cpu.active.includes(EXC_IRQ_BASE + n);
+    this.timers = STM32C031_TIMERS.map((cfg) => attachStm32c031Timer(bus, cfg, {
+      now: () => cpu.cycles, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), irqBusy, clockHz: this.clockHz,
+      onOutput: (c) => gpio.peripheralOutputChanged(c),   // PWM-Flanken: zyklengenau ins GPIO-Protokoll (Timing-Diagramm, Szenen)
+    }));
+    connectTimerOutputs(gpio, this.timers);
+    timerIn = connectTimerInputs(gpio, this.timers);   // seit 0.13.0: Input Capture
+    // seit 0.13.0: USART1 an den Pins (TX-Signal, RX-Abtastung); USART2 (Konsole) bleibt ohne Pinsignal
+    // Ein gemeinsamer Ticker für USART-Pins, SPI und I2C, der im Leerlauf nur ein Flag prüft (sonst kosten drei
+    // zusätzliche Aufrufe je Befehl ≈ 10–30 % Tempo). Die Modelle wecken ihn bei Registerzugriffen bzw. RX-Startbit.
+    let busActive = false;
+    const wake = (): void => { busActive = true; };
+    usart1Pins = attachUsartPins(gpio, this.usarts[0], { now: () => cpu.cycles, wake });
+    const u1 = usart1Pins;
+    usartPinIn = (port, pin, level) => u1.pinChanged(port, pin, level);
+    // (nach connectTimerOutputs: attachUsartPins verkettet gpio.afOutput mit den Timer-Ausgängen)
+    // seit 0.13.0: SPI1 als Master (Pinsignale SCK/MOSI, MISO-Abtastung); verkettet gpio.afOutput ebenfalls
+    const spi = attachStm32c031Spi(bus, gpio, { now: () => cpu.cycles, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), wake });
+    this.spi = spi;
+    // seit 0.13.0: I2C1 als Master (SCL/SDA als Open-Drain-Signal, Bausteine der Szene am Bus)
+    const i2c = attachStm32c031I2c(bus, gpio, { now: () => cpu.cycles, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), wake });
+    this.i2c = i2c;
+    // ADC (seit 0.10.0): Spannung an den Pins liefert die Szene (stetig in der Zeit, zum Ende der Abtastzeit gefragt)
+    const adc = attachStm32c031Adc(bus, gpio, {
+      now: () => cpu.cycles, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), irqBusy, clockHz: this.clockHz,
+      voltage: (pin, cycle) => {
+        const sc = this.scene;
+        if (!sc || !sc.analogVoltage) return null;
+        if (gpio.lastEventSeq !== this.sceneSeen) this.feedScene(gpio, sc);   // Flanken bis jetzt zuerst an die Szene
+        return sc.analogVoltage(pin, cycle);
+      },
+    });
+    this.adc = adc;
+    cpu.tickers.push(() => {
+      if (!busActive) return;
+      const a = u1.tick(), b = spi.tick(), c = i2c.tick();
+      busActive = a || b || c;
+    });
+    cpu.eventSources.push(() => i2c.ticksToNextEvent());
+    cpu.eventSources.push(() => spi.ticksToNextEvent());
+    cpu.eventSources.push(() => u1.ticksToNextEvent());
+    cpu.tickers.push(() => adc.tick());
+    cpu.eventSources.push(() => adc.ticksToNextEvent());
+    for (const t of this.timers) {
+      cpu.tickers.push(() => t.tick());
+      cpu.eventSources.push(() => t.ticksToNextIrqEvent());
+    }
+    // Szene: liest Ausgangsflanken zyklengenau aus dem GPIO-Protokoll und meldet ihr nächstes Ereignis,
+    // damit das Überspringen von Warteschleifen keine Kontaktflanke und keinen Zugstart überspringt.
+    // Seit 0.13.0: Szenen mit `watchConfig` (Matrixtastatur) erfahren auch Moduswechsel ohne Pegeländerung.
+    // Nur wenn sich bus.activity geändert hat, werden MODER/OTYPER/ODR der Ports A, B, C gelesen (ohne Nebenwirkung).
+    let lastAct = -1, lastCfg = '';
+    const cfgRegs = [0x5000_0000, 0x5000_0400, 0x5000_0800].flatMap((b) => [b, b + 0x04, b + 0x14]);
+    cpu.tickers.push(() => {
+      const sc = this.scene;
+      if (!sc) return;
+      if (gpio.lastEventSeq !== this.sceneSeen) this.feedScene(gpio, sc);
+      if (sc.watchConfig && bus.activity !== lastAct) {
+        let cfg = '';
+        for (const a of cfgRegs) cfg += bus.read32(a).toString(36) + ',';
+        lastAct = bus.activity;
+        if (cfg !== lastCfg) { lastCfg = cfg; sc.ioChanged?.(); if (gpio.lastEventSeq !== this.sceneSeen) this.feedScene(gpio, sc); }
+      }
+      if (cpu.cycles >= sc.due) sc.tick();
+    });
+    cpu.eventSources.push(() => (this.scene ? this.scene.nextEventCycles() : Infinity));
+    this.irqEnabled = () => system.irqEnabled;
+    this.isrCount = new Map();
+    let lastDepth = 0;
+    cpu.tickers.push(() => {
+      const d = cpu.active.length;
+      if (d > lastDepth) {
+        const e = cpu.active[d - 1] - EXC_IRQ_BASE;
+        if (e >= 0) this.isrCount.set(e, (this.isrCount.get(e) ?? 0) + 1);
+      }
+      lastDepth = d;
+    });
+    this.epoch++;
+    this.timingSent = 0;
+    try {
+      loadStm32c031Elf(bus, this.elf!);
+      cpu.reset();
+    } catch (e) {
+      this.state = 'error';
+      this.message = `ELF konnte nicht geladen werden: ${(e as Error).message}`;
+      return;
+    }
+    cpu.fastForward = true; // Warteschleifen (z. B. delay()) überspringen, Zeitverhalten bleibt gleich
+    this.cpu = cpu;
+    this.gpio = gpio;
+    this.applyInputs();
+    if (this.scene) {
+      this.scene.detach();
+      this.attachScene(this.scene);
+    }
+    this.pipe = new PipelineModel(cpu, { symbolize: (a) => this.symbolAt(a) });
+    this.pipe.setMode(this.pipeMode);
+    this.syncBreakpoints();
+    this.minSp = null;
+    this.state = 'ready';
+    this.message = 'Bereit.';
+    this.targetCycles = 0;
+    this.factor = null;
+  }
+
+  setSpeed(speed: number): void {
+    this.speed = speed > 0 ? speed : 1;
+    // Vorsprung der CPU vor dem Zeitziel verwerfen (seit 0.9.0): Befehle laufen in Blöcken, die CPU steht oft
+    // einige tausend Takte vor dem Ziel. In der Zeitlupe (z. B. 24 Takte je Bild) stand die Anzeige sonst sekundenlang.
+    if (this.cpu && this.state === 'running' && Number.isFinite(this.targetCycles)) {
+      this.targetCycles = Math.max(this.targetCycles, this.cpu.cycles);
+    }
+  }
+
+  start(): void {
+    if (this.state !== 'ready' && this.state !== 'paused') return;
+    this.state = 'running';
+    this.message = 'Läuft.';
+    this.pipe?.invalidate('Die Simulation läuft in Echtzeit – die Pipeline füllt sich beim nächsten Pipeline-Takt neu.');
+    this.lastWall = Date.now();
+    this.factorWallStart = this.lastWall;
+    this.factorCycleStart = this.cpu.cycles;
+    this.targetCycles = this.cpu.cycles;
+  }
+
+  pause(): void {
+    if (this.state === 'running') {
+      this.state = 'paused';
+      this.message = 'Pausiert.';
+    }
+  }
+
+  /**
+   * Führt die Simulation passend zur vergangenen Echtzeit aus.
+   * @param maxWallMs maximale Rechenzeit dieses Aufrufs (hält VS Code reaktionsfähig)
+   */
+  tick(nowMs: number = Date.now(), maxWallMs = 12): boolean {
+    if (this.state !== 'running') return false;
+    const dt = Math.max(0, nowMs - this.lastWall);
+    this.lastWall = nowMs;
+    if (Number.isFinite(this.speed)) {
+      this.targetCycles += (dt / 1000) * this.clockHz * this.speed;
+    } else {
+      this.targetCycles = Infinity;
+    }
+    this.cpu.fastForwardCeiling = this.targetCycles;
+    const deadline = performance.now() + maxWallMs;
+    try {
+      while (this.cpu.cycles < this.targetCycles) {
+        // höchstens so viele Befehle, wie bis zum Ziel noch Takte fehlen (jeder Befehl braucht ≥ 1 Takt):
+        // wichtig für die Zeitlupe, sonst läuft die CPU tausende Takte über das Ziel hinaus.
+        let chunk = Math.max(1, Math.min(1000, Math.ceil(this.targetCycles - this.cpu.cycles)));
+        if (this.bounceQueue.length > 0) {
+          this.runBounce();
+          const next = this.bounceQueue.length > 0 ? this.bounceQueue[0].at : Infinity;
+          this.cpu.fastForwardCeiling = Math.min(this.targetCycles, next);   // Warteschleifen nicht über den nächsten Prellwechsel hinweg überspringen
+          chunk = Math.min(chunk, 8);                                         // kleine Schritte, damit der Wechsel zyklengenau liegt (Überschuss nur wenige Zyklen)
+        } else {
+          this.cpu.fastForwardCeiling = this.targetCycles;
+        }
+        const r = this.cpu.run(chunk);
+        this.trackSp();
+        const pm = this.scene?.takePause?.();
+        if (pm) {
+          this.state = 'paused';
+          this.message = pm;
+          this.targetCycles = this.cpu.cycles;
+          return false;
+        }
+        if (r === 'breakpoint') {
+          this.state = 'paused';
+          this.message = `Haltepunkt bei ${this.where(this.cpu.pc)}.`;
+          return false;
+        }
+        if (r === 'bkpt' || r === 'lockup') {
+          this.state = 'halted';
+          this.message = r === 'bkpt' ? 'Angehalten (BKPT).' : 'CPU-Lockup (HardFault im Handler).';
+          return false;
+        }
+        if (performance.now() >= deadline) break;
+      }
+    } catch (e) {
+      this.state = 'error';
+      this.message = `${(e as Error).message} (PC=0x${this.cpu.snapshot().pc.toString(16)})`;
+      return false;
+    }
+    const behind = this.cpu.cycles < this.targetCycles;
+    // Rückstand von mehr als 0,5 s verwerfen, statt ewig aufzuholen.
+    if (Number.isFinite(this.targetCycles) && this.targetCycles - this.cpu.cycles > this.clockHz * 0.5) {
+      this.targetCycles = this.cpu.cycles;
+    }
+    const wallSpan = nowMs - this.factorWallStart;
+    if (wallSpan >= 500) {
+      this.factor = (this.cpu.cycles - this.factorCycleStart) / this.clockHz / (wallSpan / 1000);
+      this.factorWallStart = nowMs;
+      this.factorCycleStart = this.cpu.cycles;
+    }
+    /** true = hinkt hinterher (nicht schlafen legen, sofort weiterrechnen) */
+    return behind;
+  }
+
+  // ------------------------------------------------------------ Debug
+
+  /** Debug an: Haltepunkte wirken, Einzelschritt ist möglich. Aus: Simulation läuft ungestört durch. */
+  setDebug(on: boolean): void {
+    this.debug = on;
+    this.syncBreakpoints();
+    if (!on && this.state === 'paused' && this.message.startsWith('Haltepunkt')) this.message = 'Pausiert.';
+  }
+
+  toggleBreakpoint(address: number): void {
+    const a = address & ~1;
+    if (!this.userBreakpoints.delete(a)) this.userBreakpoints.add(a);
+    this.syncBreakpoints();
+  }
+
+  private syncBreakpoints(): void {
+    if (!this.cpu) return;
+    this.cpu.breakpoints.clear();
+    if (this.debug) for (const a of this.userBreakpoints) this.cpu.breakpoints.add(a);
+  }
+
+  private symbolAt(addr: number): string | undefined {
+    const f = findFunction(this.symbols.functions, addr);
+    if (!f) return undefined;
+    return addr === f.address ? f.name : `${f.name}+${addr - f.address}`;
+  }
+
+  // ------------------------------------------------------------ Externe Eingänge
+
+  /**
+   * Ersetzt die Menge der von außen getriebenen Eingänge, z. B. { PA7: true }. Nicht genannte Pins werden
+   * wieder losgelassen. Ungültige Namen (kein herausgeführter Pin) werden ignoriert.
+   */
+  setInputs(levels: Record<string, boolean>): void {
+    const next = new Map<string, boolean>();
+    for (const [name, v] of Object.entries(levels ?? {})) {
+      if (/^P[A-F]\d{1,2}$/.test(name) && packagePin(name)) next.set(name, !!v);
+    }
+    const old = this.inputs;
+    this.inputs = next;
+    if (!this.cpu) return;
+    for (const name of new Set([...old.keys(), ...next.keys()])) {
+      const was = old.has(name) ? old.get(name)! : null;
+      const will = next.has(name) ? next.get(name)! : null;
+      if (was === will) continue;
+      if (this.owned(name)) continue;   // gehört der Szene
+      this.scene?.uiInput?.(name, will, this.cpu.cycles);
+      this.bounceQueue = this.bounceQueue.filter((e) => e.name !== name);
+      if (this.bounceMs > 0 && this.bouncePins.has(name) && this.state === 'running') this.scheduleBounce(name, was, will);
+      else this.drive(name, will);
+    }
+  }
+
+  /**
+   * Legt fest, welche Eingänge wie ein mechanischer Kontakt prellen: bei jedem Wechsel springt der Pegel
+   * `ms` Millisekunden lang (simulierte Zeit) zwischen altem und neuem Zustand hin und her, bevor er stabil bleibt.
+   * `ms` = 0 schaltet das Prellen aus. Die Folge ist fest vorgegeben (kein Zufall), damit sie wiederholbar ist.
+   */
+  setBounce(pins: string[], ms: number): void {
+    this.bouncePins = new Set((pins ?? []).filter((n) => typeof n === 'string' && /^P[A-F]\d{1,2}$/.test(n)));
+    const v = Number(ms);
+    this.bounceMs = Number.isFinite(v) ? Math.max(0, Math.min(50, v)) : 0;
+    if (this.bounceMs === 0) this.flushBounce();
+  }
+
+  /** Beendet laufende Prellfolgen sofort mit dem endgültigen Pegel. */
+  private flushBounce(): void {
+    const last = new Map<string, boolean | null>();
+    for (const e of this.bounceQueue) last.set(e.name, e.level);
+    this.bounceQueue = [];
+    for (const [name, level] of last) this.drive(name, level);
+  }
+
+  /** Anteil der Prelldauer, bei dem der Pegel wechselt; ungerade Anzahl, damit am Ende der neue Zustand gilt. */
+  private static readonly BOUNCE_PRESS = [0, 0.08, 0.19, 0.36, 0.52, 0.74, 1];
+  private static readonly BOUNCE_RELEASE = [0, 0.15, 0.38, 0.71, 1];
+
+  private scheduleBounce(name: string, was: boolean | null, will: boolean | null): void {
+    const frac = will === false ? Simulator.BOUNCE_PRESS : Simulator.BOUNCE_RELEASE;
+    const t0 = this.cpu.cycles;
+    frac.forEach((f, i) => {
+      this.bounceQueue.push({ at: t0 + Math.round(f * this.bounceMs * this.clockHz / 1000), name, level: i % 2 === 0 ? will : was });
+    });
+    this.bounceQueue.sort((a, b) => a.at - b.at);
+  }
+
+  /** Spielt fällige Prellwechsel ab (Zyklus <= aktueller Zyklus). */
+  private runBounce(): void {
+    while (this.bounceQueue.length > 0 && this.bounceQueue[0].at <= this.cpu.cycles) {
+      const e = this.bounceQueue.shift()!;
+      this.drive(e.name, e.level);
+    }
+  }
+
+  private applyInputs(): void {
+    if (!this.gpio) return;
+    this.bounceQueue = [];
+    for (const [name, v] of this.inputs) if (!this.owned(name)) this.drive(name, v);
+  }
+
+  private owned(name: string): boolean {
+    return !!this.scene && this.scene.ownedPins.includes(name);
+  }
+
+  // ------------------------------------------------------------ Szenen (Bahnübergang, Förderband)
+
+  /**
+   * Schaltet eine Szene ein oder aus (`null`). Ist dieselbe Szene schon aktiv, wird nur die Einstellung
+   * übernommen (Bahnübergang: Zugabstand). Eine neue Szene beginnt bei der aktuellen Simulationszeit
+   * (Bahnübergang: erster Zug nach 5 s; `firstS` nur für Tests).
+   */
+  setScene(id: SceneId | null, opts: { intervalS?: number; firstS?: number } = {}): void {
+    const valid = id !== null && SCENE_IDS.includes(id);
+    if (this.scene && valid && this.scene.sceneId === id) {
+      if (opts.intervalS !== undefined) this.scene.setOption?.(opts.intervalS);
+      return;
+    }
+    if (this.scene) {
+      const old = this.scene;
+      old.detach();
+      this.scene = null;
+      if (this.gpio) this.gpio.quietReads = false;
+      if (this.gpio) for (const p of old.ownedPins) this.drive(p, this.inputs.has(p) ? this.inputs.get(p)! : null);
+    }
+    if (!valid) return;
+    const sc: SimScene = id === 'conveyor'
+      ? new ConveyorScene({ clockHz: this.clockHz })
+      : id === 'tank'
+      ? new TankScene({ clockHz: this.clockHz })
+      : id === 'dusk'
+      ? new DuskScene({ clockHz: this.clockHz })
+      : id === 'stepper'
+      ? new StepperScene({ clockHz: this.clockHz })
+      : id === 'pcf8574'
+      ? new PcfScene({ clockHz: this.clockHz, i2c: () => this.i2c })
+      : id === 'shiftreg'
+      ? new ShiftRegScene({ clockHz: this.clockHz })
+      : id === 'rfid'
+      ? new RfidScene({ clockHz: this.clockHz, pinLevel: (pin) => this.gpio.pinLevel(pin[1] as 'A', Number(pin.slice(2))) })
+      : id === 'bottles'
+      ? new BottlesScene({ clockHz: this.clockHz })
+      : id === 'awning'
+      ? new AwningScene({ clockHz: this.clockHz })
+      : id === 'weather'
+      ? new WeatherScene({ clockHz: this.clockHz })
+      : id === 'rpm'
+      ? new RpmScene({ clockHz: this.clockHz, tim3: () => this.tim3Info() })
+      : id === 'keypad'
+      ? new KeypadScene({ clockHz: this.clockHz, mcuLevels: (pins) => this.mcuLevels(pins), pinLevel: (pin) => this.gpio.pinLevel(pin[1] as 'A', Number(pin.slice(2))) })
+      : id === 'servomotor'
+      ? new ServomotorScene({ clockHz: this.clockHz })
+      : id === 'servo'
+      ? new ServoScene({ clockHz: this.clockHz })
+      : new CrossingScene({ clockHz: this.clockHz, intervalS: opts.intervalS, firstS: opts.firstS, servo: id === 'crossing-servo' });
+    this.scene = sc;
+    this.bounceQueue = this.bounceQueue.filter((e) => !sc.ownedPins.includes(e.name));
+    if (this.cpu) this.attachScene(sc);
+  }
+
+  /**
+   * Einstellwert der Szene (seit 0.10.0): Schieber/Umschalter der Oberfläche, z. B. Wassertank „drain“ 0 … 100,
+   * Dämmerung „light“ 0 … 100 und „auto“ 0/1. Wirkt ab dem aktuellen Zyklus (zwischen zwei run()-Aufrufen).
+   */
+  sceneParam(name: string, value: number): boolean {
+    if (!this.scene || !this.scene.param) return false;
+    return this.scene.param(String(name), Number(value), this.cpu ? this.cpu.cycles : 0);
+  }
+
+  /** Bedienung der Szene: „Nächster Zug jetzt“, „Auswertung zurücksetzen“. */
+  sceneCmd(cmd: SceneCmd): boolean {
+    if (!this.scene || !this.cpu) return false;
+    const ok = this.scene.command(cmd);
+    // „Nächster Schritt“ (Schrittmotor): läuft bis zum Haltewunsch der Szene, auch aus der Pause heraus
+    if (ok && cmd === 'nextStep' && (this.state === 'paused' || this.state === 'ready')) this.start();
+    return ok;
+  }
+
+  private attachScene(sc: SimScene): void {
+    const cpu = this.cpu, gpio = this.gpio;
+    sc.attach({ now: () => cpu.cycles, drive: (pin, level) => this.drive(pin, level) });
+    sc.reset();
+    // Abfrageschleifen auf GPIO (digitalRead) dürfen übersprungen werden: Die Szene meldet jede ihrer
+    // Pegeländerungen als Ereignis, Eingaben der Oberfläche kommen nur zwischen zwei run()-Aufrufen,
+    // Prellen begrenzt das Überspringen selbst (fastForwardCeiling), Timer-Ausgänge (PWM) melden ihre
+    // Flanken als Ereignis (seit 0.9.0). Regel: UEBERGABE-m0plus-v0.8.1-Nachtrag.md.
+    gpio.quietReads = true;
+    this.sceneSeen = gpio.lastEventSeq;
+    // Ausgänge, die schon HIGH sind (Szene mitten im Lauf eingeschaltet)
+    for (const name of sc.watchPins) {
+      if (gpio.pinLevel(name[1] as 'A', Number(name.slice(2)))) sc.outputEdge(name, true, cpu.cycles);
+    }
+  }
+
+  private feedScene(gpio: Stm32C031GpioModel, sc: SimScene): void {
+    for (const e of gpio.eventsSince(this.sceneSeen)) {
+      const name = `P${e.port}${e.pin}`;
+      if (sc.watchPins.includes(name)) sc.outputEdge(name, e.level, e.cycle);
+    }
+    this.sceneSeen = gpio.lastEventSeq;
+  }
+
+  /** TIM3-Zustand für die Drehzahl-Szene (seit 0.13.0); null = kein Takt oder nie beschrieben. */
+  private tim3Info(): Tim3Info | null {
+    const t = this.timers?.find((x) => x.config.name === 'TIM3');
+    if (!t) return null;
+    const v = t.view();
+    if (!v.clock || !v.touched) return null;
+    return { cen: v.cen, cnt: v.cnt, arr: v.arrActive, psc: v.pscActive, ccr1: v.ccr[0], captures: v.captures[0], input: v.ccInput[0] };
+  }
+
+  /**
+   * Pegel, die der Controller an den Pins aktiv treibt (seit 0.13.0, Matrixtastatur): Push-Pull-Ausgang → ODR,
+   * Open-Drain-Ausgang → LOW bei ODR = 0, sonst null (Eingang, Analog, Alternativfunktion).
+   */
+  private mcuLevels(pins: readonly string[]): Array<boolean | null> {
+    const ports = this.gpio.ports();
+    return pins.map((name) => {
+      const port = ports.find((p) => p.port === name[1]);
+      const st = port?.pins[Number(name.slice(2))];
+      if (!st || st.mode !== 'output') return null;
+      if (st.outputType === 'open-drain') return st.odr ? null : false;
+      return st.odr;
+    });
+  }
+
+  private drive(name: string, level: boolean | null): void {
+    this.gpio.setExternalLevel(name[1] as 'A', Number(name.slice(2)), level);
+  }
+
+  // ------------------------------------------------------------ Timing-Diagramm
+
+  /** Timing-Daten nur senden, solange die Ansicht offen ist; beim Öffnen wird der ganze Verlauf gesendet. */
+  setTimingView(on: boolean): void {
+    this.timingWanted = on;
+    if (on) this.timingSent = 0;
+  }
+
+  /** Quittiert Ereignisse bis einschließlich `seq`. */
+  markTimingSent(seq: number): void {
+    if (seq > this.timingSent) this.timingSent = seq;
+  }
+
+  /** Quittiert Konsolenzeichen bis einschließlich `seq`. */
+  markConsoleSent(seq: number): void {
+    if (seq > this.consoleSent) this.consoleSent = seq;
+  }
+
+  /** Zeichen von außen an die Firmware senden (Konsole → RX). `usart` 1 oder 2. */
+  consoleInput(usart: 1 | 2, bytes: number[]): void {
+    const u = this.usarts[usart - 1];
+    if (u) for (const b of bytes) u.receive(b);
+  }
+
+  private consoleView(): ConsoleView | null {
+    if (this.consoleSeq === 0) return null;
+    const items = this.consoleLog.filter((e) => e[0] > this.consoleSent);
+    return { epoch: this.epoch, items, last: this.consoleSeq, dropped: this.consoleDropped };
+  }
+
+  private timingView(): TimingView {
+    const evs = this.gpio.eventsSince(this.timingSent);
+    const events: TimingEventTuple[] = [];
+    for (const e of evs) {
+      const name = `P${e.port}${e.pin}`;
+      if (packagePin(name)) events.push([e.seq, e.cycle, name, e.level ? 1 : 0]);
+    }
+    return {
+      epoch: this.epoch,
+      clockHz: this.clockHz,
+      events,
+      last: evs.length ? evs[evs.length - 1].seq : this.timingSent,
+      dropped: this.gpio.droppedEvents,
+      used: this.gpio.usedPins().map((p) => `P${p.port}${p.pin}`).filter((n) => !!packagePin(n)),
+      bus: this.timingBus(),
+    };
+  }
+
+  /** Baudrate von USART1 und SPI1-Einstellungen für die Byte-Anzeige im Timing-Diagramm (nur lesen). */
+  private timingBus(): NonNullable<TimingView['bus']> {
+    const u = this.usarts[0], baud = u ? u.baudRate(this.clockHz) : 0, spi = this.spi;
+    return {
+      uartBit: baud > 0 ? this.clockHz / baud : 0,
+      spiBit: spi ? spi.bitCycles() : 0,
+      cpol: spi ? spi.cpol() : false, cpha: spi ? spi.cpha() : false, lsbFirst: spi ? spi.lsbFirst() : false,
+    };
+  }
+
+  /** Aktueller Zustand ohne den Aufwand eines Snapshots. */
+  getState(): SimState {
+    return this.state;
+  }
+
+  // ------------------------------------------------------------ Timer
+
+  /** Timer-Daten nur senden, solange die Timer-Ansicht offen ist. */
+  setTimerView(on: boolean): void {
+    this.timersWanted = on;
+  }
+
+  private timerViews(): TimerSnapshot[] {
+    const en = this.irqEnabled();
+    const vtor = this.cpu.vtor >>> 0;
+    return this.timers.map((t) => {
+      const v = t.view();
+      const exc = EXC_IRQ_BASE + v.irq;
+      let handler: string | null = null;
+      try {
+        const addr = this.cpu.bus.read32((vtor + exc * 4) >>> 0) & ~1;
+        handler = findFunction(this.symbols.functions, addr)?.name ?? null;
+      } catch { handler = null; }
+      return {
+        ...v,
+        nvicEnabled: ((en >>> v.irq) & 1) !== 0,
+        nvicPending: this.cpu.pending.has(exc),
+        nvicActive: this.cpu.active.includes(exc),
+        handler,
+        isrEntries: this.isrCount.get(v.irq) ?? 0,
+      };
+    });
+  }
+
+  // ------------------------------------------------------------ ADC
+
+  /** Wert einer 32-Bit-Variablen der ELF (Symbolname) aus dem RAM, ohne Nebenwirkung; null = nicht vorhanden. */
+  private ramWord(name: string): number | null {
+    const o = this.symbols.objects?.find((x) => x.name === name);
+    if (!o || o.size < 4) return null;
+    let v = 0;
+    for (let i = 3; i >= 0; i--) {
+      const b = this.cpu.bus.peek8(o.address + i);
+      if (b < 0) return null;
+      v = (v << 8) | b;
+    }
+    return v | 0;
+  }
+
+  private adcView(): AdcSnapshot | null {
+    if (!this.adc) return null;
+    const v = this.adc.view();
+    if (!v.touched && v.conversions === 0) return null;
+    const rb = this.ramWord('_readResolution');
+    const ib = this.ramWord('_internalReadResolution');
+    const ok = (b: number | null): number | null => (b !== null && b >= 1 && b <= 32 ? b : null);
+    const pins = new Set<string>();
+    for (const ch of v.sequence) { const p = ADC_CHANNEL_PINS[ch]; if (p) pins.add(p); }
+    if (v.last?.pin) pins.add(v.last.pin);
+    return { enabled: v.enabled, conversions: v.conversions, adcClockHz: v.adcClockHz, last: v.last, readBits: ok(rb), internalBits: ok(ib), pins: [...pins] };
+  }
+
+  // ------------------------------------------------------------ Speicher und Stack
+
+  /** Startadresse des angezeigten Speicherfensters; null = Ansicht geschlossen. */
+  setMemoryView(base: number | null): void {
+    this.memBase = base === null ? null : base >>> 0;
+  }
+
+  setStackView(on: boolean): void {
+    this.stackWanted = on;
+  }
+
+  /** Merkt sich den tiefsten SP, der zwischen Rechenschritten beobachtet wurde (nur Näherung). */
+  private trackSp(): void {
+    const sp = this.cpu.sp >>> 0;
+    if (sp >= 0x2000_0000 && sp <= 0x2000_3000 && (this.minSp === null || sp < this.minSp)) this.minSp = sp;
+  }
+
+  // ------------------------------------------------------------ Pipeline-Lehrbuchmodell
+
+  /** Pipeline-Daten nur senden, solange die Ansicht offen ist. */
+  setPipelineView(on: boolean): void {
+    this.pipeWanted = on;
+  }
+
+  setPipelineMode(mode: HazardMode): void {
+    this.pipeMode = mode;
+    this.pipe?.setMode(mode);
+  }
+
+  /** Füllt die Pipeline neu ab dem aktuellen PC. */
+  pipelineRefill(): void {
+    this.pipe?.invalidate('Pipeline geleert: Sie füllt sich ab dem PC neu.');
+  }
+
+  /** `count` Takte weiter; mit untilRetire bis ein Befehl fertig ist (WB). */
+  pipelineStep(count = 1, untilRetire = false): void {
+    if (!this.cpu || !this.pipe) return;
+    if (this.state !== 'ready' && this.state !== 'paused' && this.state !== 'running') return;
+    if (!this.debug) this.setDebug(true);
+    this.state = 'paused';
+    const pipe = this.pipe;
+    try {
+      this.cpu.fastForwardCeiling = Infinity;
+      if (untilRetire) pipe.clockUntilRetire();
+      else for (let i = 0; i < count && !pipe.stopped; i++) pipe.clock();
+    } catch (e) {
+      this.state = 'error';
+      this.message = `${(e as Error).message} (PC=0x${this.cpu.pc.toString(16)})`;
+      return;
+    }
+    if (this.cpu.halted) {
+      this.state = 'halted';
+      this.message = this.cpu.halted === 'bkpt' ? 'Angehalten (BKPT).' : 'CPU-Lockup (HardFault im Handler).';
+    } else if (pipe.stopped) {
+      this.message = pipe.stopped;
+    } else {
+      this.message = `Pipeline-Takt ${pipe.cycle}.`;
+    }
+  }
+
+  private where(addr: number): string {
+    const f = findFunction(this.symbols.functions, addr);
+    const hex = '0x' + (addr >>> 0).toString(16).padStart(8, '0');
+    return f ? `${hex} (${f.name})` : hex;
+  }
+
+  private canStep(): boolean {
+    return this.debug && !!this.cpu && (this.state === 'ready' || this.state === 'paused' || this.state === 'running');
+  }
+
+  /** Ein Befehl. Läuft die Echtzeitsimulation, wird sie dafür angehalten. */
+  stepInstruction(): void {
+    if (!this.canStep()) return;
+    this.state = 'paused';
+    this.pipe?.invalidate('Einzelschritt außerhalb des Modells: Die Pipeline füllt sich neu ab dem PC.');
+    this.guardedStep(() => {
+      this.cpu.fastForwardCeiling = Infinity;
+      this.cpu.step();
+    });
+  }
+
+  /**
+   * Wie Einzelschritt, aber ein Unterprogrammaufruf (bl/blx) wird komplett ausgeführt,
+   * z. B. delay(500): danach steht der PC hinter dem Aufruf.
+   */
+  stepOver(): void {
+    if (!this.canStep()) return;
+    this.state = 'paused';
+    this.pipe?.invalidate('Schritt über außerhalb des Modells: Die Pipeline füllt sich neu ab dem PC.');
+    const pc = this.cpu.pc;
+    let d;
+    try {
+      d = disassembleThumb((a) => this.cpu.bus.read16(a), pc);
+    } catch {
+      return this.stepInstruction();
+    }
+    if (!d.isCall || this.cpu.sleeping) return this.stepInstruction();
+    const target = (pc + d.size) >>> 0;
+    const had = this.cpu.breakpoints.has(target);
+    this.cpu.breakpoints.add(target);
+    const depth = this.cpu.active.length;
+    const sp = this.cpu.sp;
+    const deadline = performance.now() + 3000;
+    this.guardedStep(() => {
+      this.cpu.fastForwardCeiling = Infinity;
+      let result = this.cpu.run(2000);
+      while (performance.now() < deadline) {
+        const atTarget = this.cpu.pc === target && this.cpu.sp >= sp && this.cpu.active.length === depth;
+        if (result === 'breakpoint' && this.cpu.pc === target && !atTarget) { result = this.cpu.run(2000); continue; }
+        if (result !== 'limit') break;
+        result = this.cpu.run(2000);
+      }
+      if (result === 'limit') this.message = 'Schritt über dauert sehr lange – angehalten.';
+      else if (result === 'breakpoint' && this.cpu.pc !== target) this.message = `Haltepunkt bei ${this.where(this.cpu.pc)}.`;
+    });
+    if (!had) this.cpu.breakpoints.delete(target);
+  }
+
+  private guardedStep(fn: () => void): void {
+    this.message = 'Einzelschritt.';
+    try {
+      fn();
+    } catch (e) {
+      this.state = 'error';
+      this.message = `${(e as Error).message} (PC=0x${this.cpu.pc.toString(16)})`;
+      return;
+    }
+    if (this.cpu.halted) {
+      this.state = 'halted';
+      this.message = this.cpu.halted === 'bkpt' ? 'Angehalten (BKPT).' : 'CPU-Lockup (HardFault im Handler).';
+    } else if (this.cpu.sleeping) {
+      this.message = 'Einzelschritt – CPU schläft (WFI) und wartet auf einen Interrupt.';
+    }
+  }
+
+  /** Liste der Funktionen für die Auswahl in der Debug-Ansicht. */
+  functions(): FunctionEntry[] {
+    return this.symbols.functions.map((f) => ({ name: f.name, address: f.address, size: f.size }));
+  }
+
+  /** Disassembly der Funktion, die `address` enthält (Standard: Funktion am PC). */
+  listing(address?: number): FunctionListing | null {
+    if (!this.cpu) return null;
+    const a = (address ?? this.cpu.pc) >>> 0;
+    const fn = findFunction(this.symbols.functions, a);
+    if (!fn) return null;
+    return listFunction((x) => this.cpu.bus.read16(x), this.symbols, fn);
+  }
+
+  private cpuView(): CpuView {
+    const c = this.cpu.snapshot();
+    const f = findFunction(this.symbols.functions, c.pc);
+    return {
+      r: c.r.slice(0, 13), sp: c.sp, lr: c.lr, pc: c.pc, n: c.n, z: c.z, c: c.c, v: c.v,
+      primask: c.primask, ipsr: c.ipsr, sleeping: this.cpu.sleeping,
+      func: f ? { name: f.name, address: f.address, offset: c.pc - f.address } : null,
+    };
+  }
+
+  snapshot(): SimSnapshot {
+    const has = this.state !== 'empty' && this.cpu;
+    if (has) this.trackSp();
+    const pins = has ? packagePinStates(this.gpio) : [];
+    return {
+      state: this.state,
+      ledOn: has ? this.gpio.ledOn : false,
+      outputs: pinOutputs(pins),
+      pins,
+      cycles: has ? this.cpu.cycles : 0,
+      simSeconds: has ? this.cpu.cycles / this.clockHz : 0,
+      pc: has ? this.cpu.snapshot().pc : 0,
+      realtimeFactor: this.factor,
+      speed: this.speed,
+      message: this.message,
+      debug: this.debug,
+      cpu: has ? this.cpuView() : EMPTY_CPU,
+      breakpoints: [...this.userBreakpoints],
+      pipeline: has && this.pipeWanted && this.pipe ? this.pipe.view() : null,
+      memory: has && this.memBase !== null ? {
+        window: readMemoryWindow(this.cpu.bus, this.memBase, 256, this.symbols),
+        vars: buildVariables(this.cpu.bus, this.symbols),
+        sp: this.cpu.sp >>> 0,
+        pc: this.cpu.pc >>> 0,
+      } : null,
+      stack: has && this.stackWanted ? buildStackView(this.cpu.bus, this.cpu, this.symbols, this.minSp) : null,
+      timing: has && this.timingWanted ? this.timingView() : null,
+      console: has ? this.consoleView() : null,
+      timers: has && this.timersWanted ? this.timerViews() : null,
+      scene: has && this.scene ? this.scene.view() : null,
+      adc: has ? this.adcView() : null,
+    };
+  }
+
+  /** Nur für Fehlermeldungen von außen (z. B. ELF nicht lesbar). */
+  fail(message: string): void {
+    this.state = this.elf ? this.state : 'empty';
+    this.message = message;
+  }
+
+  /** Firmware entfernen (seit 0.13.0: Musterlösung abwählen ohne eigene Firmware) – Start ist danach gesperrt. */
+  unload(message: string): void {
+    this.elf = null;
+    this.state = 'empty';
+    this.message = message;
+  }
+}
