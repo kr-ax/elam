@@ -44,6 +44,11 @@ Die Oberfläche ist auf Deutsch.
 | SPI | Meldeleuchten mit Schieberegister 74HC595 |
 | I2C | Ampel über I2C-Portexpander PCF8574 |
 
+## Handbuch
+
+Das [Handbuch zu den Lernsituationen](docs/ELAM-Handbuch-Schuelerfassung.pdf) (Schülerfassung, PDF) erklärt
+Installation, Oberfläche und alle Lernsituationen mit Aufgaben und Startgerüsten.
+
 ## Installation
 
 Voraussetzung: Visual Studio Code mit der Erweiterung **PlatformIO IDE**.
