@@ -2,6 +2,13 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es unter **Releases** als `elam-<Version>.vsix`.
 
+## 0.17.7 – 12.12.2026
+
+- **Mehr Platz im Versuchsaufbau:** Die Zeichenfläche füllt das ganze Fenster und wächst beim Herauszoomen mit;
+  Platine, Bauteile und Drähte werden gleichmäßig kleiner. Zoom mit festem Maßstab (100 % = Originalgröße, bis 20 %),
+  beim ersten Öffnen eingepasst.
+- Öffnen eines Versuchsaufbaus nur noch über das Ordner-Symbol der Menüleiste bzw. den Befehl (Eintrag in der Auswahl entfernt).
+
 ## 0.17.6 – 12.12.2026
 
 - **„Eigener Aufbau“ heißt jetzt „Versuchsaufbau“** (Menügruppe „Versuchsaufbauten“, Befehle „ELAM: Neuen Versuchsaufbau

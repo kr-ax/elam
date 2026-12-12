@@ -34,7 +34,7 @@ with sync_playwright() as p:
         feed = lambda s: (pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"aufbau.elf"}, "*")', s), pg.wait_for_timeout(150))
         pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib}, "*")', D); pg.wait_for_timeout(100)
         groups = dict(pg.eval_on_selector_all('#scenario optgroup', 'e => e.map(g => [g.label, [...g.querySelectorAll("option")].map(o => o.value)])'))
-        check(groups.get('Versuchsaufbauten') == ['aufbau:aufbau.elam', 'aufbau:kaputt.elam', 'aufbau:bausteine.elam', 'aufbau:+', 'aufbau:open'], f'{tag} Gruppe Versuchsaufbauten {groups.get("Versuchsaufbauten")}')
+        check(groups.get('Versuchsaufbauten') == ['aufbau:aufbau.elam', 'aufbau:kaputt.elam', 'aufbau:bausteine.elam', 'aufbau:+'], f'{tag} Gruppe Versuchsaufbauten {groups.get("Versuchsaufbauten")}')
         pg.select_option('#scenario', 'aufbau:aufbau.elam'); pg.wait_for_timeout(100)
         check(posted('scene')[-1] == {'id': 'aufbau', 'key': 'aufbau.elam'}, f'{tag} sendet scene {posted("scene")[-1]}')
         check('Solange S1 gedrückt' in pg.inner_text('#desc'), f'{tag} Aufgabe als Beschreibung')
@@ -92,13 +92,22 @@ with sync_playwright() as p:
         w0 = pg.eval_on_selector('#stage svg', 'e => e.getBoundingClientRect().width')
         pg.click('#ae-tb button[aria-label^="Vergrößern"]'); pg.wait_for_timeout(50)
         w1 = pg.eval_on_selector('#stage svg', 'e => e.getBoundingClientRect().width')
-        check(w1 > w0 * 1.2 and '125 %' in pg.inner_text('#ae-zoomlbl'), f'{tag} Zoom + ({w0:.0f} → {w1:.0f})')
+        check(w1 > w0 * 1.2, f'{tag} Zoom + ({w0:.0f} → {w1:.0f})')
+        z0 = pg.inner_text('#ae-zoomlbl')
         sb = pg.locator('#stage').bounding_box(); pg.mouse.move(sb['x'] + 100, sb['y'] + 100)
         pg.keyboard.down('Control'); pg.mouse.wheel(0, 200); pg.keyboard.up('Control'); pg.wait_for_timeout(50)
         w2 = pg.eval_on_selector('#stage svg', 'e => e.getBoundingClientRect().width')
         check(w2 < w1, f'{tag} Strg+Mausrad verkleinert ({w2:.0f})')
         pg.click('#ae-zoomlbl'); pg.wait_for_timeout(50)
         check('100 %' in pg.inner_text('#ae-zoomlbl'), f'{tag} Zoom 100 %')
+        # Herauszoomen: Fläche wächst (mehr Platz), Platine wird kleiner (seit 0.17.6 fester Maßstab)
+        vb0 = pg.eval_on_selector('#stage svg', 'e => e.viewBox.baseVal.width'); b0 = pg.locator('#stage .ae-b1').bounding_box()['width']
+        for _ in range(4): pg.click('#ae-tb button[aria-label^="Verkleinern"]')
+        pg.wait_for_timeout(50)
+        vb1 = pg.eval_on_selector('#stage svg', 'e => e.viewBox.baseVal.width'); b1w = pg.locator('#stage .ae-b1').bounding_box()['width']
+        bgw = pg.eval_on_selector('#stage svg g rect', 'e => +e.getAttribute("width")')
+        check((vb1 > vb0 * 1.5 or not big) and b1w < b0 * 0.7 and abs(bgw - vb1) < 2, f'{tag} Herauszoomen: Fläche {vb0:.0f} → {vb1:.0f}, Taster {b0:.0f} → {b1w:.0f} px')
+        pg.click('#ae-tb button[aria-label^="Ganzen Aufbau"]'); pg.wait_for_timeout(50)
         # B1 und B2 der Platine
         n0 = len(posted('sceneParam'))
         bb = pg.locator('#stage .ae-b1').bounding_box()
@@ -118,6 +127,7 @@ with sync_playwright() as p:
         check('erst bearbeiten' in pg.inner_text('#ae-ctx'), f'{tag} Kontextmenü im Lauf')
         pg.keyboard.press('Escape'); check(pg.locator('#ae-ctx').count() == 0, f'{tag} Esc schließt Kontextmenü')
         pg.locator('#ae-tb .ae-editbtn').click(); pg.wait_for_timeout(120)
+        pg.click('#ae-tb button[aria-label^="Ganzen Aufbau"]'); pg.wait_for_timeout(50)
         check(pg.locator('#ae-lib .ae-tile').count() == 19, f'{tag} Bibliothek mit 19 Bauteilen ({pg.locator("#ae-lib .ae-tile").count()})')
         check(pg.get_attribute('#ae-tb .ae-editbtn', 'aria-label') == 'Bearbeiten beenden', f'{tag} Knopf Fertig')
         pg.keyboard.press('b'); pg.wait_for_timeout(30)
@@ -132,7 +142,7 @@ with sync_playwright() as p:
         # Ziehen aus der Bibliothek
         n0 = len(posted('aufbauSave'))
         t = pg.locator('#ae-lib .ae-tile[data-typ="led"]').bounding_box()
-        st = pg.locator('#stage svg').bounding_box()
+        st = pg.locator('#stage').bounding_box()
         pg.mouse.move(t['x'] + 20, t['y'] + 20); pg.mouse.down()
         pg.mouse.move(st['x'] + st['width'] * 0.8, st['y'] + st['height'] * 0.15, steps=6); pg.mouse.up(); pg.wait_for_timeout(50); sync()
         sv = posted('aufbauSave')[n0:]
@@ -262,7 +272,7 @@ with sync_playwright() as p:
         mem['dirty'] = False; mem['saved'] = 'vorlage.elam'
         pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib, select:null}, "*")', {'list': state['list'] + [mem], 'lib': D['lib']}); pg.wait_for_timeout(80)
         check('gespeichert in vorlage.elam' in pg.inner_text('#ae-tb .ae-unsaved'), f'{tag} gespeichert-Hinweis')
-        pg.select_option('#scenario', 'aufbau:open'); pg.wait_for_timeout(30)
+        pg.click('#ae-tb .ae-openbtn'); pg.wait_for_timeout(30)
         check(len(posted('aufbauOpen')) == 1, f'{tag} Öffnen angefragt')
         pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib, select:null}, "*")', {'list': state['list'], 'lib': D['lib']}); pg.wait_for_timeout(80)
         pg.select_option('#scenario', 'aufbau:bausteine.elam'); pg.wait_for_timeout(80)

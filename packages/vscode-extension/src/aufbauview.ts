@@ -19,7 +19,7 @@
 export const AUFBAU_CSS = String.raw`
   .stage.aufbau { max-width: 1500px; padding: 6px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "tb tb" "lib st"; gap: 6px 8px; align-items: start; }
   .stage.aufbau svg { max-height: none; max-width: none; margin: 0; }
-  .stage.aufbau #stage { grid-area: st; min-width: 0; overflow: auto; max-height: calc(100vh - 150px); min-height: 360px; border-radius: 8px; }
+  .stage.aufbau #stage { grid-area: st; min-width: 0; overflow: auto; height: calc(100vh - 160px); min-height: 360px; border-radius: 8px; background: #0f1522; }
   .stage.aufbau #stage.ae-pan { cursor: grabbing; }
   #ae-tb { grid-area: tb; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 3px 4px; border-radius: 8px; background: var(--vscode-editorWidget-background, #1f2430); border: 1px solid var(--vscode-panel-border, #333); }
   #ae-tb .ae-sep { width: 1px; align-self: stretch; margin: 3px 5px; background: var(--vscode-panel-border, #444); }
@@ -103,8 +103,8 @@ export const AUFBAU_JS = String.raw`
   // ---------- Eigener Aufbau ----------
   let AUFBAU = {};
   let AE_LIB = [];
-  const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 1, libOpen: true, scroll: [0, 0], ctx: null, stageInit: false };
-  try { const st0 = vscode.getState() || {}; AE.flow = !!st0.aeFlow; if (st0.aeZoom) AE.zoom = Math.max(0.4, Math.min(4, Number(st0.aeZoom) || 1)); if (st0.aeLib === false) AE.libOpen = false; } catch (x) {}
+  const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, stageInit: false };
+  try { const st0 = vscode.getState() || {}; AE.flow = !!st0.aeFlow; if (st0.aeZoom2) AE.zoom = Math.max(0.2, Math.min(4, Number(st0.aeZoom2) || 0)); if (st0.aeLib === false) AE.libOpen = false; } catch (x) {}
   const AE_HI = '#f97316', AE_LO = '#3b82f6', AE_MID = '#a855f7', AE_OFF = '#6b7280', AE_SHORT = '#ef4444';
   const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', pcf8574: 'IC', lcd1602: 'LCD' };
   const AE_DEFAULT = { widerstand: { ohm: 220 }, led: { farbe: 'rot' }, poti: { ohm: 10000, start: 50 }, verteiler: { laenge: 600 }, ldr: { hell: 50 }, tmp36: { temperatur: 20 }, siebenseg: { farbe: 'rot', gemeinsam: 'kathode' }, lcd1602: { adresse: '0x27' } };
@@ -182,18 +182,33 @@ export const AUFBAU_JS = String.raw`
     // Kontextmenü schließen
     document.addEventListener('pointerdown', (e) => { const m = $('ae-ctx'); if (m && !m.contains(e.target)) aeCloseCtx(); }, true);
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('ae-ctx')) { aeCloseCtx(); e.stopPropagation(); } }, true);
-    window.addEventListener('resize', () => aeCloseCtx());
+    window.addEventListener('resize', () => { aeCloseCtx(); if (active()) aeApplyZoom(); });
   }
   function aeCloseCtx() { AE.ctx = null; const m = $('ae-ctx'); if (m) m.remove(); }
+  // Zoom (seit 0.17.6 fester Maßstab): 100 % = 1 Zeichenpunkt je Bildschirmpunkt. Die Zeichenfläche füllt immer das ganze
+  // Fenster; beim Herauszoomen wächst sie (mehr Platz zum Platzieren), Platine, Bauteile und Drähte werden kleiner.
+  const AE_ZMIN = 0.2, AE_ZMAX = 4;
+  function aeFitZoom() {
+    const st = $('stage'); if (!st || !AE.dims) return 1;
+    return Math.max(AE_ZMIN, Math.min(AE_ZMAX, Math.min((st.clientWidth - 2) / AE.dims.w, (st.clientHeight - 4) / AE.dims.h)));
+  }
   function aeApplyZoom() {
     const st = $('stage'), s = st && st.querySelector('svg');
-    if (s) s.style.width = Math.round(AE.zoom * 1000) / 10 + '%';
-    const z = $('ae-zoomlbl'); if (z) z.textContent = Math.round(AE.zoom * 100) + ' %';
+    if (!AE.zoom) AE.zoom = aeFitZoom();
+    const k = AE.zoom;
+    if (s && AE.dims && st) {
+      const vw = Math.max(AE.dims.w, (st.clientWidth - 2) / k), vh = Math.max(AE.dims.h, (st.clientHeight - 4) / k);
+      s.setAttribute('viewBox', '0 0 ' + vw.toFixed(1) + ' ' + vh.toFixed(1));
+      s.style.width = Math.round(vw * k) + 'px'; s.style.height = Math.round(vh * k) + 'px';
+      AE.area = [vw, vh - 10];
+      AE.bgEls.forEach((b) => { b.setAttribute('width', vw.toFixed(1)); b.setAttribute('height', (vh - 10).toFixed(1)); });
+    }
+    const z = $('ae-zoomlbl'); if (z) z.textContent = Math.round(k * 100) + ' %';
   }
   function aeSetZoom(z, cx, cy) {
     const st = $('stage'); if (!st) return;
-    const old = AE.zoom;
-    z = Math.max(0.4, Math.min(4, z));
+    const old = AE.zoom || aeFitZoom();
+    z = Math.max(AE_ZMIN, Math.min(AE_ZMAX, z));
     if (Math.abs(z - old) < 0.001) return;
     const r = st.getBoundingClientRect();
     const fx = cx === undefined ? r.width / 2 : cx - r.left, fy = cy === undefined ? r.height / 2 : cy - r.top;
@@ -201,15 +216,13 @@ export const AUFBAU_JS = String.raw`
     AE.zoom = z; aeApplyZoom();
     st.scrollLeft = ux * z - fx; st.scrollTop = uy * z - fy;
     AE.scroll = [st.scrollLeft, st.scrollTop];
-    saveState({ aeZoom: z });
+    saveState({ aeZoom2: z });
   }
   function aeFit() {
-    const st = $('stage'), s = st && st.querySelector('svg'); if (!s) return;
-    const vb = s.viewBox.baseVal;
-    const hAt1 = st.clientWidth * vb.height / vb.width;
-    AE.zoom = Math.max(0.4, Math.min(1, (st.clientHeight - 4) / hAt1));
+    const st = $('stage'); if (!st) return;
+    AE.zoom = aeFitZoom();
     aeApplyZoom(); st.scrollLeft = 0; st.scrollTop = 0; AE.scroll = [0, 0];
-    saveState({ aeZoom: AE.zoom });
+    saveState({ aeZoom2: AE.zoom });
   }
 
   function drawAufbau(g, part) {
@@ -235,8 +248,10 @@ export const AUFBAU_JS = String.raw`
     box.classList.toggle('ae-edit', editing());
     const svgRoot = () => g.ownerSVGElement;
     const defs = el('defs', {}, g); defs.innerHTML = R.defs;
+    AE.dims = { w: R.width, h: R.height + 20 };
     const bg = el('rect', { x: 0, y: 0, width: R.width, height: R.height, fill: '#0f1522', rx: 8 }, g);
-    el('rect', { x: 0, y: 0, width: R.width, height: R.height, fill: 'url(#ae-grid)', rx: 8, 'pointer-events': 'none' }, g);
+    const grid = el('rect', { x: 0, y: 0, width: R.width, height: R.height, fill: 'url(#ae-grid)', rx: 8, 'pointer-events': 'none' }, g);
+    AE.bgEls = [bg, grid];
     const board = el('g', { filter: 'url(#ae-sh)' }, g); board.innerHTML = R.board;
     const ld4 = board.querySelector('.ae-ld4');
     const b1 = board.querySelector('.ae-b1'), b2 = board.querySelector('.ae-b2');
@@ -361,7 +376,7 @@ export const AUFBAU_JS = String.raw`
     }
     sep();
     tbBtn('zout', 'Verkleinern (Strg + Mausrad)', () => aeSetZoom(AE.zoom / 1.25));
-    const zl = tbBtn('fit', '', () => aeSetZoom(1), 'ae-zoom'); zl.id = 'ae-zoomlbl'; zl.setAttribute('data-tip', 'Zoom auf 100 % (ganze Breite)'); zl.textContent = Math.round(AE.zoom * 100) + ' %';
+    const zl = tbBtn('fit', '', () => aeSetZoom(1), 'ae-zoom'); zl.id = 'ae-zoomlbl'; zl.setAttribute('data-tip', 'Zoom 100 % (Originalgröße)'); zl.textContent = Math.round((AE.zoom || 1) * 100) + ' %';
     tbBtn('zin', 'Vergrößern (Strg + Mausrad)', () => aeSetZoom(AE.zoom * 1.25));
     tbBtn('fit', 'Ganzen Aufbau einpassen', () => aeFit());
     sep();
@@ -399,7 +414,7 @@ export const AUFBAU_JS = String.raw`
       'Verdrahten (W): Pin anklicken, mit Klicks Knickpunkte setzen, Ziel-Pin anklicken. Esc bricht ab.',
       'Draht ändern: Draht anklicken. Weiße Quadrate (Knickpunkte) ziehen, Doppelklick entfernt einen Knickpunkt. Blaue Punkte in der Mitte ziehen: neuer Knick bzw. Teilstück verschieben. Gelbe Enden auf einen anderen Pin ziehen.',
       'Name, Aufgabe und Löschen: Etikett-Symbol in der Menüleiste oder Rechtsklick auf eine freie Stelle der Fläche.',
-      'Speichern: Ist ein PlatformIO-Projekt geöffnet, speichert ELAM jede Änderung sofort in die .elam-Datei im Projektordner. Ohne Projekt bleibt der Versuchsaufbau im Speicher („● nicht gespeichert“) – dann speichert nur „Speichern unter …“. Speichern unter fragt immer nach dem Ort, z. B. für eine Vorlage. Öffnen: im Menü „📂 Versuchsaufbau öffnen …“.',
+      'Speichern: Ist ein PlatformIO-Projekt geöffnet, speichert ELAM jede Änderung sofort in die .elam-Datei im Projektordner. Ohne Projekt bleibt der Versuchsaufbau im Speicher („● nicht gespeichert“) – dann speichert nur „Speichern unter …“. Speichern unter fragt immer nach dem Ort, z. B. für eine Vorlage. Öffnen: Ordner-Symbol in der Menüleiste.',
       'Tasten: R drehen · Entf löschen · Strg+Z rückgängig · T Beschriftung · B Bibliothek.',
       'Zoomen: Strg + Mausrad oder Lupen in der Menüleiste. Ansicht verschieben: Bildlaufleisten, mittlere Maustaste ziehen oder im Lauf auf leerer Fläche ziehen.',
     ].forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
@@ -764,7 +779,8 @@ export const AUFBAU_JS = String.raw`
         const st = $('stage').getBoundingClientRect();
         if (e.clientX < st.left || e.clientX > st.right || e.clientY < st.top || e.clientY > st.bottom) return;
         const q = svgPt(e);
-        if (q[0] < 0 || q[1] < 0 || q[0] > R.width + 400 || q[1] > R.height + 400) return;
+        const area = AE.area || [R.width, R.height];
+        if (q[0] < 0 || q[1] < 0 || q[0] > area[0] || q[1] > area[1]) return;
         const cfg = aeClone(A.config);
         const p = { id: newId(L.typ), typ: L.typ, x: Math.round(q[0] - L.w * L.scale / 2), y: Math.round(q[1] - L.h * L.scale / 2), drehung: 0, eig: aeClone(AE_DEFAULT[L.typ] || {}) };
         cfg.bauteile.push(p); plug(cfg, p);

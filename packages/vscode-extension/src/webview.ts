@@ -1143,7 +1143,6 @@ ${CONSOLE_JS}
     aeGroup = document.createElement('optgroup'); aeGroup.label = 'Versuchsaufbauten';
     list.forEach((a) => { const o = document.createElement('option'); o.value = 'aufbau:' + a.key; o.textContent = 'Versuchsaufbau: ' + a.title + (a.mem ? (a.dirty ? ' ● nicht gespeichert' : ' (außerhalb des Projekts)') : ''); aeGroup.appendChild(o); });
     const neu = document.createElement('option'); neu.value = 'aufbau:+'; neu.textContent = '＋ Neuen Versuchsaufbau anlegen …'; aeGroup.appendChild(neu);
-    const opn = document.createElement('option'); opn.value = 'aufbau:open'; opn.textContent = '📂 Versuchsaufbau öffnen …'; aeGroup.appendChild(opn);
     sel.appendChild(aeGroup);
     if (select && list.some((a) => a.key === select)) { AE.edit = true; AE.key = null; choose('aufbau:' + select); return; }
     const want = (vscode.getState() || {}).scenario;
@@ -1152,7 +1151,6 @@ ${CONSOLE_JS}
   }
   sel.onchange = () => {
     if (sel.value === 'aufbau:+') { sel.value = curScenario; post('aufbauNew'); return; }
-    if (sel.value === 'aufbau:open') { sel.value = curScenario; post('aufbauOpen'); return; }
     choose(sel.value);
   };
   const want0 = (vscode.getState() || {}).scenario;
