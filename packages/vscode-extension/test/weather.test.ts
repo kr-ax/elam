@@ -104,11 +104,15 @@ const elf = (n: string) => fileURLToPath(new URL(`../../core/test/fixtures/stufe
 function rig(file: string) {
   const sim = new Simulator();
   sim.load(new Uint8Array(readFileSync(file)));
-  sim.setScene('weather'); sim.setSpeed(Infinity); sim.start();
+  // Zeitlich fest (seit 0.17.4): Tempo 1 und je Aufruf genau 50 ms Simulationszeit ohne Rechenzeitgrenze. Vorher
+  // lief der Test mit Tempo ∞ und 20 ms Rechenzeit je Aufruf – wie weit die Simulation über das Ziel hinauslief, hing
+  // von der Rechnerauslastung ab (bis > 0,5 s). Dann kam z. B. der Sturm erst nach 3,5 s statt 3 s und fiel aus dem
+  // Mittelungsfenster der Stufe 5 – der Test war zufällig rot.
+  sim.setScene('weather'); sim.setSpeed(1); sim.start();
   let now = 0, con = '';
   const run = (s: number) => {
     while (sim.snapshot().cycles < s * CLK) {
-      now += 16; sim.tick(now, 20);
+      now += 50; sim.tick(now, 1e9);
       const x = sim.snapshot();
       assert.equal(x.state, 'running', x.message);
       if (x.console) { for (const it of x.console.items) if (it[1] === 2) con += String.fromCharCode(it[2]); sim.markConsoleSent(x.console.last); }
