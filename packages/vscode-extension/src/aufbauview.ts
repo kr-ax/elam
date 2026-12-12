@@ -11,14 +11,62 @@
  *    auswählen, drehen (R), löschen (Entf), Eigenschaften, Beschriftungen, Rückgängig. Jede Änderung schickt die
  *    ganze Konfiguration als `aufbauSave` an die Erweiterung; sie schreibt die Datei und zeichnet neu.
  *  - „Pins in Sketch übernehmen“ (`aufbauPins`), „Neuer Aufbau“ (`aufbauNew`, Menüeintrag).
+ * Seit 0.17.6: Menüleiste mit Symbolen und Kurzbeschreibung beim Überfahren, Zoom (Strg + Mausrad, Lupen, Einpassen)
+ * und Verschieben der Ansicht, Bibliothek einklappbar, Drähte nachträglich ändern (Griffe an Knickpunkten, Mitten und
+ * Enden), Eigenschaften im Kontextmenü (Rechtsklick), Bedienhilfe und „Pins live“ einklappbar im Beschreibungsfeld.
  * Das Skript darf weder Backticks noch Dollar-Klammer-Ausdrücke enthalten (Template-String in webview.ts).
  */
 export const AUFBAU_CSS = String.raw`
-  .stage.aufbau { max-width: 1500px; padding: 6px; }
-  .stage.aufbau svg { max-height: none; }
-  .stage.aufbau.ae-edit { display: flex; gap: 8px; align-items: flex-start; }
-  .stage.aufbau.ae-edit #stage { flex: 1; min-width: 0; }
-  #ae-lib { width: 252px; flex: 0 0 252px; max-height: 900px; overflow-y: auto; background: #111827; border: 1px solid #2b3446; border-radius: 8px; padding: 8px; box-sizing: border-box; }
+  .stage.aufbau { max-width: 1500px; padding: 6px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "tb tb" "lib st"; gap: 6px 8px; align-items: start; }
+  .stage.aufbau svg { max-height: none; max-width: none; margin: 0; }
+  .stage.aufbau #stage { grid-area: st; min-width: 0; overflow: auto; max-height: calc(100vh - 150px); min-height: 360px; border-radius: 8px; }
+  .stage.aufbau #stage.ae-pan { cursor: grabbing; }
+  #ae-tb { grid-area: tb; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 3px 4px; border-radius: 8px; background: var(--vscode-editorWidget-background, #1f2430); border: 1px solid var(--vscode-panel-border, #333); }
+  #ae-tb .ae-sep { width: 1px; align-self: stretch; margin: 3px 5px; background: var(--vscode-panel-border, #444); }
+  #ae-tb button { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 30px; padding: 0 6px; margin: 0; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--vscode-foreground, #ddd); cursor: pointer; }
+  #ae-tb button:hover { background: var(--vscode-toolbar-hoverBackground, rgba(128,128,128,.2)); }
+  #ae-tb button.on { background: rgba(78,161,243,.22); border-color: #4ea1f3; color: #8cc4ff; }
+  #ae-tb button.ae-main { background: var(--vscode-button-background, #0e639c); color: var(--vscode-button-foreground, #fff); }
+  #ae-tb button.ae-main:hover { background: var(--vscode-button-hoverBackground, #1177bb); }
+  #ae-tb button:disabled { opacity: .4; cursor: default; }
+  #ae-tb button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  #ae-tb .ae-zoom { min-width: 54px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  #ae-tb button[data-tip]:hover::after { content: attr(data-tip); position: absolute; top: calc(100% + 7px); left: 50%; transform: translateX(-50%); z-index: 30; white-space: nowrap; pointer-events: none; padding: 4px 8px; border-radius: 5px; font-size: 12px; line-height: 1.3; background: var(--vscode-editorHoverWidget-background, #252a36); color: var(--vscode-editorHoverWidget-foreground, #e5e7eb); border: 1px solid var(--vscode-editorHoverWidget-border, #454c5c); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+  body:has(#ae-ctx) #ae-tb button[data-tip]:hover::after { display: none; }
+  #ae-tb button.tip-r[data-tip]:hover::after { left: auto; right: 0; transform: none; }
+  #ae-tb .ae-unsaved { margin-left: auto; padding: 1px 8px; border-radius: 10px; font-size: 12px; color: #9fe3b6; border: 1px solid #22603c; }
+  #ae-tb .ae-unsaved.dirty { color: #fdba74; border-color: #9a5b13; }
+  #ae-tb .ae-unsaved + .ae-status { margin-left: 0; }
+  #ae-tb .ae-status { margin-left: auto; padding: 0 8px; font-size: 12px; opacity: .8; }
+  #ae-lib { grid-area: lib; width: 252px; max-height: calc(100vh - 150px); overflow-y: auto; background: #111827; border: 1px solid #2b3446; border-radius: 8px; padding: 8px; box-sizing: border-box; }
+  #ae-lib .ae-libhead { display: flex; align-items: center; justify-content: space-between; color: #cbd5e1; font-weight: 600; font-size: .88em; margin: 0 0 6px; }
+  #ae-lib .ae-libhead button { background: transparent; border: 0; color: #cbd5e1; cursor: pointer; font-size: 15px; padding: 0 4px; }
+  @media (max-width: 860px) {
+    .stage.aufbau { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tb" "lib" "st"; }
+    #ae-lib { width: auto; max-height: 230px; }
+    #ae-lib .ae-tiles { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+    #ae-tb .ae-status { display: none; }
+  }
+  .ae-h { fill: #fff; stroke: #2563eb; stroke-width: 2; cursor: move; }
+  .ae-h-mid { fill: #4ea1f3; stroke: #fff; stroke-width: 1.5; }
+  .ae-h-end { fill: #fde68a; stroke: #b45309; cursor: crosshair; }
+  #ae-ctx { position: fixed; z-index: 50; min-width: 210px; max-width: 340px; padding: 6px 0; border-radius: 8px; background: var(--vscode-menu-background, #252a36); color: var(--vscode-menu-foreground, #e5e7eb); border: 1px solid var(--vscode-menu-border, #454c5c); box-shadow: 0 6px 22px rgba(0,0,0,.45); font-size: 13px; }
+  #ae-ctx .ae-ch { padding: 3px 12px 6px; font-weight: 600; border-bottom: 1px solid var(--vscode-menu-separatorBackground, #454c5c); margin-bottom: 4px; }
+  #ae-ctx .ae-ch small { display: block; font-weight: 400; opacity: .7; }
+  #ae-ctx label { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 3px 12px; }
+  #ae-ctx input[type=text] { width: 9em; } #ae-ctx input[type=number] { width: 5.5em; }
+  #ae-ctx .ae-cs { height: 1px; margin: 5px 0; background: var(--vscode-menu-separatorBackground, #454c5c); }
+  #ae-ctx .ae-ci { display: flex; justify-content: space-between; gap: 16px; padding: 4px 12px; cursor: pointer; }
+  #ae-ctx .ae-ci:hover { background: var(--vscode-menu-selectionBackground, #04395e); color: var(--vscode-menu-selectionForeground, #fff); }
+  #ae-ctx .ae-ci kbd { opacity: .65; font-family: inherit; }
+  #ae-ctx label.ae-col { flex-direction: column; align-items: stretch; gap: 3px; }
+  #ae-ctx textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; }
+  #ae-ctx input.ae-name { width: 14em; }
+  #ae-ctx .ae-ci.ae-danger { color: #f87171; }
+  #ae-ctx .ae-cn { padding: 3px 12px; opacity: .85; }
+  #info details + details { margin-top: 8px; }
+  #info ul.ae-helplist { margin: 4px 0 8px; padding-left: 20px; line-height: 1.5; }
+  #info ul.ae-helplist kbd { border: 1px solid var(--vscode-panel-border, #555); border-radius: 3px; padding: 0 4px; font-family: inherit; font-size: .9em; }
   #ae-lib h4 { margin: 8px 0 4px; font-size: .8em; letter-spacing: .5px; opacity: .75; color: #cbd5e1; }
   #ae-lib .ae-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
   #ae-lib .ae-tile { background: #1a2130; border: 1px solid #303a4c; border-radius: 6px; padding: 2px 2px 4px; text-align: center; cursor: grab; user-select: none; color: #d5dbe5; font-size: 10px; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
@@ -55,8 +103,8 @@ export const AUFBAU_JS = String.raw`
   // ---------- Eigener Aufbau ----------
   let AUFBAU = {};
   let AE_LIB = [];
-  const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false };
-  try { AE.flow = !!(vscode.getState() || {}).aeFlow; } catch (x) {}
+  const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 1, libOpen: true, scroll: [0, 0], ctx: null, stageInit: false };
+  try { const st0 = vscode.getState() || {}; AE.flow = !!st0.aeFlow; if (st0.aeZoom) AE.zoom = Math.max(0.4, Math.min(4, Number(st0.aeZoom) || 1)); if (st0.aeLib === false) AE.libOpen = false; } catch (x) {}
   const AE_HI = '#f97316', AE_LO = '#3b82f6', AE_MID = '#a855f7', AE_OFF = '#6b7280', AE_SHORT = '#ef4444';
   const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', pcf8574: 'IC', lcd1602: 'LCD' };
   const AE_DEFAULT = { widerstand: { ohm: 220 }, led: { farbe: 'rot' }, poti: { ohm: 10000, start: 50 }, verteiler: { laenge: 600 }, ldr: { hell: 50 }, tmp36: { temperatur: 20 }, siebenseg: { farbe: 'rot', gemeinsam: 'kathode' }, lcd1602: { adresse: '0x27' } };
@@ -87,15 +135,95 @@ export const AUFBAU_JS = String.raw`
     return [p.x + k * (cx + dx * Math.cos(r) - dy * Math.sin(r)), p.y + k * (cy + dx * Math.sin(r) + dy * Math.cos(r))];
   }
 
+  // Symbole der Menüleiste (24er-Raster, Linien in currentColor)
+  const AE_ICON = {
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+    done: '<path d="M4.5 12.5l5 5 10-11"/>',
+    select: '<path d="M6 3.5l12.5 7.5-5.6 1.5-2.6 5.5z"/>',
+    wire: '<circle cx="4" cy="18" r="2"/><circle cx="20" cy="6" r="2"/><path d="M6 18h5V6h7"/>',
+    text: '<path d="M5 6V4.5h14V6M12 4.5v15M9 19.5h6"/>',
+    rotate: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 3.5v4.5H15"/>',
+    del: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>',
+    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    lib: '<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M9.5 4v16M5.5 8h2M5.5 11h2M5.5 14h2"/>',
+    zin: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5M7.5 10.5h6M10.5 7.5v6"/>',
+    zout: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5M7.5 10.5h6"/>',
+    fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+    flow: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>',
+    open: '<path d="M3.5 19V5.5h6l2 2.5h8.5v3"/><path d="M3.5 19l3-8h15l-3 8z"/>',
+    saveas: '<path d="M5 3.5h11l3.5 3.5V20.5H5z"/><path d="M8 3.5v5h7v-5M8.5 20.5v-6h7v6"/><path d="M17 13.5l3.5 3.5-3.5 3.5"/>',
+    tag: '<path d="M3.5 12.5V3.5h9l8.5 8.5-8.5 8.5z"/><circle cx="8.5" cy="8.5" r="1.6"/>',
+    pins: '<path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14 3v5h5M9 12.5h6M9 16h6"/>',
+  };
+  function aeStageInit() {
+    if (AE.stageInit) return;
+    AE.stageInit = true;
+    const st = $('stage');
+    const active = () => $('stage-box').classList.contains('aufbau');
+    st.addEventListener('wheel', (e) => {
+      if (!active() || !(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      aeSetZoom(AE.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY);
+    }, { passive: false });
+    st.addEventListener('scroll', () => { if (active()) AE.scroll = [st.scrollLeft, st.scrollTop]; });
+    // Verschieben der Ansicht: mittlere Maustaste, im Lauf auch linke Taste auf leerer Fläche
+    st.addEventListener('pointerdown', (e) => {
+      if (!active()) return;
+      const t = e.target;
+      const empty = !(t.closest && t.closest('.ae-part, .ae-b1, .ae-b2, .ae-text, .ae-h, [data-w]'));
+      if (!(e.button === 1 || (e.button === 0 && !AE.edit && empty))) return;
+      e.preventDefault();
+      const x0 = e.clientX, y0 = e.clientY, l0 = st.scrollLeft, t0 = st.scrollTop;
+      st.classList.add('ae-pan');
+      const mv = (ev) => { st.scrollLeft = l0 - (ev.clientX - x0); st.scrollTop = t0 - (ev.clientY - y0); };
+      const up = () => { st.classList.remove('ae-pan'); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+    });
+    // Kontextmenü schließen
+    document.addEventListener('pointerdown', (e) => { const m = $('ae-ctx'); if (m && !m.contains(e.target)) aeCloseCtx(); }, true);
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('ae-ctx')) { aeCloseCtx(); e.stopPropagation(); } }, true);
+    window.addEventListener('resize', () => aeCloseCtx());
+  }
+  function aeCloseCtx() { AE.ctx = null; const m = $('ae-ctx'); if (m) m.remove(); }
+  function aeApplyZoom() {
+    const st = $('stage'), s = st && st.querySelector('svg');
+    if (s) s.style.width = Math.round(AE.zoom * 1000) / 10 + '%';
+    const z = $('ae-zoomlbl'); if (z) z.textContent = Math.round(AE.zoom * 100) + ' %';
+  }
+  function aeSetZoom(z, cx, cy) {
+    const st = $('stage'); if (!st) return;
+    const old = AE.zoom;
+    z = Math.max(0.4, Math.min(4, z));
+    if (Math.abs(z - old) < 0.001) return;
+    const r = st.getBoundingClientRect();
+    const fx = cx === undefined ? r.width / 2 : cx - r.left, fy = cy === undefined ? r.height / 2 : cy - r.top;
+    const ux = (st.scrollLeft + fx) / old, uy = (st.scrollTop + fy) / old;
+    AE.zoom = z; aeApplyZoom();
+    st.scrollLeft = ux * z - fx; st.scrollTop = uy * z - fy;
+    AE.scroll = [st.scrollLeft, st.scrollTop];
+    saveState({ aeZoom: z });
+  }
+  function aeFit() {
+    const st = $('stage'), s = st && st.querySelector('svg'); if (!s) return;
+    const vb = s.viewBox.baseVal;
+    const hAt1 = st.clientWidth * vb.height / vb.width;
+    AE.zoom = Math.max(0.4, Math.min(1, (st.clientHeight - 4) / hAt1));
+    aeApplyZoom(); st.scrollLeft = 0; st.scrollTop = 0; AE.scroll = [0, 0];
+    saveState({ aeZoom: AE.zoom });
+  }
+
   function drawAufbau(g, part) {
     const A = AUFBAU[part.key];
     const ui = $('scene-ui');
     ui.textContent = '';
     ui.hidden = false;
     const box = $('stage-box');
-    const oldLib = $('ae-lib'); if (oldLib) oldLib.remove();
+    ['ae-lib', 'ae-tb'].forEach((id) => { const o = $(id); if (o) o.remove(); });
+    const oldCtx = $('ae-ctx'); if (oldCtx) oldCtx.remove();
     if (AE.raf) { cancelAnimationFrame(AE.raf); AE.raf = 0; }
-    if (AE.key !== part.key) { AE.key = part.key; AE.sel = null; AE.tool = 'select'; }
+    if (AE.key !== part.key) { AE.key = part.key; AE.sel = null; AE.tool = 'select'; AE.ctx = null; AE.scroll = [0, 0]; }
+    aeStageInit();
+    const keepScroll = AE.scroll.slice();
     if (!A || !A.render) {
       box.classList.remove('ae-edit');
       text(g, 500, 60, 'Aufbau-Datei nicht lesbar', 18, '#fca5a5', 700);
@@ -118,9 +246,9 @@ export const AUFBAU_JS = String.raw`
     const cfgPart = (id) => A.config.bauteile.find((x) => x.id === id);
     function wheelOf(pg, name, idx, cur, step, lo, hi) {
       const setV = (x) => { const v = Math.max(lo, Math.min(hi, Math.round(x))); post('sceneParam', { name: name + idx, value: v }); return v; };
-      pg.addEventListener('wheel', (e) => { if (editing()) return; e.preventDefault(); setV(cur() + (e.deltaY < 0 ? step : -step)); }, { passive: false });
+      pg.addEventListener('wheel', (e) => { if (editing() || e.ctrlKey || e.metaKey) return; e.preventDefault(); setV(cur() + (e.deltaY < 0 ? step : -step)); }, { passive: false });
       let drag = null;
-      pg.addEventListener('pointerdown', (e) => { if (editing()) return; e.preventDefault(); try { pg.setPointerCapture(e.pointerId); } catch (x) {} drag = { y: e.clientY, v: cur() }; });
+      pg.addEventListener('pointerdown', (e) => { if (editing() || e.button !== 0) return; e.preventDefault(); try { pg.setPointerCapture(e.pointerId); } catch (x) {} drag = { y: e.clientY, v: cur() }; });
       pg.addEventListener('pointermove', (e) => { if (drag) setV(drag.v + (drag.y - e.clientY) * (hi - lo) / 200); });
       pg.addEventListener('pointerup', () => { drag = null; });
     }
@@ -136,8 +264,8 @@ export const AUFBAU_JS = String.raw`
       if (p.typ === 'taster') {
         pg.classList.add('ae-click');
         const press = (on) => { if (!editing()) post('sceneParam', { name: 'b' + p.idx, value: on ? 1 : 0 }); };
-        pg.addEventListener('pointerdown', (e) => { if (editing()) return; e.preventDefault(); try { pg.setPointerCapture(e.pointerId); } catch (x) {} press(true); });
-        pg.addEventListener('pointerup', () => press(false));
+        pg.addEventListener('pointerdown', (e) => { if (editing() || e.button !== 0) return; e.preventDefault(); try { pg.setPointerCapture(e.pointerId); } catch (x) {} press(true); });
+        pg.addEventListener('pointerup', (e) => { if (e.button === 0) press(false); });
         pg.addEventListener('pointercancel', () => press(false));
         tip('Gedrückt halten');
       }
@@ -156,8 +284,9 @@ export const AUFBAU_JS = String.raw`
     // Drähte
     const wireG = el('g', {}, g);
     const flowG = el('g', { 'pointer-events': 'none' }, g);
+    const ptsAttr = (pts) => pts.map((q) => q[0] + ',' + q[1]).join(' ');
     const wires = R.wires.map((w, i) => {
-      const pts = w.points.map((q) => q[0] + ',' + q[1]).join(' ');
+      const pts = ptsAttr(w.points);
       const W = { w: w, i: i, hidden: w.hidden };
       if (w.hidden) return W;
       W.hit = el('polyline', { points: pts, fill: 'none', stroke: 'transparent', 'stroke-width': 10, 'data-w': i }, wireG);
@@ -165,17 +294,23 @@ export const AUFBAU_JS = String.raw`
       W.glow = el('polyline', { points: pts, fill: 'none', stroke: AE_HI, 'stroke-width': 8, 'stroke-linejoin': 'round', opacity: 0, 'pointer-events': 'none' }, wireG);
       W.line = el('polyline', { points: pts, fill: 'none', stroke: w.color, 'stroke-width': 3, 'stroke-linejoin': 'round', 'pointer-events': 'none' }, wireG);
       W.dash = el('polyline', { points: pts, fill: 'none', stroke: AE_HI, 'stroke-width': 3, 'stroke-dasharray': '6 6', opacity: 0, 'pointer-events': 'none' }, wireG);
-      [w.points[0], w.points[w.points.length - 1]].forEach((q) => el('circle', { cx: q[0], cy: q[1], r: 2.4, fill: '#e5e7eb', 'pointer-events': 'none' }, wireG));
+      W.ends = [w.points[0], w.points[w.points.length - 1]].map((q) => el('circle', { cx: q[0], cy: q[1], r: 2.4, fill: '#e5e7eb', 'pointer-events': 'none' }, wireG));
       W.flow = el('polyline', { points: pts, fill: 'none', stroke: '#fde047', 'stroke-width': 3.6, 'stroke-linecap': 'round', 'stroke-dasharray': '0.1 14', opacity: 0 }, flowG);
       W.off = 0; W.speed = 0;
       return W;
     });
-    // Platine: B1 (PC13 gegen GND), B2 (Reset)
+    // Platine: B1 (PC13 gegen GND), B2 (Reset); gedrückt = Kappe etwas kleiner und dunkler
+    function aeBtnDown(bg, on) {
+      const cap = bg.querySelector('.ae-bcap'), dn = bg.querySelector('.ae-bdown'), hl = bg.querySelector('.ae-bhl');
+      if (cap) { const cx = cap.getAttribute('data-cx'), cy = cap.getAttribute('data-cy'); cap.setAttribute('transform', on ? 'translate(' + cx + ',' + cy + ') scale(0.9) translate(' + (-cx) + ',' + (-cy) + ')' : ''); }
+      if (dn) dn.setAttribute('opacity', on ? 0.28 : 0);
+      if (hl) hl.setAttribute('opacity', on ? 0.2 : 0.45);
+    }
     if (b1) {
       b1.style.cursor = 'pointer';
       const t1 = document.createElementNS('http://www.w3.org/2000/svg', 'title'); t1.textContent = 'B1 USER: gedrückt = PC13 an GND (im Sketch INPUT_PULLUP)'; b1.appendChild(t1);
-      const press = (on) => { if (!editing()) post('sceneParam', { name: 'B1', value: on ? 1 : 0 }); };
-      b1.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b1.setPointerCapture(e.pointerId); } catch (x) {} press(true); });
+      const press = (on) => { if (!editing()) { aeBtnDown(b1, on); post('sceneParam', { name: 'B1', value: on ? 1 : 0 }); } };
+      b1.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); try { b1.setPointerCapture(e.pointerId); } catch (x) {} press(true); });
       b1.addEventListener('pointerup', () => press(false));
       b1.addEventListener('pointercancel', () => press(false));
     }
@@ -183,36 +318,91 @@ export const AUFBAU_JS = String.raw`
       b2.style.cursor = 'pointer';
       const t2 = document.createElementNS('http://www.w3.org/2000/svg', 'title'); t2.textContent = 'B2 RESET: Controller neu starten'; b2.appendChild(t2);
       b2.addEventListener('click', () => { if (!editing()) post('reset'); });
+      b2.addEventListener('pointerdown', (e) => { if (e.button === 0 && !editing()) aeBtnDown(b2, true); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => b2.addEventListener(t, () => aeBtnDown(b2, false)));
     }
 
-    // ---------- Werkzeugleiste, Prüfleiste, Pins live ----------
-    const tools = document.createElement('div'); tools.className = 'ae-tools'; ui.appendChild(tools);
-    const mkBtn = (label, title, fn) => { const b = document.createElement('button'); b.textContent = label; b.title = title; b.onclick = fn; tools.appendChild(b); return b; };
+    // ---------- Menüleiste über dem Aufbau ----------
     let running = false;
-    const editBtn = mkBtn(editing() ? '✓ Fertig' : '✎ Aufbau bearbeiten', 'Bauteile setzen, verdrahten, beschriften (nur angehalten)', () => {
+    const tb = document.createElement('div'); tb.id = 'ae-tb'; tb.setAttribute('role', 'toolbar');
+    box.insertBefore(tb, box.firstChild);
+    const sep = () => { const s = document.createElement('span'); s.className = 'ae-sep'; tb.appendChild(s); };
+    const tbBtn = (icon, tip, fn, cls) => {
+      const b = document.createElement('button');
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + AE_ICON[icon] + '</svg>';
+      b.setAttribute('data-tip', tip); b.setAttribute('aria-label', tip);
+      if (cls) b.className = cls;
+      b.onclick = fn; tb.appendChild(b); return b;
+    };
+    const docBtn = tbBtn('tag', 'Versuchsaufbau: Name, Aufgabe, löschen …', () => { const r = docBtn.getBoundingClientRect(); AE.ctx = { kind: 'aufbau', ref: part.key, x: r.left, y: r.bottom + 4 }; openCtx(); }, 'ae-docbtn');
+    const editBtn = tbBtn(editing() ? 'done' : 'edit', editing() ? 'Bearbeiten beenden' : 'Versuchsaufbau bearbeiten (hält die Simulation an)', () => {
       if (!editing() && running) post('pause');
-      AE.edit = !editing(); AE.sel = null; AE.tool = 'select';
+      AE.edit = !editing(); AE.sel = null; AE.tool = 'select'; AE.ctx = null;
       choose(curScenario);
-    });
-    editBtn.className = 'ae-editbtn';
-    let wireBtn = null, rotBtn = null, delBtn = null, undoBtn = null, textBtn = null;
+    }, 'ae-editbtn ae-main');
+    tb.insertBefore(editBtn, docBtn);
+    const saveAsBtn = tbBtn('saveas', 'Speichern unter … (Kopie, z. B. als Vorlage)', () => post('aufbauSaveAs', { key: part.key }), 'ae-saveasbtn');
+    const openBtn = tbBtn('open', 'Versuchsaufbau öffnen … (z. B. eine Vorlage)', () => post('aufbauOpen'), 'ae-openbtn');
+    tb.insertBefore(openBtn, docBtn.nextSibling);
+    tb.insertBefore(saveAsBtn, openBtn.nextSibling);
+    let selBtn = null, wireBtn = null, textBtn = null, rotBtn = null, delBtn = null, undoBtn = null, libBtn = null;
     if (editing()) {
-      wireBtn = mkBtn('〰 Verdrahten (W)', 'Pin anklicken, Knickpunkte setzen, Ziel-Pin anklicken; Esc bricht ab', () => setTool(AE.tool === 'wire' ? 'select' : 'wire'));
-      textBtn = mkBtn('T Beschriftung', 'Auf die Fläche klicken, um einen Text zu setzen', () => setTool(AE.tool === 'text' ? 'select' : 'text'));
-      rotBtn = mkBtn('⟳ Drehen (R)', 'Ausgewähltes Bauteil um 90° drehen', () => rotateSel());
-      delBtn = mkBtn('🗑 Löschen (Entf)', 'Ausgewähltes Bauteil, Draht oder Text löschen', () => deleteSel());
-      undoBtn = mkBtn('↶ Rückgängig', 'Letzte Änderung zurücknehmen (Strg+Z)', () => undo());
+      sep();
+      selBtn = tbBtn('select', 'Auswählen und verschieben (Esc)', () => setTool('select'));
+      wireBtn = tbBtn('wire', 'Verdrahten (W)', () => setTool(AE.tool === 'wire' ? 'select' : 'wire'));
+      textBtn = tbBtn('text', 'Beschriftung setzen (T)', () => setTool(AE.tool === 'text' ? 'select' : 'text'));
+      sep();
+      rotBtn = tbBtn('rotate', 'Drehen um 90° (R)', () => rotateSel());
+      delBtn = tbBtn('del', 'Löschen (Entf)', () => deleteSel());
+      undoBtn = tbBtn('undo', 'Rückgängig (Strg+Z)', () => undo());
+      sep();
+      libBtn = tbBtn('lib', 'Bauteilbibliothek ein-/ausblenden (B)', () => toggleLib());
+      libBtn.classList.toggle('on', AE.libOpen);
     }
-    mkBtn('📄 Pins in Sketch übernehmen', 'Pinbelegung als Konstanten oben in src/main.cpp eintragen', () => post('aufbauPins', { key: part.key }));
-    const flowLab = document.createElement('label');
-    const flowCb = document.createElement('input'); flowCb.type = 'checkbox'; flowCb.checked = AE.flow;
-    flowCb.onchange = () => { AE.flow = flowCb.checked; saveState({ aeFlow: AE.flow }); };
-    flowLab.appendChild(flowCb); flowLab.appendChild(document.createTextNode(' Stromfluss zeigen'));
-    tools.appendChild(flowLab);
-    const help = document.createElement('div'); help.className = 'ae-help'; ui.appendChild(help);
-    const props = document.createElement('div'); props.className = 'ae-props'; props.hidden = true; ui.appendChild(props);
+    sep();
+    tbBtn('zout', 'Verkleinern (Strg + Mausrad)', () => aeSetZoom(AE.zoom / 1.25));
+    const zl = tbBtn('fit', '', () => aeSetZoom(1), 'ae-zoom'); zl.id = 'ae-zoomlbl'; zl.setAttribute('data-tip', 'Zoom auf 100 % (ganze Breite)'); zl.textContent = Math.round(AE.zoom * 100) + ' %';
+    tbBtn('zin', 'Vergrößern (Strg + Mausrad)', () => aeSetZoom(AE.zoom * 1.25));
+    tbBtn('fit', 'Ganzen Aufbau einpassen', () => aeFit());
+    sep();
+    const flowBtn = tbBtn('flow', 'Stromfluss zeigen (gelbe Punkte)', () => { AE.flow = !AE.flow; flowBtn.classList.toggle('on', AE.flow); saveState({ aeFlow: AE.flow }); if (lastS) update(lastOut, lastS); }, 'ae-flowbtn');
+    flowBtn.classList.toggle('on', AE.flow);
+    tbBtn('pins', 'Pins in Sketch übernehmen (Konstanten in src/main.cpp)', () => post('aufbauPins', { key: part.key }), 'tip-r ae-pinsbtn');
+    const status = document.createElement('span'); status.className = 'ae-status'; tb.appendChild(status);
+    // ohne Projekt bzw. außerhalb des Projekts: nur im Speicher, gespeichert wird mit „Speichern unter …“ (seit 0.17.6)
+    if (A.mem) {
+      const un = document.createElement('span'); un.className = 'ae-unsaved' + (A.dirty ? ' dirty' : '');
+      un.textContent = A.dirty ? '● nicht gespeichert' : '✓ gespeichert' + (A.saved ? ' in ' + A.saved : '');
+      un.title = 'Dieser Versuchsaufbau liegt nicht im geöffneten Projekt. Gespeichert wird nur mit „Speichern unter …“.';
+      tb.insertBefore(un, status);
+      saveAsBtn.classList.toggle('on', !!A.dirty);
+      saveAsBtn.setAttribute('data-tip', 'Speichern unter … (nicht im Projekt: nur so wird gespeichert)');
+    }
+
+    // ---------- Prüfleiste (unter dem Aufbau), Pins live und Bedienung (im Beschreibungsfeld) ----------
     const bar = document.createElement('div'); bar.className = 'ae-bar'; ui.appendChild(bar);
-    const pinsBox = document.createElement('div'); ui.appendChild(pinsBox);
+    const info = $('info'); info.hidden = false;
+    const detOpen = Object.assign({ pins: true }, (vscode.getState() || {}).aeDet || {});
+    const mkDet = (key, title) => {
+      const d = document.createElement('details'); d.className = 'ae-det ae-det-' + key; d.open = !!detOpen[key];
+      d.addEventListener('toggle', () => { detOpen[key] = d.open; saveState({ aeDet: Object.assign({}, detOpen) }); });
+      const s = document.createElement('summary'); s.textContent = title; d.appendChild(s);
+      info.appendChild(d); return d;
+    };
+    const pinsBox = mkDet('pins', 'Pins live: Pegel, Werte und Ströme');
+    const helpDet = mkDet('help', 'Bedienung: Bauteile setzen, verdrahten, zoomen');
+    const ul = document.createElement('ul'); ul.className = 'ae-helplist'; helpDet.appendChild(ul);
+    [
+      'Bearbeiten startet mit dem Stift ganz links in der Menüleiste (die Simulation hält dabei an); der Haken beendet das Bearbeiten. Start beendet es ebenfalls.',
+      'Bauteil aus der Bibliothek auf die Fläche ziehen. Bauteile, deren Beine auf Löchern des Steckbretts liegen, stecken dort.',
+      'Klicken = auswählen, ziehen = verschieben. Rechtsklick auf ein Bauteil, einen Draht oder eine Beschriftung öffnet das Kontextmenü mit den Eigenschaften.',
+      'Verdrahten (W): Pin anklicken, mit Klicks Knickpunkte setzen, Ziel-Pin anklicken. Esc bricht ab.',
+      'Draht ändern: Draht anklicken. Weiße Quadrate (Knickpunkte) ziehen, Doppelklick entfernt einen Knickpunkt. Blaue Punkte in der Mitte ziehen: neuer Knick bzw. Teilstück verschieben. Gelbe Enden auf einen anderen Pin ziehen.',
+      'Name, Aufgabe und Löschen: Etikett-Symbol in der Menüleiste oder Rechtsklick auf eine freie Stelle der Fläche.',
+      'Speichern: Ist ein PlatformIO-Projekt geöffnet, speichert ELAM jede Änderung sofort in die .elam-Datei im Projektordner. Ohne Projekt bleibt der Versuchsaufbau im Speicher („● nicht gespeichert“) – dann speichert nur „Speichern unter …“. Speichern unter fragt immer nach dem Ort, z. B. für eine Vorlage. Öffnen: im Menü „📂 Versuchsaufbau öffnen …“.',
+      'Tasten: R drehen · Entf löschen · Strg+Z rückgängig · T Beschriftung · B Bibliothek.',
+      'Zoomen: Strg + Mausrad oder Lupen in der Menüleiste. Ansicht verschieben: Bildlaufleisten, mittlere Maustaste ziehen oder im Lauf auf leerer Fläche ziehen.',
+    ].forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
     let lastBar = '', lastPins = '';
     function showBar(probs) {
       const key = JSON.stringify(probs);
@@ -222,20 +412,21 @@ export const AUFBAU_JS = String.raw`
       const list = probs.length ? probs : [{ level: 'ok', text: '✓ Keine Auffälligkeiten (kein Kurzschluss, LEDs mit Vorwiderstand, keine belegten Pins).' }];
       list.forEach((p) => { const d = document.createElement('div'); d.className = 'ae-msg ae-' + p.level; d.textContent = (p.level === 'fehler' ? '✖ ' : p.level === 'warnung' ? '⚠ ' : p.level === 'hinweis' ? 'ⓘ ' : '') + p.text; bar.appendChild(d); });
     }
+    const pinsBody = document.createElement('div'); pinsBox.appendChild(pinsBody);
     function showPins(sc) {
       const rows = (sc ? sc.pins : []).map((p) => [p.pin + ' · ' + (p.arduino || ''), AE_MODE[p.mode] + (p.mode === 'input' && p.pull !== 'none' ? ', Pull-' + (p.pull === 'up' ? 'up' : 'down') : ''), aeLevelText(p), p.ma === null ? '' : Math.abs(p.ma).toFixed(1).replace('.', ',') + ' mA']);
       const key = JSON.stringify(rows);
       if (key === lastPins) return;
       lastPins = key;
-      pinsBox.innerHTML = '';
+      pinsBody.innerHTML = '';
       const h = document.createElement('div'); h.className = 'ae-legend';
-      h.innerHTML = '<b>Pins live</b> &nbsp; <span class="ae-c-hi">━ HIGH</span><span class="ae-c-lo">━ LOW</span><span class="ae-c-hi">╍ PWM</span><span class="ae-c-mid">━ dazwischen/analog</span><span class="ae-c-off">┄ offen</span><span class="ae-c-flow">• Strom</span>';
-      pinsBox.appendChild(h);
-      if (!rows.length) return;
+      h.innerHTML = '<span class="ae-c-hi">━ HIGH</span><span class="ae-c-lo">━ LOW</span><span class="ae-c-hi">╍ PWM</span><span class="ae-c-mid">━ dazwischen/analog</span><span class="ae-c-off">┄ offen</span><span class="ae-c-flow">• Strom</span>';
+      pinsBody.appendChild(h);
+      if (!rows.length) { const n = document.createElement('p'); n.textContent = 'Werte erscheinen, sobald die Simulation läuft.'; pinsBody.appendChild(n); return; }
       const t = document.createElement('table'); t.className = 'ae-pins';
       const hr = document.createElement('tr'); ['Pin', 'Modus', 'Wert', 'Strom'].forEach((x) => { const th = document.createElement('th'); th.textContent = x; hr.appendChild(th); }); t.appendChild(hr);
       rows.forEach((r) => { const tr = document.createElement('tr'); r.forEach((x) => { const td = document.createElement('td'); td.textContent = x; tr.appendChild(td); }); t.appendChild(tr); });
-      pinsBox.appendChild(t);
+      pinsBody.appendChild(t);
     }
     showBar(A.checks || []);
     showPins(null);
@@ -244,6 +435,7 @@ export const AUFBAU_JS = String.raw`
     const hitG = el('g', {}, g);
     const ghostG = el('g', { 'pointer-events': 'none' }, g);
     const selG = el('g', { 'pointer-events': 'none' }, g);
+    const handleG = el('g', {}, g);
     function unfocus() { const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); }
     function svgPt(e) {
       const m = g.getScreenCTM(); if (!m) return [0, 0];
@@ -252,15 +444,17 @@ export const AUFBAU_JS = String.raw`
       return [q.x, q.y];
     }
     function helpText() {
-      if (!editing()) { help.textContent = ''; return; }
-      help.textContent = AE.tool === 'wire' ? 'Verdrahten: Pin anklicken, mit Klicks Knickpunkte setzen, Ziel-Pin anklicken. Esc bricht ab.'
-        : AE.tool === 'text' ? 'Beschriftung: auf die Fläche klicken; Text dann unten bearbeiten.'
-        : 'Bauteil aus der Bibliothek auf die Fläche ziehen. Klicken = auswählen, ziehen = verschieben. Bauteile, deren Beine auf Löchern des Steckbretts liegen, stecken dort.';
-      [wireBtn, textBtn].forEach((b) => { if (b) b.classList.remove('on'); });
-      if (AE.tool === 'wire' && wireBtn) wireBtn.classList.add('on');
-      if (AE.tool === 'text' && textBtn) textBtn.classList.add('on');
+      [selBtn, wireBtn, textBtn].forEach((b) => { if (b) b.classList.remove('on'); });
+      if (!editing()) { status.textContent = running ? '' : 'Rechtsklick auf ein Bauteil: Infos'; return; }
+      const on = AE.tool === 'wire' ? wireBtn : AE.tool === 'text' ? textBtn : selBtn;
+      if (on) on.classList.add('on');
+      status.textContent = AE.tool === 'wire' ? (wiring ? 'Knickpunkte setzen, Ziel-Pin anklicken · Esc bricht ab' : 'Start-Pin anklicken')
+        : AE.tool === 'text' ? 'Auf die Fläche klicken, um einen Text zu setzen'
+        : AE.sel && AE.sel.kind === 'wire' ? 'Punkte ziehen · Doppelklick entfernt Knick · Rechtsklick: Farbe'
+        : 'Ziehen = verschieben · Rechtsklick = Eigenschaften';
     }
-    function setTool(t) { AE.tool = t; wiring = null; ghostG.textContent = ''; helpText(); hitG.style.display = t === 'wire' ? '' : 'none'; }
+    function setTool(t) { AE.tool = t; wiring = null; ghostG.textContent = ''; if (t !== 'select') { AE.sel = null; showSel(); } helpText(); hitG.style.display = t === 'wire' ? '' : 'none'; }
+    function toggleLib() { AE.libOpen = !AE.libOpen; saveState({ aeLib: AE.libOpen }); const l = $('ae-lib'); if (l) l.hidden = !AE.libOpen; if (libBtn) libBtn.classList.toggle('on', AE.libOpen); }
     function newId(typ) {
       const pre = AE_PREFIX[typ] || 'X';
       for (let n = 1; ; n++) { const id = pre + n; if (!A.config.bauteile.some((p) => p.id === id)) return id; }
@@ -287,92 +481,241 @@ export const AUFBAU_JS = String.raw`
       });
     }
     function commit(cfg) { aeSave(part.key, cfg); }
-    function rotateSel() {
-      if (!AE.sel || AE.sel.kind !== 'part') return;
-      const cfg = aeClone(A.config); const p = cfg.bauteile.find((x) => x.id === AE.sel.id); if (!p) return;
+    function rotateSel(id) {
+      id = id || (AE.sel && AE.sel.kind === 'part' ? AE.sel.id : null); if (!id) return;
+      const cfg = aeClone(A.config); const p = cfg.bauteile.find((x) => x.id === id); if (!p) return;
       p.drehung = ((p.drehung || 0) + 90) % 360; plug(cfg, p); commit(cfg);
     }
-    function deleteSel() {
-      if (!AE.sel) return;
+    function deleteSel(s) {
+      s = s || AE.sel; if (!s) return;
       const cfg = aeClone(A.config);
-      if (AE.sel.kind === 'part') { const id = AE.sel.id; cfg.bauteile = cfg.bauteile.filter((p) => p.id !== id); cfg.draehte = cfg.draehte.filter((w) => w.from.indexOf(id + ':') !== 0 && w.to.indexOf(id + ':') !== 0); }
-      if (AE.sel.kind === 'wire') cfg.draehte.splice(AE.sel.i, 1);
-      if (AE.sel.kind === 'text') cfg.texte.splice(AE.sel.i, 1);
-      AE.sel = null; commit(cfg);
+      if (s.kind === 'part') { const id = s.id; cfg.bauteile = cfg.bauteile.filter((p) => p.id !== id); cfg.draehte = cfg.draehte.filter((w) => w.from.indexOf(id + ':') !== 0 && w.to.indexOf(id + ':') !== 0); }
+      if (s.kind === 'wire') cfg.draehte.splice(s.i, 1);
+      if (s.kind === 'text') cfg.texte.splice(s.i, 1);
+      AE.sel = null; aeCloseCtx(); commit(cfg);
     }
     function undo() {
       const h = AE.hist[part.key]; if (!h || !h.length) return;
-      AE.sel = null; aeSave(part.key, h.pop(), true);
+      AE.sel = null; aeCloseCtx(); aeSave(part.key, h.pop(), true);
     }
     function showSel() {
-      selG.textContent = '';
-      props.hidden = true; props.textContent = '';
-      if (!editing() || !AE.sel) return;
+      selG.textContent = ''; handleG.textContent = '';
+      if (!editing() || !AE.sel) { helpText(); return; }
       if (AE.sel.kind === 'part') {
         const rp = R.parts.find((x) => x.id === AE.sel.id); if (!rp) { AE.sel = null; return; }
         el('rect', { x: rp.box[0] - 5, y: rp.box[1] - 5, width: rp.box[2] - rp.box[0] + 10, height: rp.box[3] - rp.box[1] + 10, rx: 6, fill: 'none', stroke: '#4ea1f3', 'stroke-width': 2, 'stroke-dasharray': '5 3' }, selG);
-        partProps(cfgPart(AE.sel.id));
       } else if (AE.sel.kind === 'wire') {
         const W = wires[AE.sel.i]; if (!W || !W.line) { AE.sel = null; return; }
-        el('polyline', { points: W.line.getAttribute('points'), fill: 'none', stroke: '#4ea1f3', 'stroke-width': 8, opacity: 0.45, 'stroke-linejoin': 'round' }, selG);
-        wireProps(AE.sel.i);
+        W.selLine = el('polyline', { points: W.line.getAttribute('points'), fill: 'none', stroke: '#4ea1f3', 'stroke-width': 8, opacity: 0.45, 'stroke-linejoin': 'round' }, selG);
+        wireHandles(W);
       } else if (AE.sel.kind === 'text') {
         const t = texts[AE.sel.i]; if (!t) { AE.sel = null; return; }
         const bb = t.getBBox();
         el('rect', { x: bb.x - 4, y: bb.y - 3, width: bb.width + 8, height: bb.height + 6, rx: 4, fill: 'none', stroke: '#4ea1f3', 'stroke-width': 2, 'stroke-dasharray': '5 3' }, selG);
-        textProps(AE.sel.i);
       }
+      helpText();
     }
-    function field(label, input) { const l = document.createElement('label'); l.appendChild(document.createTextNode(label)); l.appendChild(input); props.appendChild(l); return input; }
+
+    // ---------- Draht nachträglich ändern (Griffe) ----------
+    const snap6 = (q) => [Math.round(q[0] / 6) * 6, Math.round(q[1] / 6) * 6];
+    /** doppelte und auf einer Geraden liegende Knickpunkte entfernen (Enden bleiben) */
+    function tidy(pts) {
+      let a = pts.filter((q, k) => k === 0 || Math.abs(q[0] - pts[k - 1][0]) + Math.abs(q[1] - pts[k - 1][1]) > 0.5);
+      let changed = true;
+      while (changed && a.length > 2) {
+        changed = false;
+        for (let k = 1; k < a.length - 1; k++) {
+          const p = a[k - 1], q = a[k], r = a[k + 1];
+          if ((Math.abs(p[0] - q[0]) < 0.5 && Math.abs(q[0] - r[0]) < 0.5) || (Math.abs(p[1] - q[1]) < 0.5 && Math.abs(q[1] - r[1]) < 0.5)) { a.splice(k, 1); changed = true; break; }
+        }
+      }
+      return a;
+    }
+    function previewWire(W, pts) {
+      const s = ptsAttr(pts);
+      [W.line, W.halo, W.hit, W.dash, W.glow, W.flow].forEach((x) => { if (x) x.setAttribute('points', s); });
+      if (W.selLine) W.selLine.setAttribute('points', s);
+    }
+    function wireHandles(W) {
+      const pts = W.w.points.map((q) => q.slice());
+      const n = pts.length;
+      for (let k = 0; k < n - 1; k++) {
+        const a = pts[k], b = pts[k + 1];
+        if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 20) continue;
+        const h = el('circle', { class: 'ae-h ae-h-mid', cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2, r: 4 }, handleG);
+        el('title', {}, h).textContent = 'Ziehen: Knick einfügen bzw. Teilstück verschieben';
+        h.addEventListener('pointerdown', (e) => handleDrag(e, W, pts, 'seg', k));
+        ctxOn(h, 'wire', () => W.i);
+      }
+      pts.forEach((q, k) => {
+        const end = k === 0 || k === n - 1;
+        let h;
+        if (end) { h = el('circle', { class: 'ae-h ae-h-end', cx: q[0], cy: q[1], r: 5.5 }, handleG); el('title', {}, h).textContent = 'Ende auf einen anderen Pin ziehen'; }
+        else {
+          h = el('rect', { class: 'ae-h ae-h-pt', x: q[0] - 4.5, y: q[1] - 4.5, width: 9, height: 9, rx: 1.5 }, handleG);
+          el('title', {}, h).textContent = 'Knickpunkt ziehen · Doppelklick entfernt ihn';
+          h.addEventListener('dblclick', (e) => { e.stopPropagation(); const np = pts.slice(); np.splice(k, 1); saveWirePts(W.i, tidy(np)); });
+        }
+        h.addEventListener('pointerdown', (e) => handleDrag(e, W, pts, end ? (k === 0 ? 'from' : 'to') : 'pt', k));
+        ctxOn(h, 'wire', () => W.i);
+      });
+    }
+    function saveWirePts(i, pts, from, to) {
+      const cfg = aeClone(A.config); const w = cfg.draehte[i]; if (!w) return;
+      w.punkte = pts.slice(1, -1).map((q) => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10]);
+      if (from) w.from = from; if (to) w.to = to;
+      AE.sel = { kind: 'wire', i: i }; commit(cfg);
+    }
+    function handleDrag(e0, W, pts, mode, k) {
+      if (e0.button !== 0 || e0.detail > 1) return;
+      e0.preventDefault(); e0.stopPropagation(); unfocus();
+      const q0 = svgPt(e0);
+      let np = pts, moved = false;
+      if (mode === 'from' || mode === 'to') hitG.style.display = '';
+      const hTarget = e0.target;
+      const move = (e) => {
+        const raw = svgPt(e), q = snap6(raw);
+        if (!moved && Math.hypot(raw[0] - q0[0], raw[1] - q0[1]) < 3) return;
+        if (!moved) hTarget.setAttribute('pointer-events', 'none');
+        moved = true;
+        np = pts.map((p) => p.slice());
+        if (mode === 'pt') np[k] = q;
+        else if (mode === 'seg') {
+          // waagrechtes/senkrechtes Teilstück parallel verschieben (rechtwinklig bleiben); an einem Ende neuer Knick
+          const a = pts[k], b = pts[k + 1], hz = Math.abs(a[1] - b[1]) < 0.5, vt = Math.abs(a[0] - b[0]) < 0.5;
+          if (hz || vt) {
+            const na = hz ? [a[0], q[1]] : [q[0], a[1]], nb = hz ? [b[0], q[1]] : [q[0], b[1]];
+            const head = np.slice(0, k + 1), tail = np.slice(k + 1);
+            if (k === 0) head.push(na); else head[head.length - 1] = na;
+            if (k + 1 === np.length - 1) tail.unshift(nb); else tail[0] = nb;
+            np = head.concat(tail);
+          } else np.splice(k + 1, 0, q);
+        } else if (mode === 'from') np[0] = raw;
+        else np[np.length - 1] = raw;
+        previewWire(W, np);
+        e0.target.setAttribute(e0.target.tagName === 'rect' ? 'x' : 'cx', (mode === 'pt' ? q[0] - 4.5 : raw[0]));
+      };
+      const up = (e) => {
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+        hTarget.removeAttribute('pointer-events');
+        const hit = moved && (mode === 'from' || mode === 'to') ? document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.getAttribute && x.getAttribute('data-t')) : null;
+        if (mode === 'from' || mode === 'to') hitG.style.display = AE.tool === 'wire' ? '' : 'none';
+        if (!moved) return;
+        if (mode === 'from' || mode === 'to') {
+          const w = A.config.draehte[W.i];
+          const t = hit ? hit.getAttribute('data-t') : null;
+          const other = mode === 'from' ? w.to : w.from;
+          if (!t || t === other) { previewWire(W, pts); showSel(); return; }
+          const keep = pts.map((p) => p.slice()); keep[mode === 'from' ? 0 : keep.length - 1] = R.pins[t] || svgPt(e);
+          saveWirePts(W.i, tidy(keep), mode === 'from' ? t : null, mode === 'to' ? t : null);
+          return;
+        }
+        saveWirePts(W.i, tidy(np));
+      };
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+    }
+
+    // ---------- Kontextmenü (Rechtsklick): Eigenschaften und Befehle ----------
+    function ctxField(m, label, input) { const l = document.createElement('label'); l.appendChild(document.createTextNode(label)); l.appendChild(input); m.appendChild(l); return input; }
     function inputEl(type, value) { const i = document.createElement('input'); i.type = type; if (type === 'checkbox') i.checked = !!value; else i.value = value; return i; }
     function selectEl(opts, value) { const s = document.createElement('select'); opts.forEach((o) => { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; s.appendChild(op); }); s.value = value; return s; }
-    function partProps(p) {
-      if (!p) return;
-      props.hidden = false;
-      const head = document.createElement('b'); head.textContent = (AE_LIB.find((l) => l.typ === p.typ) || {}).name || p.typ; props.appendChild(head);
-      const idIn = field('Name', inputEl('text', p.id));
+    function ctxItem(m, label, key, fn) { const d = document.createElement('div'); d.className = 'ae-ci'; d.setAttribute('role', 'menuitem'); const s = document.createElement('span'); s.textContent = label; d.appendChild(s); if (key) { const k = document.createElement('kbd'); k.textContent = key; d.appendChild(k); } d.onclick = () => fn(); m.appendChild(d); return d; }
+    function ctxSep(m) { const d = document.createElement('div'); d.className = 'ae-cs'; m.appendChild(d); }
+    function ctxHead(m, title, sub) { const d = document.createElement('div'); d.className = 'ae-ch'; d.textContent = title; if (sub) { const s = document.createElement('small'); s.textContent = sub; d.appendChild(s); } m.appendChild(d); }
+    function partProps(m, p) {
+      const idIn = ctxField(m, 'Name', inputEl('text', p.id));
       idIn.onchange = () => {
         const nid = idIn.value.trim();
         if (!/^[A-Za-z][A-Za-z0-9_]{0,11}$/.test(nid) || nid.toLowerCase() === 'platine' || A.config.bauteile.some((q) => q.id === nid)) { idIn.value = p.id; return; }
         const cfg = aeClone(A.config); const q = cfg.bauteile.find((x) => x.id === p.id); q.id = nid;
         cfg.draehte.forEach((w) => { if (w.from.indexOf(p.id + ':') === 0) w.from = nid + w.from.slice(p.id.length); if (w.to.indexOf(p.id + ':') === 0) w.to = nid + w.to.slice(p.id.length); });
-        AE.sel = { kind: 'part', id: nid }; commit(cfg);
+        AE.sel = { kind: 'part', id: nid }; if (AE.ctx) AE.ctx.ref = nid; commit(cfg);
       };
       const set = (k, v) => { const cfg = aeClone(A.config); const q = cfg.bauteile.find((x) => x.id === p.id); q.eig = q.eig || {}; q.eig[k] = v; commit(cfg); };
       const e = p.eig || {};
-      if (p.typ === 'widerstand') { const s = field('Widerstand', selectEl([[100, '100 Ω'], [150, '150 Ω'], [220, '220 Ω'], [330, '330 Ω'], [470, '470 Ω'], [680, '680 Ω'], [1000, '1 kΩ'], [2200, '2,2 kΩ'], [4700, '4,7 kΩ'], [10000, '10 kΩ'], [22000, '22 kΩ'], [47000, '47 kΩ'], [100000, '100 kΩ']], String(aeNum(e.ohm, 220)))); s.onchange = () => set('ohm', Number(s.value)); }
-      if (p.typ === 'led' || p.typ === 'siebenseg') { const s = field('Farbe', selectEl([['rot', 'rot'], ['gruen', 'grün'], ['gelb', 'gelb'], ['blau', 'blau'], ['weiss', 'weiß']], String(e.farbe || 'rot').replace('ü', 'ue'))); s.onchange = () => set('farbe', s.value); }
-      if (p.typ === 'siebenseg') { const s = field('Gemeinsamer Anschluss', selectEl([['kathode', 'Kathode (COM an GND)'], ['anode', 'Anode (COM an 3,3 V)']], String(e.gemeinsam || 'kathode'))); s.onchange = () => set('gemeinsam', s.value); }
-      if (p.typ === 'taster') { const c = field('prellt', inputEl('checkbox', e.prellt)); c.onchange = () => set('prellt', c.checked); }
-      if (p.typ === 'schalter') { const s = field('Start-Stellung', selectEl([['0', '1–2 verbunden'], ['1', '2–3 verbunden']], String(aeNum(e.stellung, 0)))); s.onchange = () => set('stellung', Number(s.value)); }
-      if (p.typ === 'reed') { const c = field('Magnet am Start', inputEl('checkbox', e.magnet)); c.onchange = () => set('magnet', c.checked); }
+      if (p.typ === 'widerstand') { const s = ctxField(m, 'Widerstand', selectEl([[100, '100 Ω'], [150, '150 Ω'], [220, '220 Ω'], [330, '330 Ω'], [470, '470 Ω'], [680, '680 Ω'], [1000, '1 kΩ'], [2200, '2,2 kΩ'], [4700, '4,7 kΩ'], [10000, '10 kΩ'], [22000, '22 kΩ'], [47000, '47 kΩ'], [100000, '100 kΩ']], String(aeNum(e.ohm, 220)))); s.onchange = () => set('ohm', Number(s.value)); }
+      if (p.typ === 'led' || p.typ === 'siebenseg') { const s = ctxField(m, 'Farbe', selectEl([['rot', 'rot'], ['gruen', 'grün'], ['gelb', 'gelb'], ['blau', 'blau'], ['weiss', 'weiß']], String(e.farbe || 'rot').replace('ü', 'ue'))); s.onchange = () => set('farbe', s.value); }
+      if (p.typ === 'siebenseg') { const s = ctxField(m, 'Gemeinsamer Anschluss', selectEl([['kathode', 'Kathode (COM an GND)'], ['anode', 'Anode (COM an 3,3 V)']], String(e.gemeinsam || 'kathode'))); s.onchange = () => set('gemeinsam', s.value); }
+      if (p.typ === 'taster') { const c = ctxField(m, 'prellt', inputEl('checkbox', e.prellt)); c.onchange = () => set('prellt', c.checked); }
+      if (p.typ === 'schalter') { const s = ctxField(m, 'Start-Stellung', selectEl([['0', '1–2 verbunden'], ['1', '2–3 verbunden']], String(aeNum(e.stellung, 0)))); s.onchange = () => set('stellung', Number(s.value)); }
+      if (p.typ === 'reed') { const c = ctxField(m, 'Magnet am Start', inputEl('checkbox', e.magnet)); c.onchange = () => set('magnet', c.checked); }
       if (p.typ === 'poti') {
-        const s = field('Widerstand', selectEl([[1000, '1 kΩ'], [10000, '10 kΩ'], [100000, '100 kΩ']], String(aeNum(e.ohm, 10000)))); s.onchange = () => set('ohm', Number(s.value));
-        const n = field('Start-Stellung %', inputEl('number', aeNum(e.start, 50))); n.min = 0; n.max = 100; n.onchange = () => set('start', Math.max(0, Math.min(100, Number(n.value) || 0)));
+        const s = ctxField(m, 'Widerstand', selectEl([[1000, '1 kΩ'], [10000, '10 kΩ'], [100000, '100 kΩ']], String(aeNum(e.ohm, 10000)))); s.onchange = () => set('ohm', Number(s.value));
+        const n = ctxField(m, 'Start-Stellung %', inputEl('number', aeNum(e.start, 50))); n.min = 0; n.max = 100; n.onchange = () => set('start', Math.max(0, Math.min(100, Number(n.value) || 0)));
       }
-      if (p.typ === 'ldr') { const n = field('Helligkeit am Start %', inputEl('number', aeNum(e.hell, 50))); n.min = 0; n.max = 100; n.onchange = () => set('hell', Math.max(0, Math.min(100, Number(n.value) || 0))); }
-      if (p.typ === 'tmp36') { const n = field('Temperatur am Start °C', inputEl('number', aeNum(e.temperatur, 20))); n.min = -40; n.max = 125; n.onchange = () => set('temperatur', Math.max(-40, Math.min(125, Number(n.value) || 0))); }
-      if (p.typ === 'verteiler') { const n = field('Länge (px)', inputEl('number', aeNum(e.laenge, 600))); n.min = 120; n.step = 18; n.onchange = () => set('laenge', Math.max(120, Number(n.value) || 600)); }
-      if (p.typ === 'lcd1602') { const s = field('I2C-Adresse', selectEl([['0x27', '0x27'], ['0x3F', '0x3F']], String(e.adresse || '0x27'))); s.onchange = () => set('adresse', s.value); }
-      const hint = document.createElement('span'); hint.className = 'ae-help'; hint.textContent = 'R = drehen · Entf = löschen'; props.appendChild(hint);
+      if (p.typ === 'ldr') { const n = ctxField(m, 'Helligkeit am Start %', inputEl('number', aeNum(e.hell, 50))); n.min = 0; n.max = 100; n.onchange = () => set('hell', Math.max(0, Math.min(100, Number(n.value) || 0))); }
+      if (p.typ === 'tmp36') { const n = ctxField(m, 'Temperatur am Start °C', inputEl('number', aeNum(e.temperatur, 20))); n.min = -40; n.max = 125; n.onchange = () => set('temperatur', Math.max(-40, Math.min(125, Number(n.value) || 0))); }
+      if (p.typ === 'verteiler') { const n = ctxField(m, 'Länge (px)', inputEl('number', aeNum(e.laenge, 600))); n.min = 120; n.step = 18; n.onchange = () => set('laenge', Math.max(120, Number(n.value) || 600)); }
+      if (p.typ === 'lcd1602') { const s = ctxField(m, 'I2C-Adresse', selectEl([['0x27', '0x27'], ['0x3F', '0x3F']], String(e.adresse || '0x27'))); s.onchange = () => set('adresse', s.value); }
     }
-    function wireProps(i) {
-      props.hidden = false;
-      const w = A.config.draehte[i];
-      const head = document.createElement('b'); head.textContent = 'Draht ' + w.from + ' → ' + w.to; props.appendChild(head);
-      const s = field('Farbe', selectEl([['', 'automatisch'], ['schwarz', 'schwarz'], ['rot', 'rot'], ['grün', 'grün'], ['gelb', 'gelb'], ['blau', 'blau'], ['orange', 'orange'], ['weiß', 'weiß'], ['violett', 'violett'], ['pink', 'pink'], ['grau', 'grau'], ['braun', 'braun'], ['türkis', 'türkis']], w.farbe || ''));
-      s.onchange = () => { const cfg = aeClone(A.config); cfg.draehte[i].farbe = s.value; commit(cfg); };
-      const b = document.createElement('button'); b.textContent = 'Knickpunkte entfernen'; b.onclick = () => { const cfg = aeClone(A.config); cfg.draehte[i].punkte = []; commit(cfg); }; props.appendChild(b);
-      if (AE.lastWireMa && AE.lastWireMa[i] !== undefined) { const m = document.createElement('span'); m.textContent = 'Strom: ' + Math.abs(AE.lastWireMa[i]).toFixed(2).replace('.', ',') + ' mA'; props.appendChild(m); }
+    const WIRE_COLORS = [['', 'automatisch'], ['schwarz', 'schwarz'], ['rot', 'rot'], ['grün', 'grün'], ['gelb', 'gelb'], ['blau', 'blau'], ['orange', 'orange'], ['weiß', 'weiß'], ['violett', 'violett'], ['pink', 'pink'], ['grau', 'grau'], ['braun', 'braun'], ['türkis', 'türkis']];
+    function openCtx() {
+      const c = AE.ctx; if (!c) return;
+      const old = $('ae-ctx'); if (old) old.remove();
+      const m = document.createElement('div'); m.id = 'ae-ctx'; m.setAttribute('role', 'menu');
+      m.addEventListener('contextmenu', (e) => e.preventDefault());
+      if (c.kind === 'aufbau') {
+        ctxHead(m, 'Versuchsaufbau', A.mem ? (A.dirty ? 'nicht gespeichert' : 'außerhalb des Projekts' + (A.saved ? ': ' + A.saved : '')) : String(part.key));
+        const nm = ctxField(m, 'Name', inputEl('text', A.config.titel || ''));
+        nm.className = 'ae-name'; nm.maxLength = 60;
+        nm.onchange = () => { const v = nm.value.trim(); if (!v) { nm.value = A.config.titel || ''; return; } const cfg = aeClone(A.config); cfg.titel = v; commit(cfg); };
+        const au = document.createElement('textarea'); au.className = 'ae-aufgabe'; au.rows = 3; au.value = A.config.aufgabe || '';
+        const al = document.createElement('label'); al.className = 'ae-col'; al.appendChild(document.createTextNode('Aufgabe (steht über dem Aufbau)')); al.appendChild(au); m.appendChild(al);
+        au.onchange = () => { const cfg = aeClone(A.config); cfg.aufgabe = au.value.trim(); commit(cfg); };
+        if (running && !editing()) { nm.disabled = true; au.disabled = true; const n = document.createElement('div'); n.className = 'ae-cn'; n.textContent = 'Zum Ändern die Simulation anhalten.'; m.appendChild(n); }
+        ctxSep(m);
+        ctxItem(m, 'Speichern unter … (Kopie / Vorlage)', '', () => { aeCloseCtx(); post('aufbauSaveAs', { key: part.key }); });
+        ctxItem(m, A.mem ? 'Versuchsaufbau schließen …' : 'Versuchsaufbau löschen …', '', () => { aeCloseCtx(); post('aufbauDelete', { key: part.key }); }).classList.add('ae-danger');
+      } else if (c.kind === 'part') {
+        const p = cfgPart(c.ref); if (!p) { AE.ctx = null; return; }
+        const lib = (aeLibEntry(p.typ) || {}).name || p.typ;
+        ctxHead(m, p.id, lib);
+        if (editing()) {
+          partProps(m, p);
+          ctxSep(m);
+          ctxItem(m, 'Drehen um 90°', 'R', () => rotateSel(p.id));
+          ctxItem(m, 'Löschen', 'Entf', () => deleteSel({ kind: 'part', id: p.id }));
+        } else {
+          const n = document.createElement('div'); n.className = 'ae-cn'; n.textContent = 'Eigenschaften ändern: erst bearbeiten.'; m.appendChild(n);
+          ctxSep(m);
+          ctxItem(m, 'Versuchsaufbau bearbeiten', '', () => { if (running) post('pause'); AE.edit = true; AE.sel = { kind: 'part', id: p.id }; choose(curScenario); });
+        }
+      } else if (c.kind === 'wire') {
+        const w = A.config.draehte[c.ref]; if (!w) { AE.ctx = null; return; }
+        ctxHead(m, 'Draht', w.from + ' → ' + w.to);
+        const s = ctxField(m, 'Farbe', selectEl(WIRE_COLORS, w.farbe || ''));
+        s.onchange = () => { const cfg = aeClone(A.config); cfg.draehte[c.ref].farbe = s.value; commit(cfg); };
+        if (AE.lastWireMa && AE.lastWireMa[c.ref] !== undefined) { const n = document.createElement('div'); n.className = 'ae-cn'; n.textContent = 'Strom zuletzt: ' + Math.abs(AE.lastWireMa[c.ref]).toFixed(2).replace('.', ',') + ' mA'; m.appendChild(n); }
+        ctxSep(m);
+        ctxItem(m, 'Knickpunkte entfernen', '', () => { const cfg = aeClone(A.config); cfg.draehte[c.ref].punkte = []; commit(cfg); });
+        ctxItem(m, 'Löschen', 'Entf', () => deleteSel({ kind: 'wire', i: c.ref }));
+      } else if (c.kind === 'text') {
+        const t = A.config.texte[c.ref]; if (!t) { AE.ctx = null; return; }
+        ctxHead(m, 'Beschriftung');
+        const tx = ctxField(m, 'Text', inputEl('text', t.text));
+        tx.onchange = () => { const v = tx.value.trim(); const cfg = aeClone(A.config); if (v) cfg.texte[c.ref].text = v; else { cfg.texte.splice(c.ref, 1); AE.sel = null; aeCloseCtx(); } commit(cfg); };
+        const sz = ctxField(m, 'Größe', selectEl([[10, '10'], [12, '12'], [14, '14'], [16, '16'], [20, '20'], [24, '24'], [32, '32']], String(t.groesse))); sz.onchange = () => { const cfg = aeClone(A.config); cfg.texte[c.ref].groesse = Number(sz.value); commit(cfg); };
+        const col = ctxField(m, 'Farbe', inputEl('color', t.farbe)); col.onchange = () => { const cfg = aeClone(A.config); cfg.texte[c.ref].farbe = col.value; commit(cfg); };
+        ctxSep(m);
+        ctxItem(m, 'Löschen', 'Entf', () => deleteSel({ kind: 'text', i: c.ref }));
+      }
+      document.body.appendChild(m);
+      const W = window.innerWidth, H = window.innerHeight;
+      m.style.left = Math.max(4, Math.min(c.x, W - m.offsetWidth - 6)) + 'px';
+      m.style.top = Math.max(4, Math.min(c.y, H - m.offsetHeight - 6)) + 'px';
     }
-    function textProps(i) {
-      props.hidden = false;
-      const t = A.config.texte[i];
-      const tx = field('Text', inputEl('text', t.text)); tx.style.width = '22em';
-      tx.onchange = () => { const v = tx.value.trim(); const cfg = aeClone(A.config); if (v) cfg.texte[i].text = v; else cfg.texte.splice(i, 1); if (!v) AE.sel = null; commit(cfg); };
-      const sz = field('Größe', selectEl([[10, '10'], [12, '12'], [14, '14'], [16, '16'], [20, '20'], [24, '24'], [32, '32']], String(t.groesse))); sz.onchange = () => { const cfg = aeClone(A.config); cfg.texte[i].groesse = Number(sz.value); commit(cfg); };
-      const col = field('Farbe', inputEl('color', t.farbe)); col.onchange = () => { const cfg = aeClone(A.config); cfg.texte[i].farbe = col.value; commit(cfg); };
+    function ctxOn(target, kind, refFn) {
+      target.addEventListener('contextmenu', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (kind !== 'part' && !editing()) return;
+        if (wiring) return;
+        const ref = refFn();
+        if (editing()) { AE.sel = kind === 'part' ? { kind: 'part', id: ref } : kind === 'wire' ? { kind: 'wire', i: ref } : { kind: 'text', i: ref }; showSel(); }
+        AE.ctx = { kind: kind, ref: ref, x: e.clientX, y: e.clientY };
+        openCtx();
+      });
     }
+
     // Trefferflächen der Anschlüsse (Verdrahten)
     let wiring = null;
     const blocked = new Set(R.blocked || []);
@@ -384,8 +727,12 @@ export const AUFBAU_JS = String.raw`
         ['-', '+'].forEach((s, j) => el('rect', { class: 'ae-hit', x: rp.box[0] + 20, y: rp.box[1] + (j ? 28 : 8), width: rp.box[2] - rp.box[0] - 30, height: 12, fill: 'transparent', 'data-t': p.id + ':' + s }, hitG));
       });
       hitG.style.display = AE.tool === 'wire' ? '' : 'none';
-      // Bibliothek
-      const lib = document.createElement('div'); lib.id = 'ae-lib';
+      // Bibliothek (einklappbar)
+      const lib = document.createElement('div'); lib.id = 'ae-lib'; lib.hidden = !AE.libOpen;
+      const lh = document.createElement('div'); lh.className = 'ae-libhead';
+      const lt = document.createElement('span'); lt.textContent = 'Bauteilbibliothek'; lh.appendChild(lt);
+      const lc = document.createElement('button'); lc.textContent = '«'; lc.title = 'Bibliothek einklappen (B)'; lc.onclick = () => toggleLib(); lh.appendChild(lc);
+      lib.appendChild(lh);
       const search = document.createElement('input'); search.type = 'search'; search.placeholder = '🔍 Bauteil suchen …'; lib.appendChild(search);
       const groups = {};
       AE_LIB.forEach((L) => {
@@ -394,24 +741,28 @@ export const AUFBAU_JS = String.raw`
         const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         const pad = 6, bx = Object.values(L.pins).reduce((a, q) => [Math.min(a[0], q[0]), Math.min(a[1], q[1]), Math.max(a[2], q[0]), Math.max(a[3], q[1])], [0, 0, L.w, L.h]);
         sv.setAttribute('viewBox', (bx[0] - pad) + ' ' + (bx[1] - pad - 8) + ' ' + (bx[2] - bx[0] + 2 * pad) + ' ' + (bx[3] - bx[1] + 2 * pad + 8));
-        sv.innerHTML = '<defs>' + R.defs + '</defs>' + L.svg;
+        // eigene IDs für die Kacheln: sonst zeigen url(#ae-…) der Fläche in die (ggf. eingeklappte) Bibliothek
+        const libIds = (x) => x.split('id="ae-').join('id="aelib-').split('url(#ae-').join('url(#aelib-').split('href="#ae-').join('href="#aelib-');
+        sv.innerHTML = '<defs>' + libIds(R.defs) + '</defs>' + libIds(L.svg);
         t.appendChild(sv);
         const nm = document.createElement('div'); nm.textContent = L.name.replace(/ \(.*\)$/, ''); t.appendChild(nm);
         t.addEventListener('pointerdown', (e) => { e.preventDefault(); startDrop(L, e); });
         groups[L.group].appendChild(t);
       });
       search.oninput = () => { const q = search.value.toLowerCase(); lib.querySelectorAll('.ae-tile').forEach((t) => { t.hidden = q && t.title.toLowerCase().indexOf(q) < 0; }); };
-      box.insertBefore(lib, box.firstChild);
+      box.insertBefore(lib, tb.nextSibling);
       g.classList.add('ae-editing');
     }
     function startDrop(L, e0) {
-      unfocus();
+      unfocus(); aeCloseCtx();
       const ghost = el('g', { opacity: 0.7 }, ghostG);
       ghost.innerHTML = L.svg;
       const move = (e) => { const q = svgPt(e); ghost.setAttribute('transform', 'translate(' + (q[0] - L.w * L.scale / 2) + ',' + (q[1] - L.h * L.scale / 2) + ') scale(' + L.scale + ')'); };
       const up = (e) => {
         window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
         ghostG.textContent = '';
+        const st = $('stage').getBoundingClientRect();
+        if (e.clientX < st.left || e.clientX > st.right || e.clientY < st.top || e.clientY > st.bottom) return;
         const q = svgPt(e);
         if (q[0] < 0 || q[1] < 0 || q[0] > R.width + 400 || q[1] > R.height + 400) return;
         const cfg = aeClone(A.config);
@@ -425,7 +776,7 @@ export const AUFBAU_JS = String.raw`
     }
     // Bauteile und Texte verschieben, auswählen
     function dragStart(e, kind, id, i) {
-      if (!editing() || AE.tool === 'wire') return false;
+      if (!editing() || AE.tool === 'wire' || e.button !== 0) return false;
       e.preventDefault(); e.stopPropagation(); unfocus();
       const q0 = svgPt(e);
       let moved = false;
@@ -444,9 +795,17 @@ export const AUFBAU_JS = String.raw`
       window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
       return true;
     }
-    Object.keys(parts).forEach((id) => parts[id].g.addEventListener('pointerdown', (e) => dragStart(e, 'part', id), true));
-    texts.forEach((t, i) => t.addEventListener('pointerdown', (e) => dragStart(e, 'text', null, i)));
-    wires.forEach((W) => { if (W.hit) W.hit.addEventListener('pointerdown', (e) => { if (!editing() || AE.tool === 'wire') return; e.stopPropagation(); unfocus(); AE.sel = { kind: 'wire', i: W.i }; showSel(); }); });
+    Object.keys(parts).forEach((id) => {
+      parts[id].g.addEventListener('pointerdown', (e) => dragStart(e, 'part', id), true);
+      parts[id].g.addEventListener('dblclick', (e) => { if (!editing()) return; AE.sel = { kind: 'part', id: id }; showSel(); AE.ctx = { kind: 'part', ref: id, x: e.clientX, y: e.clientY }; openCtx(); });
+      ctxOn(parts[id].g, 'part', () => id);
+    });
+    texts.forEach((t, i) => { t.addEventListener('pointerdown', (e) => dragStart(e, 'text', null, i)); ctxOn(t, 'text', () => i); });
+    wires.forEach((W) => {
+      if (!W.hit) return;
+      W.hit.addEventListener('pointerdown', (e) => { if (!editing() || AE.tool === 'wire' || e.button !== 0) return; e.stopPropagation(); unfocus(); AE.sel = { kind: 'wire', i: W.i }; showSel(); });
+      ctxOn(W.hit, 'wire', () => W.i);
+    });
     // Verdrahten
     function snapPt(q, prev) {
       const s = [Math.round(q[0] / 6) * 6, Math.round(q[1] / 6) * 6];
@@ -455,13 +814,14 @@ export const AUFBAU_JS = String.raw`
     }
     function drawWiring(cur) {
       ghostG.textContent = '';
+      helpText();
       if (!wiring) return;
       const pts = wiring.pts.concat(cur ? [cur] : []);
-      el('polyline', { points: pts.map((q) => q[0] + ',' + q[1]).join(' '), fill: 'none', stroke: '#4ea1f3', 'stroke-width': 3, 'stroke-dasharray': '6 4' }, ghostG);
+      el('polyline', { points: ptsAttr(pts), fill: 'none', stroke: '#4ea1f3', 'stroke-width': 3, 'stroke-dasharray': '6 4' }, ghostG);
       el('circle', { cx: pts[0][0], cy: pts[0][1], r: 5, fill: 'none', stroke: '#4ea1f3', 'stroke-width': 2 }, ghostG);
     }
     hitG.addEventListener('pointerdown', (e) => {
-      if (!editing() || AE.tool !== 'wire') return;
+      if (!editing() || AE.tool !== 'wire' || e.button !== 0) return;
       const t = e.target.getAttribute && e.target.getAttribute('data-t'); if (!t) return;
       e.stopPropagation(); e.preventDefault(); unfocus();
       const q = svgPt(e);
@@ -475,7 +835,7 @@ export const AUFBAU_JS = String.raw`
       commit(cfg);
     });
     bg.addEventListener('pointerdown', (e) => {
-      if (!editing()) return;
+      if (!editing() || e.button !== 0) return;
       unfocus();
       const q = svgPt(e);
       if (AE.tool === 'wire' && wiring) { wiring.pts.push(snapPt(q, wiring.pts[wiring.pts.length - 1])); drawWiring(null); return; }
@@ -483,10 +843,12 @@ export const AUFBAU_JS = String.raw`
         const cfg = aeClone(A.config);
         cfg.texte.push({ text: 'Beschriftung', x: Math.round(q[0]), y: Math.round(q[1]), groesse: 16, farbe: '#e5e7eb' });
         AE.sel = { kind: 'text', i: cfg.texte.length - 1 }; AE.tool = 'select';
+        AE.ctx = { kind: 'text', ref: cfg.texte.length - 1, x: e.clientX + 8, y: e.clientY + 8 };
         commit(cfg); return;
       }
       AE.sel = null; showSel();
     });
+    bg.addEventListener('contextmenu', (e) => { e.preventDefault(); if (wiring) return; AE.ctx = { kind: 'aufbau', ref: part.key, x: e.clientX, y: e.clientY }; openCtx(); });
     const svgEl = () => g.ownerSVGElement;
     function onMove(e) { if (wiring) drawWiring(snapPt(svgPt(e), wiring.pts[wiring.pts.length - 1])); }
     function onKey(e) {
@@ -495,9 +857,12 @@ export const AUFBAU_JS = String.raw`
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (e.key === 'Escape') { if (wiring) { wiring = null; drawWiring(null); } else setTool('select'); }
       else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSel(); }
+      else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); undo(); }
+      else if (e.ctrlKey || e.metaKey || e.altKey) return;
       else if (e.key === 'r' || e.key === 'R') rotateSel();
       else if (e.key === 'w' || e.key === 'W') setTool(AE.tool === 'wire' ? 'select' : 'wire');
-      else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); undo(); }
+      else if (e.key === 't' || e.key === 'T') setTool(AE.tool === 'text' ? 'select' : 'text');
+      else if (e.key === 'b' || e.key === 'B') toggleLib();
     }
     if (editing()) {
       setTimeout(() => { const s = svgEl(); if (s) s.addEventListener('pointermove', onMove); }, 0);
@@ -512,7 +877,7 @@ export const AUFBAU_JS = String.raw`
       P.ptr.setAttribute('transform', 'rotate(' + angle.toFixed(1) + ' ' + P.ptr.getAttribute('data-cx') + ' ' + P.ptr.getAttribute('data-cy') + ')');
     }
     function aeMap(P, x) { const a0 = Number(P.ptr.getAttribute('data-a0')), a1 = Number(P.ptr.getAttribute('data-a1')); return a0 + (a1 - a0) * x; }
-    let lastSc = null, liveNow = false;
+    let lastSc = null, liveNow = false, lastS = null, lastOut = null;
     function flowTick(ts) {
       AE.raf = 0;
       if (!document.body.contains(g)) return;
@@ -529,11 +894,14 @@ export const AUFBAU_JS = String.raw`
       if (any) AE.raf = requestAnimationFrame(flowTick); else AE.lastTs = 0;
     }
     function update(out, s) {
+      lastS = s; lastOut = out;
       const sc = s && s.scene && s.scene.id === 'aufbau' ? s.scene : null;
+      const wasRun = running;
       running = !!s && s.state === 'running';
       const started = running && !AE.wasRunning;
       AE.wasRunning = running;
-      if (started && editing()) { AE.edit = false; AE.sel = null; setTimeout(() => choose(curScenario), 0); return; }   // Start beendet das Bearbeiten
+      if (started && editing()) { AE.edit = false; AE.sel = null; AE.ctx = null; setTimeout(() => choose(curScenario), 0); return; }   // Start beendet das Bearbeiten
+      if (wasRun !== running) helpText();
       const live = !!sc && s && (s.state === 'running' || s.state === 'paused');
       liveNow = live; lastSc = sc;
       if (sc) AE.lastWireMa = sc.wireMa;
@@ -589,13 +957,23 @@ export const AUFBAU_JS = String.raw`
         }
       });
       if (ld4) ld4.setAttribute('fill', out && out.PA5 ? '#3ddc6a' : '#bfe8c9');
-      if (b1) b1.setAttribute('fill', sc && sc.b1 ? '#1e40af' : '#2563eb');
+      if (b1) aeBtnDown(b1, !!(sc && sc.b1));
       if (sc) {
         showBar((A.checks || []).concat(live ? sc.live : []));
         showPins(live ? sc : null);
       }
     }
     showSel();
-    return { update: update, init() { post('scene', { id: 'aufbau', key: part.key }); } };
+    return {
+      update: update,
+      init() {
+        post('scene', { id: 'aufbau', key: part.key });
+        setTimeout(() => {
+          aeApplyZoom();
+          const st = $('stage'); if (st) { st.scrollLeft = keepScroll[0]; st.scrollTop = keepScroll[1]; }
+          if (AE.ctx) openCtx();
+        }, 0);
+      },
+    };
   }
 `;

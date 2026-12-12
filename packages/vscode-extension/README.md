@@ -15,10 +15,13 @@ beim Öffnen erscheint immer die Startseite.
   Lernsituation wählen → Start) und die Bereiche; die Themen-Knöpfe öffnen die erste Lernsituation einer Gruppe.
 - **Sketch**: Lernsituationen mit externen Bauteilen – der Aufbau außerhalb des Controllers (z. B. die LED an PA5);
   darunter Konsole und Zustand.
-- **Eigener Aufbau** (seit 0.17.0, Editor seit 0.17.1): Aufbau-Datei `*.elam` im Projektordner, erscheint als Gruppe
-  „Eigener Aufbau“ in der Lernsituations-Auswahl. NUCLEO mit allen Stiften, 19 Bauteile (Grundlagen, Steckbrett,
+- **Versuchsaufbau** (seit 0.17.0, bis 0.17.5 „Eigener Aufbau“; Editor seit 0.17.1): Datei `*.elam` im Projektordner,
+  erscheint als Gruppe „Versuchsaufbauten“ in der Lernsituations-Auswahl. NUCLEO mit allen Stiften, 19 Bauteile (Grundlagen, Steckbrett,
   Sensoren, Aktoren, Anzeigen, 74HC595/PCF8574/LCD 1602), Bibliothek zum Ziehen, Verdrahten, Beschriftungen,
-  Prüfleiste, Pins live, Stromfluss, B1/B2 der Platine bedienbar. Befehl **ELAM: Neuen Aufbau anlegen**.
+  Prüfleiste, Pins live, Stromfluss, B1/B2 der Platine bedienbar. Befehl **ELAM: Neuen Versuchsaufbau anlegen**.
+  Seit 0.17.6: Menüleiste mit Symbolen (Kurzbeschreibung beim Überfahren), Zoom (Strg + Mausrad), Bibliothek
+  einklappbar, Drähte nachträglich ändern, Eigenschaften per Rechtsklick, Name vergeben, Versuchsaufbau löschen;
+  Bedienhilfe und Pins live einklappbar im Beschreibungsfeld.
 - **Prozessor → Pinout** (seit 0.15.0 im Bereich Prozessor, vorher unter Sketch): der STM32C031C6 im Gehäuse LQFP48 mit allen 48 Pins (Pinbelegung nach Datenblatt DS13867).
   Die 45 GPIO-Pins sind nach Zustand gefärbt (Ausgang HIGH/LOW, Eingang, Alternativfunktion, Analog/unbenutzt);
   ein Klick zeigt Pinnummer, Modus, Pegel, Pull, Alternativfunktion mit Namen, Zusatzfunktionen und Hinweise

@@ -1,24 +1,32 @@
-# ELAM – Beispiel „Eigener Aufbau“ (seit ELAM 0.17.0)
+# ELAM – Beispiel „Versuchsaufbau“ (seit ELAM 0.17.0, bis 0.17.5 „Eigener Aufbau“)
 
 PlatformIO-Projekt mit einer **Aufbau-Datei** `aufbau.elam`: Bauteile und Drähte an den Pins des NUCLEO-C031C6.
 ELAM findet jede `*.elam`-Datei im geöffneten Ordner und zeigt sie unter *Sketch → Lernsituation* in der Gruppe
-**Eigener Aufbau**. Ändert man die Datei, zeichnet ELAM den Aufbau sofort neu.
+**Versuchsaufbauten**. Ändert man die Datei, zeichnet ELAM den Aufbau sofort neu.
 
-## Bedienen (seit ELAM 0.17.1 … 0.17.5)
+## Bedienen (seit ELAM 0.17.1, Menüleiste seit 0.17.6)
 
-- **✎ Aufbau bearbeiten** (nur angehalten): links die Bauteilbibliothek – Bauteil auf die Fläche ziehen. Klicken wählt
-  aus, Ziehen verschiebt, **R** dreht, **Entf** löscht, **Strg+Z** nimmt zurück. **Verdrahten (W)**: Pin anklicken,
-  mit Klicks Knickpunkte setzen, Ziel-Pin anklicken (Esc bricht ab). **T Beschriftung**: Text auf die Fläche setzen.
-  Unten stehen die Eigenschaften (Name, Widerstandswert, Farbe, I2C-Adresse …). Jede Änderung wird sofort in die
-  Datei geschrieben.
+- Über dem Aufbau liegt eine **Menüleiste mit Symbolen**; beim Überfahren erscheint eine kurze Beschreibung.
+- **Stift = bearbeiten** (nur angehalten, Haken beendet): links die Bauteilbibliothek (einklappbar, Taste **B**) –
+  Bauteil auf die Fläche ziehen. Klicken wählt aus, Ziehen verschiebt, **R** dreht, **Entf** löscht, **Strg+Z** nimmt
+  zurück. **Verdrahten (W)**: Pin anklicken, mit Klicks Knickpunkte setzen, Ziel-Pin anklicken (Esc bricht ab).
+  **Beschriftung (T)**: Text auf die Fläche setzen. Jede Änderung wird sofort in die Datei geschrieben.
+- **Rechtsklick** auf ein Bauteil, einen Draht oder eine Beschriftung öffnet das Kontextmenü mit den Eigenschaften
+  (Name, Widerstandswert, Farbe, I2C-Adresse …).
+- **Draht ändern**: Draht anklicken – Knickpunkte (weiße Quadrate) ziehen, Doppelklick entfernt einen Knick; die blauen
+  Punkte in der Mitte verschieben ein Teilstück rechtwinklig; die gelben Enden auf einen anderen Pin ziehen.
+- **Zoom**: Strg + Mausrad oder Lupen; Ansicht verschieben mit mittlerer Maustaste oder (im Lauf) auf freier Fläche.
+- **Name, Aufgabe, Löschen**: Etikett-Symbol in der Menüleiste oder Rechtsklick auf eine freie Stelle. Löschen fragt
+  nach und verschiebt die Datei in den Papierkorb.
 - Bauteile, deren Beine auf Löchern eines **Steckbretts** liegen, rasten ein und stecken dort (unsichtbare Drähte mit
   Farbe `keine`). Löcher a–e und f–j einer Spalte sind je verbunden, die Schienen + und − durchgehend.
 - **Pins in Sketch übernehmen** trägt die Pinbelegung als Konstanten in `src/main.cpp` ein (Block zwischen
   `// ---------- Pins (von ELAM aus der Aufbau-Datei) ----------` und `// ---------- Ende Pins ----------`).
-- **Stromfluss zeigen**: gelbe Punkte wandern in technischer Stromrichtung, je mehr Strom, desto schneller.
+- **Stromfluss (Blitz)**: gelbe Punkte wandern in technischer Stromrichtung, je mehr Strom, desto schneller.
 - Im Lauf: Taster gedrückt halten, Schalter/Reedkontakt anklicken, Poti/Lichtsensor/TMP36 mit Mausrad oder Ziehen
   einstellen. Auf der Platine ist **B1** bedienbar (PC13 gegen GND, im Sketch `INPUT_PULLUP`), **B2** startet neu.
-- Neue Datei: Befehl **ELAM: Neuen Aufbau anlegen** oder im Menü der Lernsituationen „＋ Neuen Aufbau anlegen …“.
+- Neue Datei: Befehl **ELAM: Neuen Versuchsaufbau anlegen** oder im Menü der Lernsituationen „＋ Neuen Versuchsaufbau
+  anlegen …“; ELAM fragt nach dem Namen und bildet daraus den Dateinamen.
 
 ## Inhalt
 
@@ -71,8 +79,8 @@ ELAM findet jede `*.elam`-Datei im geöffneten Ordner und zeigt sie unter *Sketc
   einzelnen PCF8574 gehören 4,7 kΩ nach 3V3 an SDA und SCL.
 - Koordinaten: Zeichenfläche wie in ELAM, Platine links oben bei (110, 60). Fährt man mit der Maus über einen Stift,
   zeigt ELAM Port-Pin und Leistenpin.
-- Gesperrt: PA2/PA3 (Konsole), PA13/PA14 (Debug). Nicht verwendbar: CN7-4, CN10-16, CN10-34 (Belegung im Handbuch
-  UM2953 unklar) – jedes GPIO ist über einen anderen Stift erreichbar.
+- Gesperrt (🔒): PA2/PA3 (Konsole), PA13/PA14 (Debug). CN7-4, CN10-16 und CN10-34 sind
+  laut UM2953 (Abb. 7) zweite Stifte für PD2, PB12 und PB0.
 
 ## Lizenz
 

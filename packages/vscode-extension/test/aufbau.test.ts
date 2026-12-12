@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseAufbau, buildCircuit, solve, checkAufbau, type McuPinState } from '../src/scenes/aufbau-model.ts';
+import { parseAufbau, buildCircuit, solve, checkAufbau, terminalNode, type McuPinState } from '../src/scenes/aufbau-model.ts';
 import { BOARD_PINS, findBoardPin } from '../src/scenes/nucleo-board.ts';
 import { loadAufbauText } from '../src/aufbau-info.ts';
 import { Simulator } from '../src/simulator.ts';
@@ -36,13 +36,13 @@ test('Datei: Fehler werden verständlich gemeldet', () => {
   assert.match(parseAufbau('{kein json').errors[0], /kein gültiges JSON/);
   const r = parseAufbau(JSON.stringify({
     bauteile: [{ id: 'L1', typ: 'led' }, { id: 'L1', typ: 'led' }, { id: 'X', typ: 'rakete' }],
-    'drähte': [['Platine:PA2', 'L1:A'], ['Platine:CN10-16', 'L1:K'], ['L1:Q', 'Platine:ZZ'], ['Platine:CN7-9', 'L1:K']],
+    'drähte': [['Platine:PA2', 'L1:A'], ['Platine:CN10-36', 'L1:K'], ['L1:Q', 'Platine:ZZ'], ['Platine:CN7-9', 'L1:K']],
   }));
   const all = r.errors.join('\n');
   assert.match(all, /doppelt/);
   assert.match(all, /unbekannter Typ „rakete“/);
   assert.match(all, /PA2 ist belegt: Konsole/);
-  assert.match(all, /CN10-16 ist nicht verwendbar/);
+  assert.match(all, /CN10-36 ist nicht angeschlossen/);
   assert.match(all, /hat keinen Anschluss „Q“/);
   assert.match(all, /keinen Anschluss „ZZ“/);
   assert.match(all, /CN7-9 ist nicht angeschlossen/);
@@ -136,4 +136,11 @@ test('Szene mit Beispiel-Firmware: Blinken, Taster, PWM-Helligkeit, ADC', () => 
   const txt = (sim.snapshot().console?.items ?? []).map((x) => String.fromCharCode(x[2])).join('');
   assert.match(txt, /Poti: (2047|2048)/);
   assert.match(txt, /Poti: 368[0-9]/);
+});
+
+test('Doppelstifte nach UM2953 Abb. 7: CN7-4 = PD2, CN10-16 = PB12, CN10-34 = PB0 (seit 0.17.6)', () => {
+  for (const [id, sig, other] of [['CN7-4', 'PD2', 'CN7-3'], ['CN10-16', 'PB12', 'CN10-14'], ['CN10-34', 'PB0', 'CN10-17']]) {
+    assert.equal(findBoardPin(id)?.signal, sig);
+    assert.equal(terminalNode('Platine:' + id), terminalNode('Platine:' + other));
+  }
 });

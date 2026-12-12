@@ -1058,7 +1058,7 @@ ${CONSOLE_JS}
     const total = scenario.parts.reduce((a, part) => a + slotOf(part), 0);
     const aePart = scenario.parts.find((part) => part.type === 'aufbau');
     $('stage-box').classList.toggle('aufbau', !!aePart);
-    if (!aePart) { $('stage-box').classList.remove('ae-edit'); const lib = $('ae-lib'); if (lib) lib.remove(); }
+    if (!aePart) { $('stage-box').classList.remove('ae-edit'); ['ae-lib', 'ae-tb', 'ae-ctx'].forEach((id) => { const o = $(id); if (o) o.remove(); }); }
     const tallH = aePart ? (aeR(aePart) ? aeR(aePart).height + 20 : 400) : scenario.parts.some((part) => part.type === 'stepper') ? 530 : scenario.parts.some((part) => part.type === 'keypad') ? 490 : scenario.parts.some((part) => part.type === 'rpm') ? 640 : scenario.parts.some((part) => part.type === 'bottles') ? 540 : scenario.parts.some((part) => part.type === 'awning') ? 560 : scenario.parts.some((part) => part.type === 'weather') ? 560 : scenario.parts.some((part) => part.type === 'rfid') ? 560 : scenario.parts.some((part) => part.type === 'shiftreg') ? 520 : scenario.parts.some((part) => part.type === 'pcf8574') ? 510 : scenario.parts.some((part) => part.type === 'servomotor') ? 625 : scenario.parts.some((part) => part.type === 'servo') ? 380 : scenario.parts.some((part) => part.type === 'tank' || part.type === 'dusk') ? 450 : hasScene ? 440 : scenario.parts.some((part) => part.type === 'counter') ? 520 : scenario.parts.some((part) => part.type === 'roadlight') ? (scenario.parts.some((part) => part.display) ? 450 : 320) : 310;
     const svg = el('svg', { viewBox: '0 0 ' + total + ' ' + tallH, role: 'img', 'aria-label': scenario.title });
     let acc = 0;
@@ -1133,22 +1133,28 @@ ${CONSOLE_JS}
   let aeGroup = null;
   function aufbauList(list, select) {
     AUFBAU = {};
-    DATA.scenarios = DATA.scenarios.filter((s) => s.group !== 'Eigener Aufbau');
+    DATA.scenarios = DATA.scenarios.filter((s) => s.group !== 'Versuchsaufbauten');
     if (aeGroup) { aeGroup.remove(); aeGroup = null; }
     list.forEach((a) => {
       AUFBAU[a.key] = a;
-      DATA.scenarios.push({ id: 'aufbau:' + a.key, group: 'Eigener Aufbau', title: 'Eigener Aufbau: ' + a.title, description: a.aufgabe || '', parts: [{ type: 'aufbau', key: a.key, label: a.title }], info: a.info });
+      const mark = a.mem ? (a.dirty ? ' ● nicht gespeichert' : ' (außerhalb des Projekts)') : '';
+      DATA.scenarios.push({ id: 'aufbau:' + a.key, group: 'Versuchsaufbauten', title: 'Versuchsaufbau: ' + a.title + mark, description: a.aufgabe || '', parts: [{ type: 'aufbau', key: a.key, label: a.title }], info: a.info });
     });
-    aeGroup = document.createElement('optgroup'); aeGroup.label = 'Eigener Aufbau';
-    list.forEach((a) => { const o = document.createElement('option'); o.value = 'aufbau:' + a.key; o.textContent = 'Eigener Aufbau: ' + a.title; aeGroup.appendChild(o); });
-    const neu = document.createElement('option'); neu.value = 'aufbau:+'; neu.textContent = '＋ Neuen Aufbau anlegen …'; aeGroup.appendChild(neu);
+    aeGroup = document.createElement('optgroup'); aeGroup.label = 'Versuchsaufbauten';
+    list.forEach((a) => { const o = document.createElement('option'); o.value = 'aufbau:' + a.key; o.textContent = 'Versuchsaufbau: ' + a.title + (a.mem ? (a.dirty ? ' ● nicht gespeichert' : ' (außerhalb des Projekts)') : ''); aeGroup.appendChild(o); });
+    const neu = document.createElement('option'); neu.value = 'aufbau:+'; neu.textContent = '＋ Neuen Versuchsaufbau anlegen …'; aeGroup.appendChild(neu);
+    const opn = document.createElement('option'); opn.value = 'aufbau:open'; opn.textContent = '📂 Versuchsaufbau öffnen …'; aeGroup.appendChild(opn);
     sel.appendChild(aeGroup);
     if (select && list.some((a) => a.key === select)) { AE.edit = true; AE.key = null; choose('aufbau:' + select); return; }
     const want = (vscode.getState() || {}).scenario;
     if (curScenario && curScenario.indexOf('aufbau:') === 0) choose(DATA.scenarios.some((s) => s.id === curScenario) ? curScenario : DATA.fallback);
     else if (want && want.indexOf('aufbau:') === 0 && DATA.scenarios.some((s) => s.id === want)) choose(want);
   }
-  sel.onchange = () => { if (sel.value === 'aufbau:+') { sel.value = curScenario; post('aufbauNew'); return; } choose(sel.value); };
+  sel.onchange = () => {
+    if (sel.value === 'aufbau:+') { sel.value = curScenario; post('aufbauNew'); return; }
+    if (sel.value === 'aufbau:open') { sel.value = curScenario; post('aufbauOpen'); return; }
+    choose(sel.value);
+  };
   const want0 = (vscode.getState() || {}).scenario;
   choose(want0 && want0.indexOf('aufbau:') === 0 ? DATA.fallback : want0 || DATA.fallback);
   if (want0 && want0.indexOf('aufbau:') === 0) saveState({ scenario: want0 });

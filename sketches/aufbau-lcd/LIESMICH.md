@@ -1,7 +1,7 @@
 # ELAM – Beispiel „Temperatur auf dem LCD“ (seit ELAM 0.17.4)
 
 PlatformIO-Projekt mit Aufbau-Datei `aufbau.elam`: Temperatursensor TMP36 und I2C-Anzeige LCD 1602 am NUCLEO-C031C6.
-ELAM zeigt den Aufbau unter *Sketch → Lernsituation* in der Gruppe **Eigener Aufbau**. Dateiformat, Bedienung und alle
+ELAM zeigt den Aufbau unter *Sketch → Lernsituation* in der Gruppe **Versuchsaufbauten**. Dateiformat, Bedienung und alle
 Bauteile: siehe [`../aufbau-beispiel/LIESMICH.md`](../aufbau-beispiel/LIESMICH.md).
 
 | Datei | Zweck |
@@ -10,7 +10,7 @@ Bauteile: siehe [`../aufbau-beispiel/LIESMICH.md`](../aufbau-beispiel/LIESMICH.m
 | `src/main.cpp` | LCD zeigt „Temperatur:“ und den Wert in °C; B1 auf dem NUCLEO schaltet die Hintergrundbeleuchtung um |
 | `platformio.ini`, `boards/` | wie in der Arbeitsvorlage Blinkly, zusätzlich `lib_deps = marcoschwartz/LiquidCrystal_I2C` |
 
-Ausprobieren: Bauen, ELAM öffnen, „Eigener Aufbau: Temperatur auf dem LCD“ wählen, ▶ Start. Die Temperatur am TMP36 mit
+Ausprobieren: Bauen, ELAM öffnen, „Versuchsaufbau: Temperatur auf dem LCD“ wählen, ▶ Start. Die Temperatur am TMP36 mit
 dem Mausrad ändern, B1 auf der Platine anklicken.
 
 Rechnung im Sketch: `U = roh · 3300 mV / 4095`, `ϑ = (U − 500 mV) / 10 mV/°C` (Datenblatt TMP36).

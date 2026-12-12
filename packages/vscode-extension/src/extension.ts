@@ -2,11 +2,12 @@ import * as vscode from 'vscode';
 import { randomBytes } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
+import * as os from 'node:os';
 import { SimClient } from './simclient.ts';
 import { SCENE_IDS } from './scenes/scene.ts';
 import { getWebviewHtml } from './webview.ts';
 import { SCENARIOS } from './scenarios.ts';
-import { loadAufbauText, library, pinBlock, applyPinBlock, newAufbauText, aufbauFileText, type AufbauEntry } from './aufbau-info.ts';
+import { loadAufbauText, library, pinBlock, applyPinBlock, newAufbauText, aufbauFileText, aufbauFileBase, type AufbauEntry } from './aufbau-info.ts';
 
 let panel: vscode.WebviewPanel | undefined;
 let sim: SimClient | undefined;
@@ -23,6 +24,11 @@ let solutionId: string | null = null;
 let solutionSeq = 0;
 // Eigener Aufbau (seit 0.17.0): *.elam-Dateien im Projektordner
 let aufbau: AufbauEntry[] = [];
+// Versuchsaufbauten ohne Datei im Projekt (kein Projekt geöffnet oder nur geöffnet), seit 0.17.6
+interface MemAufbau { key: string; text: string; dirty: boolean; lastFile?: string }
+const memAufbau: MemAufbau[] = [];
+let fileAufbau: AufbauEntry[] = [];
+let fileLoaded = false;
 let aufbauWatcher: vscode.Disposable | undefined;
 let aufbauTimer: NodeJS.Timeout | undefined;
 let aufbauKey: string | null = null;
@@ -32,7 +38,8 @@ let aufbauSelect: string | null = null;
 export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     vscode.commands.registerCommand('m0plus.openSimulator', () => openSimulator(context)),
-    vscode.commands.registerCommand('m0plus.newAufbau', async () => { await aufbauNew(); if (!panel) await openSimulator(context); }),
+    vscode.commands.registerCommand('m0plus.newAufbau', async () => { if (!panel) await openSimulator(context); await aufbauNew(); }),
+    vscode.commands.registerCommand('m0plus.openAufbau', async () => { if (!panel) await openSimulator(context); await aufbauOpen(); }),
     vscode.commands.registerCommand('m0plus.selectElf', async () => {
       await pickElf();
       await openSimulator(context);
@@ -112,6 +119,9 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
       case 'aufbauSave': void aufbauSave(String(m.value?.key ?? ''), m.value?.config); break;
       case 'aufbauPins': void aufbauPins(String(m.value?.key ?? '')); break;
       case 'aufbauNew': void aufbauNew(); break;
+      case 'aufbauSaveAs': void aufbauSaveAs(String(m.value?.key ?? '')); break;
+      case 'aufbauOpen': void aufbauOpen(); break;
+      case 'aufbauDelete': void aufbauDelete(String(m.value?.key ?? '')); break;
       case 'scene':
         if (m.value?.id === 'aufbau') {
           const e = aufbau.find((a) => a.key === String(m.value?.key));
@@ -170,19 +180,26 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
 }
 
 /** Aufbau-Dateien (*.elam) im Projektordner lesen; sortiert nach Pfad. */
-async function loadAufbau(): Promise<void> {
-  const found = await vscode.workspace.findFiles('**/*.elam', '**/{node_modules,.pio}/**', 30);
+async function loadAufbau(force = false): Promise<void> {
+  const found = vscode.workspace.workspaceFolders?.length ? await vscode.workspace.findFiles('**/*.elam', '**/{node_modules,.pio}/**', 30) : [];
   found.sort((a, b) => a.fsPath.localeCompare(b.fsPath));
   const root = workspaceRoot() ?? '';
   const texts = await Promise.all(found.map(async (u) => [u, await readFile(u.fsPath, 'utf8').catch((e: Error) => JSON.stringify({ __fehler: e.message }))] as const));
   const same = texts.length === aufbauText.size && texts.every(([u, t]) => aufbauText.get(u.fsPath) === t);
-  if (same && aufbau.length) return;
+  if (same && fileLoaded && !force) return;
+  fileLoaded = true;
   aufbauText.clear();
-  aufbau = texts.map(([u, text]) => {
+  fileAufbau = texts.map(([u, text]) => {
     aufbauText.set(u.fsPath, text);
     const rel = root ? path.relative(root, u.fsPath) : u.fsPath;
     return loadAufbauText(rel.replace(/\\/g, '/'), u.fsPath, text);
   });
+  publishAufbau();
+}
+
+/** Liste aus Dateien und Versuchsaufbauten im Speicher bilden, an die Ansicht schicken, Schaltung erneuern */
+function publishAufbau(): void {
+  aufbau = [...fileAufbau, ...memAufbau.map((m) => loadAufbauText(m.key, '', m.text))];
   postAufbau();
   // gerade aktiver Aufbau: Schaltung im Simulator erneuern
   if (sim && aufbauKey) {
@@ -196,16 +213,21 @@ function postAufbau(): void {
     type: 'aufbau',
     lib: library(),
     select: aufbauSelect,
-    list: aufbau.map((a) => ({ key: a.key, title: a.title, aufgabe: a.aufgabe, errors: a.errors, checks: a.checks, render: a.render, info: a.info, config: a.config })),
+    list: aufbau.map((a) => {
+      const m = memAufbau.find((x) => x.key === a.key);
+      return { key: a.key, title: a.title, aufgabe: a.aufgabe, errors: a.errors, checks: a.checks, render: a.render, info: a.info, config: a.config, mem: !!m, dirty: !!m?.dirty, saved: m?.lastFile ? path.basename(m.lastFile) : '' };
+    }),
   });
   aufbauSelect = null;
 }
 
-/** Editor: ganze Konfiguration speichern (seit 0.17.1) */
+/** Editor: ganze Konfiguration speichern (seit 0.17.1); im Speicher, wenn der Aufbau keine Datei im Projekt hat */
 async function aufbauSave(key: string, raw: unknown): Promise<void> {
   const e = aufbau.find((a) => a.key === key);
   if (!e || !raw || typeof raw !== 'object') return;
   const text = aufbauFileText(raw as Parameters<typeof aufbauFileText>[0]);
+  const m = memAufbau.find((x) => x.key === key);
+  if (m) { m.text = text; m.dirty = true; publishAufbau(); return; }
   try { await writeFile(e.file, text, 'utf8'); }
   catch (err) { void vscode.window.showErrorMessage(`ELAM: Aufbau-Datei konnte nicht gespeichert werden: ${(err as Error).message}`); return; }
   await loadAufbau();
@@ -215,14 +237,14 @@ async function aufbauSave(key: string, raw: unknown): Promise<void> {
 async function aufbauPins(key: string): Promise<void> {
   const e = aufbau.find((a) => a.key === key);
   if (!e?.config) { void vscode.window.showWarningMessage('ELAM: Die Aufbau-Datei enthält Fehler.'); return; }
-  const candidates = [path.join(path.dirname(e.file), 'src', 'main.cpp')];
+  const candidates = e.file ? [path.join(path.dirname(e.file), 'src', 'main.cpp')] : [];
   const root = workspaceRoot();
   if (root) candidates.push(path.join(root, 'src', 'main.cpp'));
   let target: string | undefined;
   for (const c of candidates) { try { await readFile(c); target = c; break; } catch { /* weiter */ } }
-  if (!target) { void vscode.window.showWarningMessage('ELAM: src/main.cpp nicht gefunden (neben der Aufbau-Datei oder im Projektordner).'); return; }
+  if (!target) { void vscode.window.showWarningMessage(root ? 'ELAM: src/main.cpp nicht gefunden (neben der Aufbau-Datei oder im Projektordner).' : 'ELAM: Ohne geöffnetes PlatformIO-Projekt gibt es kein src/main.cpp. Projekt öffnen (Datei → Ordner öffnen) und den Versuchsaufbau dorthin speichern.'); return; }
   const doc = await vscode.workspace.openTextDocument(target);
-  const next = applyPinBlock(doc.getText(), pinBlock(e.config, path.basename(e.file)));
+  const next = applyPinBlock(doc.getText(), pinBlock(e.config, e.file ? path.basename(e.file) : `${aufbauFileBase(e.title)}.elam`));
   const edit = new vscode.WorkspaceEdit();
   edit.replace(doc.uri, new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), next);
   await vscode.workspace.applyEdit(edit);
@@ -230,16 +252,121 @@ async function aufbauPins(key: string): Promise<void> {
   void vscode.window.showInformationMessage('ELAM: Pinbelegung in src/main.cpp eingetragen (noch nicht gespeichert).');
 }
 
-/** Neue Aufbau-Datei im Projektordner anlegen */
+/** freier Schlüssel für einen Versuchsaufbau im Speicher */
+function memKey(title: string): string {
+  const base = aufbauFileBase(title);
+  for (let n = 1; ; n++) { const k = `(nicht gespeichert)/${base}${n > 1 ? '-' + n : ''}.elam`; if (!aufbau.some((a) => a.key === k) && !memAufbau.some((a) => a.key === k)) return k; }
+}
+
+/** Neuen Versuchsaufbau anlegen: mit Projekt als Datei im Projektordner, sonst nur im Speicher (seit 0.17.6) */
 async function aufbauNew(): Promise<void> {
   const root = workspaceRoot();
-  if (!root) { void vscode.window.showWarningMessage('ELAM: Zuerst einen Projektordner öffnen.'); return; }
-  let name = 'aufbau.elam';
-  for (let n = 2; ; n++) { try { await readFile(path.join(root, name)); name = `aufbau-${n}.elam`; } catch { break; } }
+  const title = (await vscode.window.showInputBox({
+    title: 'ELAM: Neuen Versuchsaufbau anlegen',
+    prompt: root ? 'Name des Versuchsaufbaus (steht im Menü „Lernsituation / Aufbau“)' : 'Name des Versuchsaufbaus – kein Projekt geöffnet: gespeichert wird erst mit „Speichern unter …“',
+    value: 'Mein Versuchsaufbau',
+    validateInput: (v) => (v.trim() ? null : 'Bitte einen Namen eingeben.'),
+  }))?.trim();
+  if (!title) return;
+  if (!root) {
+    const key = memKey(title);
+    memAufbau.push({ key, text: newAufbauText(title), dirty: true });
+    aufbauSelect = key;
+    publishAufbau();
+    return;
+  }
+  const base = aufbauFileBase(title);
+  let name = `${base}.elam`;
+  for (let n = 2; ; n++) { try { await readFile(path.join(root, name)); name = `${base}-${n}.elam`; } catch { break; } }
   const file = path.join(root, name);
-  await writeFile(file, newAufbauText(name === 'aufbau.elam' ? 'Mein Aufbau' : `Mein Aufbau ${name.slice(7, -5)}`), 'utf8');
+  await writeFile(file, newAufbauText(title), 'utf8');
   aufbauSelect = name;
   await loadAufbau();
+}
+
+const inWorkspace = (file: string): boolean => {
+  const root = workspaceRoot();
+  if (!root) return false;
+  const rel = path.relative(root, file);
+  return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel);
+};
+
+/** Speichern unter: fragt immer nach dem Ort – Kopie im Projekt oder anderswo, z. B. als Vorlage (seit 0.17.6) */
+async function aufbauSaveAs(key: string): Promise<void> {
+  const e = aufbau.find((a) => a.key === key);
+  if (!e) return;
+  const m = memAufbau.find((x) => x.key === key);
+  const text = m ? m.text : aufbauText.get(e.file) ?? (await readFile(e.file, 'utf8'));
+  const base = aufbauFileBase(e.title);
+  const dir = m?.lastFile ? path.dirname(m.lastFile) : e.file ? path.dirname(e.file) : workspaceRoot() ?? path.join(os.homedir(), 'Documents');
+  const target = await vscode.window.showSaveDialog({
+    title: 'ELAM: Versuchsaufbau speichern unter',
+    saveLabel: 'Speichern',
+    defaultUri: vscode.Uri.file(path.join(dir, m ? (m.lastFile ? path.basename(m.lastFile) : `${base}.elam`) : `${base}-kopie.elam`)),
+    filters: { 'ELAM-Versuchsaufbau': ['elam'] },
+  });
+  if (!target) return;
+  const file = target.fsPath.toLowerCase().endsWith('.elam') ? target.fsPath : target.fsPath + '.elam';
+  try { await writeFile(file, text, 'utf8'); }
+  catch (err) { void vscode.window.showErrorMessage(`ELAM: Speichern fehlgeschlagen: ${(err as Error).message}`); return; }
+  if (m && inWorkspace(file)) {
+    // ab jetzt eine Datei im Projekt: der Speicher-Eintrag entfällt, gespeichert wird wieder automatisch
+    memAufbau.splice(memAufbau.indexOf(m), 1);
+    aufbauSelect = path.relative(workspaceRoot()!, file).replace(/\\/g, '/');
+    await loadAufbau(true);
+    void vscode.window.showInformationMessage(`ELAM: Versuchsaufbau gespeichert (${aufbauSelect}). Änderungen werden ab jetzt automatisch gespeichert.`);
+    return;
+  }
+  if (m) { m.dirty = false; m.lastFile = file; publishAufbau(); }
+  void vscode.window.showInformationMessage(inWorkspace(file)
+    ? `ELAM: Kopie gespeichert (${path.relative(workspaceRoot()!, file)}) – sie erscheint im Menü unter „Versuchsaufbauten“.`
+    : `ELAM: Versuchsaufbau gespeichert unter ${file}.`);
+}
+
+/** Versuchsaufbau aus einer Datei öffnen, z. B. eine Vorlage (seit 0.17.6) */
+async function aufbauOpen(): Promise<void> {
+  const pick = await vscode.window.showOpenDialog({ title: 'ELAM: Versuchsaufbau öffnen', canSelectMany: false, filters: { 'ELAM-Versuchsaufbau': ['elam'] } });
+  if (!pick?.length) return;
+  const file = pick[0].fsPath;
+  if (inWorkspace(file)) { aufbauSelect = path.relative(workspaceRoot()!, file).replace(/\\/g, '/'); await loadAufbau(true); return; }
+  let text: string;
+  try { text = await readFile(file, 'utf8'); } catch (err) { void vscode.window.showErrorMessage(`ELAM: Datei nicht lesbar: ${(err as Error).message}`); return; }
+  const title = loadAufbauText('x', file, text).title;
+  const root = workspaceRoot();
+  if (root) {
+    const how = await vscode.window.showInformationMessage(`Versuchsaufbau „${title}“ liegt außerhalb des Projekts.`, { modal: true, detail: 'In das Projekt kopieren: Änderungen werden dort automatisch gespeichert.\nNur öffnen: Änderungen bleiben im Speicher, bis du „Speichern unter …“ wählst.' }, 'In das Projekt kopieren', 'Nur öffnen');
+    if (!how) return;
+    if (how === 'In das Projekt kopieren') {
+      let name = path.basename(file);
+      for (let n = 2; ; n++) { try { await readFile(path.join(root, name)); name = `${path.basename(file, '.elam')}-${n}.elam`; } catch { break; } }
+      await writeFile(path.join(root, name), text, 'utf8');
+      aufbauSelect = name; await loadAufbau(true); return;
+    }
+  }
+  const key = memKey(title);
+  memAufbau.push({ key, text, dirty: false, lastFile: file });
+  aufbauSelect = key;
+  publishAufbau();
+}
+
+/** Aufbau-Datei nach Rückfrage in den Papierkorb verschieben; Aufbau im Speicher verwerfen (seit 0.17.6) */
+async function aufbauDelete(key: string): Promise<void> {
+  const e = aufbau.find((a) => a.key === key);
+  if (!e) return;
+  const m = memAufbau.find((x) => x.key === key);
+  const ok = await vscode.window.showWarningMessage(
+    m ? `Versuchsaufbau „${e.title}“ schließen?` : `Versuchsaufbau „${e.title}“ löschen?`,
+    { modal: true, detail: m ? (m.dirty ? 'Er ist nicht gespeichert – die Änderungen gehen verloren.' : 'Die gespeicherte Datei bleibt erhalten.') : `Die Datei ${key} wird in den Papierkorb verschoben.` },
+    m ? 'Schließen' : 'Löschen',
+  );
+  if (!ok) return;
+  if (m) memAufbau.splice(memAufbau.indexOf(m), 1);
+  else {
+    try { await vscode.workspace.fs.delete(vscode.Uri.file(e.file), { useTrash: true }); }
+    catch (err) { void vscode.window.showErrorMessage(`ELAM: Versuchsaufbau konnte nicht gelöscht werden: ${(err as Error).message}`); return; }
+  }
+  if (aufbauKey === key) { aufbauKey = null; sim?.setScene(null); }
+  if (m) publishAufbau(); else await loadAufbau(true);
 }
 
 function setupAufbauWatcher(): void {

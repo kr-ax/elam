@@ -191,3 +191,10 @@ export function aufbauFileText(raw: { titel?: unknown; aufgabe?: unknown; bautei
     '}', '',
   ].filter((l, i, a) => !(l === '' && i < a.length - 1)).join('\n');
 }
+
+/** Dateiname aus dem Namen: Kleinbuchstaben, Umlaute ausgeschrieben, sonst nur a–z, 0–9 und Bindestrich */
+export function aufbauFileBase(title: string): string {
+  const s = title.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  return s ? (s.includes('aufbau') ? s : `aufbau-${s}`) : 'aufbau';
+}

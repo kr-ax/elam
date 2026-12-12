@@ -9,7 +9,7 @@ ELAM ist für den Unterricht an beruflichen Schulen entstanden (Mikrocontrollert
 Die Oberfläche ist auf Deutsch.
 
 > 📖 **Handbuch (OpenDocument, LibreOffice/Word):** [docs/ELAM-Handbuch.odt](docs/ELAM-Handbuch.odt) – Installation, Bedienung, alle
-> Lernsituationen mit Aufgaben und Musterlösungen sowie der eigene Aufbau mit Bauteilbibliothek.
+> Lernsituationen mit Aufgaben und Musterlösungen sowie der Versuchsaufbau (früher „Eigener Aufbau“) mit Bauteilbibliothek.
 
 ![Startseite mit dem Maskottchen Elam](docs/bilder/start.png)
 
@@ -47,23 +47,32 @@ Die Oberfläche ist auf Deutsch.
 | SPI | Meldeleuchten mit Schieberegister 74HC595 |
 | I2C | Ampel über I2C-Portexpander PCF8574 |
 
-### Eigener Aufbau (seit 0.17.0)
+### Versuchsaufbau (seit 0.17.0, bis 0.17.5 „Eigener Aufbau“)
 
-Eine Aufbau-Datei `*.elam` im Projektordner beschreibt Bauteile und Drähte an den Pins des NUCLEO-C031C6 – an allen
-Stiften der Morpho-Leisten CN7/CN10 und an den Arduino-Buchsen. Bauteile: Widerstand, LED, RGB-LED, Taster, Schalter,
-Poti, Verteiler, Steckbrett, Lichtsensor (LDR), TMP36, Reedkontakt, Summer, Servo SG90, Relais-Modul,
-7-Segment-Anzeige, LED-Balken, 74HC595, PCF8574 und LCD 1602 (I2C). Der Aufbau lässt sich in ELAM grafisch bearbeiten
-(Bibliothek, Verdrahten, Beschriftungen, Rückgängig); die Pinbelegung kann als Konstanten in den Sketch übernommen
-werden. ELAM zeichnet den Aufbau, rechnet die Schaltung vereinfacht (Netze, Pegel, LED-Strom, Spannung am
-ADC) und färbt im Lauf die Leitungen nach ihrem Pegel. Eine Prüfleiste meldet Kurzschluss, LED ohne Vorwiderstand,
-offene Eingänge und fehlende Pull-Widerstände; auf Wunsch zeigt ELAM den Stromfluss. Beispiel und Dateiformat: [`sketches/aufbau-beispiel`](sketches/aufbau-beispiel).
+Im Versuchsaufbau steckt man eigene Schaltungen am NUCLEO-C031C6 zusammen – an allen Stiften der Morpho-Leisten CN7/CN10
+und an den Arduino-Buchsen. Bauteile: Widerstand, LED, RGB-LED, Taster, Schalter, Poti, Verteiler, Steckbrett,
+Lichtsensor (LDR), TMP36, Reedkontakt, Summer, Servo SG90, Relais-Modul, 7-Segment-Anzeige, LED-Balken, 74HC595,
+PCF8574 und LCD 1602 (I2C). ELAM zeichnet den Aufbau, rechnet die Schaltung vereinfacht (Netze, Pegel, LED-Strom,
+Spannung am ADC) und färbt im Lauf die Leitungen nach ihrem Pegel. Eine Prüfleiste meldet Kurzschluss, LED ohne
+Vorwiderstand, offene Eingänge und fehlende Pull-Widerstände; auf Wunsch zeigt ELAM den Stromfluss.
 
-![Eigener Aufbau: NUCLEO-C031C6 mit TMP36 und LCD 1602 am I2C-Bus (Beispiel sketches/aufbau-lcd)](docs/bilder/eigener-aufbau.png)
+- **Bearbeiten** über die Menüleiste mit Symbolen (Kurzbeschreibung beim Überfahren): Bauteile aus der Bibliothek ziehen,
+  verdrahten, Drähte nachträglich ändern, beschriften, drehen, löschen, rückgängig; Eigenschaften per Rechtsklick;
+  Zoom mit Strg + Mausrad; Bibliothek einklappbar.
+- **Speichern:** Jeder Versuchsaufbau ist eine Textdatei `*.elam`. Ist ein PlatformIO-Projekt geöffnet, speichert ELAM jede
+  Änderung sofort im Projektordner. Ohne Projekt bleibt der Aufbau im Speicher („● nicht gespeichert“), bis man
+  **Speichern unter …** wählt. Speichern unter fragt immer nach dem Ort, z. B. für eine Vorlage; **Öffnen …** lädt eine
+  `.elam`-Datei (auch von außerhalb des Projekts).
+- **Pins in Sketch übernehmen** trägt die Pinbelegung als Konstanten in `src/main.cpp` ein.
+
+Beispiele und Dateiformat: [`sketches/aufbau-beispiel`](sketches/aufbau-beispiel), [`sketches/aufbau-lcd`](sketches/aufbau-lcd).
+
+![Versuchsaufbau: NUCLEO-C031C6 mit TMP36 und LCD 1602 am I2C-Bus (Beispiel sketches/aufbau-lcd)](docs/bilder/versuchsaufbau.png)
 
 ## Handbuch
 
 Das [Handbuch](docs/ELAM-Handbuch.odt) (OpenDocument-Text, Ausgabe mit Musterlösungen) erklärt Installation, Oberfläche,
-alle Lernsituationen mit Aufgaben, Startgerüsten und Musterlösungen sowie den eigenen Aufbau mit Bauteilbibliothek,
+alle Lernsituationen mit Aufgaben, Startgerüsten und Musterlösungen sowie den Versuchsaufbau mit Bauteilbibliothek,
 Prüfleiste und Stromfluss. Die Musterlösung zur Lernsituation „Markise mit Windwächter“ wird Ende Dezember 2026
 ergänzt.
 

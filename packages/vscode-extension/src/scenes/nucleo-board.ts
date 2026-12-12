@@ -40,9 +40,11 @@ export const rowY = (r: number): number => Y(262 + (r - 1) * 22.5);
 export const COL = { c7o: X(27), c7i: X(50), al: X(88), ar: X(503), c10i: X(545), c10o: X(567) } as const;
 
 const CN7_ODD = ['PD0', 'PD2', 'VDD', 'PA14', 'NC', 'NC', 'PA13', 'NC', 'PC6', 'GND', 'NC', 'PC13', 'PC14', 'NC', 'PF0', 'PF1', 'NC', 'PB11', 'PA2'];
-const CN7_EVEN = ['PD1', 'UNKLAR', 'E5V', 'GND', 'NC', 'IOREF', 'NRST', '3V3', '5V', 'GND', 'GND', 'VIN', 'NC', 'PA0', 'PA1', 'PA4', 'PB1', 'PA11', 'PA12'];
+// CN7-4, CN10-16 und CN10-34 nach UM2953 Rev 2, Abb. 7: zweiter Stift für PD2, PB12 bzw. PB0 (bis 0.17.5 „unklar“).
+// Bestätigt: ST Community (Okt. 2024, CN7-3/CN7-4 beide PD2); Wokwi-Board st-nucleo-c031c6 (PD2.2, PB12.1/.2, PB0.1/.2).
+const CN7_EVEN = ['PD1', 'PD2', 'E5V', 'GND', 'NC', 'IOREF', 'NRST', '3V3', '5V', 'GND', 'GND', 'VIN', 'NC', 'PA0', 'PA1', 'PA4', 'PB1', 'PA11', 'PA12'];
 const CN10_ODD = ['PD3', 'PB8', 'PB9', 'AVDD', 'GND', 'PA5', 'PA6', 'PA7', 'PB0', 'PC7', 'PA9', 'PA15', 'PB5', 'PB4', 'PB10', 'PB3', 'PA10', 'PB6', 'PB7'];
-const CN10_EVEN = ['NC', 'NC', 'NC', '5V-USB-CHG', 'PA3', 'PC15', 'PB12', 'UNKLAR', 'PB2', 'GND', 'PF3', 'PA8', 'PB15', 'PB14', 'PB13', 'AGND', 'UNKLAR', 'NC', 'NC'];
+const CN10_EVEN = ['NC', 'NC', 'NC', '5V-USB-CHG', 'PA3', 'PC15', 'PB12', 'PB12', 'PB2', 'GND', 'PF3', 'PA8', 'PB15', 'PB14', 'PB13', 'AGND', 'PB0', 'NC', 'NC'];
 /** Arduino-Leisten: [Aufdruck, Arduino-Name] in Reihenfolge der Morpho-Reihen */
 const CN6 = [['NC', ''], ['IOREF', ''], ['NRST', ''], ['3V3', ''], ['5V', ''], ['GND', ''], ['GND', ''], ['VIN', '']];   // Reihen 5–12
 const CN8 = [['A0', 'A0'], ['A1', 'A1'], ['A2', 'A2'], ['A3', 'A3'], ['A4', 'A4'], ['A5', 'A5']];                    // Reihen 14–19

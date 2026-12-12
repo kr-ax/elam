@@ -27,6 +27,9 @@ export const ART_DEFS = `
 <filter id="ae-glowf" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="6"/></filter>
 <filter id="ae-sh" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-opacity=".45"/></filter>
 <filter id="ae-psh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".5"/></filter>
+<linearGradient id="ae-btnm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1f3f5"/><stop offset=".45" stop-color="#c3c8ce"/><stop offset="1" stop-color="#8a9099"/></linearGradient>
+<radialGradient id="ae-btnb" cx=".38" cy=".33" r=".78"><stop offset="0" stop-color="#7fb6ff"/><stop offset=".55" stop-color="#2563eb"/><stop offset="1" stop-color="#1636a0"/></radialGradient>
+<radialGradient id="ae-btnk" cx=".38" cy=".33" r=".78"><stop offset="0" stop-color="#6b7079"/><stop offset=".55" stop-color="#2a2d33"/><stop offset="1" stop-color="#0c0d10"/></radialGradient>
 ${PART_DEFS}
 <pattern id="ae-grid" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#263044"/></pattern>`;
 
@@ -71,9 +74,23 @@ export function boardSvg(wiredOuter: Set<string>): string {
   o.push(`<rect x="${f(X(498))}" y="${f(Y(18))}" width="8" height="8" fill="#fde2e2" stroke="#c99"/><text x="${f(X(490))}" y="${f(Y(14))}" font-size="6" fill="#1e3a8a">LD1</text>`);
   for (let i = 0; i < 10; i++) o.push(`<rect x="${f(X(420 + i * 13))}" y="${f(Y(70 + (i % 2) * 6))}" width="6" height="3.5" fill="#c9a26b"/>`);
   for (const [rx, ry] of [[92, 236], [500, 242], [370, 676]]) o.push(`<circle cx="${f(X(rx))}" cy="${f(Y(ry))}" r="${f(K * 15)}" fill="#e0e2df"/><circle cx="${f(X(rx))}" cy="${f(Y(ry))}" r="${f(K * 10)}" fill="#0f1522"/>`);
-  o.push(`<rect x="${f(X(196))}" y="${f(Y(218))}" width="${f(K * 56)}" height="${f(K * 56)}" rx="3" fill="#cfd2d6" stroke="#9aa0a6"/><circle class="ae-b1" cx="${f(X(224))}" cy="${f(Y(246))}" r="${f(K * 17)}" fill="#2563eb" stroke="#1e3a8a" stroke-width="1.5"/>`);
-  o.push(`<rect x="${f(X(336))}" y="${f(Y(218))}" width="${f(K * 56)}" height="${f(K * 56)}" rx="3" fill="#cfd2d6" stroke="#9aa0a6"/><circle class="ae-b2" cx="${f(X(364))}" cy="${f(Y(246))}" r="${f(K * 17)}" fill="#4b5563" stroke="#222" stroke-width="1.5"/>`);
-  o.push(`<text x="${f(X(215))}" y="${f(Y(292))}" font-size="7" fill="#1e3a8a">B1 USER</text><text x="${f(X(350))}" y="${f(Y(292))}" font-size="7" fill="#1e3a8a">B2 RESET</text>`);
+  // Taster B1 (blau, USER) und B2 (schwarz, RESET): Metallgehäuse 6×6 mm mit Lötbeinen, Ring, gewölbte Kappe (seit 0.17.6)
+  const tact = (cx: number, cy: number, cls: string, cap: string, label: string): string => {
+    const s = K * 56, h = s / 2, r1 = K * 21, r2 = K * 16.5;
+    const legs = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dx, dy]) => `<rect x="${f(cx + dx * (h + 2.5) - 2.5)}" y="${f(cy + dy * (h - 7) - 2)}" width="5" height="4" rx=".8" fill="#b9bec4" stroke="#7d848c" stroke-width=".5"/>`).join('');
+    return `<g class="${cls}" cursor="pointer">${legs}`
+      + `<rect x="${f(cx - h + 1)}" y="${f(cy - h + 2)}" width="${f(s)}" height="${f(s)}" rx="3.5" fill="#000" opacity=".22"/>`
+      + `<rect x="${f(cx - h)}" y="${f(cy - h)}" width="${f(s)}" height="${f(s)}" rx="3.5" fill="url(#ae-btnm)" stroke="#7d848c" stroke-width=".8"/>`
+      + [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dx, dy]) => `<circle cx="${f(cx + dx * (h - 4))}" cy="${f(cy + dy * (h - 4))}" r="1.6" fill="#8a9099"/>`).join('')
+      + `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r1)}" fill="#16181c"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r1 - 1.4)}" fill="none" stroke="#3a3e45" stroke-width="1"/>`
+      + `<g class="ae-bcap" data-cx="${f(cx)}" data-cy="${f(cy)}"><circle cx="${f(cx)}" cy="${f(cy + 1)}" r="${f(r2)}" fill="#000" opacity=".35"/>`
+      + `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r2)}" fill="url(#${cap})"/>`
+      + `<ellipse class="ae-bhl" cx="${f(cx - r2 * 0.32)}" cy="${f(cy - r2 * 0.38)}" rx="${f(r2 * 0.42)}" ry="${f(r2 * 0.24)}" fill="#fff" opacity=".45" transform="rotate(-30 ${f(cx - r2 * 0.32)} ${f(cy - r2 * 0.38)})"/></g>`
+      + `<circle class="ae-bdown" cx="${f(cx)}" cy="${f(cy)}" r="${f(r2)}" fill="#000" opacity="0"/></g>`
+      + `<rect x="${f(cx - 22)}" y="${f(cy + h + 5)}" width="44" height="11" rx="3" fill="#e7eaee" stroke="#c3c8ce" stroke-width=".6"/>`
+      + `<text x="${f(cx)}" y="${f(cy + h + 13.2)}" font-size="7" font-weight="700" text-anchor="middle" fill="#1e3a8a">${label}</text>`;
+  };
+  o.push(tact(X(224), Y(246), 'ae-b1', 'ae-btnb', 'B1 USER'), tact(X(364), Y(246), 'ae-b2', 'ae-btnk', 'B2 RESET'));
   o.push(`<rect class="ae-ld4" x="${f(X(456))}" y="${f(Y(228))}" width="7" height="5" fill="#bfe8c9" stroke="#7a9"/><rect x="${f(X(440))}" y="${f(Y(228))}" width="7" height="5" fill="#bfe8c9" stroke="#7a9"/><text x="${f(X(452))}" y="${f(Y(222))}" font-size="6" fill="#1e3a8a">LD3 LD4</text>`);
   o.push(hdr(X(355), Y(304), 4, 2, true, true), `<text x="${f(X(355))}" y="${f(Y(352))}" font-size="6" fill="#1e3a8a">JP5 (5-V-Auswahl)</text>`);
   o.push(hdr(X(272), Y(325), 2, 1, true, true), `<text x="${f(X(272))}" y="${f(Y(360))}" font-size="6" fill="#1e3a8a">IDD JP6</text>`);
@@ -96,7 +113,9 @@ export function boardSvg(wiredOuter: Set<string>): string {
     if (p.signal === 'NC') return `${where}: nicht angeschlossen`;
     const name = p.arduino ? `${p.signal} · ${p.arduino}` : p.signal;
     const also = BOARD_PINS.filter((q) => q.signal === p.signal && q.id !== p.id && isPortPin(p.signal)).map((q) => q.arduino ? `${q.header} ${q.arduino}` : q.id);
-    return `${name} – ${where}${LOCKED[p.signal] ? ' – belegt: ' + LOCKED[p.signal] : ''}${also.length ? ' – auch an ' + also.join(', ') : ''}`;
+    // A4/A5: Werkseinstellung SB8/SB9 ein, SB7/SB10 aus → PA11/PA12 (ADC); umgelötet wären es PB9/PB8 (I2C), UM2953 Tab. 10/11
+    const sb = p.header === 'CN8' && (p.num === 5 || p.num === 6) ? ` – ab Werk ${p.signal} (ADC); nach Umlöten von SB7–SB10 wäre es ${p.num === 5 ? 'PB9 (SDA)' : 'PB8 (SCL)'}` : '';
+    return `${name} – ${where}${LOCKED[p.signal] ? ' – belegt: ' + LOCKED[p.signal] : ''}${also.length ? ' – auch an ' + also.join(', ') : ''}${sb}`;
   };
   for (const p of BOARD_PINS) {
     const lock = !!LOCKED[p.signal], dead = p.signal === 'NC' || p.signal === 'UNKLAR';
@@ -110,7 +129,7 @@ export function boardSvg(wiredOuter: Set<string>): string {
       }
     }
   }
-  ['PD1', 'PD2', 'E5V', 'GND'].forEach((l, i) => o.push(`<text x="${f(COL.c7i + 9)}" y="${f(rowY(1 + i) + 2.5)}" font-size="6.5" fill="#6b7280">${i === 1 ? '?' : l}</text>`));
+  ['PD1', 'PD2', 'E5V', 'GND'].forEach((l, i) => o.push(`<text x="${f(COL.c7i + 9)}" y="${f(rowY(1 + i) + 2.5)}" font-size="6.5" fill="#6b7280">${l}</text>`));
   o.push(`<text x="${f(COL.c10i - 9)}" y="${f(rowY(1) + 2.5)}" font-size="6.5" text-anchor="end" fill="#6b7280">PD3</text>`);
   // Außenbeschriftung der Morpho-Außenreihen
   for (const p of BOARD_PINS) {
