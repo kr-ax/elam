@@ -175,12 +175,14 @@ test('Echte ELF test-tank.elf: Pumpe 5 s an / 5 s aus, Füllstand 20 → 37,5 �
   sim.load(new Uint8Array(readFileSync(new URL('../../core/test/fixtures/test-tank.elf', import.meta.url))));
   sim.setScene('tank');
   sim.sceneParam('drain', 50);
-  sim.setSpeed(Infinity);
+  // Zeitlich fest (seit 0.17.5): Tempo 1 und je Aufruf genau 50 ms Simulationszeit ohne Rechenzeitgrenze.
+  // Vorher Tempo „max“ mit 5 ms Rechenzeit je Aufruf: unter Last lief die Simulation über 5 s hinaus.
+  sim.setSpeed(1);
   sim.start();
   let now = Date.now();
   const at: Record<number, { level: number; pump: boolean }> = {};
   for (const t of [4.9, 5.1, 9.9, 10.1]) {
-    while (sim.snapshot().cycles < t * HZ) { now += 16; sim.tick(now, 5); assert.equal(sim.getState(), 'running'); }
+    while (sim.snapshot().cycles < t * HZ) { now += 50; sim.tick(now, 1e9); assert.equal(sim.getState(), 'running'); }
     const v = sim.snapshot().scene as TankView;
     at[t] = { level: v.level, pump: v.pump };
   }
