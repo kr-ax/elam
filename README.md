@@ -58,6 +58,8 @@ werden. ELAM zeichnet den Aufbau, rechnet die Schaltung vereinfacht (Netze, Pege
 ADC) und färbt im Lauf die Leitungen nach ihrem Pegel. Eine Prüfleiste meldet Kurzschluss, LED ohne Vorwiderstand,
 offene Eingänge und fehlende Pull-Widerstände; auf Wunsch zeigt ELAM den Stromfluss. Beispiel und Dateiformat: [`sketches/aufbau-beispiel`](sketches/aufbau-beispiel).
 
+![Eigener Aufbau: NUCLEO-C031C6 mit TMP36 und LCD 1602 am I2C-Bus (Beispiel sketches/aufbau-lcd)](docs/bilder/eigener-aufbau.png)
+
 ## Handbuch
 
 Das [Handbuch](docs/ELAM-Handbuch.odt) (OpenDocument-Text, Ausgabe mit Musterlösungen) erklärt Installation, Oberfläche,
