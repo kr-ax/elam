@@ -6,6 +6,7 @@ import { SimClient } from './simclient.ts';
 import { SCENE_IDS } from './scenes/scene.ts';
 import { getWebviewHtml } from './webview.ts';
 import { SCENARIOS } from './scenarios.ts';
+import { loadAufbauText, type AufbauEntry } from './aufbau-info.ts';
 
 let panel: vscode.WebviewPanel | undefined;
 let sim: SimClient | undefined;
@@ -20,6 +21,11 @@ let solutionDir = '';
 let solutions: string[] = [];
 let solutionId: string | null = null;
 let solutionSeq = 0;
+// Eigener Aufbau (seit 0.17.0): *.elam-Dateien im Projektordner
+let aufbau: AufbauEntry[] = [];
+let aufbauWatcher: vscode.Disposable | undefined;
+let aufbauTimer: NodeJS.Timeout | undefined;
+let aufbauKey: string | null = null;
 
 export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
@@ -39,6 +45,8 @@ export function deactivate(): void {
 function disposeAll(): void {
   watcher?.dispose();
   watcher = undefined;
+  aufbauWatcher?.dispose();
+  aufbauWatcher = undefined;
   panel?.dispose();
   panel = undefined;
   void sim?.dispose();
@@ -75,6 +83,7 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
     switch (m.cmd) {
       case 'ready':
         if (functionsMsg) void panel?.webview.postMessage(functionsMsg);
+        postAufbau();
         sim.requestListing(null);
         push();
         break;
@@ -98,7 +107,14 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
       case 'tview': sim.timingView(!!m.value); break;
       case 'tmview': sim.timerView(!!m.value); break;
       case 'scene':
-        sim.setScene(SCENE_IDS.includes(m.value?.id) ? m.value.id : null, Number(m.value?.intervalS) || undefined);
+        if (m.value?.id === 'aufbau') {
+          const e = aufbau.find((a) => a.key === String(m.value?.key));
+          aufbauKey = e?.config ? e.key : null;
+          sim.setScene(e?.config ? 'aufbau' : null, undefined, e?.config ?? undefined);
+        } else {
+          aufbauKey = null;
+          sim.setScene(SCENE_IDS.includes(m.value?.id) ? m.value.id : null, Number(m.value?.intervalS) || undefined);
+        }
         break;
       case 'sceneCmd':
         if (m.value === 'trainNow' || m.value === 'resetScore' || m.value === 'nextStep' || m.value === 'swapBox' || m.value === 'moduleOff' || m.value === 'moduleOn') sim.sceneCmd(m.value);
@@ -128,6 +144,8 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
   panel.onDidDispose(() => {
     watcher?.dispose();
     watcher = undefined;
+    aufbauWatcher?.dispose();
+    aufbauWatcher = undefined;
     panel = undefined;
     void sim?.dispose();
     sim = undefined;
@@ -141,6 +159,44 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
     push();
   }
   setupWatcher();
+  await loadAufbau();
+  setupAufbauWatcher();
+}
+
+/** Aufbau-Dateien (*.elam) im Projektordner lesen; sortiert nach Pfad. */
+async function loadAufbau(): Promise<void> {
+  const found = await vscode.workspace.findFiles('**/*.elam', '**/{node_modules,.pio}/**', 30);
+  found.sort((a, b) => a.fsPath.localeCompare(b.fsPath));
+  const root = workspaceRoot() ?? '';
+  aufbau = await Promise.all(found.map(async (u) => {
+    const rel = root ? path.relative(root, u.fsPath) : u.fsPath;
+    const text = await readFile(u.fsPath, 'utf8').catch((e: Error) => `{"__fehler": "${e.message}"}`);
+    return loadAufbauText(rel.replace(/\\/g, '/'), rel, text);
+  }));
+  postAufbau();
+  // gerade aktiver Aufbau: Schaltung im Simulator erneuern
+  if (sim && aufbauKey) {
+    const e = aufbau.find((a) => a.key === aufbauKey);
+    sim.setScene(e?.config ? 'aufbau' : null, undefined, e?.config ?? undefined);
+  }
+}
+
+function postAufbau(): void {
+  void panel?.webview.postMessage({
+    type: 'aufbau',
+    list: aufbau.map((a) => ({ key: a.key, title: a.title, aufgabe: a.aufgabe, errors: a.errors, checks: a.checks, render: a.render, info: a.info })),
+  });
+}
+
+function setupAufbauWatcher(): void {
+  aufbauWatcher?.dispose();
+  const fsw = vscode.workspace.createFileSystemWatcher('**/*.elam');
+  const again = (): void => {
+    if (aufbauTimer) clearTimeout(aufbauTimer);
+    aufbauTimer = setTimeout(() => void loadAufbau(), 300);
+  };
+  fsw.onDidChange(again); fsw.onDidCreate(again); fsw.onDidDelete(again);
+  aufbauWatcher = fsw;
 }
 
 function push(): void {

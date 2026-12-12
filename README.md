@@ -44,6 +44,14 @@ Die Oberfläche ist auf Deutsch.
 | SPI | Meldeleuchten mit Schieberegister 74HC595 |
 | I2C | Ampel über I2C-Portexpander PCF8574 |
 
+### Eigener Aufbau (seit 0.17.0)
+
+Eine Aufbau-Datei `*.elam` im Projektordner beschreibt Bauteile (Widerstand, LED, RGB-LED, Taster, Schalter, Poti,
+Verteiler) und Drähte an den Pins des NUCLEO-C031C6 – an allen Stiften der Morpho-Leisten CN7/CN10 und an den
+Arduino-Buchsen. ELAM zeichnet den Aufbau, rechnet die Schaltung vereinfacht (Netze, Pegel, LED-Strom, Spannung am
+ADC) und färbt im Lauf die Leitungen nach ihrem Pegel. Eine Prüfleiste meldet Kurzschluss, LED ohne Vorwiderstand,
+offene Eingänge und fehlende Pull-Widerstände. Beispiel und Dateiformat: [`sketches/aufbau-beispiel`](sketches/aufbau-beispiel).
+
 ## Handbuch
 
 Das [Handbuch zu den Lernsituationen](docs/ELAM-Handbuch-Schuelerfassung.pdf) (Schülerfassung, PDF) erklärt

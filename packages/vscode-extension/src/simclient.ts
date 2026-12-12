@@ -1,4 +1,5 @@
 import type { SceneId } from './scenes/scene.ts';
+import type { AufbauConfig } from './scenes/aufbau-model.ts';
 import { Worker } from 'node:worker_threads';
 import type { SimSnapshot } from './simulator.ts';
 import { EMPTY_CPU, pinOutputs } from './simulator.ts';
@@ -53,7 +54,7 @@ export class SimClient {
   stackView(on: boolean): void { this.send({ type: 'sview', on }); }
   timingView(on: boolean): void { this.send({ type: 'tview', on }); }
   timerView(on: boolean): void { this.send({ type: 'tmview', on }); }
-  setScene(id: SceneId | null, intervalS?: number): void { this.send({ type: 'scene', id, intervalS }); }
+  setScene(id: SceneId | null, intervalS?: number, aufbau?: AufbauConfig): void { this.send({ type: 'scene', id, intervalS, aufbau }); }
   sceneCmd(cmd: 'trainNow' | 'resetScore' | 'nextStep' | 'swapBox' | 'moduleOff' | 'moduleOn'): void { this.send({ type: 'sceneCmd', cmd }); }
   sceneParam(name: string, value: number): void { this.send({ type: 'sceneParam', name, value }); }
   setInputs(levels: Record<string, boolean>): void { this.send({ type: 'inputs', levels }); }

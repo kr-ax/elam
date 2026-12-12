@@ -17,14 +17,15 @@ import type { PcfView } from './pcf8574.ts';
 import type { BottlesView } from './bottles.ts';
 import type { AwningView } from './awning.ts';
 import type { WeatherView } from './weather.ts';
+import type { AufbauView } from './aufbau.ts';
 
 export type { SceneIO };
 
 /** `crossing-servo` (Bahnübergang mit Servo) gibt es noch im Modell und in Tests, aber nicht mehr im Menü. */
-export type SceneId = 'crossing' | 'crossing-servo' | 'conveyor' | 'servo' | 'tank' | 'dusk' | 'servomotor' | 'stepper' | 'keypad' | 'rpm' | 'rfid' | 'shiftreg' | 'pcf8574' | 'bottles' | 'awning' | 'weather';
-export const SCENE_IDS: readonly SceneId[] = ['crossing', 'crossing-servo', 'conveyor', 'servo', 'tank', 'dusk', 'servomotor', 'stepper', 'keypad', 'rpm', 'rfid', 'shiftreg', 'pcf8574', 'bottles', 'awning', 'weather'];
+export type SceneId = 'crossing' | 'crossing-servo' | 'conveyor' | 'servo' | 'tank' | 'dusk' | 'servomotor' | 'stepper' | 'keypad' | 'rpm' | 'rfid' | 'shiftreg' | 'pcf8574' | 'bottles' | 'awning' | 'weather' | 'aufbau';
+export const SCENE_IDS: readonly SceneId[] = ['crossing', 'crossing-servo', 'conveyor', 'servo', 'tank', 'dusk', 'servomotor', 'stepper', 'keypad', 'rpm', 'rfid', 'shiftreg', 'pcf8574', 'bottles', 'awning', 'weather', 'aufbau'];
 export type SceneCmd = 'trainNow' | 'resetScore' | 'nextStep' | 'swapBox' | 'moduleOff' | 'moduleOn';
-export type SceneView = CrossingView | ConveyorView | ServoBarrierView | TankView | DuskView | ServomotorView | StepperView | KeypadView | RpmView | RfidView | ShiftRegView | PcfView | BottlesView | AwningView | WeatherView;
+export type SceneView = CrossingView | ConveyorView | ServoBarrierView | TankView | DuskView | ServomotorView | StepperView | KeypadView | RpmView | RfidView | ShiftRegView | PcfView | BottlesView | AwningView | WeatherView | AufbauView;
 
 export interface SimScene {
   readonly sceneId: SceneId;

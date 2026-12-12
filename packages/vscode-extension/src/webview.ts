@@ -14,6 +14,7 @@ import { SERVOMOTOR_JS, SERVOMOTOR_DATA } from './servomotorview.ts';
 import { STEPPER_JS } from './stepperview.ts';
 import { ADC_CSS, ADC_JS } from './adcview.ts';
 import { KEYPAD_CSS, KEYPAD_JS } from './keypadview.ts';
+import { AUFBAU_CSS, AUFBAU_JS } from './aufbauview.ts';
 import { RPM_JS } from './rpmview.ts';
 import { BOTTLES_JS } from './bottlesview.ts';
 import { AWNING_JS } from './awningview.ts';
@@ -302,7 +303,7 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
   svg.dp .rfr.rd { fill: rgba(74,163,255,.32); } svg.dp .rfr.wr { fill: rgba(47,158,95,.38); }
   svg.dp .rfr.chg { stroke: #f5c000; stroke-width: 1.4; }
   svg.dp .rfr.pend { stroke: #d99a00; stroke-width: 1.4; stroke-dasharray: 4 2; }
-${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}${ADC_CSS}${KEYPAD_CSS}${ELAM_CSS}${MQTT_CSS}</style>
+${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}${ADC_CSS}${KEYPAD_CSS}${AUFBAU_CSS}${ELAM_CSS}${MQTT_CSS}</style>
 </head>
 <body>
 <div class="top">
@@ -1029,8 +1030,9 @@ ${RFID_JS}
 ${SHIFTREG_JS}
 ${PCF_JS}
 ${ADC_JS}
-  const DRAWERS = { led: drawLed, traffic: drawTraffic, roadlight: drawRoadLight, counter: drawCounter, crossing: drawCrossing, conveyor: drawConveyor, servo: drawServo, servomotor: drawServomotor, stepper: drawStepper, keypad: drawKeypad, rpm: drawRpm, bottles: drawBottles, awning: drawAwning, weather: drawWeather, rfid: drawRfid, shiftreg: drawShiftReg, pcf8574: drawPcf, tank: drawTank, dusk: drawDusk };
-  const SCENE_TYPES = ['crossing', 'conveyor', 'servo', 'servomotor', 'stepper', 'keypad', 'rpm', 'bottles', 'awning', 'weather', 'rfid', 'shiftreg', 'pcf8574', 'tank', 'dusk'];
+${AUFBAU_JS}
+  const DRAWERS = { led: drawLed, traffic: drawTraffic, roadlight: drawRoadLight, counter: drawCounter, crossing: drawCrossing, conveyor: drawConveyor, servo: drawServo, servomotor: drawServomotor, stepper: drawStepper, keypad: drawKeypad, rpm: drawRpm, bottles: drawBottles, awning: drawAwning, weather: drawWeather, rfid: drawRfid, shiftreg: drawShiftReg, pcf8574: drawPcf, tank: drawTank, dusk: drawDusk, aufbau: drawAufbau };
+  const SCENE_TYPES = ['crossing', 'conveyor', 'servo', 'servomotor', 'stepper', 'keypad', 'rpm', 'bottles', 'awning', 'weather', 'rfid', 'shiftreg', 'pcf8574', 'tank', 'dusk', 'aufbau'];
 ${CHIP_JS}
 ${TIMING_JS}
 ${TIMER_JS}
@@ -1050,10 +1052,13 @@ ${CONSOLE_JS}
     $('stage-box').classList.toggle('wide', hasScene);
     if (!hasScene) { $('scene-ui').textContent = ''; $('scene-ui').hidden = true; post('scene', { id: null }); }
     renderInfo(scenario);
-    const slotOf = (part) => (SCENE_TYPES.indexOf(part.type) >= 0 ? 1100 : part.type === 'counter' ? 900 : part.type === 'roadlight' ? 800 : part.type === 'traffic' ? 400 : 260);
+    const aeR = (part) => (AUFBAU[part.key] && AUFBAU[part.key].render) || null;
+    const slotOf = (part) => (part.type === 'aufbau' ? (aeR(part) ? aeR(part).width : 1010) : SCENE_TYPES.indexOf(part.type) >= 0 ? 1100 : part.type === 'counter' ? 900 : part.type === 'roadlight' ? 800 : part.type === 'traffic' ? 400 : 260);
     inputLevels = {};
     const total = scenario.parts.reduce((a, part) => a + slotOf(part), 0);
-    const tallH = scenario.parts.some((part) => part.type === 'stepper') ? 530 : scenario.parts.some((part) => part.type === 'keypad') ? 490 : scenario.parts.some((part) => part.type === 'rpm') ? 640 : scenario.parts.some((part) => part.type === 'bottles') ? 540 : scenario.parts.some((part) => part.type === 'awning') ? 560 : scenario.parts.some((part) => part.type === 'weather') ? 560 : scenario.parts.some((part) => part.type === 'rfid') ? 560 : scenario.parts.some((part) => part.type === 'shiftreg') ? 520 : scenario.parts.some((part) => part.type === 'pcf8574') ? 510 : scenario.parts.some((part) => part.type === 'servomotor') ? 625 : scenario.parts.some((part) => part.type === 'servo') ? 380 : scenario.parts.some((part) => part.type === 'tank' || part.type === 'dusk') ? 450 : hasScene ? 440 : scenario.parts.some((part) => part.type === 'counter') ? 520 : scenario.parts.some((part) => part.type === 'roadlight') ? (scenario.parts.some((part) => part.display) ? 450 : 320) : 310;
+    const aePart = scenario.parts.find((part) => part.type === 'aufbau');
+    $('stage-box').classList.toggle('aufbau', !!aePart);
+    const tallH = aePart ? (aeR(aePart) ? aeR(aePart).height + 20 : 400) : scenario.parts.some((part) => part.type === 'stepper') ? 530 : scenario.parts.some((part) => part.type === 'keypad') ? 490 : scenario.parts.some((part) => part.type === 'rpm') ? 640 : scenario.parts.some((part) => part.type === 'bottles') ? 540 : scenario.parts.some((part) => part.type === 'awning') ? 560 : scenario.parts.some((part) => part.type === 'weather') ? 560 : scenario.parts.some((part) => part.type === 'rfid') ? 560 : scenario.parts.some((part) => part.type === 'shiftreg') ? 520 : scenario.parts.some((part) => part.type === 'pcf8574') ? 510 : scenario.parts.some((part) => part.type === 'servomotor') ? 625 : scenario.parts.some((part) => part.type === 'servo') ? 380 : scenario.parts.some((part) => part.type === 'tank' || part.type === 'dusk') ? 450 : hasScene ? 440 : scenario.parts.some((part) => part.type === 'counter') ? 520 : scenario.parts.some((part) => part.type === 'roadlight') ? (scenario.parts.some((part) => part.display) ? 450 : 320) : 310;
     const svg = el('svg', { viewBox: '0 0 ' + total + ' ' + tallH, role: 'img', 'aria-label': scenario.title });
     let acc = 0;
     scenario.parts.forEach((part, i) => {
@@ -1123,8 +1128,29 @@ ${CONSOLE_JS}
     saveState({ scenario: s.id });
     render(s);
   }
+  // Eigener Aufbau (seit 0.17.0): Aufbau-Dateien aus dem Projektordner als eigene Gruppe im Menü
+  let aeGroup = null;
+  function aufbauList(list) {
+    AUFBAU = {};
+    DATA.scenarios = DATA.scenarios.filter((s) => s.group !== 'Eigener Aufbau');
+    if (aeGroup) { aeGroup.remove(); aeGroup = null; }
+    list.forEach((a) => {
+      AUFBAU[a.key] = a;
+      DATA.scenarios.push({ id: 'aufbau:' + a.key, group: 'Eigener Aufbau', title: 'Eigener Aufbau: ' + a.title, description: a.aufgabe || '', parts: [{ type: 'aufbau', key: a.key, label: a.title }], info: a.info });
+    });
+    if (list.length) {
+      aeGroup = document.createElement('optgroup'); aeGroup.label = 'Eigener Aufbau';
+      list.forEach((a) => { const o = document.createElement('option'); o.value = 'aufbau:' + a.key; o.textContent = 'Eigener Aufbau: ' + a.title; aeGroup.appendChild(o); });
+      sel.appendChild(aeGroup);
+    }
+    const want = (vscode.getState() || {}).scenario;
+    if (curScenario && curScenario.indexOf('aufbau:') === 0) choose(DATA.scenarios.some((s) => s.id === curScenario) ? curScenario : DATA.fallback);
+    else if (want && want.indexOf('aufbau:') === 0 && DATA.scenarios.some((s) => s.id === want)) choose(want);
+  }
   sel.onchange = () => choose(sel.value);
-  choose((vscode.getState() || {}).scenario || DATA.fallback);
+  const want0 = (vscode.getState() || {}).scenario;
+  choose(want0 && want0.indexOf('aufbau:') === 0 ? DATA.fallback : want0 || DATA.fallback);
+  if (want0 && want0.indexOf('aufbau:') === 0) saveState({ scenario: want0 });
   // ---------- Navigation (seit 0.14.0) ----------
   // Links die Bereiche Start | Sketch | Timing | Prozessor, oben die Unterpunkte des Bereichs.
   // Intern bleiben die Abschnitte tab-start, tab-hw (Sketch und Timing) und tab-dbg (Prozessor) mit ihren Unterreitern,
@@ -2141,6 +2167,7 @@ ${CONSOLE_JS}
     const m = ev.data;
     if (m.type === 'functions') { funcs = m.functions; fillFunctions(); return; }
     if (m.type === 'listing') { listing = m.listing; renderListing(); return; }
+    if (m.type === 'aufbau') { aufbauList(m.list || []); return; }
     if (m.type !== 'state') return;
     const s = m.snapshot;
     lastOutputs = s.outputs || {};

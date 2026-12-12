@@ -2,6 +2,7 @@
 import { parentPort } from 'node:worker_threads';
 import { Simulator, type SimSnapshot, type FunctionEntry, type SceneId, type SceneCmd } from './simulator.ts';
 import type { FunctionListing, HazardMode } from '@m0plus/core';
+import type { AufbauConfig } from './scenes/aufbau-model.ts';
 
 export type ToWorker =
   | { type: 'init'; clockHz: number }
@@ -18,7 +19,7 @@ export type ToWorker =
   | { type: 'sview'; on: boolean }
   | { type: 'tview'; on: boolean }
   | { type: 'tmview'; on: boolean }
-  | { type: 'scene'; id: SceneId | null; intervalS?: number }
+  | { type: 'scene'; id: SceneId | null; intervalS?: number; aufbau?: AufbauConfig }
   | { type: 'sceneCmd'; cmd: SceneCmd }
   | { type: 'sceneParam'; name: string; value: number }
   | { type: 'inputs'; levels: Record<string, boolean> }
@@ -76,7 +77,7 @@ port.on('message', (m: ToWorker) => {
     case 'sview': sim.setStackView(m.on); break;
     case 'tview': sim.setTimingView(m.on); break;
     case 'tmview': sim.setTimerView(m.on); break;
-    case 'scene': sim.setScene(m.id, { intervalS: m.intervalS }); break;
+    case 'scene': sim.setScene(m.id, { intervalS: m.intervalS, aufbau: m.aufbau }); break;
     case 'sceneCmd': sim.sceneCmd(m.cmd); break;
     case 'sceneParam': sim.sceneParam(m.name, m.value); break;
     case 'inputs': sim.setInputs(m.levels); break;

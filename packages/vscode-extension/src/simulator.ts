@@ -61,6 +61,8 @@ import { ServoScene } from './scenes/servo.ts';
 import { ServomotorScene } from './scenes/servomotor.ts';
 import { StepperScene } from './scenes/stepper.ts';
 import { KeypadScene } from './scenes/keypad.ts';
+import { AufbauScene, type PinConfig } from './scenes/aufbau.ts';
+import type { AufbauConfig } from './scenes/aufbau-model.ts';
 import { RpmScene, type Tim3Info } from './scenes/rpm.ts';
 import { BottlesScene } from './scenes/bottles.ts';
 import { AwningScene } from './scenes/awning.ts';
@@ -633,9 +635,9 @@ export class Simulator {
    * übernommen (Bahnübergang: Zugabstand). Eine neue Szene beginnt bei der aktuellen Simulationszeit
    * (Bahnübergang: erster Zug nach 5 s; `firstS` nur für Tests).
    */
-  setScene(id: SceneId | null, opts: { intervalS?: number; firstS?: number } = {}): void {
-    const valid = id !== null && SCENE_IDS.includes(id);
-    if (this.scene && valid && this.scene.sceneId === id) {
+  setScene(id: SceneId | null, opts: { intervalS?: number; firstS?: number; aufbau?: AufbauConfig } = {}): void {
+    const valid = id !== null && SCENE_IDS.includes(id) && (id !== 'aufbau' || !!opts.aufbau);
+    if (this.scene && valid && this.scene.sceneId === id && id !== 'aufbau') {
       if (opts.intervalS !== undefined) this.scene.setOption?.(opts.intervalS);
       return;
     }
@@ -647,7 +649,9 @@ export class Simulator {
       if (this.gpio) for (const p of old.ownedPins) this.drive(p, this.inputs.has(p) ? this.inputs.get(p)! : null);
     }
     if (!valid) return;
-    const sc: SimScene = id === 'conveyor'
+    const sc: SimScene = id === 'aufbau'
+      ? new AufbauScene({ clockHz: this.clockHz, config: opts.aufbau!, pins: (pins) => this.pinConfigs(pins) })
+      : id === 'conveyor'
       ? new ConveyorScene({ clockHz: this.clockHz })
       : id === 'tank'
       ? new TankScene({ clockHz: this.clockHz })
@@ -744,6 +748,15 @@ export class Simulator {
       if (!st || st.mode !== 'output') return null;
       if (st.outputType === 'open-drain') return st.odr ? null : false;
       return st.odr;
+    });
+  }
+
+  /** Modus, Pull und Pegel der Port-Pins für „Eigener Aufbau“ (seit 0.17.0) */
+  private pinConfigs(pins: readonly string[]): PinConfig[] {
+    const ports = this.gpio.ports();
+    return pins.map((name) => {
+      const st = ports.find((p) => p.port === name[1])?.pins[Number(name.slice(2))];
+      return st ? { mode: st.mode, pull: st.pull, driven: st.driven, level: st.level } : { mode: 'input', pull: 'none', driven: false, level: false };
     });
   }
 
