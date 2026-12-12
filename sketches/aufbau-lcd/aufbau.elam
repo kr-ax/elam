@@ -1,0 +1,25 @@
+{
+  "elam": 1,
+  "titel": "Temperatur auf dem LCD",
+  "aufgabe": "Das LCD zeigt die Temperatur des TMP36. B1 auf dem NUCLEO schaltet die Hintergrundbeleuchtung um. Temperatur am TMP36 mit dem Mausrad ändern.",
+  "bauteile": [
+    {"id": "LCD1", "typ": "lcd1602", "x": 840, "y": 440, "eig": {"adresse": "0x27"}},
+    {"id": "T1", "typ": "tmp36", "x": 640, "y": 552, "eig": {"temperatur": 22}},
+    {"id": "V1", "typ": "verteiler", "x": 40, "y": 690, "eig": {"laenge": 1180}}
+  ],
+  "drähte": [
+    ["Platine:CN10-20", "V1:-", "schwarz", [[612, 431.6]]],
+    ["Platine:CN7-16", "V1:+", "rot", [[96, 395.6]]],
+    ["Platine:CN10-8", "LCD1:VCC", "orange", [[700, 323.6], [700, 504.5]]],
+    ["Platine:CN10-5", "LCD1:SDA", "blau", [[720, 305.6], [720, 522.5]]],
+    ["Platine:CN10-3", "LCD1:SCL", "gelb", [[740, 287.6], [740, 540.5]]],
+    ["LCD1:GND", "V1:-", "schwarz", [[790, 486.5], [790, 410], [1170, 410]]],
+    ["T1:-", "V1:-", "schwarz"],
+    ["T1:+", "V1:+", "rot"],
+    ["Platine:CN10-14", "T1:U", "grün", [[620, 377.6], [620, 690], [670, 690]]]
+  ],
+  "texte": [
+    {"text": "Temperaturanzeige mit LCD 1602 (I2C)", "x": 700, "y": 110, "groesse": 20, "farbe": "#e5e7eb"},
+    {"text": "LCD an 5 V, TMP36 an 3,3 V – B1 schaltet das Licht", "x": 700, "y": 136, "groesse": 13, "farbe": "#9ca3af"}
+  ]
+}

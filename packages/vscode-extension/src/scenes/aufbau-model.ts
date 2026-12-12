@@ -3,18 +3,26 @@
  *
  * Datei (JSON):
  *   { "elam": 1, "titel": "…", "aufgabe": "…",
- *     "bauteile": [ { "id": "LED1", "typ": "led", "x": 760, "y": 320, "eig": { "farbe": "rot" } }, … ],
- *     "drähte":   [ [ "Platine:D7", "R1:1", "grün", [[x, y], …] ], … ] }
+ *     "bauteile": [ { "id": "LED1", "typ": "led", "x": 760, "y": 320, "drehung": 0, "eig": { "farbe": "rot" } }, … ],
+ *     "drähte":   [ [ "Platine:D7", "R1:1", "grün", [[x, y], …] ], … ],
+ *     "texte":    [ { "text": "Ampel", "x": 600, "y": 80, "groesse": 16, "farbe": "#ffffff" } ] }   (seit 0.17.3)
  * Anschlüsse heißen `Bauteil:Pin`; an der Platine `Platine:<Leistenpin | Arduino-Name | Port-Pin | GND | 3V3 | 5V>`.
+ * Draht mit Farbe "keine" wird nicht gezeichnet (Bauteil steckt direkt im Steckbrett, seit 0.17.2).
  *
  * Rechenmodell (bewusst einfach, keine SPICE-Simulation):
- *  - Drähte und geschlossene Taster/Schalter verbinden widerstandslos → Netze.
- *  - Feste Spannungen: GND 0 V, 3V3 3,3 V, 5V 5 V. Port-Pin als Ausgang: 3,3 V bzw. 0 V über 40 Ω (Innenwiderstand);
- *    als Eingang mit Pull-up/Pull-down: 40 kΩ nach 3,3 V bzw. 0 V; sonst hochohmig.
- *  - Widerstand und Poti als Widerstände; LED als Diode mit Flussspannung U_F und 15 Ω Bahnwiderstand (leitet nur
- *    in Flussrichtung, wird iterativ ein-/ausgeschaltet).
- *  - Netz ohne Verbindung zu einer Spannungsquelle → „offen“. Feste Quellen mit verschiedener Spannung im selben
- *    Netz → „Kurzschluss“. Strom aus einem Port-Pin über 25 mA → „überlastet“.
+ *  - Drähte und geschlossene Kontakte (Taster, Schalter, Reedkontakt) verbinden widerstandslos → Netze/Gruppen.
+ *    Steckbrett: Löcher a–e einer Spalte, f–j einer Spalte und jede Versorgungsschiene sind je ein Knoten.
+ *  - Feste Spannungen: GND 0 V, 3V3 3,3 V, 5V 5 V. Port-Pin als Ausgang: 3,3 V bzw. 0 V über 40 Ω;
+ *    Eingang mit Pull-up/Pull-down: 40 kΩ nach 3,3 V bzw. 0 V; sonst hochohmig.
+ *  - Widerstand, Poti, LDR (1 MΩ dunkel … 1 kΩ hell, logarithmisch) als Widerstände; LEDs (auch RGB, 7-Segment,
+ *    LED-Balken) als Dioden mit U_F und 15 Ω (iterativ ein-/ausgeschaltet); TMP36: U = 0,5 V + 10 mV/°C, wenn + an
+ *    Versorgung und − an GND; Relais-Modul: Eingang S 1 kΩ nach −; I2C-Modul LCD 1602 mit 4,7-kΩ-Pull-ups.
+ *  - Bausteine (74HC595, PCF8574, LCD 1602) rechnet die Szene (`aufbau.ts`); sie gibt deren Ausgänge als zusätzliche
+ *    Quellen herein (`SolveInput.extra`).
+ *  - Netz ohne Verbindung zu einer Spannungsquelle → „offen“; feste Quellen mit verschiedener Spannung in einer
+ *    Gruppe → „Kurzschluss“; Strom aus einem Port-Pin über 25 mA → „überlastet“.
+ *  - Strom je Draht (für die Stromfluss-Anzeige, seit 0.17.3): Ströme der Bauteile an ihren Anschlüssen, im Netz
+ *    entlang eines Spannbaums der Drähte und Kontakte verteilt (bei Maschen nur ein Weg).
  */
 import { BOARD_PINS, LOCKED, findBoardPin, isPortPin } from './nucleo-board.ts';
 
@@ -26,14 +34,48 @@ export const LED_RS = 15;
 export const LED_VF: Readonly<Record<string, number>> = { rot: 1.9, gelb: 2.0, gruen: 2.1, blau: 2.9, weiss: 2.9 };
 export const LED_I_MAX = 0.02;
 
-export type PartType = 'widerstand' | 'led' | 'rgb-led' | 'taster' | 'schalter' | 'poti' | 'verteiler';
+export type PartType =
+  | 'widerstand' | 'led' | 'rgb-led' | 'taster' | 'schalter' | 'poti' | 'verteiler'      // 0.17.0
+  | 'steckbrett' | 'ldr' | 'tmp36' | 'reed' | 'summer' | 'servo' | 'relais' | 'siebenseg' | 'ledbalken'   // 0.17.2
+  | 'hc595' | 'pcf8574' | 'lcd1602';                                                       // 0.17.4
+
+const SEG = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'];
+const BAR = Array.from({ length: 10 }, (_, i) => i + 1);
+/** Anschlüsse je Bauteil (Steckbrett: nur Muster, siehe `validPin`) */
 export const PART_PINS: Readonly<Record<PartType, readonly string[]>> = {
   widerstand: ['1', '2'], led: ['A', 'K'], 'rgb-led': ['R', 'G', 'B', 'K'], taster: ['1', '2'],
   schalter: ['1', '2', '3'], poti: ['1', 'S', '2'], verteiler: ['-', '+'],
+  steckbrett: [],
+  ldr: ['1', '2'], tmp36: ['+', 'U', '-'], reed: ['1', '2'], summer: ['+', '-'], servo: ['GND', 'V+', 'PWM'],
+  relais: ['S', '+', '-'], siebenseg: [...SEG, 'COM', 'COM2'], ledbalken: [...BAR.map((i) => 'A' + i), ...BAR.map((i) => 'K' + i)],
+  hc595: ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'GND', 'Q7S', 'MR', 'SHCP', 'STCP', 'OE', 'DS', 'Q0', 'VCC'],
+  pcf8574: ['A0', 'A1', 'A2', 'P0', 'P1', 'P2', 'P3', 'GND', 'P4', 'P5', 'P6', 'P7', 'INT', 'SCL', 'SDA', 'VCC'],
+  lcd1602: ['GND', 'VCC', 'SDA', 'SCL'],
 };
 export const PART_NAMES: Readonly<Record<PartType, string>> = {
   widerstand: 'Widerstand', led: 'LED', 'rgb-led': 'RGB-LED', taster: 'Taster', schalter: 'Schiebeschalter', poti: 'Poti', verteiler: 'Verteiler',
+  steckbrett: 'Steckbrett', ldr: 'Lichtsensor (LDR)', tmp36: 'Temperatursensor TMP36', reed: 'Reedkontakt', summer: 'Summer',
+  servo: 'Servo SG90', relais: 'Relais-Modul', siebenseg: '7-Segment-Anzeige', ledbalken: 'LED-Balken',
+  hc595: 'Schieberegister 74HC595', pcf8574: 'Portexpander PCF8574', lcd1602: 'LCD 1602 (I2C)',
 };
+export const PART_TYPES = Object.keys(PART_PINS) as PartType[];
+/** Steckbrett: 30 Spalten, Löcher a–j, Schienen o+ o− (oben) und u+ u− (unten) mit je 30 Löchern */
+export const BB_COLS = 30;
+
+export function validPin(typ: PartType, pin: string): boolean {
+  if (typ !== 'steckbrett') return PART_PINS[typ].includes(pin);
+  const m = /^([a-j])(\d{1,2})$/.exec(pin) ?? /^([ou][+-])(\d{1,2})$/.exec(pin);
+  return !!m && Number(m[2]) >= 1 && Number(m[2]) <= BB_COLS;
+}
+
+/** Knoten eines Bauteil-Anschlusses (Steckbrett: Streifen bzw. Schiene) */
+export function partNode(id: string, typ: PartType, pin: string): string {
+  if (typ === 'siebenseg' && pin === 'COM2') return id + ':COM';   // beide COM-Pins sind innen verbunden
+  if (typ !== 'steckbrett') return id + ':' + pin;
+  const m = /^([a-j])(\d{1,2})$/.exec(pin);
+  if (m) return `${id}:S${Number(m[2])}${m[1] <= 'e' ? 'o' : 'u'}`;
+  return id + ':' + pin.slice(0, 2);
+}
 
 export interface AufbauPart {
   id: string;
@@ -44,12 +86,11 @@ export interface AufbauPart {
   eig: Record<string, string | number | boolean>;
 }
 export interface AufbauWire { from: string; to: string; farbe: string; punkte: Array<[number, number]> }
-export interface AufbauConfig { titel: string; aufgabe: string; bauteile: AufbauPart[]; draehte: AufbauWire[] }
+export interface AufbauText { text: string; x: number; y: number; groesse: number; farbe: string }
+export interface AufbauConfig { titel: string; aufgabe: string; bauteile: AufbauPart[]; draehte: AufbauWire[]; texte: AufbauText[] }
 export interface Problem { level: 'fehler' | 'warnung' | 'hinweis'; text: string }
 
-const TYPES = Object.keys(PART_PINS) as PartType[];
-
-function num(v: unknown, d: number): number { const n = Number(v); return Number.isFinite(n) ? n : d; }
+export function num(v: unknown, d: number): number { const n = Number(v); return Number.isFinite(n) ? n : d; }
 
 export function normColor(c: unknown): string {
   const s = String(c ?? '').toLowerCase().replace('ü', 'ue').replace('ß', 'ss');
@@ -70,10 +111,10 @@ export function parseAufbau(text: string): { config: AufbauConfig | null; errors
     if (!id || !/^[A-Za-z][A-Za-z0-9_]{0,11}$/.test(id)) { errors.push(`Bauteil ${i + 1}: ungültige id „${id}“ (Buchstabe, dann Buchstaben/Ziffern, höchstens 12 Zeichen).`); continue; }
     if (id.toLowerCase() === 'platine') { errors.push('Die id „Platine“ ist für das NUCLEO reserviert.'); continue; }
     if (ids.has(id)) { errors.push(`Bauteil-id „${id}“ kommt doppelt vor.`); continue; }
-    if (!TYPES.includes(typ)) { errors.push(`Bauteil ${id}: unbekannter Typ „${p?.typ}“ (möglich: ${TYPES.join(', ')}).`); continue; }
+    if (!PART_TYPES.includes(typ)) { errors.push(`Bauteil ${id}: unbekannter Typ „${p?.typ}“ (möglich: ${PART_TYPES.join(', ')}).`); continue; }
     ids.add(id);
     const d = num(p.drehung, 0);
-    bauteile.push({ id, typ, x: num(p.x, 0), y: num(p.y, 0), drehung: (d === 90 || d === 180 || d === 270 ? d : 0), eig: p.eig && typeof p.eig === 'object' ? p.eig : {} });
+    bauteile.push({ id, typ, x: num(p.x, 0), y: num(p.y, 0), drehung: (d === 90 || d === 180 || d === 270 ? d : 0), eig: p.eig && typeof p.eig === 'object' ? { ...p.eig } : {} });
   }
   const draehte: AufbauWire[] = [];
   const list = Array.isArray(raw['drähte']) ? raw['drähte'] : Array.isArray(raw.draehte) ? raw.draehte : [];
@@ -88,10 +129,13 @@ export function parseAufbau(text: string): { config: AufbauConfig | null; errors
     }
     if (ok) draehte.push({ from, to, farbe: String(w[2] ?? ''), punkte: pts });
   }
+  const texte: AufbauText[] = (Array.isArray(raw.texte) ? raw.texte : [])
+    .filter((t: any) => t && typeof t === 'object' && String(t.text ?? '').trim())
+    .map((t: any) => ({ text: String(t.text).slice(0, 200), x: num(t.x, 0), y: num(t.y, 0), groesse: Math.min(48, Math.max(8, num(t.groesse, 14))), farbe: /^#[0-9a-f]{6}$/i.test(String(t.farbe ?? '')) ? String(t.farbe) : '#e5e7eb' }));
   const config: AufbauConfig = {
     titel: String(raw.titel ?? '').trim() || 'Ohne Titel',
     aufgabe: String(raw.aufgabe ?? '').trim(),
-    bauteile, draehte,
+    bauteile, draehte, texte,
   };
   return { config, errors };
 }
@@ -110,12 +154,16 @@ function checkTerminal(t: string, parts: AufbauPart[]): string | null {
   }
   const p = parts.find((x) => x.id === who);
   if (!p) return `Bauteil „${who}“ gibt es nicht.`;
-  if (!PART_PINS[p.typ].includes(pin)) return `${PART_NAMES[p.typ]} ${who} hat keinen Anschluss „${pin}“ (möglich: ${PART_PINS[p.typ].join(', ')}).`;
+  if (!validPin(p.typ, pin)) {
+    return p.typ === 'steckbrett'
+      ? `Steckbrett ${who} hat kein Loch „${pin}“ (a1 … j${BB_COLS}, Schienen o+1, o-1, u+1, u-1 … ${BB_COLS}).`
+      : `${PART_NAMES[p.typ]} ${who} hat keinen Anschluss „${pin}“ (möglich: ${PART_PINS[p.typ].join(', ')}).`;
+  }
   return null;
 }
 
-/** Knoten-Name eines Anschlusses: Port-Pin "MCU:PA15", Versorgung "GND"/"3V3"/"5V"/…, sonst "R1:1". */
-export function terminalNode(t: string): string {
+/** Knoten-Name eines Anschlusses: Port-Pin "MCU:PA15", Versorgung "GND"/"3V3"/"5V", Steckbrett-Streifen, sonst "R1:1". */
+export function terminalNode(t: string, parts?: readonly AufbauPart[]): string {
   const k = t.indexOf(':');
   const who = t.slice(0, k), pin = t.slice(k + 1);
   if (who.toLowerCase() === 'platine') {
@@ -126,19 +174,22 @@ export function terminalNode(t: string): string {
     if (bp.signal === 'E5V' || bp.signal === '5V-USB-CHG') return '5V';
     return bp.signal;
   }
-  return who + ':' + pin;
+  const p = parts?.find((x) => x.id === who);
+  return p ? partNode(who, p.typ, pin) : who + ':' + pin;
 }
 
 // ------------------------------------------------------------------------- Netze
 
 export interface Circuit {
   config: AufbauConfig;
-  /** alle Knoten (Anschlüsse) → Netz-Nummer */
+  /** alle Knoten → Netz-Nummer */
   netOf: Map<string, number>;
   netCount: number;
   /** Port-Pins im Aufbau, sortiert */
   mcuPins: string[];
   fixedNet: { gnd: number | null; v33: number | null; v5: number | null };
+  /** Knoten je Draht (von, nach) */
+  wireNodes: Array<[string, string]>;
 }
 
 class UF {
@@ -152,16 +203,19 @@ export function buildCircuit(config: AufbauConfig): Circuit {
   const nodes: string[] = [];
   const idx = new Map<string, number>();
   const add = (n: string): number => { let i = idx.get(n); if (i === undefined) { i = nodes.length; nodes.push(n); idx.set(n, i); } return i; };
-  for (const p of config.bauteile) for (const pin of PART_PINS[p.typ]) add(p.id + ':' + pin);
-  for (const w of config.draehte) { add(terminalNode(w.from)); add(terminalNode(w.to)); }
+  for (const p of config.bauteile) for (const pin of PART_PINS[p.typ]) add(partNode(p.id, p.typ, pin));
+  const wireNodes: Array<[string, string]> = config.draehte.map((w) => [terminalNode(w.from, config.bauteile), terminalNode(w.to, config.bauteile)]);
+  for (const [a, b] of wireNodes) { add(a); add(b); }
+  // B1 USER der Platine (PC13 gegen GND, seit 0.17.3) ist immer da
+  add('MCU:PC13'); add('GND');
   const uf = new UF(nodes.length);
-  for (const w of config.draehte) uf.u(idx.get(terminalNode(w.from))!, idx.get(terminalNode(w.to))!);
+  for (const [a, b] of wireNodes) uf.u(idx.get(a)!, idx.get(b)!);
   const roots = new Map<number, number>();
   const netOf = new Map<string, number>();
   nodes.forEach((n, i) => { const r = uf.f(i); if (!roots.has(r)) roots.set(r, roots.size); netOf.set(n, roots.get(r)!); });
   const mcuPins = nodes.filter((n) => n.startsWith('MCU:')).map((n) => n.slice(4)).sort();
   return {
-    config, netOf, netCount: roots.size, mcuPins,
+    config, netOf, netCount: roots.size, mcuPins, wireNodes,
     fixedNet: { gnd: netOf.get('GND') ?? null, v33: netOf.get('3V3') ?? null, v5: netOf.get('5V') ?? null },
   };
 }
@@ -175,13 +229,20 @@ export interface McuPinState {
   level: boolean;
   pull: 'none' | 'up' | 'down';
 }
+/** zusätzliche Quelle an einem Knoten (Ausgang eines Bausteins): Spannung V über Leitwert G */
+export interface ExtraSource { node: string; V: number; G: number }
 
 export interface SolveInput {
   mcu: Map<string, McuPinState>;
-  /** Kontakt geschlossen je Taster (part id) bzw. Stellung je Schalter (0 = 1–2, 1 = 2–3) */
+  /** Kontakt geschlossen: Taster, Reedkontakt; Schalter: true = Stellung 2–3 */
   closed: Map<string, boolean>;
-  /** Poti-Stellung 0 … 1 je part id */
+  /** Poti-Stellung 0 … 1 */
   pos: Map<string, number>;
+  /** Helligkeit am LDR 0 … 1 */
+  light?: Map<string, number>;
+  /** Temperatur am TMP36 in °C */
+  temp?: Map<string, number>;
+  extra?: ExtraSource[];
 }
 
 export type NetState = 'high' | 'low' | 'mid' | 'offen' | 'kurz';
@@ -189,7 +250,7 @@ export interface SolveResult {
   /** Spannung je Netz (null = offen) */
   v: Array<number | null>;
   state: NetState[];
-  /** Strom je LED (A → K, in A; bei RGB-LED je Farbe "id:R") */
+  /** Strom je LED (A → K, in A); RGB-LED "id:R", 7-Segment "id:a", LED-Balken "id:3" */
   led: Map<string, number>;
   /** Strom aus jedem treibenden Port-Pin (A, positiv = Pin liefert) */
   pinCurrent: Map<string, number>;
@@ -197,30 +258,51 @@ export interface SolveResult {
   external: Map<string, boolean | null>;
   /** Spannung an jedem Port-Pin (für den ADC), null = offen */
   pinVoltage: Map<string, number | null>;
+  /** Strom je Draht (A, positiv = von „von“ nach „nach“) */
+  wireCurrent: number[];
 }
 
-interface Diode { key: string; a: number; k: number; vf: number }
+interface Diode { key: string; a: number; k: number; vf: number; aNode: string; kNode: string }
+const BAR_VF = (i: number): number => (i <= 6 ? 2.1 : i <= 8 ? 2.0 : 1.9);
 
-/** Dioden (LEDs) der Schaltung in Netz-Nummern */
+/** Dioden (LEDs) der Schaltung */
 function diodes(c: Circuit): Diode[] {
   const out: Diode[] = [];
+  const d = (key: string, a: string, k: string, vf: number): void => { out.push({ key, a: c.netOf.get(a)!, k: c.netOf.get(k)!, vf, aNode: a, kNode: k }); };
   for (const p of c.config.bauteile) {
-    if (p.typ === 'led') out.push({ key: p.id, a: c.netOf.get(p.id + ':A')!, k: c.netOf.get(p.id + ':K')!, vf: LED_VF[normColor(p.eig.farbe)] });
-    if (p.typ === 'rgb-led') for (const [col, vf] of [['R', 1.9], ['G', 2.9], ['B', 2.9]] as const) out.push({ key: p.id + ':' + col, a: c.netOf.get(p.id + ':' + col)!, k: c.netOf.get(p.id + ':K')!, vf });
+    const n = (pin: string): string => p.id + ':' + pin;
+    if (p.typ === 'led') d(p.id, n('A'), n('K'), LED_VF[normColor(p.eig.farbe)]);
+    if (p.typ === 'rgb-led') for (const [col, vf] of [['R', 1.9], ['G', 2.9], ['B', 2.9]] as const) d(p.id + ':' + col, n(col), n('K'), vf);
+    if (p.typ === 'siebenseg') {
+      const anode = String(p.eig.gemeinsam ?? 'kathode').toLowerCase().startsWith('a');
+      const vf = LED_VF[normColor(p.eig.farbe)];
+      for (const s of SEG) anode ? d(p.id + ':' + s, n('COM'), n(s), vf) : d(p.id + ':' + s, n(s), n('COM'), vf);
+    }
+    if (p.typ === 'ledbalken') for (const i of BAR) d(p.id + ':' + i, n('A' + i), n('K' + i), BAR_VF(i));
   }
   return out;
 }
 
+/** LDR-Widerstand bei Helligkeit x (0 dunkel … 1 hell): 1 MΩ … 1 kΩ, logarithmisch */
+export const ldrOhm = (x: number): number => 1e6 * Math.pow(1e-3, Math.min(1, Math.max(0, x)));
+
+interface Elem { kind: 'cond'; a: string; b: string; G: number }
+
 export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): SolveResult & { ledOn: Set<string> } {
   const N = c.netCount;
-  // 1. widerstandslose Verbindungen durch Taster/Schalter → Gruppen
+  const NN = (node: string): number => c.netOf.get(node)!;
+  // 1. widerstandslose Kontakte → Gruppen
   const uf = new UF(N);
+  const contacts: Array<[string, string]> = [];
   for (const p of c.config.bauteile) {
-    const n = (pin: string): number => c.netOf.get(p.id + ':' + pin)!;
-    if (p.typ === 'taster' && inp.closed.get(p.id)) uf.u(n('1'), n('2'));
-    if (p.typ === 'schalter') { if (inp.closed.get(p.id)) uf.u(n('2'), n('3')); else uf.u(n('1'), n('2')); }
+    const n = (pin: string): string => p.id + ':' + pin;
+    if ((p.typ === 'taster' || p.typ === 'reed') && inp.closed.get(p.id)) contacts.push([n('1'), n('2')]);
+    if (p.typ === 'schalter') contacts.push(inp.closed.get(p.id) ? [n('2'), n('3')] : [n('1'), n('2')]);
   }
+  if (inp.closed.get('B1')) contacts.push(['MCU:PC13', 'GND']);
+  for (const [a, b] of contacts) uf.u(NN(a), NN(b));
   const g = (net: number): number => uf.f(net);
+  const gn = (node: string): number => g(NN(node));
   // 2. feste Spannungen je Gruppe
   const fixedV = new Map<number, number>();
   const short = new Set<number>();
@@ -230,50 +312,68 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
     if (fixedV.has(gr) && fixedV.get(gr) !== V) short.add(gr);
     else fixedV.set(gr, V);
   }
-  // 3. Elemente: Leitwerte zwischen Gruppen, Thevenin-Quellen (Port-Pins)
-  type Cond = { a: number; b: number; G: number };
-  const conds: Cond[] = [];
+  // 3. Leitwerte und Quellen
+  const elems: Elem[] = [];
+  const cond = (a: string, b: string, R: number): void => { elems.push({ kind: 'cond', a, b, G: 1 / Math.max(1, R) }); };
+  type Src = { node: string; V: number; G: number; pin?: string };
+  const srcs: Src[] = [];
   for (const p of c.config.bauteile) {
-    const n = (pin: string): number => g(c.netOf.get(p.id + ':' + pin)!);
-    if (p.typ === 'widerstand') conds.push({ a: n('1'), b: n('2'), G: 1 / Math.max(1, num(p.eig.ohm, 220)) });
+    const n = (pin: string): string => p.id + ':' + pin;
+    if (p.typ === 'widerstand') cond(n('1'), n('2'), num(p.eig.ohm, 220));
     if (p.typ === 'poti') {
       const R = Math.max(10, num(p.eig.ohm, 10_000));
       const x = Math.min(1, Math.max(0, inp.pos.get(p.id) ?? num(p.eig.start, 50) / 100));
-      conds.push({ a: n('1'), b: n('S'), G: 1 / Math.max(1, R * x) });
-      conds.push({ a: n('S'), b: n('2'), G: 1 / Math.max(1, R * (1 - x)) });
+      cond(n('1'), n('S'), R * x); cond(n('S'), n('2'), R * (1 - x));
+    }
+    if (p.typ === 'ldr') cond(n('1'), n('2'), ldrOhm(inp.light?.get(p.id) ?? num(p.eig.hell, 50) / 100));
+    if (p.typ === 'relais') cond(n('S'), n('-'), 1000);
+    if (p.typ === 'summer') cond(n('+'), n('-'), 2000);
+    if (p.typ === 'lcd1602') { cond(n('SDA'), n('VCC'), 4700); cond(n('SCL'), n('VCC'), 4700); }
+    if (p.typ === 'tmp36') {
+      const gp = gn(n('+')), gm = gn(n('-'));
+      const vp = fixedV.get(gp), vm = fixedV.get(gm);
+      if (vp !== undefined && vm === 0 && vp >= 2.7 && !short.has(gp)) {
+        const T = Math.min(125, Math.max(-40, inp.temp?.get(p.id) ?? num(p.eig.temperatur, 20)));
+        srcs.push({ node: n('U'), V: 0.5 + 0.01 * T, G: 1 / 50 });
+      }
     }
   }
-  type Src = { gr: number; V: number; G: number; pin?: string };
-  const srcs: Src[] = [];
   for (const pin of c.mcuPins) {
     const st = inp.mcu.get(pin);
-    const gr = g(c.netOf.get('MCU:' + pin)!);
     if (!st) continue;
-    if (st.driven) srcs.push({ gr, V: st.level ? VDD : 0, G: 1 / R_OUT, pin });
-    else if (st.pull === 'up') srcs.push({ gr, V: VDD, G: 1 / R_PULL });
-    else if (st.pull === 'down') srcs.push({ gr, V: 0, G: 1 / R_PULL });
+    const node = 'MCU:' + pin;
+    if (st.driven) srcs.push({ node, V: st.level ? VDD : 0, G: 1 / R_OUT, pin });
+    else if (st.pull === 'up') srcs.push({ node, V: VDD, G: 1 / R_PULL });
+    else if (st.pull === 'down') srcs.push({ node, V: 0, G: 1 / R_PULL });
   }
-  const ds = diodes(c).map((d) => ({ ...d, a: g(d.a), k: g(d.k) }));
+  for (const e of inp.extra ?? []) if (c.netOf.has(e.node)) srcs.push({ ...e });
+  const ds = diodes(c);
   let on = new Set<string>(ledOnHint ?? []);
-  let V = new Map<number, number>();
-  let driven = new Set<number>();
-  for (let iter = 0; iter < 12; iter++) {
-    const res = linearSolve(conds, srcs, ds.filter((d) => on.has(d.key)), fixedV, short);
-    V = res.V; driven = res.driven;
+  const run = (): Map<number, number> & { driven?: Set<number> } => {
+    const res = linearSolve(
+      elems.map((e) => ({ a: gn(e.a), b: gn(e.b), G: e.G })),
+      srcs.map((s) => ({ gr: gn(s.node), V: s.V, G: s.G })),
+      ds.filter((d) => on.has(d.key)).map((d) => ({ a: g(d.a), k: g(d.k), vf: d.vf })),
+      fixedV, short,
+    );
+    const m = res.V as Map<number, number> & { driven?: Set<number> };
+    m.driven = res.driven;
+    return m;
+  };
+  let V = run();
+  for (let iter = 0; iter < 16; iter++) {
     const next = new Set<string>();
     for (const d of ds) {
-      const va = V.get(d.a), vk = V.get(d.k);
+      const va = V.get(g(d.a)), vk = V.get(g(d.k));
       if (va === undefined || vk === undefined) continue;
-      const wasOn = on.has(d.key);
-      if (wasOn ? (va - vk - d.vf) / LED_RS > 1e-6 : va - vk > d.vf + 1e-6) next.add(d.key);
+      if (on.has(d.key) ? (va - vk - d.vf) / LED_RS > 1e-6 : va - vk > d.vf + 1e-6) next.add(d.key);
     }
     const same = next.size === on.size && [...next].every((k) => on.has(k));
     on = next;
     if (same) break;
+    V = run();
   }
-  const res = linearSolve(conds, srcs, ds.filter((d) => on.has(d.key)), fixedV, short);
-  V = res.V; driven = res.driven;
-  // Ergebnis je Netz
+  const driven = V.driven!;
   const v: Array<number | null> = [];
   const state: NetState[] = [];
   for (let net = 0; net < N; net++) {
@@ -284,23 +384,67 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
     v.push(x);
     state.push(x >= 0.7 * VDD ? 'high' : x <= 0.3 * VDD ? 'low' : 'mid');
   }
+  const VN = (node: string): number => V.get(gn(node)) ?? 0;
   const led = new Map<string, number>();
-  for (const d of ds) {
-    if (!on.has(d.key)) { led.set(d.key, 0); continue; }
-    led.set(d.key, Math.max(0, ((V.get(d.a) ?? 0) - (V.get(d.k) ?? 0) - d.vf) / LED_RS));
-  }
+  for (const d of ds) led.set(d.key, on.has(d.key) ? Math.max(0, (VN(d.aNode) - VN(d.kNode) - d.vf) / LED_RS) : 0);
   const pinCurrent = new Map<string, number>();
-  for (const s of srcs) if (s.pin) pinCurrent.set(s.pin, (s.V - (short.has(s.gr) ? 0 : V.get(s.gr) ?? s.V)) * s.G);
+  for (const s of srcs) if (s.pin) pinCurrent.set(s.pin, (s.V - (short.has(gn(s.node)) ? 0 : VN(s.node))) * s.G);
   const external = new Map<string, boolean | null>();
   const pinVoltage = new Map<string, number | null>();
   for (const pin of c.mcuPins) {
-    const net = c.netOf.get('MCU:' + pin)!;
+    const net = NN('MCU:' + pin);
     pinVoltage.set(pin, v[net]);
-    const st = inp.mcu.get(pin);
-    if (st?.driven) continue;
+    if (inp.mcu.get(pin)?.driven) continue;
     external.set(pin, state[net] === 'offen' ? null : state[net] === 'kurz' ? false : (v[net] ?? 0) >= VDD / 2);
   }
-  return { v, state, led, pinCurrent, external, pinVoltage, ledOn: on };
+  // Ströme an den Knoten (Strom, der aus Bauteilen/Quellen in den Knoten fließt) → Strom je Draht
+  const inj = new Map<string, number>();
+  const addInj = (node: string, i: number): void => { inj.set(node, (inj.get(node) ?? 0) + i); };
+  for (const e of elems) { const i = (VN(e.a) - VN(e.b)) * e.G; addInj(e.a, -i); addInj(e.b, i); }
+  for (const s of srcs) if (!short.has(gn(s.node))) addInj(s.node, (s.V - VN(s.node)) * s.G);
+  for (const d of ds) { const i = led.get(d.key)!; if (i > 0) { addInj(d.aNode, -i); addInj(d.kNode, i); } }
+  const wireCurrent = flowOnWires(c, contacts, inj);
+  return { v, state, led, pinCurrent, external, pinVoltage, wireCurrent, ledOn: on };
+}
+
+/** Ströme auf Drähten und Kontakten aus den Knotenströmen (Spannbaum je Netz; feste Quellen gleichen aus). */
+function flowOnWires(c: Circuit, contacts: Array<[string, string]>, inj: Map<string, number>): number[] {
+  const edges: Array<{ a: string; b: string; wire: number }> = c.wireNodes.map(([a, b], i) => ({ a, b, wire: i }));
+  for (const [a, b] of contacts) edges.push({ a, b, wire: -1 });
+  const adj = new Map<string, Array<{ to: string; e: number }>>();
+  edges.forEach((e, i) => {
+    if (e.a === e.b) return;
+    (adj.get(e.a) ?? adj.set(e.a, []).get(e.a)!).push({ to: e.b, e: i });
+    (adj.get(e.b) ?? adj.set(e.b, []).get(e.b)!).push({ to: e.a, e: i });
+  });
+  const out = new Array<number>(c.wireNodes.length).fill(0);
+  const seen = new Set<string>();
+  const fixed = (n: string): boolean => n === 'GND' || n === '3V3' || n === '5V';
+  const nodes = [...adj.keys()].sort((x, y) => Number(fixed(y)) - Number(fixed(x)));
+  for (const root of nodes) {
+    if (seen.has(root)) continue;
+    // Baum aufbauen (BFS), dann von den Blättern her aufsummieren
+    const order: string[] = [];
+    const parent = new Map<string, { node: string; e: number }>();
+    seen.add(root); order.push(root);
+    for (let k = 0; k < order.length; k++) {
+      for (const { to, e } of adj.get(order[k]) ?? []) {
+        if (seen.has(to)) continue;
+        seen.add(to); parent.set(to, { node: order[k], e }); order.push(to);
+      }
+    }
+    const sum = new Map<string, number>();
+    for (let k = order.length - 1; k > 0; k--) {
+      const n = order[k];
+      const s = (sum.get(n) ?? 0) + (fixed(n) ? 0 : inj.get(n) ?? 0);
+      const p = parent.get(n)!;
+      const e = edges[p.e];
+      // Strom fließt vom Unterbaum (n) zum Elternknoten
+      if (e.wire >= 0) out[e.wire] = e.a === n ? s : -s;
+      sum.set(p.node, (sum.get(p.node) ?? 0) + s);
+    }
+  }
+  return out;
 }
 
 /** Knotenanalyse über die Gruppen; liefert Spannungen der von Quellen erreichbaren Gruppen. */
@@ -310,7 +454,6 @@ function linearSolve(
   ledsOn: Array<{ a: number; k: number; vf: number }>,
   fixedV: Map<number, number>, short: Set<number>,
 ): { V: Map<number, number>; driven: Set<number> } {
-  // Erreichbarkeit: Gruppen, die über Leitwerte mit einer festen Gruppe oder einer Quelle verbunden sind
   const adj = new Map<number, number[]>();
   const link = (a: number, b: number): void => {
     if (a === b) return;
@@ -343,7 +486,6 @@ function linearSolve(
     if (ia !== undefined) A[ia][n] += G * d.vf;
     if (ik !== undefined) A[ik][n] -= G * d.vf;
   }
-  // winziger Leitwert gegen Masse, damit Teilnetze nur aus Dioden/Eingängen lösbar bleiben
   for (let i = 0; i < n; i++) A[i][i] += 1e-12;
   for (let i = 0; i < n; i++) {
     let piv = i;
@@ -367,45 +509,87 @@ function linearSolve(
 
 // ------------------------------------------------------------------------- Prüfungen (ohne Firmware)
 
-/** Prüfungen am Aufbau selbst: Kurzschluss der Versorgung, LED ohne Vorwiderstand, Taster ohne Pull-Widerstand … */
+/** Port-Pins mit I2C1-Funktion (STM32C031, LQFP48) */
+export const I2C_SDA = ['PA10', 'PB7', 'PB9', 'PC14'];
+export const I2C_SCL = ['PA9', 'PB6', 'PB7', 'PB8'];
+
+/** Prüfungen am Aufbau selbst: Kurzschluss der Versorgung, LED ohne Vorwiderstand, fehlende Pull-Widerstände … */
 export function checkAufbau(c: Circuit): Problem[] {
   const out: Problem[] = [];
   const { gnd, v33, v5 } = c.fixedNet;
   if (gnd !== null && (gnd === v33 || gnd === v5)) out.push({ level: 'fehler', text: 'Kurzschluss: Versorgung (3V3/5V) ist direkt mit GND verbunden.' });
   if (v33 !== null && v33 === v5) out.push({ level: 'fehler', text: 'Kurzschluss: 3V3 und 5V sind direkt verbunden.' });
-  const partsIn = (net: number): string[] => [...c.netOf].filter(([n, x]) => x === net && !n.startsWith('MCU:') && !['GND', '3V3', '5V'].includes(n)).map(([n]) => n);
-  const hasType = (net: number, typ: PartType): boolean => partsIn(net).some((n) => c.config.bauteile.find((p) => p.id === n.split(':')[0])?.typ === typ);
-  const isSource = (net: number): boolean => net === v33 || net === v5 || c.mcuPins.some((p) => c.netOf.get('MCU:' + p) === net);
-  const isSink = (net: number): boolean => net === gnd || c.mcuPins.some((p) => c.netOf.get('MCU:' + p) === net);
+  const nodesIn = (net: number): string[] => [...c.netOf].filter(([, x]) => x === net).map(([n]) => n);
+  const partsIn = (net: number): string[] => nodesIn(net).filter((n) => n.includes(':') && !n.startsWith('MCU:'));
+  const typeOf = (node: string): PartType | undefined => c.config.bauteile.find((p) => p.id === node.split(':')[0])?.typ;
+  const hasType = (net: number, typ: PartType): boolean => partsIn(net).some((n) => typeOf(n) === typ);
+  const mcuIn = (net: number): string[] => c.mcuPins.filter((p) => c.netOf.get('MCU:' + p) === net);
+  const isSource = (net: number): boolean => net === v33 || net === v5 || mcuIn(net).length > 0;
+  const isSink = (net: number): boolean => net === gnd || mcuIn(net).length > 0;
+  const powered = (net: number | undefined): boolean => net !== undefined && (net === v33 || net === v5);
+  const net = (p: AufbauPart, pin: string): number => c.netOf.get(partNode(p.id, p.typ, pin))!;
+  // LEDs ohne Vorwiderstand
   for (const p of c.config.bauteile) {
-    const legs: Array<[string, string]> = p.typ === 'led' ? [['A', 'K']] : p.typ === 'rgb-led' ? [['R', 'K'], ['G', 'K'], ['B', 'K']] : [];
-    for (const [a, k] of legs) {
-      const na = c.netOf.get(p.id + ':' + a)!, nk = c.netOf.get(p.id + ':' + k)!;
-      if (isSource(na) && isSink(nk)) {
-        out.push({ level: 'warnung', text: `${p.id}${legs.length > 1 ? ' (' + a + ')' : ''}: LED ohne Vorwiderstand – in Wirklichkeit fließt zu viel Strom.` });
-      }
-    }
+    const legs: Array<[string, string, string]> = p.typ === 'led' ? [['A', 'K', '']]
+      : p.typ === 'rgb-led' ? [['R', 'K', ' (R)'], ['G', 'K', ' (G)'], ['B', 'K', ' (B)']]
+      : p.typ === 'siebenseg' ? SEG.map((s) => String(p.eig.gemeinsam ?? '').toLowerCase().startsWith('a') ? ['COM', s, ` (${s})`] as [string, string, string] : [s, 'COM', ` (${s})`] as [string, string, string])
+      : p.typ === 'ledbalken' ? BAR.map((i) => ['A' + i, 'K' + i, ` (${i})`] as [string, string, string]) : [];
+    const bad: string[] = [];
+    for (const [a, k, lab] of legs) if (isSource(net(p, a)) && isSink(net(p, k))) bad.push(lab);
+    if (bad.length) out.push({ level: 'warnung', text: `${p.id}${bad.length < legs.length ? bad.join(',') : ''}: LED ohne Vorwiderstand – in Wirklichkeit fließt zu viel Strom.` });
   }
+  // Taster/Schalter/Reed an Port-Pins ohne Pull-Widerstand
   for (const pin of c.mcuPins) {
-    const net = c.netOf.get('MCU:' + pin)!;
+    const pn = c.netOf.get('MCU:' + pin)!;
     for (const p of c.config.bauteile) {
-      if (p.typ !== 'taster' && p.typ !== 'schalter') continue;
-      const pins = PART_PINS[p.typ].map((q) => c.netOf.get(p.id + ':' + q)!);
-      if (!pins.includes(net)) continue;
-      const others = pins.filter((x) => x !== net);
+      if (p.typ !== 'taster' && p.typ !== 'schalter' && p.typ !== 'reed') continue;
+      const pins = PART_PINS[p.typ].map((q) => net(p, q));
+      if (!pins.includes(pn)) continue;
+      const others = pins.filter((x) => x !== pn);
       const toGnd = others.includes(gnd ?? -1), toVcc = others.includes(v33 ?? -1) || others.includes(v5 ?? -1);
-      const pullR = hasType(net, 'widerstand');
+      const pullR = hasType(pn, 'widerstand');
       if (toGnd && !pullR) out.push({ level: 'hinweis', text: `${p.id} an ${pin} schaltet gegen GND ohne Pull-up-Widerstand → im Sketch INPUT_PULLUP.` });
       if (toVcc && !pullR) out.push({ level: 'hinweis', text: `${p.id} an ${pin} schaltet gegen 3,3 V ohne Pull-down-Widerstand → im Sketch INPUT_PULLDOWN.` });
       if (others.includes(v5 ?? -1)) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${pin} – besser 3,3 V verwenden.` });
     }
   }
+  // Verteiler-Schienen ohne Versorgung
   for (const p of c.config.bauteile) {
     if (p.typ !== 'verteiler') continue;
-    const nm = c.netOf.get(p.id + ':-')!, np = c.netOf.get(p.id + ':+')!;
+    const nm = net(p, '-'), np = net(p, '+');
     const used = (n: number): boolean => partsIn(n).some((x) => !x.startsWith(p.id + ':'));
     if (used(nm) && nm !== gnd) out.push({ level: 'hinweis', text: `Verteiler ${p.id}: Schiene − ist nicht mit GND der Platine verbunden.` });
     if (used(np) && np !== v33 && np !== v5) out.push({ level: 'hinweis', text: `Verteiler ${p.id}: Schiene + ist nicht mit 3V3 der Platine verbunden.` });
+  }
+  // Versorgung der Module und Bausteine
+  const needs = (p: AufbauPart, plus: string, minus: string, what: string, want5 = false): void => {
+    const np = net(p, plus), nm = net(p, minus);
+    if (nm !== gnd) out.push({ level: 'hinweis', text: `${p.id}: ${minus} ist nicht mit GND verbunden – ${what} arbeitet nicht.` });
+    if (!powered(np)) out.push({ level: 'hinweis', text: `${p.id}: ${plus} ist nicht mit 3V3/5V verbunden – ${what} arbeitet nicht.` });
+    else if (want5 && np !== v5) out.push({ level: 'warnung', text: `${p.id}: ${what} braucht 5 V an ${plus} (liegt an 3,3 V).` });
+  };
+  for (const p of c.config.bauteile) {
+    if (p.typ === 'tmp36') needs(p, '+', '-', 'der Sensor');
+    if (p.typ === 'servo') needs(p, 'V+', 'GND', 'der Servo', true);
+    if (p.typ === 'relais') needs(p, '+', '-', 'das Relais-Modul', true);
+    if (p.typ === 'lcd1602') needs(p, 'VCC', 'GND', 'die Anzeige', true);
+    if (p.typ === 'hc595' || p.typ === 'pcf8574') needs(p, 'VCC', 'GND', `der Baustein ${p.typ === 'hc595' ? '74HC595' : 'PCF8574'}`);
+    // offene Eingänge an Bausteinen
+    const inputs = p.typ === 'hc595' ? ['DS', 'SHCP', 'STCP', 'OE', 'MR'] : p.typ === 'pcf8574' ? ['A0', 'A1', 'A2', 'SDA', 'SCL'] : p.typ === 'lcd1602' ? [] : [];
+    for (const q of inputs) {
+      const n = net(p, q);
+      if (partsIn(n).length <= 1 && !mcuIn(n).length && n !== gnd && n !== v33 && n !== v5) out.push({ level: 'warnung', text: `${p.id}: Eingang ${q} ist nicht angeschlossen.` });
+    }
+    if (p.typ === 'pcf8574' || p.typ === 'lcd1602') {
+      const sda = net(p, 'SDA'), scl = net(p, 'SCL');
+      const mSda = mcuIn(sda), mScl = mcuIn(scl);
+      if (mSda.length && !mSda.some((x) => I2C_SDA.includes(x))) out.push({ level: 'warnung', text: `${p.id}: SDA hängt an ${mSda.join('/')} – dort gibt es kein I2C (SDA geht an PB9/D14, PB7, PA10).` });
+      if (mScl.length && !mScl.some((x) => I2C_SCL.includes(x))) out.push({ level: 'warnung', text: `${p.id}: SCL hängt an ${mScl.join('/')} – dort gibt es kein I2C (SCL geht an PB8/D15, PB6, PA9).` });
+      if (p.typ === 'pcf8574') {
+        const pulled = (n: number): boolean => partsIn(n).some((x) => typeOf(x) === 'widerstand' || typeOf(x) === 'lcd1602');
+        if (!pulled(sda) || !pulled(scl)) out.push({ level: 'hinweis', text: `${p.id}: I2C braucht Pull-up-Widerstände (z. B. 4,7 kΩ nach 3V3) an SDA und SCL.` });
+      }
+    }
   }
   return out;
 }

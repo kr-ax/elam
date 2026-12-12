@@ -46,11 +46,14 @@ Die Oberfläche ist auf Deutsch.
 
 ### Eigener Aufbau (seit 0.17.0)
 
-Eine Aufbau-Datei `*.elam` im Projektordner beschreibt Bauteile (Widerstand, LED, RGB-LED, Taster, Schalter, Poti,
-Verteiler) und Drähte an den Pins des NUCLEO-C031C6 – an allen Stiften der Morpho-Leisten CN7/CN10 und an den
-Arduino-Buchsen. ELAM zeichnet den Aufbau, rechnet die Schaltung vereinfacht (Netze, Pegel, LED-Strom, Spannung am
+Eine Aufbau-Datei `*.elam` im Projektordner beschreibt Bauteile und Drähte an den Pins des NUCLEO-C031C6 – an allen
+Stiften der Morpho-Leisten CN7/CN10 und an den Arduino-Buchsen. Bauteile: Widerstand, LED, RGB-LED, Taster, Schalter,
+Poti, Verteiler, Steckbrett, Lichtsensor (LDR), TMP36, Reedkontakt, Summer, Servo SG90, Relais-Modul,
+7-Segment-Anzeige, LED-Balken, 74HC595, PCF8574 und LCD 1602 (I2C). Der Aufbau lässt sich in ELAM grafisch bearbeiten
+(Bibliothek, Verdrahten, Beschriftungen, Rückgängig); die Pinbelegung kann als Konstanten in den Sketch übernommen
+werden. ELAM zeichnet den Aufbau, rechnet die Schaltung vereinfacht (Netze, Pegel, LED-Strom, Spannung am
 ADC) und färbt im Lauf die Leitungen nach ihrem Pegel. Eine Prüfleiste meldet Kurzschluss, LED ohne Vorwiderstand,
-offene Eingänge und fehlende Pull-Widerstände. Beispiel und Dateiformat: [`sketches/aufbau-beispiel`](sketches/aufbau-beispiel).
+offene Eingänge und fehlende Pull-Widerstände; auf Wunsch zeigt ELAM den Stromfluss. Beispiel und Dateiformat: [`sketches/aufbau-beispiel`](sketches/aufbau-beispiel).
 
 ## Handbuch
 

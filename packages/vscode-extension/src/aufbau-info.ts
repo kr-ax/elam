@@ -2,8 +2,9 @@
  * „Eigener Aufbau“ (seit 0.17.0): aus einer Aufbau-Datei das Paket für das Webview (Zeichnung, Prüfungen,
  * Beschreibung der Ein-/Ausgänge) und die Konfiguration für den Simulator. Ohne VS-Code-Abhängigkeit (testbar).
  */
-import { buildCircuit, checkAufbau, parseAufbau, pinLabel, PART_NAMES, type AufbauConfig, type Problem } from './scenes/aufbau-model.ts';
-import { renderAufbau, partLabel, type AufbauRender } from './aufbau-art.ts';
+import { buildCircuit, checkAufbau, parseAufbau, pinLabel, partNode, PART_NAMES, PART_PINS, type AufbauConfig, type AufbauPart, type PartType, type Problem } from './scenes/aufbau-model.ts';
+import { renderAufbau, partLabel, library, type AufbauRender, type LibEntry } from './aufbau-art.ts';
+export { library, type LibEntry };
 import type { InfoIo, ScenarioInfo } from './scenarios.ts';
 
 export interface AufbauEntry {
@@ -18,51 +19,76 @@ export interface AufbauEntry {
   info: ScenarioInfo;
 }
 
+/** Pegel/Bedeutung eines Bauteil-Anschlusses, wenn ein Port-Pin direkt daran hängt */
+const PIN_ROLE: Partial<Record<PartType, Record<string, ['in' | 'out', string]>>> = {
+  led: { A: ['out', 'HIGH = an'], K: ['out', 'LOW = an'] },
+  'rgb-led': { R: ['out', 'HIGH = rot an'], G: ['out', 'HIGH = grün an'], B: ['out', 'HIGH = blau an'] },
+  poti: { S: ['in', '0 … 3,3 V (analogRead)'] },
+  tmp36: { U: ['in', 'U = 0,5 V + 10 mV/°C (analogRead)'] },
+  summer: { '+': ['out', 'tone() oder PWM = Ton'] },
+  servo: { PWM: ['out', 'Puls 0,544 … 2,4 ms alle 20 ms = 0 … 180° (wie Servo.write)'] },
+  relais: { S: ['out', 'HIGH = Relais an'] },
+  hc595: { DS: ['out', 'Daten (SER)'], SHCP: ['out', 'Schiebetakt, steigende Flanke'], STCP: ['out', 'Übernahme, steigende Flanke'], OE: ['out', 'LOW = Ausgänge an'], MR: ['out', 'LOW = löschen'] },
+  pcf8574: { SDA: ['out', 'I2C-Daten'], SCL: ['out', 'I2C-Takt'] },
+  lcd1602: { SDA: ['out', 'I2C-Daten'], SCL: ['out', 'I2C-Takt'] },
+};
+
 /** Beschreibung der Ein-/Ausgänge: je benutztem Port-Pin die Bauteile im selben Netz (und hinter Widerständen) */
 export function aufbauInfo(cfg: AufbauConfig): ScenarioInfo {
   const c = buildCircuit(cfg);
   const partOf = (node: string) => cfg.bauteile.find((p) => p.id === node.split(':')[0]);
-  const nodesIn = (net: number): string[] => [...c.netOf].filter(([n, x]) => x === net).map(([n]) => n);
-  const io: InfoIo[] = c.mcuPins.map((pin) => {
+  const nodesIn = (net: number): string[] => [...c.netOf].filter(([, x]) => x === net).map(([n]) => n);
+  const pinsOf = (p: AufbauPart): string[] => PART_PINS[p.typ].map((q) => partNode(p.id, p.typ, q));
+  const io: InfoIo[] = [];
+  for (const pin of c.mcuPins) {
     const net = c.netOf.get('MCU:' + pin)!;
     const direct = nodesIn(net).filter((n) => n.includes(':') && !n.startsWith('MCU:'));
+    if (pin === 'PC13' && !direct.length) {
+      io.push({ pin, arduino: 'B1', dir: 'in', meaning: 'Taster B1 USER auf der Platine', level: 'gedrückt = LOW (INPUT_PULLUP)' });
+      continue;
+    }
+    if (!direct.length) continue;
     const names: string[] = [];
     let dir: 'in' | 'out' = 'out';
     let level = '';
     for (const n of direct) {
       const p = partOf(n);
-      if (!p) continue;
+      if (!p || p.typ === 'verteiler' || p.typ === 'steckbrett') continue;
       const pinName = n.split(':')[1];
-      if (p.typ === 'widerstand') {
+      if (p.typ === 'widerstand' || p.typ === 'ldr') {
         const other = c.netOf.get(p.id + ':' + (pinName === '1' ? '2' : '1'))!;
-        const behind = nodesIn(other).filter((m) => m.includes(':') && !m.startsWith('MCU:') && !m.startsWith(p.id + ':')).map((m) => partOf(m)).filter((q) => q && q.typ !== 'verteiler');
-        const isGnd = other === c.fixedNet.gnd, isVcc = other === c.fixedNet.v33;
-        if (isVcc) { names.push(`Pull-up ${partLabel(p)}`); continue; }
-        if (isGnd) { names.push(`Pull-down ${partLabel(p)}`); continue; }
-        for (const q of behind) {
+        if (other === c.fixedNet.v33 || other === c.fixedNet.v5) { names.push(`${p.typ === 'ldr' ? 'LDR ' + p.id + ' nach 3,3 V' : 'Pull-up ' + partLabel(p)}`); if (p.typ === 'ldr') { dir = 'in'; level = 'heller = höhere Spannung (analogRead)'; } continue; }
+        if (other === c.fixedNet.gnd) { names.push(`${p.typ === 'ldr' ? 'LDR ' + p.id + ' nach GND' : 'Pull-down ' + partLabel(p)}`); if (p.typ === 'ldr') { dir = 'in'; level = 'heller = niedrigere Spannung (analogRead)'; } continue; }
+        const behind = nodesIn(other).map((m) => partOf(m)).filter((q) => q && q.id !== p.id && q.typ !== 'verteiler' && q.typ !== 'steckbrett');
+        for (const q of new Set(behind)) {
           names.push(`${partLabel(q!)} über ${partLabel(p)}`);
-          if (q!.typ === 'led') level = 'HIGH = an';
+          if (q!.typ === 'led' || q!.typ === 'ledbalken' || q!.typ === 'siebenseg' || q!.typ === 'rgb-led') level = 'HIGH = an';
+          if (q!.typ === 'ldr' || q!.typ === 'widerstand') { dir = 'in'; level = 'Spannungsteiler (analogRead)'; }
         }
         continue;
       }
-      if (p.typ === 'verteiler') continue;
-      names.push(`${partLabel(p)} (${pinName})`);
-      if (p.typ === 'taster' || p.typ === 'schalter') {
+      names.push(`${partLabel(p)} (${pinName === 'COM2' ? 'COM' : pinName})`);
+      if (p.typ === 'taster' || p.typ === 'schalter' || p.typ === 'reed') {
         dir = 'in';
-        const others = (p.typ === 'taster' ? ['1', '2'] : ['1', '2', '3']).map((q) => c.netOf.get(p.id + ':' + q)!).filter((x) => x !== net);
-        if (others.includes(c.fixedNet.gnd ?? -1)) level = p.typ === 'taster' ? 'gedrückt = LOW' : 'Stellung zur GND-Seite = LOW';
-        else if (others.includes(c.fixedNet.v33 ?? -1)) level = p.typ === 'taster' ? 'gedrückt = HIGH' : 'Stellung zur 3,3-V-Seite = HIGH';
+        const others = pinsOf(p).map((q) => c.netOf.get(q)!).filter((x) => x !== net);
+        const what = p.typ === 'taster' ? 'gedrückt' : p.typ === 'reed' ? 'Magnet nah' : 'Stellung zur';
+        if (others.includes(c.fixedNet.gnd ?? -1)) level = p.typ === 'schalter' ? 'Stellung zur GND-Seite = LOW' : `${what} = LOW`;
+        else if (others.includes(c.fixedNet.v33 ?? -1)) level = p.typ === 'schalter' ? 'Stellung zur 3,3-V-Seite = HIGH' : `${what} = HIGH`;
         if (p.eig.prellt) level += (level ? ', ' : '') + 'prellt etwa 5 ms';
+        continue;
       }
-      if (p.typ === 'poti' && pinName === 'S') { dir = 'in'; level = '0 … 3,3 V (analogRead)'; }
-      if (p.typ === 'led' && pinName === 'A') level = 'HIGH = an';
-      if (p.typ === 'led' && pinName === 'K') level = 'LOW = an';
+      if (p.typ === 'siebenseg') { level = String(p.eig.gemeinsam ?? '').toLowerCase().startsWith('a') ? 'LOW = Segment an (gem. Anode)' : 'HIGH = Segment an (gem. Kathode)'; continue; }
+      if (p.typ === 'ledbalken') { level = pinName.startsWith('A') ? 'HIGH = an' : 'LOW = an'; continue; }
+      if (p.typ === 'pcf8574' && /^P\d$/.test(pinName)) { level = 'Portexpander-Ausgang'; continue; }
+      if (p.typ === 'hc595' && /^Q/.test(pinName)) { dir = 'in'; level = 'Ausgang des Schieberegisters'; continue; }
+      const role = PIN_ROLE[p.typ]?.[pinName];
+      if (role) { dir = role[0]; level = role[1]; }
     }
-    return { pin, arduino: pinLabel(pin), dir, meaning: names.join(', ') || 'nichts angeschlossen', level: level || '–' };
-  });
+    io.push({ pin, arduino: pinLabel(pin), dir, meaning: names.join(', ') || 'nichts angeschlossen', level: level || '–' });
+  }
   const timing = [
     { object: 'Schaltung', text: 'ELAM rechnet die Schaltung vereinfacht: Drähte verbinden ohne Widerstand, LEDs leiten ab ihrer Flussspannung (rot etwa 1,9 V), ein Port-Pin hat etwa 40 Ω Innenwiderstand, Pull-up/-down im Controller etwa 40 kΩ.' },
-    { object: 'Bedienung', text: 'Taster gedrückt halten, Schalter anklicken, Poti mit dem Mausrad drehen oder nach oben/unten ziehen. Im Lauf zeigen die Leitungen ihren Pegel.' },
+    { object: 'Bedienung', text: 'Taster gedrückt halten, Schalter und Reedkontakt anklicken, Poti, LDR und TMP36 mit dem Mausrad einstellen oder nach oben/unten ziehen. B1 auf der Platine schaltet PC13 gegen GND, B2 setzt zurück. Im Lauf zeigen die Leitungen ihren Pegel und auf Wunsch den Stromfluss.' },
   ];
   const kinds = [...new Set(cfg.bauteile.map((p) => PART_NAMES[p.typ]))];
   return { io, timing, notes: kinds.length ? [`Bauteile: ${kinds.join(', ')}.`] : [] };
@@ -71,8 +97,97 @@ export function aufbauInfo(cfg: AufbauConfig): ScenarioInfo {
 export function loadAufbauText(key: string, file: string, text: string): AufbauEntry {
   const { config, errors } = parseAufbau(text);
   if (!config || errors.length) {
-    return { key, file, title: config?.titel ?? file, aufgabe: config?.aufgabe ?? '', config: null, errors, checks: [], render: null, info: { io: [], timing: [] } };
+    return { key, file, title: config?.titel ?? key, aufgabe: config?.aufgabe ?? '', config: null, errors, checks: [], render: null, info: { io: [], timing: [] } };
   }
   const checks = checkAufbau(buildCircuit(config));
   return { key, file, title: config.titel, aufgabe: config.aufgabe, config, errors: [], checks, render: renderAufbau(config), info: aufbauInfo(config) };
+}
+
+// ------------------------------------------------------------------ Pins in Sketch übernehmen (seit 0.17.1)
+
+export const PIN_BLOCK_START = '// ---------- Pins (von ELAM aus der Aufbau-Datei) ----------';
+export const PIN_BLOCK_END = '// ---------- Ende Pins ----------';
+
+/** Konstanten-Block für die Pinbelegung im Stil der Arbeitsvorlage (`const uint32_t PIN_LED = PA5; // D13, …`) */
+export function pinBlock(cfg: AufbauConfig, file: string): string {
+  const info = aufbauInfo(cfg);
+  const c = buildCircuit(cfg);
+  const used = new Set<string>();
+  const nameFor = (pin: string): string => {
+    const net = c.netOf.get('MCU:' + pin)!;
+    const nodes = [...c.netOf].filter(([n, x]) => x === net && n.includes(':') && !n.startsWith('MCU:')).map(([n]) => n);
+    let cand = '';
+    for (const n of nodes) {
+      const [id, pn] = n.split(':');
+      const p = cfg.bauteile.find((q) => q.id === id);
+      if (!p || p.typ === 'verteiler' || p.typ === 'steckbrett') continue;
+      if (p.typ === 'widerstand') {
+        const other = c.netOf.get(id + ':' + (pn === '1' ? '2' : '1'));
+        const behind = [...c.netOf].filter(([m, x]) => x === other && m.includes(':') && !m.startsWith(id + ':') && !m.startsWith('MCU:')).map(([m]) => cfg.bauteile.find((q) => q.id === m.split(':')[0])).find((q) => q && q.typ !== 'verteiler' && q.typ !== 'steckbrett' && q.typ !== 'widerstand');
+        if (behind) { cand = behind.id; break; }
+        continue;
+      }
+      const multi = ['hc595', 'pcf8574', 'lcd1602', 'rgb-led', 'siebenseg', 'ledbalken', 'servo', 'tmp36', 'poti', 'relais'].includes(p.typ);
+      cand = multi ? `${id}_${pn.replace('+', 'PLUS').replace('-', 'MINUS').replace('COM2', 'COM')}` : id;
+      break;
+    }
+    let name = ('PIN_' + (cand || (pin === 'PC13' ? 'B1' : pin))).toUpperCase().replace(/[^A-Z0-9_]/g, '_');
+    let k = 2;
+    while (used.has(name)) name = `${name.replace(/_\d+$/, '')}_${k++}`;
+    used.add(name);
+    return name;
+  };
+  const rows = info.io.filter((r) => r.pin !== 'PC13' || r.arduino !== 'B1' || r.meaning.indexOf('B1') >= 0);
+  const lines = rows.map((r) => {
+    const name = nameFor(r.pin);
+    const comment = `${r.arduino}, ${/I2C/.test(r.level ?? '') ? 'I2C' : r.dir === 'in' ? 'Eingang' : 'Ausgang'}: ${r.meaning}${r.level && r.level !== '–' ? ' – ' + r.level : ''}`;
+    return { code: `const uint32_t ${name} = ${r.pin};`, comment };
+  });
+  const width = Math.max(30, ...lines.map((l) => l.code.length + 2));
+  return [
+    PIN_BLOCK_START,
+    `// Aufbau: ${file}, „${cfg.titel}“ – bei Änderungen im Aufbau neu übernehmen`,
+    ...lines.map((l) => l.code.padEnd(width) + '// ' + l.comment),
+    PIN_BLOCK_END,
+  ].join('\n');
+}
+
+/** Block in den Sketch einsetzen: vorhandenen ersetzen, sonst nach der letzten #include-Zeile einfügen */
+export function applyPinBlock(source: string, block: string): string {
+  const nl = source.includes('\r\n') ? '\r\n' : '\n';
+  const b = block.split('\n').join(nl);
+  const s = source.indexOf(PIN_BLOCK_START), e = source.indexOf(PIN_BLOCK_END);
+  if (s >= 0 && e > s) return source.slice(0, s) + b + source.slice(e + PIN_BLOCK_END.length);
+  const lines = source.split(/\r?\n/);
+  let at = -1;
+  lines.forEach((l, i) => { if (/^\s*#include\b/.test(l)) at = i; });
+  lines.splice(at + 1, 0, '', ...b.split(nl));
+  return lines.join(nl);
+}
+
+/** Neue, leere Aufbau-Datei (Verteiler mit GND und 3V3) */
+export function newAufbauText(titel: string): string {
+  return JSON.stringify({
+    elam: 1, titel, aufgabe: '',
+    bauteile: [{ id: 'V1', typ: 'verteiler', x: 40, y: 680, eig: { laenge: 990 } }],
+    'drähte': [['Platine:CN10-20', 'V1:-', 'schwarz', [[612, 431.6]]], ['Platine:CN7-16', 'V1:+', 'rot', [[96, 395.6]]]],
+    texte: [],
+  }, null, 2) + '\n';
+}
+
+/** Konfiguration (vom Editor) als Dateitext, gut lesbar: je Bauteil/Draht eine Zeile */
+export function aufbauFileText(raw: { titel?: unknown; aufgabe?: unknown; bauteile?: unknown[]; 'drähte'?: unknown[]; texte?: unknown[] }): string {
+  const parts = (raw.bauteile ?? []).map((p) => '    ' + JSON.stringify(p));
+  const wires = (raw['drähte'] ?? []).map((w) => '    ' + JSON.stringify(w));
+  const texts = (raw.texte ?? []).map((t) => '    ' + JSON.stringify(t));
+  return [
+    '{',
+    '  "elam": 1,',
+    `  "titel": ${JSON.stringify(String(raw.titel ?? ''))},`,
+    `  "aufgabe": ${JSON.stringify(String(raw.aufgabe ?? ''))},`,
+    '  "bauteile": [', parts.join(',\n'), '  ],',
+    '  "drähte": [', wires.join(',\n'), '  ],',
+    '  "texte": [', texts.join(',\n'), '  ]',
+    '}', '',
+  ].filter((l, i, a) => !(l === '' && i < a.length - 1)).join('\n');
 }

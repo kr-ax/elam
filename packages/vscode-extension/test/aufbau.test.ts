@@ -93,7 +93,7 @@ test('Paket für das Webview: Zeichnung, Pin-Tabelle, Aufgabe', () => {
   assert.match(e.render!.board, /NUCLEO-C031C6/);
   assert.equal((e.render!.board.match(/class="ae-pin"/g) ?? []).length, 108);
   const io = Object.fromEntries(e.info.io.map((x) => [x.pin, x]));
-  assert.deepEqual(Object.keys(io).sort(), ['PA8', 'PB12', 'PB14', 'PB2']);
+  assert.deepEqual(Object.keys(io).sort(), ['PA8', 'PB12', 'PB14', 'PB2', 'PC13']);
   assert.equal(io.PB14.dir, 'in');
   assert.match(io.PB14.level, /gedrückt = LOW/);
   assert.match(io.PB2.meaning, /LED1 rot über R1 220 Ω/);

@@ -1,12 +1,12 @@
 import * as vscode from 'vscode';
 import { randomBytes } from 'node:crypto';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import { SimClient } from './simclient.ts';
 import { SCENE_IDS } from './scenes/scene.ts';
 import { getWebviewHtml } from './webview.ts';
 import { SCENARIOS } from './scenarios.ts';
-import { loadAufbauText, type AufbauEntry } from './aufbau-info.ts';
+import { loadAufbauText, library, pinBlock, applyPinBlock, newAufbauText, aufbauFileText, type AufbauEntry } from './aufbau-info.ts';
 
 let panel: vscode.WebviewPanel | undefined;
 let sim: SimClient | undefined;
@@ -26,10 +26,13 @@ let aufbau: AufbauEntry[] = [];
 let aufbauWatcher: vscode.Disposable | undefined;
 let aufbauTimer: NodeJS.Timeout | undefined;
 let aufbauKey: string | null = null;
+const aufbauText = new Map<string, string>();
+let aufbauSelect: string | null = null;
 
 export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     vscode.commands.registerCommand('m0plus.openSimulator', () => openSimulator(context)),
+    vscode.commands.registerCommand('m0plus.newAufbau', async () => { await aufbauNew(); if (!panel) await openSimulator(context); }),
     vscode.commands.registerCommand('m0plus.selectElf', async () => {
       await pickElf();
       await openSimulator(context);
@@ -106,6 +109,9 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
         break;
       case 'tview': sim.timingView(!!m.value); break;
       case 'tmview': sim.timerView(!!m.value); break;
+      case 'aufbauSave': void aufbauSave(String(m.value?.key ?? ''), m.value?.config); break;
+      case 'aufbauPins': void aufbauPins(String(m.value?.key ?? '')); break;
+      case 'aufbauNew': void aufbauNew(); break;
       case 'scene':
         if (m.value?.id === 'aufbau') {
           const e = aufbau.find((a) => a.key === String(m.value?.key));
@@ -168,11 +174,15 @@ async function loadAufbau(): Promise<void> {
   const found = await vscode.workspace.findFiles('**/*.elam', '**/{node_modules,.pio}/**', 30);
   found.sort((a, b) => a.fsPath.localeCompare(b.fsPath));
   const root = workspaceRoot() ?? '';
-  aufbau = await Promise.all(found.map(async (u) => {
+  const texts = await Promise.all(found.map(async (u) => [u, await readFile(u.fsPath, 'utf8').catch((e: Error) => JSON.stringify({ __fehler: e.message }))] as const));
+  const same = texts.length === aufbauText.size && texts.every(([u, t]) => aufbauText.get(u.fsPath) === t);
+  if (same && aufbau.length) return;
+  aufbauText.clear();
+  aufbau = texts.map(([u, text]) => {
+    aufbauText.set(u.fsPath, text);
     const rel = root ? path.relative(root, u.fsPath) : u.fsPath;
-    const text = await readFile(u.fsPath, 'utf8').catch((e: Error) => `{"__fehler": "${e.message}"}`);
-    return loadAufbauText(rel.replace(/\\/g, '/'), rel, text);
-  }));
+    return loadAufbauText(rel.replace(/\\/g, '/'), u.fsPath, text);
+  });
   postAufbau();
   // gerade aktiver Aufbau: Schaltung im Simulator erneuern
   if (sim && aufbauKey) {
@@ -184,8 +194,52 @@ async function loadAufbau(): Promise<void> {
 function postAufbau(): void {
   void panel?.webview.postMessage({
     type: 'aufbau',
-    list: aufbau.map((a) => ({ key: a.key, title: a.title, aufgabe: a.aufgabe, errors: a.errors, checks: a.checks, render: a.render, info: a.info })),
+    lib: library(),
+    select: aufbauSelect,
+    list: aufbau.map((a) => ({ key: a.key, title: a.title, aufgabe: a.aufgabe, errors: a.errors, checks: a.checks, render: a.render, info: a.info, config: a.config })),
   });
+  aufbauSelect = null;
+}
+
+/** Editor: ganze Konfiguration speichern (seit 0.17.1) */
+async function aufbauSave(key: string, raw: unknown): Promise<void> {
+  const e = aufbau.find((a) => a.key === key);
+  if (!e || !raw || typeof raw !== 'object') return;
+  const text = aufbauFileText(raw as Parameters<typeof aufbauFileText>[0]);
+  try { await writeFile(e.file, text, 'utf8'); }
+  catch (err) { void vscode.window.showErrorMessage(`ELAM: Aufbau-Datei konnte nicht gespeichert werden: ${(err as Error).message}`); return; }
+  await loadAufbau();
+}
+
+/** Pinbelegung als Konstanten in src/main.cpp neben der Aufbau-Datei eintragen */
+async function aufbauPins(key: string): Promise<void> {
+  const e = aufbau.find((a) => a.key === key);
+  if (!e?.config) { void vscode.window.showWarningMessage('ELAM: Die Aufbau-Datei enthält Fehler.'); return; }
+  const candidates = [path.join(path.dirname(e.file), 'src', 'main.cpp')];
+  const root = workspaceRoot();
+  if (root) candidates.push(path.join(root, 'src', 'main.cpp'));
+  let target: string | undefined;
+  for (const c of candidates) { try { await readFile(c); target = c; break; } catch { /* weiter */ } }
+  if (!target) { void vscode.window.showWarningMessage('ELAM: src/main.cpp nicht gefunden (neben der Aufbau-Datei oder im Projektordner).'); return; }
+  const doc = await vscode.workspace.openTextDocument(target);
+  const next = applyPinBlock(doc.getText(), pinBlock(e.config, path.basename(e.file)));
+  const edit = new vscode.WorkspaceEdit();
+  edit.replace(doc.uri, new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), next);
+  await vscode.workspace.applyEdit(edit);
+  await vscode.window.showTextDocument(doc, { preview: false, viewColumn: vscode.ViewColumn.One });
+  void vscode.window.showInformationMessage('ELAM: Pinbelegung in src/main.cpp eingetragen (noch nicht gespeichert).');
+}
+
+/** Neue Aufbau-Datei im Projektordner anlegen */
+async function aufbauNew(): Promise<void> {
+  const root = workspaceRoot();
+  if (!root) { void vscode.window.showWarningMessage('ELAM: Zuerst einen Projektordner öffnen.'); return; }
+  let name = 'aufbau.elam';
+  for (let n = 2; ; n++) { try { await readFile(path.join(root, name)); name = `aufbau-${n}.elam`; } catch { break; } }
+  const file = path.join(root, name);
+  await writeFile(file, newAufbauText(name === 'aufbau.elam' ? 'Mein Aufbau' : `Mein Aufbau ${name.slice(7, -5)}`), 'utf8');
+  aufbauSelect = name;
+  await loadAufbau();
 }
 
 function setupAufbauWatcher(): void {

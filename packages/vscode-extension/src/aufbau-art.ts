@@ -8,7 +8,9 @@
  * Entwurf der Zeichnungen: Projekt-Docs `claude/steckbrett/p2-bauteile.py`, `nucleo-platine.py`.
  */
 import { BOARD, BOARD_PINS, COL, LOCKED, findBoardPin, isPortPin, rowY } from './scenes/nucleo-board.ts';
-import { PART_PINS, normColor, terminalNode, type AufbauConfig, type AufbauPart, type PartType } from './scenes/aufbau-model.ts';
+import { PART_PINS, PART_NAMES, PART_TYPES, terminalNode, type AufbauConfig, type AufbauPart, type PartType } from './scenes/aufbau-model.ts';
+import { artFor, partLabel, partThumb, PART_DEFS, type Art } from './aufbau-parts.ts';
+export { partLabel };
 
 const f = (x: number): string => (Math.round(x * 100) / 100).toString();
 
@@ -25,126 +27,10 @@ export const ART_DEFS = `
 <filter id="ae-glowf" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="6"/></filter>
 <filter id="ae-sh" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-opacity=".45"/></filter>
 <filter id="ae-psh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".5"/></filter>
+${PART_DEFS}
 <pattern id="ae-grid" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#263044"/></pattern>`;
 
-// ---------------------------------------------------------------- Bauteile
-
-interface Art { svg: string; w: number; h: number; pins: Record<string, [number, number]>; scale: number }
-
-const leadv = (x: number, y1: number, y2: number, w = 2.2): string => `<rect x="${f(x - w / 2)}" y="${f(Math.min(y1, y2))}" width="${w}" height="${f(Math.abs(y2 - y1))}" fill="url(#ae-lead)" rx="${w / 2}"/>`;
-const leadh = (y: number, x1: number, x2: number, w = 2.2): string => `<rect x="${f(Math.min(x1, x2))}" y="${f(y - w / 2)}" width="${f(Math.abs(x2 - x1))}" height="${w}" fill="url(#ae-leadh)" rx="${w / 2}"/>`;
-
-const BAND = ['#1a1a1a', '#7c4a1e', '#c62828', '#ef6c00', '#f9d71c', '#2e7d32', '#1565c0', '#7b1fa2', '#9e9e9e', '#fafafa'];
-/** Farbringe (4 Ringe: zwei Ziffern, Multiplikator, Toleranz gold) */
-export function resistorBands(ohm: number): string[] {
-  const r = Math.max(1, Math.round(ohm));
-  let exp = Math.max(0, Math.floor(Math.log10(r)) - 1);
-  let digits = Math.round(r / 10 ** exp);
-  if (digits >= 100) { digits = Math.round(digits / 10); exp++; }
-  const d1 = Math.floor(digits / 10), d2 = digits % 10;
-  return [BAND[d1], BAND[d2], BAND[Math.min(9, exp)], '#c9a227'];
-}
-
-function resistor(id: string, ohm: number): Art {
-  const y = 12;
-  const body = 'M26,4 C29,4 30,5.6 32,5.6 H48 C50,5.6 51,4 54,4 C58.5,4 61,7.5 61,12 C61,16.5 58.5,20 54,20 C51,20 50,18.4 48,18.4 H32 C30,18.4 29,20 26,20 C21.5,20 19,16.5 19,12 C19,7.5 21.5,4 26,4 Z';
-  let s = leadh(y, 0, 21) + leadh(y, 59, 80) + `<path d="${body}" fill="url(#ae-resb)" stroke="#8a6a3c" stroke-width=".6"/>`;
-  s += `<clipPath id="ae-rc-${id}"><path d="${body}"/></clipPath><g clip-path="url(#ae-rc-${id})">`;
-  resistorBands(ohm).forEach((c, i) => { s += `<rect x="${[24.5, 33, 38.5, 51.5][i]}" y="0" width="3.4" height="24" fill="${c}"/>`; });
-  s += `<path d="${body}" fill="url(#ae-shade)"/></g>`;
-  return { svg: s, w: 80, h: 24, pins: { '1': [0, y], '2': [80, y] }, scale: 0.75 };
-}
-
-const LED_COL: Record<string, string> = { rot: '#ff3030', gruen: '#2fd162', gelb: '#ffd23f', blau: '#3b82f6', weiss: '#f1f5f9' };
-function led(color: string): Art {
-  const c = LED_COL[color] ?? LED_COL.rot;
-  let s = `<circle class="ae-glow" cx="20" cy="22" r="24" fill="${c}" opacity="0" filter="url(#ae-glowf)"/>`;
-  s += leadv(14, 44, 80) + leadv(26, 44, 73);
-  s += `<path d="M5,38 H35 V44 H5 Z" fill="${c}"/><path d="M5,38 H35 V44 H5 Z" fill="#000" opacity=".22"/><rect x="33" y="38" width="2" height="6" fill="#000" opacity=".25"/>`;
-  s += `<path class="ae-dome" d="M7,39 V18 A13,13 0 0 1 33,18 V39 Z" fill="${c}" opacity=".78"/>`;
-  s += `<path d="M13.2,39 V29 h1.6 V39 Z M22,39 V31 h-1 l1.5,-3 h6 l1.5,3 h-1 V39 h-1.6 V32 h-3.8 V39 Z" fill="#000" opacity=".13"/>`;
-  s += `<path d="M7,39 V18 A13,13 0 0 1 33,18 V39 Z" fill="url(#ae-shadev)" opacity=".55"/>`;
-  s += `<path d="M11.5,34 V18.5 A8.5,8.5 0 0 1 16.5,10.5" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.2" stroke-linecap="round"/>`;
-  s += `<circle class="ae-glow" cx="20" cy="20" r="7" fill="#fff" opacity="0"/>`;
-  return { svg: s, w: 40, h: 80, pins: { A: [14, 80], K: [26, 73] }, scale: 0.9 };
-}
-
-function rgbled(): Art {
-  let s = '';
-  for (const [k, c] of [['R', '#ff3030'], ['G', '#2fd162'], ['B', '#3b82f6']]) s += `<circle class="ae-glow" data-k="${k}" cx="23" cy="24" r="24" fill="${c}" opacity="0" filter="url(#ae-glowf)"/>`;
-  s += [[11, 84], [19, 92], [27, 84], [35, 84]].map(([x, l]) => leadv(x, 52, l)).join('');
-  s += '<path d="M6,48 H40 V54 H6 Z" fill="#e6e8ea"/><path d="M8,49 V18 A15,15 0 0 1 38,18 V49 Z" fill="#e8ecf2" opacity=".85"/>';
-  s += '<path d="M8,49 V18 A15,15 0 0 1 38,18 V49 Z" fill="url(#ae-shadev)" opacity=".5"/>';
-  s += '<path d="M13,44 V19 A10,10 0 0 1 19,10" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2.4" stroke-linecap="round"/>';
-  s += '<text x="9" y="100" font-size="6.5" fill="#9aa7bd">R</text><text x="17" y="100" font-size="6.5" fill="#9aa7bd">K</text><text x="25" y="100" font-size="6.5" fill="#9aa7bd">G</text><text x="33" y="100" font-size="6.5" fill="#9aa7bd">B</text>';
-  return { svg: s, w: 46, h: 92, pins: { R: [11, 84], K: [19, 92], G: [27, 84], B: [35, 84] }, scale: 0.9 };
-}
-
-function button(): Art {
-  let s = [10, 42].map((x) => leadv(x, 44, 62)).join('');
-  s += '<rect x="2" y="2" width="48" height="46" rx="3" fill="#1d1f23"/><rect x="4" y="4" width="44" height="42" rx="2" fill="url(#ae-metal)"/>';
-  for (const [cx, cy] of [[9, 9], [43, 9], [9, 41], [43, 41]]) s += `<circle cx="${cx}" cy="${cy}" r="2.6" fill="#2b2e33"/><circle cx="${cx - 0.6}" cy="${cy - 0.6}" r="1" fill="#777"/>`;
-  s += '<circle cx="26" cy="25" r="16.5" fill="#15171a"/><circle class="ae-cap" cx="26" cy="25" r="14" fill="url(#ae-capk)"/><ellipse class="ae-hl" cx="21" cy="19" rx="5" ry="3" fill="#fff" opacity=".18"/>';
-  return { svg: s, w: 52, h: 62, pins: { '1': [10, 62], '2': [42, 62] }, scale: 0.75 };
-}
-
-function slideswitch(): Art {
-  let s = [16, 32, 48].map((x) => leadv(x, 36, 56)).join('');
-  s += '<rect x="2" y="10" width="60" height="28" rx="3" fill="#202227"/><rect x="2" y="10" width="60" height="28" rx="3" fill="url(#ae-shade)"/><rect x="10" y="17" width="44" height="14" rx="2" fill="#0e0f11"/>';
-  s += '<g class="ae-sl"><rect x="12" y="4" width="20" height="22" rx="2.5" fill="#e9eaec"/><rect x="12" y="4" width="20" height="22" rx="2.5" fill="url(#ae-shadev)" opacity=".5"/>';
-  for (let i = 0; i < 4; i++) s += `<line x1="16" y1="${8 + i * 4.5}" x2="28" y2="${8 + i * 4.5}" stroke="#b9bcc1" stroke-width="1.2"/>`;
-  s += '</g><text x="13" y="66" font-size="7" fill="#9aa7bd">1</text><text x="29" y="66" font-size="7" fill="#9aa7bd">2</text><text x="45" y="66" font-size="7" fill="#9aa7bd">3</text>';
-  return { svg: s, w: 64, h: 56, pins: { '1': [16, 56], '2': [32, 56], '3': [48, 56] }, scale: 0.75 };
-}
-
-function pot(): Art {
-  let s = [14, 32, 50].map((x) => leadv(x, 54, 78)).join('');
-  s += '<rect x="2" y="8" width="60" height="50" rx="4" fill="url(#ae-pcbb)"/><rect x="2" y="8" width="60" height="50" rx="4" fill="url(#ae-shade)"/><circle cx="32" cy="33" r="22" fill="#1d1f23"/>';
-  for (let i = 0; i < 24; i++) {
-    const a = (i * 15 * Math.PI) / 180;
-    s += `<line x1="${f(32 + 19 * Math.cos(a))}" y1="${f(33 + 19 * Math.sin(a))}" x2="${f(32 + 22 * Math.cos(a))}" y2="${f(33 + 22 * Math.sin(a))}" stroke="#3c4047" stroke-width="1.6"/>`;
-  }
-  s += '<circle class="ae-knob" cx="32" cy="33" r="17" fill="url(#ae-knob)"/><g class="ae-ptr"><line x1="32" y1="33" x2="32" y2="19" stroke="#2b2e33" stroke-width="3.2" stroke-linecap="round"/></g>';
-  s += '<text x="10" y="76" font-size="7" fill="#9aa7bd">1</text><text x="35" y="76" font-size="7" fill="#9aa7bd">S</text><text x="53" y="76" font-size="7" fill="#9aa7bd">2</text>';
-  return { svg: s, w: 64, h: 78, pins: { '1': [14, 78], S: [32, 78], '2': [50, 78] }, scale: 0.75 };
-}
-
-function rail(len: number): Art {
-  const L = Math.max(120, len);
-  let s = `<rect x="0" y="0" width="${L}" height="48" rx="5" fill="#eceae2" stroke="#c9c4b4"/>`;
-  s += `<line x1="22" y1="6" x2="${L - 10}" y2="6" stroke="#2563eb" stroke-width="1.4"/><line x1="22" y1="42" x2="${L - 10}" y2="42" stroke="#dc2626" stroke-width="1.4"/>`;
-  for (let x = 28; x < L - 10; x += 12) s += `<rect x="${x - 1.8}" y="12.2" width="3.6" height="3.6" fill="#5b5b5b"/><rect x="${x - 1.8}" y="32.2" width="3.6" height="3.6" fill="#5b5b5b"/>`;
-  s += '<text x="6" y="18" font-size="11" fill="#2563eb" font-weight="700">−</text><text x="6" y="38" font-size="11" fill="#dc2626" font-weight="700">+</text>';
-  return { svg: s, w: L, h: 48, pins: { '-': [28, 14], '+': [28, 34] }, scale: 1 };
-}
-
-function artFor(p: AufbauPart): Art {
-  switch (p.typ) {
-    case 'widerstand': return resistor(p.id, Number(p.eig.ohm ?? 220) || 220);
-    case 'led': return led(normColor(p.eig.farbe));
-    case 'rgb-led': return rgbled();
-    case 'taster': return button();
-    case 'schalter': return slideswitch();
-    case 'poti': return pot();
-    case 'verteiler': return rail(Number(p.eig.laenge ?? 600) || 600);
-  }
-}
-
-function fmtOhm(o: number): string {
-  if (o >= 1e6) return (o / 1e6).toString().replace('.', ',') + ' MΩ';
-  if (o >= 1e3) return (o / 1e3).toString().replace('.', ',') + ' kΩ';
-  return o + ' Ω';
-}
-const COLOR_NAME: Record<string, string> = { rot: 'rot', gruen: 'grün', gelb: 'gelb', blau: 'blau', weiss: 'weiß' };
-export function partLabel(p: AufbauPart): string {
-  if (p.typ === 'widerstand') return `${p.id} ${fmtOhm(Number(p.eig.ohm ?? 220) || 220)}`;
-  if (p.typ === 'led') return `${p.id} ${COLOR_NAME[normColor(p.eig.farbe)]}`;
-  if (p.typ === 'poti') return `${p.id} Poti ${fmtOhm(Number(p.eig.ohm ?? 10000) || 10000)}`;
-  if (p.typ === 'taster') return `${p.id} Taster${p.eig.prellt ? ' (prellt)' : ''}`;
-  if (p.typ === 'schalter') return `${p.id} Schalter`;
-  if (p.typ === 'verteiler') return '';
-  return p.id;
-}
+// Bauteile: aufbau-parts.ts
 
 // ---------------------------------------------------------------- Platine
 
@@ -186,7 +72,7 @@ export function boardSvg(wiredOuter: Set<string>): string {
   for (let i = 0; i < 10; i++) o.push(`<rect x="${f(X(420 + i * 13))}" y="${f(Y(70 + (i % 2) * 6))}" width="6" height="3.5" fill="#c9a26b"/>`);
   for (const [rx, ry] of [[92, 236], [500, 242], [370, 676]]) o.push(`<circle cx="${f(X(rx))}" cy="${f(Y(ry))}" r="${f(K * 15)}" fill="#e0e2df"/><circle cx="${f(X(rx))}" cy="${f(Y(ry))}" r="${f(K * 10)}" fill="#0f1522"/>`);
   o.push(`<rect x="${f(X(196))}" y="${f(Y(218))}" width="${f(K * 56)}" height="${f(K * 56)}" rx="3" fill="#cfd2d6" stroke="#9aa0a6"/><circle class="ae-b1" cx="${f(X(224))}" cy="${f(Y(246))}" r="${f(K * 17)}" fill="#2563eb" stroke="#1e3a8a" stroke-width="1.5"/>`);
-  o.push(`<rect x="${f(X(336))}" y="${f(Y(218))}" width="${f(K * 56)}" height="${f(K * 56)}" rx="3" fill="#cfd2d6" stroke="#9aa0a6"/><circle cx="${f(X(364))}" cy="${f(Y(246))}" r="${f(K * 17)}" fill="#4b5563" stroke="#222" stroke-width="1.5"/>`);
+  o.push(`<rect x="${f(X(336))}" y="${f(Y(218))}" width="${f(K * 56)}" height="${f(K * 56)}" rx="3" fill="#cfd2d6" stroke="#9aa0a6"/><circle class="ae-b2" cx="${f(X(364))}" cy="${f(Y(246))}" r="${f(K * 17)}" fill="#4b5563" stroke="#222" stroke-width="1.5"/>`);
   o.push(`<text x="${f(X(215))}" y="${f(Y(292))}" font-size="7" fill="#1e3a8a">B1 USER</text><text x="${f(X(350))}" y="${f(Y(292))}" font-size="7" fill="#1e3a8a">B2 RESET</text>`);
   o.push(`<rect class="ae-ld4" x="${f(X(456))}" y="${f(Y(228))}" width="7" height="5" fill="#bfe8c9" stroke="#7a9"/><rect x="${f(X(440))}" y="${f(Y(228))}" width="7" height="5" fill="#bfe8c9" stroke="#7a9"/><text x="${f(X(452))}" y="${f(Y(222))}" font-size="6" fill="#1e3a8a">LD3 LD4</text>`);
   o.push(hdr(X(355), Y(304), 4, 2, true, true), `<text x="${f(X(355))}" y="${f(Y(352))}" font-size="6" fill="#1e3a8a">JP5 (5-V-Auswahl)</text>`);
@@ -244,8 +130,11 @@ export function boardSvg(wiredOuter: Set<string>): string {
 // ---------------------------------------------------------------- Zeichenpaket
 
 export interface RenderPart { id: string; idx: number; typ: PartType; transform: string; svg: string; label: string; lx: number; ly: number; box: [number, number, number, number] }
-export interface RenderWire { points: Array<[number, number]>; color: string; node: string }
-export interface AufbauRender { width: number; height: number; defs: string; board: string; parts: RenderPart[]; wires: RenderWire[]; pins: Record<string, [number, number]> }
+export interface RenderWire { points: Array<[number, number]>; color: string; node: string; hidden: boolean }
+export interface RenderText { text: string; x: number; y: number; size: number; color: string }
+export interface AufbauRender { width: number; height: number; defs: string; board: string; parts: RenderPart[]; wires: RenderWire[]; texts: RenderText[]; pins: Record<string, [number, number]>;
+  /** Platinen-Anschlüsse, an die kein Draht darf (Konsole, Debug, NC, unklar) – für den Editor */
+  blocked: string[] }
 
 const WIRE_COL: Record<string, string> = {
   schwarz: '#111827', rot: '#dc2626', gruen: '#22c55e', grün: '#22c55e', gelb: '#eab308', blau: '#3b82f6', orange: '#f59e0b',
@@ -269,13 +158,15 @@ export function renderAufbau(cfg: AufbauConfig): AufbauRender {
     const a = artFor(p);
     const transform = `translate(${f(p.x)},${f(p.y)}) scale(${a.scale})${p.drehung ? ` rotate(${p.drehung} ${f(a.w / 2)} ${f(a.h / 2)})` : ''}`;
     for (const [name, [px, py]] of Object.entries(a.pins)) pins[p.id + ':' + name] = placePin(p, a, px, py);
-    const corners = [[0, 0], [a.w, 0], [0, a.h], [a.w, a.h]].map(([x, y]) => placePin(p, a, x, y));
+    const [e0, e1, e2, e3] = a.ext ?? [0, 0, a.w, a.h];
+    const corners = [[e0, e1], [e2, e1], [e0, e3], [e2, e3]].map(([x, y]) => placePin(p, a, x, y));
     const xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1]);
     const box: [number, number, number, number] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
     if (p.typ === 'verteiler') rails.push({ id: p.id, x1: p.x + 22, x2: p.x + a.w - 10, yMinus: p.y + 14, yPlus: p.y + 34 });
     parts.push({ id: p.id, idx, typ: p.typ, transform, svg: a.svg, label: partLabel(p), lx: (box[0] + box[2]) / 2, ly: box[1] - 7, box });
   });
   for (const bp of BOARD_PINS) pins['Platine:' + bp.id] = [bp.x, bp.y];
+  const blocked = BOARD_PINS.filter((bp) => LOCKED[bp.signal] || bp.signal === 'NC' || bp.signal === 'UNKLAR').map((bp) => 'Platine:' + bp.id);
   const endpoint = (t: string, toward: [number, number] | null): [number, number] => {
     const k = t.indexOf(':');
     const who = t.slice(0, k), pin = t.slice(k + 1);
@@ -300,7 +191,7 @@ export function renderAufbau(cfg: AufbauConfig): AufbauRender {
     const ends = [w.from, w.to];
     const auto = sig === 'GND' || sig === 'AGND' || ends.some((t) => /:-$/.test(t)) ? '#111827' : sig === '3V3' || sig === '5V' || ends.some((t) => /:\+$/.test(t)) ? '#dc2626' : '#22c55e';
     const key = w.farbe.toLowerCase().trim();
-    return { points: pts, color: WIRE_COL[key] ?? (/^#[0-9a-f]{6}$/i.test(key) ? key : auto), node: terminalNode(w.from) };
+    return { points: pts, color: WIRE_COL[key] ?? (/^#[0-9a-f]{6}$/i.test(key) ? key : auto), node: terminalNode(w.from, cfg.bauteile), hidden: key === 'keine' };
   });
   // Außenreihen mit Draht (Beschriftung rückt hoch)
   const wiredOuter = new Set<string>();
@@ -315,13 +206,27 @@ export function renderAufbau(cfg: AufbauConfig): AufbauRender {
   let maxX = 1010, maxY = 740;
   for (const p of parts) { maxX = Math.max(maxX, p.box[2] + 30); maxY = Math.max(maxY, p.box[3] + 30); }
   for (const w of wires) for (const [x, y] of w.points) { maxX = Math.max(maxX, x + 30); maxY = Math.max(maxY, y + 30); }
-  return { width: Math.ceil(maxX), height: Math.ceil(maxY), defs: ART_DEFS, board: boardSvg(wiredOuter), parts, wires, pins };
+  const texts = cfg.texte.map((t) => ({ text: t.text, x: t.x, y: t.y, size: t.groesse, color: t.farbe }));
+  for (const t of texts) { maxX = Math.max(maxX, t.x + t.text.length * t.size * 0.6 + 20); maxY = Math.max(maxY, t.y + 20); }
+  return { width: Math.ceil(maxX), height: Math.ceil(maxY), defs: ART_DEFS, board: boardSvg(wiredOuter), parts, wires, texts, pins, blocked };
 }
 
-/** Bauteil-Vorschau für die Bibliothek (Stufe 0.17.x) */
-export function partThumb(typ: PartType): string {
-  const fake: AufbauPart = { id: 'T', typ, x: 0, y: 0, drehung: 0, eig: typ === 'led' ? { farbe: 'rot' } : {} };
-  return artFor(fake).svg;
+/** Bibliothek für den Editor: je Typ Zeichnung, Größe auf der Fläche und Anschlüsse */
+export interface LibEntry { typ: PartType; name: string; group: string; svg: string; w: number; h: number; scale: number; pins: Record<string, [number, number]> }
+const GROUPS: Array<[string, PartType[]]> = [
+  ['Grundlagen', ['widerstand', 'led', 'rgb-led', 'taster', 'schalter', 'poti']],
+  ['Versorgung', ['verteiler', 'steckbrett']],
+  ['Sensoren', ['ldr', 'tmp36', 'reed']],
+  ['Aktoren', ['summer', 'servo', 'relais']],
+  ['Anzeigen', ['siebenseg', 'ledbalken']],
+  ['Bausteine', ['hc595', 'pcf8574', 'lcd1602']],
+];
+export function library(): LibEntry[] {
+  const out: LibEntry[] = [];
+  for (const [group, types] of GROUPS) for (const typ of types) {
+    const a: Art = partThumb(typ);
+    out.push({ typ, name: PART_NAMES[typ], group, svg: a.svg, w: a.w, h: a.h, scale: a.scale, pins: typ === 'steckbrett' ? {} : a.pins });
+  }
+  return out;
 }
-
-export { PART_PINS };
+export { PART_PINS, PART_TYPES };

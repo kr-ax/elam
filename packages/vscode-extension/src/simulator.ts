@@ -650,7 +650,7 @@ export class Simulator {
     }
     if (!valid) return;
     const sc: SimScene = id === 'aufbau'
-      ? new AufbauScene({ clockHz: this.clockHz, config: opts.aufbau!, pins: (pins) => this.pinConfigs(pins) })
+      ? new AufbauScene({ clockHz: this.clockHz, config: opts.aufbau!, pins: (pins) => this.pinConfigs(pins), i2c: () => this.i2c })
       : id === 'conveyor'
       ? new ConveyorScene({ clockHz: this.clockHz })
       : id === 'tank'

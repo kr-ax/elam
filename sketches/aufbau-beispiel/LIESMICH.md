@@ -4,6 +4,22 @@ PlatformIO-Projekt mit einer **Aufbau-Datei** `aufbau.elam`: Bauteile und Dräht
 ELAM findet jede `*.elam`-Datei im geöffneten Ordner und zeigt sie unter *Sketch → Lernsituation* in der Gruppe
 **Eigener Aufbau**. Ändert man die Datei, zeichnet ELAM den Aufbau sofort neu.
 
+## Bedienen (seit ELAM 0.17.1 … 0.17.4)
+
+- **✎ Aufbau bearbeiten** (nur angehalten): links die Bauteilbibliothek – Bauteil auf die Fläche ziehen. Klicken wählt
+  aus, Ziehen verschiebt, **R** dreht, **Entf** löscht, **Strg+Z** nimmt zurück. **Verdrahten (W)**: Pin anklicken,
+  mit Klicks Knickpunkte setzen, Ziel-Pin anklicken (Esc bricht ab). **T Beschriftung**: Text auf die Fläche setzen.
+  Unten stehen die Eigenschaften (Name, Widerstandswert, Farbe, I2C-Adresse …). Jede Änderung wird sofort in die
+  Datei geschrieben.
+- Bauteile, deren Beine auf Löchern eines **Steckbretts** liegen, rasten ein und stecken dort (unsichtbare Drähte mit
+  Farbe `keine`). Löcher a–e und f–j einer Spalte sind je verbunden, die Schienen + und − durchgehend.
+- **Pins in Sketch übernehmen** trägt die Pinbelegung als Konstanten in `src/main.cpp` ein (Block zwischen
+  `// ---------- Pins (von ELAM aus der Aufbau-Datei) ----------` und `// ---------- Ende Pins ----------`).
+- **Stromfluss zeigen**: gelbe Punkte wandern in technischer Stromrichtung, je mehr Strom, desto schneller.
+- Im Lauf: Taster gedrückt halten, Schalter/Reedkontakt anklicken, Poti/Lichtsensor/TMP36 mit Mausrad oder Ziehen
+  einstellen. Auf der Platine ist **B1** bedienbar (PC13 gegen GND, im Sketch `INPUT_PULLUP`), **B2** startet neu.
+- Neue Datei: Befehl **ELAM: Neuen Aufbau anlegen** oder im Menü der Lernsituationen „＋ Neuen Aufbau anlegen …“.
+
 ## Inhalt
 
 | Datei | Zweck |
@@ -26,6 +42,9 @@ ELAM findet jede `*.elam`-Datei im geöffneten Ordner und zeigt sie unter *Sketc
   "drähte": [
     ["Platine:CN10-18", "R1:1", "grün"],
     ["R1:2", "LED1:A", "grün", [[850, 413.6]]]
+  ],
+  "texte": [
+    { "text": "Ampel", "x": 700, "y": 80, "groesse": 20, "farbe": "#ffffff" }
   ]
 }
 ```
@@ -33,11 +52,23 @@ ELAM findet jede `*.elam`-Datei im geöffneten Ordner und zeigt sie unter *Sketc
 - **Bauteile** (`typ`, Anschlüsse, Eigenschaften `eig`):
   `widerstand` (1, 2; `ohm`), `led` (A, K; `farbe` rot/grün/gelb/blau/weiß), `rgb-led` (R, G, B, K – gemeinsame
   Kathode), `taster` (1, 2; `prellt` true/false), `schalter` (1, 2, 3 – Mitte 2; `stellung` 0/1), `poti` (1, S, 2;
-  `ohm`, `start` 0 … 100), `verteiler` (−, +; `laenge`). `x`, `y` = linke obere Ecke, `drehung` 0/90/180/270.
+  `ohm`, `start` 0 … 100), `verteiler` (−, +; `laenge`).
+  Seit 0.17.2: `steckbrett` (Löcher `a1` … `j30`, Schienen `o+1` … `o+30`, `o-…`, `u+…`, `u-…`), `ldr` (1, 2;
+  `hell` 0 … 100), `tmp36` (+, U, −; `temperatur` in °C), `reed` (1, 2; `magnet` true/false), `summer` (+, −),
+  `servo` (GND, V+, PWM – Servo SG90 an 5 V), `relais` (S, +, − – Relais-Modul an 5 V), `siebenseg` (a … g, dp, COM,
+  COM2; `farbe`, `gemeinsam` kathode/anode), `ledbalken` (A1 … A10, K1 … K10).
+  Seit 0.17.4: `hc595` (Schieberegister: Q0 … Q7, Q7S, DS, SHCP, STCP, OE, MR, VCC, GND), `pcf8574` (Portexpander:
+  P0 … P7, A0 … A2, SDA, SCL, INT, VCC, GND – Adresse 0x20 + A2A1A0), `lcd1602` (I2C-Anzeige mit PCF8574-Modul: GND,
+  VCC, SDA, SCL; `adresse` 0x27 oder 0x3F – im Sketch `LiquidCrystal_I2C`).
+  `x`, `y` = linke obere Ecke, `drehung` 0/90/180/270.
 - **Drähte**: `[von, nach, farbe, knickpunkte]`. Anschlüsse heißen `Bauteil:Pin`. An der Platine:
   Leistenpin (`Platine:CN10-23`), Arduino-Name (`Platine:D7`, `Platine:A0`), Port-Pin (`Platine:PB13`) oder
   `Platine:GND`, `Platine:3V3`, `Platine:5V`. Farben: schwarz, rot, grün, gelb, blau, orange, weiß, violett, pink,
-  grau, braun, türkis oder `#rrggbb`; ohne Farbe wählt ELAM sie selbst. Knickpunkte sind optional.
+  grau, braun, türkis oder `#rrggbb`; ohne Farbe wählt ELAM sie selbst; `keine` = nicht zeichnen (Bauteil steckt im
+  Steckbrett). Knickpunkte sind optional.
+- **Texte** (seit 0.17.3): Beschriftungen mit `text`, `x`, `y` (linker Rand, Grundlinie), `groesse`, `farbe`.
+- I2C: SDA an PB9 (D14), PB7 oder PA10 (D2), SCL an PB8 (D15), PB6 oder PA9 (D8). Das LCD-Modul hat Pull-ups, beim
+  einzelnen PCF8574 gehören 4,7 kΩ nach 3V3 an SDA und SCL.
 - Koordinaten: Zeichenfläche wie in ELAM, Platine links oben bei (110, 60). Fährt man mit der Maus über einen Stift,
   zeigt ELAM Port-Pin und Leistenpin.
 - Gesperrt: PA2/PA3 (Konsole), PA13/PA14 (Debug). Nicht verwendbar: CN7-4, CN10-16, CN10-34 (Belegung im Handbuch

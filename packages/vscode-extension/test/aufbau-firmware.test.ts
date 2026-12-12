@@ -1,0 +1,102 @@
+// „Eigener Aufbau“ ab 0.17.2/0.17.4 mit echter Firmware (Quelle: fixtures/aufbau/bausteine.cpp, zwei Teile wegen 32 KB Flash):
+// Teil 1: LCD 1602 über I2C (LiquidCrystal_I2C) und PCF8574 (Ausgang P0, Eingang P7 mit Taster).
+// Teil 2: 74HC595 über shiftOut, Servo, Summer mit tone(), Relais, TMP36 und LDR an analogRead, B1 der Platine.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseAufbau, buildCircuit, checkAufbau } from '../src/scenes/aufbau-model.ts';
+import { Simulator } from '../src/simulator.ts';
+import type { AufbauView } from '../src/scenes/aufbau.ts';
+
+const FIX = join(import.meta.dirname, 'fixtures', 'aufbau');
+const config = parseAufbau(readFileSync(join(FIX, 'bausteine.elam'), 'utf8')).config!;
+const idx = (id: string): number => config.bauteile.findIndex((p) => p.id === id);
+
+function start(elf: string) {
+  const sim = new Simulator();
+  sim.load(new Uint8Array(readFileSync(join(FIX, elf))));
+  sim.setSpeed(1); sim.setScene('aufbau', { aufbau: config }); sim.setInputs({});
+  sim.start();
+  let now = Date.now() + 1;
+  return {
+    sim,
+    run(ms: number) { for (let t = 0; t < ms; t += 10) { now += 10; sim.tick(now, 5000); } },
+    view(): AufbauView { return sim.snapshot().scene as AufbauView; },
+    console(): string { const c = sim.snapshot().console; return c ? c.items.map((x: any) => String.fromCharCode(x[2])).join('') : ''; },
+  };
+}
+
+test('Aufbau ohne Auffälligkeiten', () => {
+  assert.deepEqual(checkAufbau(buildCircuit(config)), []);
+});
+
+test('Teil 1: LCD zeigt Text mit Hintergrundlicht, PCF8574 schaltet LED und liest Taster', () => {
+  const s = start('bausteine-teil1.elf');
+  s.run(1800);
+  let v = s.view();
+  assert.equal(v.chips.LCD1.lines![0], 'Hallo ELAM      ');
+  assert.match(v.chips.LCD1.lines![1], /^Z=\d T=\d+ /);
+  assert.equal(v.chips.LCD1.light, true);
+  assert.equal(v.chips.IC2.addr, 0x20);
+  s.sim.sceneParam('b' + idx('S1'), 1);
+  s.run(1100);
+  s.sim.sceneParam('b' + idx('S1'), 0);
+  s.run(600);
+  const lines = s.console().split('\n').filter((l) => l.startsWith('Z='));
+  const p = lines.map((l) => /P=([0-9A-F]+)/.exec(l)![1]);
+  assert.ok(p.includes('7E') || p.includes('7F'), 'P7 = 0 bei gedrücktem Taster: ' + p.join(','));
+  assert.ok(p.includes('FE') && p.includes('FF'), 'P0 abwechselnd: ' + p.join(','));
+  // LED an P0 (aktiv LOW) leuchtet zeitweise
+  v = s.view();
+  assert.ok(Object.keys(v.led).includes('L3'));
+});
+
+test('Teil 2: 74HC595, Servo, Summer, Relais, TMP36, LDR, B1', () => {
+  const s = start('bausteine-teil2.elf');
+  s.run(1300);
+  let v = s.view();
+  assert.equal(v.chips.IC1.out, 2);
+  near(v.servo.M1!, 120, 1.5);
+  assert.equal(v.buzz.BZ1, 0);
+  s.run(500);
+  v = s.view();
+  assert.equal(v.chips.IC1.out, 3);
+  near(v.servo.M1!, 180, 1.5);
+  assert.equal(v.relay.K1, true);
+  s.sim.sceneParam('B1', 1); s.sim.sceneParam('t' + idx('T1'), 60); s.sim.sceneParam('l' + idx('LDR1'), 100);
+  s.run(1100);
+  v = s.view();
+  assert.equal(v.b1, true);
+  near(v.buzz.BZ1, 1000, 5);
+  s.sim.sceneParam('B1', 0);
+  s.run(600);
+  assert.equal(s.view().buzz.BZ1, 0);
+  const lines = s.console().split('\n').filter((l) => l.startsWith('Z='));
+  assert.match(lines[0], /B1=0 T=232 L=246/);          // 25 °C → 0,75 V; LDR 50 % mit 10 kΩ → 0,79 V (10 bit)
+  assert.ok(lines.some((l) => /B1=1 T=341 L=930/.test(l)), lines.join(' | '));
+});
+
+function near(a: number, b: number, tol: number): void { assert.ok(Math.abs(a - b) <= tol, `${a} statt ${b}`); }
+
+test('Beispiel sketches/aufbau-lcd: Temperatur auf dem LCD, B1 schaltet das Licht', () => {
+  const lcdCfg = parseAufbau(readFileSync(join(FIX, '..', '..', '..', '..', '..', 'sketches', 'aufbau-lcd', 'aufbau.elam'), 'utf8')).config!;
+  assert.deepEqual(checkAufbau(buildCircuit(lcdCfg)), []);
+  const sim = new Simulator();
+  sim.load(new Uint8Array(readFileSync(join(FIX, 'aufbau-lcd.elf'))));
+  sim.setSpeed(1); sim.setScene('aufbau', { aufbau: lcdCfg }); sim.setInputs({});
+  sim.start();
+  let now = Date.now() + 1;
+  const run = (ms: number): void => { for (let t = 0; t < ms; t += 10) { now += 10; sim.tick(now, 5000); } };
+  const lcd = () => (sim.snapshot().scene as AufbauView).chips.LCD1;
+  run(1500);
+  assert.equal(lcd().lines![0].trim(), 'Temperatur:');
+  assert.equal(lcd().lines![1].trim(), '22,0 C');
+  assert.equal(lcd().light, true);
+  sim.sceneParam('t' + lcdCfg.bauteile.findIndex((p) => p.id === 'T1'), 35.5); run(500);
+  assert.equal(lcd().lines![1].trim(), '35,5 C');
+  sim.sceneParam('B1', 1); run(300); sim.sceneParam('B1', 0); run(300);
+  assert.equal(lcd().light, false);
+  sim.sceneParam('t' + lcdCfg.bauteile.findIndex((p) => p.id === 'T1'), -12); run(500);
+  assert.equal(lcd().lines![1].trim(), '-12,0 C');
+});

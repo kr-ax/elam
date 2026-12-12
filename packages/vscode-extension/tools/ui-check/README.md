@@ -30,3 +30,9 @@ Beispiel-Firmware (`test/fixtures/aufbau/`):
 ```
 node tools/ui-check/gen.ts /tmp/m0-ui && node tools/ui-check/gen-aufbau.ts /tmp/m0-ui && M0_UI=/tmp/m0-ui python3 tools/ui-check/aufbau.py
 ```
+
+Seit 0.17.1–0.17.4 prüft `aufbau.py` zusätzlich Editor (Bibliothek, Ziehen, Drehen, Verschieben, Verdrahten mit
+Knickpunkt, gesperrte Stifte, Drahtfarbe, Löschen/Rückgängig, Beschriftung), Stromfluss, B1/B2, „Pins in Sketch
+übernehmen“, „Neuer Aufbau“ und den Bausteine-Aufbau (LCD-Text, PCF8574, 74HC595, Summer, Relais) mit Zuständen aus
+`test/fixtures/aufbau/bausteine-teil1/2.elf`. Das Speichern aus dem Editor spielt `aufbau-echo.ts` nach (wie die
+Erweiterung: Datei schreiben, neu laden, neu zeichnen).

@@ -1,0 +1,38 @@
+{
+  "elam": 1, "titel": "Bausteine-Test", "aufgabe": "",
+  "bauteile": [
+    {"id": "IC1", "typ": "hc595", "x": 700, "y": 80},
+    {"id": "R1", "typ": "widerstand", "x": 900, "y": 60},
+    {"id": "L1", "typ": "led", "x": 1000, "y": 60},
+    {"id": "R2", "typ": "widerstand", "x": 900, "y": 140},
+    {"id": "L2", "typ": "led", "x": 1000, "y": 140, "eig": {"farbe": "gruen"}},
+    {"id": "IC2", "typ": "pcf8574", "x": 700, "y": 260},
+    {"id": "R3", "typ": "widerstand", "x": 900, "y": 260},
+    {"id": "L3", "typ": "led", "x": 1000, "y": 260, "eig": {"farbe": "gelb"}},
+    {"id": "S1", "typ": "taster", "x": 900, "y": 340},
+    {"id": "R4", "typ": "widerstand", "x": 700, "y": 400, "eig": {"ohm": 4700}},
+    {"id": "R5", "typ": "widerstand", "x": 700, "y": 440, "eig": {"ohm": 4700}},
+    {"id": "LCD1", "typ": "lcd1602", "x": 700, "y": 500},
+    {"id": "M1", "typ": "servo", "x": 1100, "y": 60},
+    {"id": "BZ1", "typ": "summer", "x": 1100, "y": 220},
+    {"id": "T1", "typ": "tmp36", "x": 1100, "y": 340, "eig": {"temperatur": 25}},
+    {"id": "LDR1", "typ": "ldr", "x": 1200, "y": 340},
+    {"id": "R6", "typ": "widerstand", "x": 1200, "y": 440, "eig": {"ohm": 10000}},
+    {"id": "K1", "typ": "relais", "x": 1100, "y": 500}
+  ],
+  "drähte": [
+    ["Platine:D11", "IC1:DS"], ["Platine:D13", "IC1:SHCP"], ["Platine:D10", "IC1:STCP"], ["IC1:OE", "Platine:GND"], ["IC1:MR", "Platine:3V3"],
+    ["IC1:VCC", "Platine:3V3"], ["IC1:GND", "Platine:GND"],
+    ["IC1:Q0", "R1:1"], ["R1:2", "L1:A"], ["L1:K", "Platine:GND"], ["IC1:Q7", "R2:1"], ["R2:2", "L2:A"], ["L2:K", "Platine:GND"],
+    ["Platine:D14", "IC2:SDA"], ["Platine:D15", "IC2:SCL"], ["IC2:VCC", "Platine:3V3"], ["IC2:GND", "Platine:GND"],
+    ["IC2:A0", "Platine:GND"], ["IC2:A1", "Platine:GND"], ["IC2:A2", "Platine:GND"],
+    ["Platine:3V3", "R3:1"], ["R3:2", "L3:A"], ["L3:K", "IC2:P0"], ["IC2:P7", "S1:1"], ["S1:2", "Platine:GND"],
+    ["Platine:3V3", "R4:1"], ["R4:2", "IC2:SDA"], ["Platine:3V3", "R5:1"], ["R5:2", "IC2:SCL"],
+    ["Platine:5V", "LCD1:VCC"], ["LCD1:GND", "Platine:GND"], ["Platine:D14", "LCD1:SDA"], ["Platine:D15", "LCD1:SCL"],
+    ["Platine:5V", "M1:V+"], ["M1:GND", "Platine:GND"], ["Platine:D9", "M1:PWM"],
+    ["Platine:D8", "BZ1:+"], ["BZ1:-", "Platine:GND"],
+    ["Platine:3V3", "T1:+"], ["T1:-", "Platine:GND"], ["T1:U", "Platine:A1"],
+    ["Platine:3V3", "LDR1:1"], ["LDR1:2", "Platine:A2"], ["Platine:A2", "R6:1"], ["R6:2", "Platine:GND"],
+    ["Platine:D4", "K1:S"], ["Platine:5V", "K1:+"], ["K1:-", "Platine:GND"]
+  ]
+}
