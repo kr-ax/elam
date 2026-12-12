@@ -10,6 +10,8 @@ Die Oberfläche ist auf Deutsch.
 
 > 📖 **Handbuch (OpenDocument, LibreOffice/Word):** [docs/ELAM-Handbuch.odt](docs/ELAM-Handbuch.odt) – Installation, Bedienung, alle
 > Lernsituationen mit Aufgaben und Musterlösungen sowie der Versuchsaufbau (früher „Eigener Aufbau“) mit Bauteilbibliothek.
+>
+> 📝 **Änderungen:** [CHANGELOG.md](CHANGELOG.md) (auch im Handbuch, Anhang E)
 
 ![Startseite mit dem Maskottchen Elam](docs/bilder/start.png)
 
