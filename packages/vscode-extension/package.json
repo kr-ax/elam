@@ -2,7 +2,7 @@
   "name": "m0plus-sim",
   "displayName": "ELAM – Educational Lab for Automation and Microcontrollers",
   "description": "ELAM: simuliert PlatformIO-Firmware für das NUCLEO-C031C6 (STM32C031, Cortex-M0+) direkt in VS Code – mit Lernsituationen für den Unterricht.",
-  "version": "0.17.4",
+  "version": "0.17.5",
   "publisher": "m0plus",
   "license": "MIT",
   "private": true,

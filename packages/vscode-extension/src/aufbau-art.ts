@@ -173,7 +173,10 @@ export function renderAufbau(cfg: AufbauConfig): AufbauRender {
     if (who.toLowerCase() === 'platine') { const bp = findBoardPin(pin)!; return [bp.x, bp.y]; }
     const r = rails.find((x) => x.id === who);
     if (r) {
-      const x = toward ? Math.min(r.x2, Math.max(r.x1, toward[0])) : r.x1;
+      // auf das nächste Loch der Schiene (Raster 18 px ab x1 + 6) einrasten
+      const h0 = r.x1 + 6, hN = h0 + Math.floor((r.x2 - h0 - 0.01) / 18) * 18;
+      const tx = toward ? toward[0] : h0;
+      const x = Math.min(hN, Math.max(h0, h0 + Math.round((tx - h0) / 18) * 18));
       return [x, pin === '-' ? r.yMinus : r.yPlus];
     }
     return pins[t] ?? [0, 0];
@@ -184,7 +187,17 @@ export function renderAufbau(cfg: AufbauConfig): AufbauRender {
     const bGuess = endpoint(w.to, mid.length ? mid[mid.length - 1] : aGuess);
     const a = endpoint(w.from, mid[0] ?? bGuess);
     const b = bGuess;
-    const pts: Array<[number, number]> = mid.length ? [a, ...mid, b] : a[0] === b[0] || a[1] === b[1] ? [a, b] : [a, [b[0], a[1]], b];
+    let pts: Array<[number, number]> = mid.length ? [a, ...mid, b] : a[0] === b[0] || a[1] === b[1] ? [a, b] : [a, [b[0], a[1]], b];
+    // Ende an einer Schiene: senkrecht ins Loch, kleiner Versatz zum Einrasten oben am vorigen Punkt
+    const isRail = (t: string): boolean => rails.some((r) => r.id === t.slice(0, t.indexOf(':')));
+    if (isRail(w.to) && pts.length >= 2) {
+      const e = pts[pts.length - 1], q = pts[pts.length - 2];
+      if (Math.abs(q[0] - e[0]) > 0.5 && Math.abs(q[0] - e[0]) < 18) pts = [...pts.slice(0, -1), [e[0], q[1]], e];
+    }
+    if (isRail(w.from) && pts.length >= 2) {
+      const e = pts[0], q = pts[1];
+      if (Math.abs(q[0] - e[0]) > 0.5 && Math.abs(q[0] - e[0]) < 18) pts = [e, [e[0], q[1]], ...pts.slice(1)];
+    }
     const fromBoard = w.from.toLowerCase().startsWith('platine:') ? findBoardPin(w.from.slice(8)) : undefined;
     const toBoard = w.to.toLowerCase().startsWith('platine:') ? findBoardPin(w.to.slice(8)) : undefined;
     const sig = fromBoard?.signal ?? toBoard?.signal;

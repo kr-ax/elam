@@ -8,6 +8,9 @@ Mikrocontroller und die angeschlossene Hardware damit tun.
 ELAM ist für den Unterricht an beruflichen Schulen entstanden (Mikrocontrollertechnik, Automatisierungstechnik).
 Die Oberfläche ist auf Deutsch.
 
+> 📖 **Handbuch (PDF):** [docs/ELAM-Handbuch.pdf](docs/ELAM-Handbuch.pdf) – Installation, Bedienung, alle
+> Lernsituationen mit Aufgaben und Musterlösungen sowie der eigene Aufbau mit Bauteilbibliothek.
+
 ![Startseite mit dem Maskottchen Elam](docs/bilder/start.png)
 
 ## Was ELAM kann
@@ -57,8 +60,13 @@ offene Eingänge und fehlende Pull-Widerstände; auf Wunsch zeigt ELAM den Strom
 
 ## Handbuch
 
-Das [Handbuch zu den Lernsituationen](docs/ELAM-Handbuch-Schuelerfassung.pdf) (Schülerfassung, PDF) erklärt
-Installation, Oberfläche und alle Lernsituationen mit Aufgaben und Startgerüsten.
+Das [Handbuch](docs/ELAM-Handbuch.pdf) (PDF, Ausgabe mit Musterlösungen) erklärt Installation, Oberfläche,
+alle Lernsituationen mit Aufgaben, Startgerüsten und Musterlösungen sowie den eigenen Aufbau mit Bauteilbibliothek,
+Prüfleiste und Stromfluss. Die Musterlösung zur Lernsituation „Markise mit Windwächter“ wird Ende Dezember 2026
+ergänzt.
+
+Die ältere [Schülerfassung ohne Musterlösungen](docs/ELAM-Handbuch-Schuelerfassung.pdf) (Stand ELAM 0.16) bleibt
+für den Unterricht erhalten.
 
 ## Installation
 

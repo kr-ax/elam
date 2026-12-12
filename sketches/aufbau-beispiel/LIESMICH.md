@@ -4,7 +4,7 @@ PlatformIO-Projekt mit einer **Aufbau-Datei** `aufbau.elam`: Bauteile und Dräht
 ELAM findet jede `*.elam`-Datei im geöffneten Ordner und zeigt sie unter *Sketch → Lernsituation* in der Gruppe
 **Eigener Aufbau**. Ändert man die Datei, zeichnet ELAM den Aufbau sofort neu.
 
-## Bedienen (seit ELAM 0.17.1 … 0.17.4)
+## Bedienen (seit ELAM 0.17.1 … 0.17.5)
 
 - **✎ Aufbau bearbeiten** (nur angehalten): links die Bauteilbibliothek – Bauteil auf die Fläche ziehen. Klicken wählt
   aus, Ziehen verschiebt, **R** dreht, **Entf** löscht, **Strg+Z** nimmt zurück. **Verdrahten (W)**: Pin anklicken,
