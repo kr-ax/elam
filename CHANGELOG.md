@@ -2,6 +2,25 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es unter **Releases** als `elam-<Version>.vsix`.
 
+## 0.17.9 – 13.12.2026
+
+- **Codeschloss mit externen Pull-up-Widerständen** (10 kΩ nach 3,3 V an den Zeilen R1–R4): Mit dem STM32-Core 3.x
+  schaltet `Keypad.h` den eingebauten Pull-up nicht ein – auf der echten Platine würden die Zeilen sonst schweben.
+  Lösung und Schüler-Sketch schalten außerdem Rot und Tür nach dem Start aus (`Keypad.h` setzt jeden Ausgang beim
+  `pinMode()` zuerst auf HIGH). Musterlösung mit Core 3.1.0 neu gebaut.
+- Handbuch: neuer Abschnitt 2.8 „Mit der Arduino IDE statt PlatformIO“, Bilder zu Startseite und Codeschloss erneuert.
+
+## 0.17.8 – 13.12.2026
+
+- **Arduino IDE als zweiter Weg neben PlatformIO:** Die Startseite zeigt unter „So geht’s“ einen Umschalter
+  *PlatformIO | Arduino IDE* mit den passenden Schritten (die Auswahl bleibt gemerkt).
+- ELAM findet die Datei aus **„Sketch → Kompilierte Binärdatei exportieren“** (`build/…/<Sketch>.ino.elf`) selbst und
+  lädt sie nach jedem Export neu – im Sketch-Ordner oder im Sketchbook-Ordner (dann der zuletzt exportierte Sketch).
+- Unten in der Firmware-Zeile zeigt ein Etikett, woher das Programm kommt: PlatformIO, Arduino IDE, Musterlösung oder
+  eigene Datei.
+- „Pins in Sketch übernehmen“ im Versuchsaufbau schreibt auch in einen Arduino-Sketch (`<Ordner>/<Ordner>.ino`).
+- Neue Vorlage [`sketches/vorlage-arduino`](sketches/vorlage-arduino) (Blinkly als `.ino`).
+
 ## 0.17.7 – 12.12.2026
 
 - **Mehr Platz im Versuchsaufbau:** Die Zeichenfläche füllt das ganze Fenster und wächst beim Herauszoomen mit;

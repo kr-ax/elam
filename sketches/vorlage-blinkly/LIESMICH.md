@@ -1,6 +1,7 @@
 # ELAM – Arbeitsvorlage „Blinkly“
 
 Fertiges PlatformIO-Projekt für das NUCLEO-C031C6 – Ausgangspunkt für eigene Programme im Simulator ELAM
+(dieselbe Vorlage für die Arduino IDE: [`vorlage-arduino`](../vorlage-arduino))
 und auf dem echten Board.
 
 ## Inhalt

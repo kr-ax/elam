@@ -13,6 +13,8 @@ let panel: vscode.WebviewPanel | undefined;
 let sim: SimClient | undefined;
 let watcher: vscode.Disposable | undefined;
 let elfFile: string | undefined;
+/** true = Datei über „ELF wählen …“ oder m0plus.elfPath festgelegt; false = automatisch gefunden (PlatformIO/Arduino IDE) */
+let elfManual = false;
 let speedValue = '1';
 let reloadTimer: NodeJS.Timeout | undefined;
 let functionsMsg: unknown;
@@ -171,7 +173,7 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
   elfFile = await findElf();
   if (elfFile) await loadElf(false);
   else {
-    sim.fail('Keine Firmware gefunden. Zuerst in PlatformIO bauen, „ELF wählen …" verwenden oder die Musterlösung ankreuzen.');
+    sim.fail('Keine Firmware gefunden. In PlatformIO bauen oder in der Arduino IDE „Kompilierte Binärdatei exportieren“ – oder „ELF wählen …“ verwenden bzw. die Musterlösung ankreuzen.');
     push();
   }
   setupWatcher();
@@ -237,19 +239,21 @@ async function aufbauSave(key: string, raw: unknown): Promise<void> {
 async function aufbauPins(key: string): Promise<void> {
   const e = aufbau.find((a) => a.key === key);
   if (!e?.config) { void vscode.window.showWarningMessage('ELAM: Die Aufbau-Datei enthält Fehler.'); return; }
-  const candidates = e.file ? [path.join(path.dirname(e.file), 'src', 'main.cpp')] : [];
+  // PlatformIO: src/main.cpp · Arduino IDE: <Ordner>/<Ordner>.ino (seit 0.17.8)
+  const sketchIn = (dir: string) => [path.join(dir, 'src', 'main.cpp'), path.join(dir, path.basename(dir) + '.ino')];
+  const candidates = e.file ? sketchIn(path.dirname(e.file)) : [];
   const root = workspaceRoot();
-  if (root) candidates.push(path.join(root, 'src', 'main.cpp'));
+  if (root) candidates.push(...sketchIn(root));
   let target: string | undefined;
   for (const c of candidates) { try { await readFile(c); target = c; break; } catch { /* weiter */ } }
-  if (!target) { void vscode.window.showWarningMessage(root ? 'ELAM: src/main.cpp nicht gefunden (neben der Aufbau-Datei oder im Projektordner).' : 'ELAM: Ohne geöffnetes PlatformIO-Projekt gibt es kein src/main.cpp. Projekt öffnen (Datei → Ordner öffnen) und den Versuchsaufbau dorthin speichern.'); return; }
+  if (!target) { void vscode.window.showWarningMessage(root ? 'ELAM: Kein Sketch gefunden (src/main.cpp bzw. <Ordner>.ino neben der Aufbau-Datei oder im Projektordner).' : 'ELAM: Ohne geöffneten Projekt- oder Sketch-Ordner gibt es keinen Sketch. Ordner öffnen (Datei → Ordner öffnen) und den Versuchsaufbau dorthin speichern.'); return; }
   const doc = await vscode.workspace.openTextDocument(target);
   const next = applyPinBlock(doc.getText(), pinBlock(e.config, e.file ? path.basename(e.file) : `${aufbauFileBase(e.title)}.elam`));
   const edit = new vscode.WorkspaceEdit();
   edit.replace(doc.uri, new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), next);
   await vscode.workspace.applyEdit(edit);
   await vscode.window.showTextDocument(doc, { preview: false, viewColumn: vscode.ViewColumn.One });
-  void vscode.window.showInformationMessage('ELAM: Pinbelegung in src/main.cpp eingetragen (noch nicht gespeichert).');
+  void vscode.window.showInformationMessage(`ELAM: Pinbelegung in ${path.basename(target)} eingetragen (noch nicht gespeichert).`);
 }
 
 /** freier Schlüssel für einen Versuchsaufbau im Speicher */
@@ -397,11 +401,18 @@ function workspaceRoot(): string | undefined {
   return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
 }
 
+/** Suchmuster für automatisch gefundene Firmware (seit 0.17.8 auch Export der Arduino IDE):
+ *  PlatformIO: .pio/build/<env>/firmware.elf · Arduino IDE 2: <Sketch>/build/<FQBN>/<Sketch>.ino.elf
+ *  (Sketch-Ordner selbst geöffnet oder der Sketchbook-Ordner mit Sketchen eine Ebene darunter). */
+const ELF_GLOB = '{.pio/build/*/firmware.elf,build/*/*.ino.elf,*/build/*/*.ino.elf}';
+
 async function findElf(): Promise<string | undefined> {
   const configured = vscode.workspace.getConfiguration('m0plus').get<string>('elfPath', '').trim();
   const root = workspaceRoot();
+  elfManual = !!configured;
   if (configured) return path.isAbsolute(configured) || !root ? configured : path.join(root, configured);
-  const found = await vscode.workspace.findFiles('.pio/build/*/firmware.elf', '**/node_modules/**', 5);
+  if (!root) return undefined;
+  const found = await vscode.workspace.findFiles(new vscode.RelativePattern(root, ELF_GLOB), '**/node_modules/**', 20);
   if (found.length === 0) return undefined;
   // jüngste Datei bevorzugen
   const stats = await Promise.all(found.map(async (u) => ({ u, t: (await vscode.workspace.fs.stat(u)).mtime })));
@@ -418,6 +429,7 @@ async function pickElf(): Promise<boolean> {
   });
   if (!picked?.[0]) return false;
   elfFile = picked[0].fsPath;
+  elfManual = true;
   setupWatcher();
   return true;
 }
@@ -437,15 +449,21 @@ async function loadElf(autoStart: boolean): Promise<void> {
 function setupWatcher(): void {
   watcher?.dispose();
   watcher = undefined;
-  if (!elfFile || !vscode.workspace.getConfiguration('m0plus').get<boolean>('autoReload', true)) return;
-  const fsw = vscode.workspace.createFileSystemWatcher(
-    new vscode.RelativePattern(path.dirname(elfFile), path.basename(elfFile)),
-  );
-  const onChange = () => {
-    // PlatformIO schreibt die Datei evtl. in mehreren Schritten: kurz warten.
+  if (!vscode.workspace.getConfiguration('m0plus').get<boolean>('autoReload', true)) return;
+  const root = workspaceRoot();
+  // Festgelegte Datei: nur sie beobachten. Automatisch: alle Fundorte beobachten (PlatformIO-Build und Arduino-Export);
+  // die zuletzt gebaute bzw. exportierte Datei wird geladen.
+  let pattern: vscode.RelativePattern;
+  if (elfManual || !root) {
+    if (!elfFile) return;
+    pattern = new vscode.RelativePattern(path.dirname(elfFile), path.basename(elfFile));
+  } else pattern = new vscode.RelativePattern(root, ELF_GLOB);
+  const fsw = vscode.workspace.createFileSystemWatcher(pattern);
+  const onChange = (u: vscode.Uri) => {
+    // PlatformIO bzw. die Arduino IDE schreiben die Datei evtl. in mehreren Schritten: kurz warten.
     if (reloadTimer) clearTimeout(reloadTimer);
     // eigene Firmware neu gebaut: eine laufende Musterlösung endet, die eigene Firmware startet
-    reloadTimer = setTimeout(() => { clearSolution(); void loadElf(true); }, 400);
+    reloadTimer = setTimeout(() => { elfFile = u.fsPath; clearSolution(); void loadElf(true); }, 400);
   };
   fsw.onDidChange(onChange);
   fsw.onDidCreate(onChange);

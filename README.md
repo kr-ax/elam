@@ -2,8 +2,8 @@
 
 ELAM ist eine Erweiterung für Visual Studio Code, die Programme für das Board **NUCLEO-C031C6**
 (STM32C031C6, Arm Cortex-M0+) simuliert, ganz ohne echte Platine. Schülerinnen und Schüler schreiben ihren
-Sketch wie gewohnt in PlatformIO mit dem Arduino-Framework (STM32duino), bauen ihn und sehen in ELAM, was der
-Mikrocontroller und die angeschlossene Hardware damit tun.
+Sketch wie gewohnt mit dem Arduino-Framework (STM32duino) – **in PlatformIO oder in der Arduino IDE** –, bauen ihn
+und sehen in ELAM, was der Mikrocontroller und die angeschlossene Hardware damit tun.
 
 ELAM ist für den Unterricht an beruflichen Schulen entstanden (Mikrocontrollertechnik, Automatisierungstechnik).
 Die Oberfläche ist auf Deutsch.
@@ -83,12 +83,21 @@ für den Unterricht erhalten.
 
 ## Installation
 
-Voraussetzung: Visual Studio Code mit der Erweiterung **PlatformIO IDE**.
+Voraussetzung: Visual Studio Code. Gebaut wird wahlweise mit **PlatformIO** oder mit der **Arduino IDE**.
 
 1. Die Datei `elam-X.Y.Z.vsix` unter **Releases** herunterladen.
 2. In VS Code links **Erweiterungen** öffnen, oben auf **⋯** klicken und **Aus VSIX installieren …** wählen.
-3. Ein PlatformIO-Projekt für das NUCLEO-C031C6 öffnen (Vorlage: [`sketches/vorlage-blinkly`](sketches/vorlage-blinkly)),
-   bauen und über den Befehl **ELAM: Simulator öffnen** starten.
+3. Programm bauen und den Ordner in VS Code öffnen, dann **ELAM: Simulator öffnen**. ELAM findet die Firmware selbst
+   und lädt sie nach jedem neuen Bauen automatisch neu:
+
+| | PlatformIO (Erweiterung **PlatformIO IDE** in VS Code) | Arduino IDE 2 |
+|---|---|---|
+| Vorlage | [`sketches/vorlage-blinkly`](sketches/vorlage-blinkly) | [`sketches/vorlage-arduino`](sketches/vorlage-arduino) |
+| Board | steht in `platformio.ini` | Boardpaket „STM32 MCU based boards“, Board **Nucleo-64**, Board part number **Nucleo C031C6** |
+| Bauen | Häkchen ✓ (Build) | **Sketch → Kompilierte Binärdatei exportieren** (Strg+Alt+S) |
+| Datei für ELAM | `.pio/build/nucleo_c031c6/firmware.elf` | `build/STMicroelectronics.stm32.Nucleo_64/<Sketch>.ino.elf` |
+
+Mit beiden Wegen entsteht dasselbe Programm (STM32-Core 3.1.0; alle Musterlösungen mit beiden geprüft).
 
 ## Aufbau des Repositorys
 

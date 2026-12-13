@@ -14,7 +14,9 @@
  * Warum schwach HIGH: Das GPIO-Modell protokolliert nur Pegeländerungen, keine Moduswechsel. `Keypad.h` schaltet eine
  * Spalte zwischen „Ausgang LOW“ und „Eingang“ um. Liegt am Eingang von außen HIGH, ist jeder solche Wechsel eine
  * Flanke – die Szene erfährt davon zyklengenau (Ticker nach jedem Befehl) und rechnet die Netze neu. Die Zeilen
- * benutzen ohnehin den Pull-up (INPUT_PULLUP). NICHT modelliert: schwebender Eingang ohne Pull (liest hier 1).
+ * haben seit 0.17.8 im Aufbau externe Pull-up-Widerstände (10 kΩ nach 3,3 V): Keypad.h schaltet mit dem STM32-Core 3.x den
+ * internen Pull-up nicht ein (pinMode-Nachbildung, INPUT_PULLUP → INPUT). Das schwache HIGH der Szene entspricht damit
+ * dem echten Aufbau. NICHT modelliert: schwebender Eingang ohne Pull (liest hier 1).
  *
  * Bedienung: Taste drücken/loslassen über `param('k0' … 'k15', 1/0)`. Eine Taste bleibt mindestens `minHoldMs`
  * gedrückt (auch bei sehr kurzem Klick). Checkbox „Tasten prellen“: `param('bounce', 1/0)` – der Kontakt öffnet und

@@ -106,6 +106,26 @@ export const ELAM_CSS = `
   .startpage ol.sttips .tmcode { margin: 4px 0 2px; }
   .startpage ol.sttips .small { display: block; margin: 2px 0 0; }
   .startpage .go { margin-top: 14px; }
+  .toolsw { display: flex; flex-wrap: wrap; gap: 0; }
+  .toolsw > input { position: absolute; opacity: 0; pointer-events: none; }
+  .toolsw > label { display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px; cursor: pointer;
+    border: 1px solid var(--vscode-panel-border, #444); font-size: .95em; user-select: none; }
+  .toolsw > label[for="st-tool-pio"] { border-radius: 14px 0 0 14px; }
+  .toolsw > label[for="st-tool-ard"] { border-radius: 0 14px 14px 0; border-left: none; }
+  .toolsw > input:checked + label { background: var(--vscode-button-background); color: var(--vscode-button-foreground); border-color: var(--vscode-button-background); }
+  .toolsw > input:focus-visible + label { outline: 1px solid var(--vscode-focusBorder, #4aa3ff); outline-offset: 2px; }
+  .toolsw .tico { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: 12px; font-weight: 700; }
+  .toolsw .tico.pio { background: #f5822a; color: #fff; }
+  .toolsw .tico.ard { background: #00979d; color: #fff; font-size: 14px; }
+  .toolsw > ol.tl, .toolsw > .tl-note { flex: 0 0 100%; box-sizing: border-box; min-width: 0; }
+  .toolsw > ol.tl { margin-top: 8px; }
+  .toolsw > .tl-ard, #st-tool-ard:checked ~ .tl-pio { display: none; }
+  #st-tool-ard:checked ~ .tl-ard { display: block; }
+  .startpage .nw { white-space: nowrap; }
+  .kbd { font-family: var(--vscode-editor-font-family, monospace); font-size: .85em; padding: 0 5px; border-radius: 4px;
+    border: 1px solid var(--vscode-panel-border, #444); opacity: .85; white-space: nowrap; }
+  .fwsrc { display: inline-block; font-size: .85em; font-weight: 600; padding: 0 8px; border-radius: 9px; margin-right: 8px; color: #fff; opacity: 1; }
+  .fwsrc.pio { background: #f5822a; } .fwsrc.ard { background: #00979d; } .fwsrc.sol { background: #6b5bd2; } .fwsrc.own { background: #6b7487; }
 `;
 
 export const START_HTML = `<section id="tab-start" hidden>
@@ -116,12 +136,24 @@ export const START_HTML = `<section id="tab-start" hidden>
     <p class="sub">ELAM ist dein Labor für Automatisierung und Mikrocontroller. Hier läuft dein Programm auf einem
       simulierten NUCLEO-C031C6 – ganz ohne echte Platine.</p>
     <h4>So geht’s</h4>
-    <ol>
-      <li>Programm in PlatformIO bauen (es entsteht <code>firmware.elf</code>).</li>
-      <li><b>ELF wählen …</b> und die Datei laden.</li>
-      <li>Oben eine <b>Lernsituation</b> wählen.</li>
-      <li><b>▶ Start</b> drücken und beobachten.</li>
-    </ol>
+    <div class="toolsw" role="radiogroup" aria-label="Womit baust du dein Programm?">
+      <input type="radio" name="st-tool" id="st-tool-pio" checked><label for="st-tool-pio"><span class="tico pio">🐜</span>PlatformIO</label>
+      <input type="radio" name="st-tool" id="st-tool-ard"><label for="st-tool-ard"><span class="tico ard">∞</span>Arduino IDE</label>
+      <ol class="tl tl-pio">
+        <li>Arbeitsvorlage in VS Code öffnen und mit <b>✓ Build</b> bauen.</li>
+        <li>ELAM findet die <code>firmware.elf</code> selbst.</li>
+        <li>Oben eine <b>Lernsituation</b> wählen.</li>
+        <li><b>▶ Start</b> drücken und beobachten.</li>
+      </ol>
+      <ol class="tl tl-ard">
+        <li>Sketch in der Arduino IDE schreiben. Board: <b>Nucleo-64</b>, Board part number: <b>Nucleo C031C6</b>.</li>
+        <li><b>Sketch → Kompilierte Binärdatei exportieren</b> <span class="kbd">Strg+Alt+S</span>.</li>
+        <li>Den Sketch-Ordner in VS Code öffnen. ELAM findet die <code>.ino.elf</code> im Ordner <code>build</code> selbst.</li>
+        <li>Oben eine <b>Lernsituation</b> wählen und <b>▶ Start</b> drücken.</li>
+      </ol>
+      <p class="small tl-note">Nach jedem neuen Bauen oder Exportieren lädt ELAM dein Programm automatisch neu.
+        Liegt die Datei woanders: <b class="nw">ELF wählen …</b></p>
+    </div>
     <div class="tmcard tmfold stfold" data-ifold="st-areas">
       <h3><button type="button" class="tmfb" data-info="st-areas" aria-expanded="false">Was du hier findest</button></h3>
       <div class="area"><b>Sketch</b>
@@ -165,9 +197,10 @@ delay(20);</div></li>
           sind belegt. <code>analogWrite</code> erzeugt PWM nur an Timer-Pins, am besten D3, D5, D6, D9, D10, D11.</li>
         <li><b>Servo mit 50 Hz.</b> Bei den üblichen 1 kHz erkennt der Servo keine Pulse.
           <div class="tmcode">analogWriteFrequency(50);   // oder Servo.h benutzen</div></li>
-        <li><b>Bauen und laden.</b> Starte mit der Arbeitsvorlage <code>vorlage-blinkly</code> und baue in PlatformIO.
-          ELAM findet die <code>firmware.elf</code> selbst (sonst „ELF wählen …“) und lädt sie nach jedem neuen Bauen
-          automatisch neu.</li>
+        <li><b>Bauen und laden.</b> <i>PlatformIO:</i> mit der Arbeitsvorlage <code>vorlage-blinkly</code> starten und
+          bauen. <i>Arduino IDE:</i> Board „Nucleo-64 / Nucleo C031C6“ wählen und „Kompilierte Binärdatei exportieren“.
+          ELAM findet <code>firmware.elf</code> bzw. <code>build/…/Sketch.ino.elf</code> selbst (sonst „ELF wählen …“)
+          und lädt sie nach jedem neuen Bauen automatisch neu.</li>
       </ol>
     </div>
     <button class="go" id="start-go">Los geht’s →</button>

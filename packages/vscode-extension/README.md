@@ -2,8 +2,8 @@
 
 VS-Code-Erweiterung von Alexander Kramer (MIT-Lizenz, siehe `LICENSE.md`).
 
-Zeigt ein virtuelles NUCLEO-C031C6 (LED LD4 an PA5) und führt die PlatformIO-Firmware
-(`firmware.elf`) im Cortex-M0+-Emulator aus.
+Zeigt ein virtuelles NUCLEO-C031C6 (LED LD4 an PA5) und führt die Firmware aus PlatformIO
+(`firmware.elf`) oder aus der Arduino IDE (`<Sketch>.ino.elf`, „Kompilierte Binärdatei exportieren“) im Cortex-M0+-Emulator aus.
 
 ## Ansichten
 Aufbau seit 0.14.0: Oben stehen Start/Pause/Reset, ELF wählen, Tempo und darunter **Lernsituation / Aufbau** mit

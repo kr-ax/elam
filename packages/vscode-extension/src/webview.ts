@@ -1082,6 +1082,10 @@ ${CONSOLE_JS}
   let lastOutputs = {};
   function saveState(patch) { vscode.setState(Object.assign({}, vscode.getState() || {}, patch)); }
 
+  // ---------- Startseite: PlatformIO oder Arduino IDE (seit 0.17.8), Auswahl bleibt gemerkt ----------
+  if ((vscode.getState() || {}).tool === 'ard') $('st-tool-ard').checked = true;
+  for (const id of ['st-tool-pio', 'st-tool-ard']) $(id).addEventListener('change', () => saveState({ tool: id === 'st-tool-ard' ? 'ard' : 'pio' }));
+
   // ---------- Erklärungen auf Wunsch (seit 0.14.2) ----------
   // Knöpfe mit data-info="k" schalten alle .ibox[data-ibox="k"] und Karten [data-ifold="k"]; offene Schlüssel bleiben im Zustand.
   const infoOpen = Object.assign({}, (vscode.getState() || {}).info || {});
@@ -2182,7 +2186,9 @@ ${CONSOLE_JS}
     chipUpdate(s);
     consoleUpdate(s);
     mqttUpdate(s);
-    $('file').textContent = m.file || 'Keine Firmware geladen.';
+    { const f = m.file || ''; const el = $('file'); el.textContent = f.replace(/^Musterlösung: /, '') || 'Keine Firmware geladen.';
+      const src = !f ? null : f.startsWith('Musterlösung') ? ['sol', 'Musterlösung'] : f.toLowerCase().endsWith('.ino.elf') ? ['ard', 'Arduino IDE'] : f.includes('.pio') ? ['pio', 'PlatformIO'] : ['own', 'Eigene Datei'];
+      if (src) { const b = document.createElement('span'); b.className = 'fwsrc ' + src[0]; b.textContent = src[1]; el.prepend(b); } }
     if (Array.isArray(m.solutions)) { solutions = m.solutions; solSync(); }
     if (typeof m.solutionSeq === 'number' && m.solutionSeq !== solSeq) { solSeq = m.solutionSeq; solBox.checked = !!m.solution && m.solution === curScenario; }
     $('s-state').textContent = names[s.state] || s.state;

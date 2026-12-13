@@ -382,7 +382,7 @@ export const AUFBAU_JS = String.raw`
     sep();
     const flowBtn = tbBtn('flow', 'Stromfluss zeigen (gelbe Punkte)', () => { AE.flow = !AE.flow; flowBtn.classList.toggle('on', AE.flow); saveState({ aeFlow: AE.flow }); if (lastS) update(lastOut, lastS); }, 'ae-flowbtn');
     flowBtn.classList.toggle('on', AE.flow);
-    tbBtn('pins', 'Pins in Sketch übernehmen (Konstanten in src/main.cpp)', () => post('aufbauPins', { key: part.key }), 'tip-r ae-pinsbtn');
+    tbBtn('pins', 'Pins in Sketch übernehmen (Konstanten in src/main.cpp bzw. Sketch.ino)', () => post('aufbauPins', { key: part.key }), 'tip-r ae-pinsbtn');
     const status = document.createElement('span'); status.className = 'ae-status'; tb.appendChild(status);
     // ohne Projekt bzw. außerhalb des Projekts: nur im Speicher, gespeichert wird mit „Speichern unter …“ (seit 0.17.6)
     if (A.mem) {

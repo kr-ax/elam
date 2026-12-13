@@ -1,8 +1,9 @@
 /**
  * Codeschloss mit Matrixtastatur unter „Sketch → Lernsituation“ (seit 0.13.0): links die Tastenmatrix mit den Pin-Schildern
  * der Zeilen (links) und Spalten (unten), jede Taste als Schalter zwischen Zeile und Spalte; abgefragte Spalte
- * (Ausgang LOW) und Stromweg einer gedrückten Taste eingefärbt. Rechts die Schaltschranktür mit LEDs, Tastenfeld und
- * Riegel, daneben die Pin-Schilder der Ausgänge. Tasten lassen sich in beiden Bildern mit der Maus drücken
+ * (Ausgang LOW) und Stromweg einer gedrückten Taste eingefärbt. Seit 0.17.9 ohne Erklär- und Statuszeilen in der Zeichnung
+ * (Erklärungen stehen in der ausklappbaren Beschreibung). Rechts die Schaltschranktür mit LEDs, Tastenfeld und
+ * Riegel, daneben die Pin-Schilder der Ausgänge. Seit 0.17.8 mit externen Pull-up-Widerständen (10 kΩ) an den Zeilen. Tasten lassen sich in beiden Bildern mit der Maus drücken
  * (sceneParam 'k0' … 'k15'); Checkbox „Tasten prellen“ (sceneParam 'bounce').
  * Darstellung NUR aus dem Snapshot (`scene.id === 'keypad'`); keine Animation in Wandzeit. Keine Auswertung.
  * Das Skript darf weder Backticks noch Dollar-Klammer-Ausdrücke enthalten (Template-String in webview.ts).
@@ -43,13 +44,20 @@ export const KEYPAD_JS = String.raw`
     // ================= Matrix
     el('rect', { x: 150, y: 30, width: 500, height: 392, rx: 8, fill: '#121927', stroke: '#33405a', 'stroke-dasharray': '6 4' }, g);
     text(g, 162, 48, 'Tastenmatrix 4×4 (Folientastatur, ohne Dioden)', 12.5, C_DIM, 700, 'start');
-    text(g, 162, 64, 'Zeilen: Eingang mit Pull-up · Spalten: nacheinander Ausgang LOW, sonst Eingang', 10.5, C_DIM, 400, 'start');
     const rowLine = [], rowHot = [], rowLv = [], rowTag = [];
     RY.forEach((y, r) => {
       rowTag.push(tag(70, y - 22, 120, K.rows[r], K.rowsArduino[r] + ' · R' + (r + 1)));
       rowLine.push(el('path', { d: 'M130 ' + y + ' H620', stroke: C_LINE, 'stroke-width': 2 }, g));
       rowHot.push(el('path', { d: '', stroke: C_HOT, 'stroke-width': 3.5 }, g));
       rowLv.push(text(g, 138, y - 7, '', 11.5, C_TXT, 700, 'start'));
+      // externer Pull-up-Widerstand 10 kΩ von 3,3 V auf die Zeile (seit 0.17.8)
+      const PX = 228;
+      el('path', { d: 'M' + PX + ' ' + y + ' V' + (y - 12) + ' M' + PX + ' ' + (y - 31) + ' V' + (y - 36), stroke: '#9aa7bb', 'stroke-width': 1.6, fill: 'none' }, g);
+      el('circle', { cx: PX, cy: y - 39.5, r: 3.5, fill: '#121927', stroke: '#c9d3e3', 'stroke-width': 1.5 }, g);
+      el('rect', { x: PX - 5, y: y - 31, width: 10, height: 19, fill: '#10151f', stroke: '#c9d3e3', 'stroke-width': 1.4 }, g);
+      el('circle', { cx: PX, cy: y, r: 3.4, fill: '#9aa7bb' }, g);
+      text(g, PX + 9, y - 18, '10 k', 9.5, C_DIM, 400, 'start');
+      text(g, PX - 7, y - 36, '3,3 V', 9, C_DIM, 400, 'end');
     });
     const colHot = [], colLv = [], colLv2 = [], colTag = [];
     CX.forEach((x, c) => {
@@ -72,8 +80,6 @@ export const KEYPAD_JS = String.raw`
       clickable(kg, k);
       keys.push({ open: open, closed: closed, box: box, lb: lb, x: x2, y: y2, xr: x1 });
     }
-    const info1 = text(g, 162, 360, '', 12.5, C_TXT, 700, 'start');
-    const info2 = text(g, 162, 377, '', 11, C_DIM, 400, 'start');
 
     // ================= Schaltschrank
     el('rect', { x: 665, y: 30, width: 310, height: 446, rx: 8, fill: '#121927', stroke: '#33405a' }, g);
@@ -169,19 +175,6 @@ export const KEYPAD_JS = String.raw`
         colLv2[c].setAttribute('fill', act ? C_HOT : C_DIM);
         hot(colTag[c], act, !act);
       });
-      const act = colD.map((d, c) => (d === 'low' ? c : -1)).filter((c) => c >= 0);
-      const litKeys = lit.map((v, k) => (v ? K.keys[k] : null)).filter((x) => x);
-      if (!sc) {
-        info1.textContent = 'Keine Firmware: ELF laden und ▶ Start drücken'; info1.setAttribute('fill', C_HOT); info2.textContent = '';
-      } else if (act.length === 0) {
-        info1.textContent = 'Gerade keine Spalte auf LOW'; info1.setAttribute('fill', C_TXT);
-        info2.textContent = held.some((h) => h) ? 'Taste gedrückt – erkannt wird sie erst, wenn ihre Spalte abgefragt wird' : 'alle Zeilen lesen 1 (Pull-up)';
-      } else {
-        info1.textContent = 'Abfrage Spalte ' + act.map((c) => 'C' + (c + 1)).join(', ') + (litKeys.length ? ': Taste ' + litKeys.join(', ') + ' gedrückt' : ': keine Taste gedrückt');
-        info1.setAttribute('fill', litKeys.length ? C_HOT : C_TXT);
-        const lowRows = rowL.map((v, r) => (v ? -1 : r)).filter((r) => r >= 0);
-        info2.textContent = lowRows.length ? 'Zeile ' + lowRows.map((r) => 'R' + (r + 1)).join(', ') + ' liest 0, die anderen lesen 1' : 'alle Zeilen lesen 1 (Pull-up)';
-      }
       const green = sc ? sc.green : false, red = sc ? sc.red : false, door = sc ? sc.door : false;
       ledG.setAttribute('fill', green ? C_GRN : '#173322'); ledGg.setAttribute('opacity', green ? 0.25 : 0);
       ledR.setAttribute('fill', red ? '#ff4d4d' : '#3a1616'); ledRg.setAttribute('opacity', red ? 0.25 : 0);

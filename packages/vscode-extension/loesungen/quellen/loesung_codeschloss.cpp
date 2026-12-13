@@ -78,6 +78,11 @@ void setup() {
   pinMode(P_GRUEN, OUTPUT);
   pinMode(P_ROT, OUTPUT);
   pinMode(P_TUER, OUTPUT);
+  // Ausgänge ausdrücklich ausschalten: Keypad.h ersetzt mit dem STM32-Core 3.x pinMode() durch eine Nachbildung,
+  // die vor jedem pinMode(…, OUTPUT) den Pin auf HIGH setzt – sonst leuchten Rot und Tür nach dem Start.
+  digitalWrite(P_GRUEN, LOW);
+  digitalWrite(P_ROT, LOW);
+  digitalWrite(P_TUER, LOW);
 #if STUFE == 1 || STUFE == 4
   for (int z = 0; z < ZEILEN; z++) pinMode(zeilenPins[z], INPUT_PULLUP);
   for (int s = 0; s < SPALTEN; s++) pinMode(spaltenPins[s], INPUT);
