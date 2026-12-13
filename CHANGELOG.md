@@ -4,6 +4,7 @@ Kurzfassung je Version. Die Erweiterung gibt es unter **Releases** als `elam-<Ve
 
 ## 0.17.9 – 13.12.2026
 
+- Handbuch ohne Versionsgeschichte (Anhang E entfällt; Änderungen stehen nur noch hier).
 - **Codeschloss mit externen Pull-up-Widerständen** (10 kΩ nach 3,3 V an den Zeilen R1–R4): Mit dem STM32-Core 3.x
   schaltet `Keypad.h` den eingebauten Pull-up nicht ein – auf der echten Platine würden die Zeilen sonst schweben.
   Lösung und Schüler-Sketch schalten außerdem Rot und Tür nach dem Start aus (`Keypad.h` setzt jeden Ausgang beim
