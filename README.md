@@ -39,9 +39,10 @@ Die Oberfläche ist auf Deutsch.
 - **MQTT-Protokollanalyse:** In der Wetterstation spricht der Controller über ein WLAN-Modul mit einem
   simulierten Broker. Ablauf, Pakete, Broker-Zustand und AT-Befehle lassen sich Byte für Byte nachverfolgen.
 
-**Nebeneinander:** die Ampel und ihre Signale (Timing-Diagramm) gleichzeitig – ohne hin- und herzuschalten.
+**Nebeneinander:** die Lernsituation und ihre Signale gleichzeitig – hier die I2C-Ampel mit SCL/SDA und den
+entschlüsselten Bytes (Adresse, Daten, ACK/NACK).
 
-![Nebeneinander: die Ampel und ihre Signale (Timing-Diagramm) gleichzeitig](docs/bilder/nebeneinander.png)
+![Nebeneinander: I2C-Ampel und ihre Signale mit Bytes-Anzeige](docs/bilder/nebeneinander.png)
 
 ![Lernsituation Wetterstation mit MQTT](docs/bilder/wetterstation.png)
 
@@ -88,7 +89,7 @@ Auf Wunsch zeigt ELAM den Stromfluss.
 
 Beispiele und Dateiformat: [`sketches/aufbau-beispiel`](sketches/aufbau-beispiel), [`sketches/aufbau-lcd`](sketches/aufbau-lcd).
 
-![Versuchsaufbau: NUCLEO-C031C6 mit TMP36 und LCD 1602 am I2C-Bus (Beispiel sketches/aufbau-lcd)](docs/bilder/versuchsaufbau.png)
+![Versuchsaufbau beim Bearbeiten: Werkzeugleiste, Bauteilbibliothek und das ausgewählte LCD 1602 mit seiner Leiste (Beispiel sketches/aufbau-lcd)](docs/bilder/versuchsaufbau.png)
 
 ## Handbuch
 

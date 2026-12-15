@@ -107,7 +107,7 @@ export const MQTT_HTML = `
       <button type="button" class="ibtn" data-info="mq-at" title="Erklärung ein-/ausblenden" aria-expanded="false">i</button></div>
     <div class="ibox" data-ibox="mq-at" hidden><button type="button" class="ix" data-info="mq-at" title="Ausblenden" aria-label="Erklärung ausblenden">✕</button>
       <p>Der Sketch spricht nicht selbst MQTT: Er schickt Textzeilen (AT-Befehle, Ende mit CR LF) über Serial1 an das WLAN-Modul. Das Modul baut daraus die MQTT-Pakete und antwortet mit OK oder ERROR. Nachrichten abonnierter Topics meldet es mit +MQTTSUBRECV.</p>
-      <p>Die einzelnen Bytes siehst du im Bereich Timing (Haken „Bytes anzeigen“, Zeilen PB6 und PB7).</p></div>
+      <p>Die einzelnen Bytes siehst du im Bereich Signale (Haken „Bytes anzeigen“, Zeilen PB6 und PB7).</p></div>
     <div class="mqat" id="mq-at"></div>
   </section>
 </section>`;
