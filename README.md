@@ -5,7 +5,7 @@ ELAM ist eine Erweiterung für Visual Studio Code, die Programme für das Board 
 Sketch wie gewohnt mit dem Arduino-Framework (STM32duino) – **in PlatformIO oder in der Arduino IDE** –, bauen ihn
 und sehen in ELAM, was der Mikrocontroller und die angeschlossene Hardware damit tun.
 
-ELAM ist für den Unterricht an beruflichen Schulen entstanden (Mikrocontrollertechnik, Automatisierungstechnik).
+ELAM ist für den Unterricht am Technischen Gymnasium und an Berufsschulen entwickelt worden.
 Die Oberfläche ist auf Deutsch.
 
 > ⬇️ **Download:** [**elam-0.18.1.vsix**](https://codeberg.org/puter/elam/releases/download/v0.18.1/elam-0.18.1.vsix) (aktuelle Version) –
