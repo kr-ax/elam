@@ -8,6 +8,11 @@ und sehen in ELAM, was der Mikrocontroller und die angeschlossene Hardware damit
 ELAM ist für den Unterricht an beruflichen Schulen entstanden (Mikrocontrollertechnik, Automatisierungstechnik).
 Die Oberfläche ist auf Deutsch.
 
+> ⬇️ **Download:** [**elam-0.18.1.vsix**](https://codeberg.org/puter/elam/releases/download/v0.18.1/elam-0.18.1.vsix) (aktuelle Version) –
+> alle Dateien und frühere Versionen unter [**Releases**](https://codeberg.org/puter/elam/releases/latest). Installieren: in VS Code
+> **Erweiterungen → ⋯ → Aus VSIX installieren …** ([Anleitung](#installation)). Vorlagen zum direkten Herunterladen:
+> [PlatformIO](https://codeberg.org/puter/elam/releases/download/v0.18.1/elam-vorlage-blinkly.zip) · [Arduino IDE](https://codeberg.org/puter/elam/releases/download/v0.18.1/elam-vorlage-arduino.zip)
+>
 > 📖 **Handbuch:** [PDF](docs/ELAM-Handbuch.pdf) zum Lesen und Drucken, [OpenDocument](docs/ELAM-Handbuch.odt) zum Bearbeiten
 > (LibreOffice/Word) – Installation, Bedienung, alle Lernsituationen mit Aufgaben und Musterlösungen sowie der
 > Versuchsaufbau (früher „Eigener Aufbau“) mit Bauteilbibliothek und allen Bauteilbeschreibungen.
@@ -34,11 +39,15 @@ Die Oberfläche ist auf Deutsch.
 - **MQTT-Protokollanalyse:** In der Wetterstation spricht der Controller über ein WLAN-Modul mit einem
   simulierten Broker. Ablauf, Pakete, Broker-Zustand und AT-Befehle lassen sich Byte für Byte nachverfolgen.
 
+**Nebeneinander:** die Ampel und ihre Signale (Timing-Diagramm) gleichzeitig – ohne hin- und herzuschalten.
+
+![Nebeneinander: die Ampel und ihre Signale (Timing-Diagramm) gleichzeitig](docs/bilder/nebeneinander.png)
+
 ![Lernsituation Wetterstation mit MQTT](docs/bilder/wetterstation.png)
 
-| Pinout | MQTT-Ablauf |
+| Pins | MQTT-Ablauf |
 |---|---|
-| ![Pinout des STM32C031C6](docs/bilder/pinout.png) | ![MQTT-Ablaufdiagramm](docs/bilder/mqtt.png) |
+| ![Pins des STM32C031C6 mit den Details zu PA5](docs/bilder/pins.png) | ![MQTT-Ablaufdiagramm](docs/bilder/mqtt.png) |
 
 ### Lernsituationen
 
@@ -95,7 +104,7 @@ für den Unterricht erhalten.
 
 Voraussetzung: Visual Studio Code. Gebaut wird wahlweise mit **PlatformIO** oder mit der **Arduino IDE**.
 
-1. Die Datei `elam-X.Y.Z.vsix` unter **Releases** herunterladen.
+1. Die Datei `elam-X.Y.Z.vsix` unter [**Releases**](https://codeberg.org/puter/elam/releases/latest) herunterladen (aktuell [elam-0.18.1.vsix](https://codeberg.org/puter/elam/releases/download/v0.18.1/elam-0.18.1.vsix)).
 2. In VS Code links **Erweiterungen** öffnen, oben auf **⋯** klicken und **Aus VSIX installieren …** wählen.
 3. Programm bauen und den Ordner in VS Code öffnen, dann im Explorer **Doppelklick auf `aufbau.elam`** (liegt in beiden
    Vorlagen) – oder Befehlspalette → **ELAM: Simulator öffnen**. ELAM findet die Firmware selbst und lädt sie nach jedem
