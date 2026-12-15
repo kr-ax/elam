@@ -86,7 +86,7 @@ with sync_playwright() as p:
     shot(pg, 'info_5_pipeline_offen')
 
     # Timer
-    pg.click('#sub-timer-btn'); feed(pg, D['halted'])
+    pg.click('#nav-timer'); feed(pg, D['halted'])
     check(not pg.is_visible('text=Hardware-Timer als Blockschaltbild'), 'Timer: Einleitung verborgen')
     check(pg.is_visible('#tm-state'), 'Timer: Zustandsmeldung sichtbar')
     check(not pg.is_visible('#tm-meas') and not pg.is_visible('.tmexpl'), 'Timer: Karteninhalte verborgen')
@@ -139,7 +139,7 @@ with sync_playwright() as p:
     pg.click('#nav-cpu'); pg.click('#sub-pipe-btn')
     check(pg.is_visible('text=Lehrbuchmodell:') and 'on' in pg.get_attribute('.ibtn[data-info="pipe"]', 'class'), 'Gemerkt: Pipeline-Erklärung offen')
     check(not pg.is_visible('[data-ibox="pcol"]'), 'Gemerkt: Farben weiter zu')
-    pg.click('#sub-timer-btn')
+    pg.click('#nav-timer')
     check(pg.evaluate('() => document.querySelector("[data-ifold=\\"tm-run\\"]").classList.contains("open")'), 'Gemerkt: Karte Durchgang offen')
     b.close()
 

@@ -45,25 +45,25 @@ export const LED_COL: Record<string, string> = { rot: '#ff3030', gruen: '#2fd162
 function led(color: string): Art {
   const c = LED_COL[color] ?? LED_COL.rot;
   let s = `<circle class="ae-glow" cx="20" cy="22" r="24" fill="${c}" opacity="0" filter="url(#ae-glowf)"/>`;
-  s += leadv(14, 44, 70) + leadv(26, 44, 64);
+  s += leadv(14, 44, 70) + leadv(26, 44, 58);   // Kathode 12 Einheiten (= 1 Raster) kürzer
   s += `<path d="M5,38 H35 V44 H5 Z" fill="${c}"/><path d="M5,38 H35 V44 H5 Z" fill="#000" opacity=".22"/><rect x="33" y="38" width="2" height="6" fill="#000" opacity=".25"/>`;
   s += `<path class="ae-dome" d="M7,39 V18 A13,13 0 0 1 33,18 V39 Z" fill="${c}" opacity=".78"/>`;
   s += `<path d="M13.2,39 V29 h1.6 V39 Z M22,39 V31 h-1 l1.5,-3 h6 l1.5,3 h-1 V39 h-1.6 V32 h-3.8 V39 Z" fill="#000" opacity=".13"/>`;
   s += `<path d="M7,39 V18 A13,13 0 0 1 33,18 V39 Z" fill="url(#ae-shadev)" opacity=".55"/>`;
   s += `<path d="M11.5,34 V18.5 A8.5,8.5 0 0 1 16.5,10.5" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.2" stroke-linecap="round"/>`;
   s += `<circle class="ae-glow" cx="20" cy="20" r="7" fill="#fff" opacity="0" data-hl="1"/>`;
-  return { svg: s, w: 40, h: 70, pins: { A: [14, 70], K: [26, 64] }, scale: 1.5 };
+  return { svg: s, w: 40, h: 70, pins: { A: [14, 70], K: [26, 58] }, scale: 1.5 };
 }
 
 function rgbled(): Art {
   let s = '';
   for (const [k, c] of [['R', '#ff3030'], ['G', '#2fd162'], ['B', '#3b82f6']]) s += `<circle class="ae-glow" data-k="${k}" cx="23" cy="24" r="24" fill="${c}" opacity="0" filter="url(#ae-glowf)"/>`;
-  s += [[5, 66], [17, 72], [29, 66], [41, 66]].map(([x, l]) => leadv(x, 48, l)).join('');
+  s += [[5, 60], [17, 72], [29, 60], [41, 60]].map(([x, l]) => leadv(x, 48, l)).join('');   // K 1 Raster länger
   s += '<path d="M4,42 H42 V48 H4 Z" fill="#e6e8ea"/><path d="M7,43 V20 A16,16 0 0 1 39,20 V43 Z" fill="#e8ecf2" opacity=".85"/>';
   s += '<path d="M7,43 V20 A16,16 0 0 1 39,20 V43 Z" fill="url(#ae-shadev)" opacity=".5"/>';
   s += '<path d="M12,38 V21 A11,11 0 0 1 18,11" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2.4" stroke-linecap="round"/>';
   s += pinLabel(5, 79, 'R') + pinLabel(17, 79, 'K') + pinLabel(29, 79, 'G') + pinLabel(41, 79, 'B');
-  return { svg: s, w: 46, h: 72, pins: { R: [5, 66], K: [17, 72], G: [29, 66], B: [41, 66] }, scale: 1.5 };
+  return { svg: s, w: 46, h: 72, pins: { R: [5, 60], K: [17, 72], G: [29, 60], B: [41, 60] }, scale: 1.5 };
 }
 
 function button(): Art {
@@ -99,9 +99,9 @@ function rail(len: number): Art {
   const L = Math.max(120, len);
   let s = `<rect x="0" y="0" width="${L}" height="48" rx="5" fill="#eceae2" stroke="#c9c4b4"/>`;
   s += `<line x1="22" y1="6" x2="${L - 10}" y2="6" stroke="#2563eb" stroke-width="1.4"/><line x1="22" y1="42" x2="${L - 10}" y2="42" stroke="#dc2626" stroke-width="1.4"/>`;
-  for (let x = 28; x < L - 10; x += 18) s += `<rect x="${x - 1.8}" y="12.2" width="3.6" height="3.6" fill="#5b5b5b"/><rect x="${x - 1.8}" y="32.2" width="3.6" height="3.6" fill="#5b5b5b"/>`;
-  s += '<text x="6" y="18" font-size="11" fill="#2563eb" font-weight="700">−</text><text x="6" y="38" font-size="11" fill="#dc2626" font-weight="700">+</text>';
-  return { svg: s, w: L, h: 48, pins: { '-': [28, 14], '+': [28, 34] }, scale: 1 };
+  for (let x = 28; x < L - 10; x += 18) s += `<rect x="${x - 1.8}" y="12.2" width="3.6" height="3.6" fill="#5b5b5b"/><rect x="${x - 1.8}" y="30.2" width="3.6" height="3.6" fill="#5b5b5b"/>`;
+  s += '<text x="6" y="18" font-size="11" fill="#2563eb" font-weight="700">−</text><text x="6" y="36" font-size="11" fill="#dc2626" font-weight="700">+</text>';
+  return { svg: s, w: L, h: 48, pins: { '-': [28, 14], '+': [28, 32] }, scale: 1 };   // Lochabstand 18 = Raster
 }
 
 // Steckbrett: Spalte c (1 … 30) bei x = 30 + (c − 1) · 18; Reihen a–e, f–j, Schienen o−, o+ (oben), u+, u− (unten)
@@ -192,17 +192,17 @@ function seg7(color: string): Art {
   const c = LED_COL[color] ?? LED_COL.rot;
   // Anschlüsse wie 5161AS: oben g f COM a b, unten e d COM c dp (Rastermaß 12 Einheiten)
   const top = ['g', 'f', 'COM2', 'a', 'b'], bot = ['e', 'd', 'COM', 'c', 'dp'];
-  let s = top.map((_, i) => leadv(6 + i * 12, -10, 0)).join('') + bot.map((_, i) => leadv(6 + i * 12, 84, 94)).join('');
+  let s = top.map((_, i) => leadv(6 + i * 12, -10, 0)).join('') + bot.map((_, i) => leadv(6 + i * 12, 84, 98)).join('');   // unten 108 Einheiten unter oben = 9 Raster
   s += '<rect x="-2" y="0" width="56" height="84" rx="2" fill="#1a1b1e"/><rect x="-2" y="0" width="56" height="84" rx="2" fill="url(#ae-shadev)" opacity=".3"/>';
   s += '<g transform="skewX(-7) translate(5,0)">';
   for (const [k, d] of Object.entries(SEG_PATH)) s += `<path class="ae-seg" data-k="${k}" d="${d}" fill="${c}" opacity=".12"/>`;
   s += '</g>' + `<circle class="ae-seg" data-k="dp" cx="49" cy="71" r="2.8" fill="${c}" opacity=".12"/>`;
   top.forEach((n, i) => { s += pinLabel(6 + i * 12, -13, n === 'COM2' ? 'COM' : n, 5); });
-  bot.forEach((n, i) => { s += pinLabel(6 + i * 12, 101, n, 5); });
+  bot.forEach((n, i) => { s += pinLabel(6 + i * 12, 105, n, 5); });
   const pins: Record<string, [number, number]> = {};
   top.forEach((n, i) => { pins[n] = [6 + i * 12, -10]; });
-  bot.forEach((n, i) => { pins[n] = [6 + i * 12, 94]; });
-  return { svg: s, w: 54, h: 104, pins, scale: 1.5 };
+  bot.forEach((n, i) => { pins[n] = [6 + i * 12, 98]; });
+  return { svg: s, w: 54, h: 108, pins, scale: 1.5 };
 }
 
 function ledbar(): Art {

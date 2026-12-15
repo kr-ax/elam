@@ -8,7 +8,7 @@ import type { FromWorker, ToWorker } from './worker.ts';
 
 const EMPTY: SimSnapshot = {
   state: 'empty', ledOn: false, outputs: pinOutputs([]), pins: [], cycles: 0, simSeconds: 0, pc: 0, realtimeFactor: null, speed: 1,
-  message: 'Keine Firmware geladen.', debug: false, cpu: EMPTY_CPU, breakpoints: [], pipeline: null, memory: null, stack: null, timing: null, console: null, timers: null, scene: null, adc: null,
+  message: 'Keine Firmware geladen.', debug: false, cpu: EMPTY_CPU, breakpoints: [], pipeline: null, memory: null, stack: null, timing: null, console: null, timers: null, timersOn: [], scene: null, adc: null,
 };
 
 /** Steuert den Simulator-Thread und merkt sich den letzten Zustand. */

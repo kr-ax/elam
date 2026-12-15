@@ -126,7 +126,7 @@ with sync_playwright() as p:
         if not big: pg.screenshot(path=os.path.join(OUT, f'dusk_narrow_{theme}.png'), full_page=True)
         # Chip-Ansicht: PA0 als ADC-Eingang
         feed(DK['dark'])
-        pg.click('#nav-cpu'); pg.click('#sub-chip-btn'); pg.wait_for_timeout(80)
+        pg.click('#nav-pins'); pg.wait_for_timeout(80)
         ttl = pg.evaluate('''() => [...document.querySelectorAll('title')].map(t => t.textContent).filter(t => t.indexOf('· PA0 ·') >= 0)''')
         check(any('A/D-Wandler ADC_IN0' in t for t in ttl), f'{tag} Chip: PA0 „Analog · A/D-Wandler ADC_IN0“ {ttl}')
         if big and theme == 'dark': pg.locator('#view-chip').screenshot(path=os.path.join(OUT, f'dusk_chip_{theme}.png'))

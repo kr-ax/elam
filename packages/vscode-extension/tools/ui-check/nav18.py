@@ -1,0 +1,75 @@
+# Menüführung seit 0.18.0: Leiste mit Namen der Lernsituation, „Beobachten“ (Signale, Pins, Timer, MQTT nur bei MQTT),
+# „Für Fortgeschrittene“ (Prozessor); Hinweis, was benutzt wird; „Dazu ansehen“ mit Vorauswahl; Rückweg; Pinschilder;
+# Kopfleiste mit Zustandsplakette und Menü „Tempo ▾“; Einzelschritt ohne Debug-Kästchen.
+# Vorher: node tools/ui-check/gen.ts && node tools/ui-check/gen-crossing.ts
+import json, os, tempfile
+from playwright.sync_api import sync_playwright
+
+OUT = os.environ.get('M0_UI', os.path.join(tempfile.gettempdir(), 'm0-ui'))
+C = json.load(open(os.path.join(OUT, 'crossing-snaps.json')))
+S = json.load(open(os.path.join(OUT, 'snaps.json')))
+fails, errors = [], []
+def check(c, m):
+    print(('ok   ' if c else 'FAIL ') + m)
+    if not c: fails.append(m)
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for theme, width in (('dark', 1280), ('light', 1280), ('dark', 760)):
+        tag = f'[{theme} {width}]'
+        pg = b.new_page(viewport={'width': width, 'height': 900})
+        pg.on('pageerror', lambda e: errors.append(str(e)))
+        pg.goto('file://' + os.path.join(OUT, f'page_{theme}.html'))
+        posted = lambda cmd: pg.evaluate('c => (window.__posted || []).filter(m => m.cmd === c).map(m => m.value)', cmd)
+        feed = lambda s, f='bahnuebergang.elf': (pg.evaluate('a => window.postMessage({type:"state", snapshot:a[0], file:a[1], speedValue:"1"}, "*")', [s, f]), pg.wait_for_timeout(120))
+        first = lambda sel: pg.inner_text(sel).split('\n')[0]
+        # Blinkly: kein MQTT, keine Musterlösungs-Box ohne Lösung, Zustandsplakette
+        feed(S['blink'], 'firmware.elf')
+        check(pg.is_hidden('#nav-mqtt'), f'{tag} Blinkly: kein MQTT in der Leiste')
+        check(first('#nav-sketch .lbl') == 'Blinkly' and pg.inner_text('#grp-ls') == 'Lernsituation', f'{tag} Leiste trägt den Namen: {first("#nav-sketch .lbl")}')
+        check(pg.inner_text('#st-word') == 'Läuft' and '●' in pg.inner_text('#st-pill') and ' s' in pg.inner_text('#st-time'), f'{tag} Plakette: {pg.inner_text("#st-pill")}')
+        check(pg.inner_text('#msg') == '', f'{tag} keine Meldungszeile ohne Fehler')
+        # Menü „Tempo ▾“
+        check(pg.is_hidden('#speed') and pg.is_hidden('#load'), f'{tag} Tempo und Programm laden im Menü')
+        pg.click('#more-btn'); check(pg.is_visible('#speed') and pg.is_visible('#load') and 'Programm laden' in pg.inner_text('#load'), f'{tag} Menü öffnet')
+        pg.select_option('#speed', '0.1'); check(posted('speed')[-1] == '0.1' and pg.inner_text('#more-speed') == '0,1×', f'{tag} Tempo gewählt: {pg.inner_text("#more-speed")}')
+        pg.keyboard.press('Escape'); check(pg.is_hidden('#more-menu'), f'{tag} Esc schließt das Menü')
+        # Bahnübergang: TIM3 aktiv, Dazu ansehen, Rückweg
+        pg.select_option('#scenario', 'bahnuebergang'); feed(C['real'])
+        check(C['real'].get('timersOn') == ['TIM3'], 'Snapshot meldet TIM3 als laufend: %r' % C['real'].get('timersOn'))
+        check(pg.inner_text('#use-timer') == 'TIM3 aktiv' and 'use' in pg.get_attribute('#use-timer', 'class'), f'{tag} Leiste: Timer · {pg.inner_text("#use-timer")}')
+        check('Pins im Einsatz' in pg.inner_text('#use-pins'), f'{tag} Leiste: Pins · {pg.inner_text("#use-pins")}')
+        chips = pg.locator('#cx .cxg > button:first-child').all_inner_texts()
+        check(pg.locator('#cx .cxg > button.cxs').count() == 3, f'{tag} je Chip ein „⇆ daneben“')
+        check(len(chips) == 3 and chips[0].startswith('◷') and 'TIM3' in chips[0] and 'Signale' in chips[1] and 'Pins' in chips[2], f'{tag} Dazu ansehen: {chips}')
+        if width > 800: pg.screenshot(path=os.path.join(OUT, f'nav18_lernsituation_{theme}.png'))
+        pg.click('#cx button:has-text("Timer")'); feed(C['real'])
+        check('active' in pg.get_attribute('#nav-timer', 'class') and pg.is_visible('#sub-timer') and posted('tmview')[-1] is True, f'{tag} Chip Timer öffnet den Timer')
+        check(pg.is_visible('#crumb-back') and pg.inner_text('#crumb-here') == 'Timer' and 'Bahnübergang' in pg.inner_text('#crumb-ls'), f'{tag} Pfad: {pg.inner_text("#crumb")}')
+        check(pg.is_hidden('#dbg-on') and pg.is_hidden('#tab-dbg .subtabs'), f'{tag} Timer ohne Debug-Leiste und Prozessor-Reiter')
+        if width > 800: pg.screenshot(path=os.path.join(OUT, f'nav18_timer_{theme}.png'))
+        pg.click('#crumb-back')
+        check('active' in pg.get_attribute('#nav-sketch', 'class') and pg.is_visible('#view-parts') and pg.is_hidden('#crumb'), f'{tag} Zurück zur Lernsituation')
+        check(posted('tmview')[-1] is False, f'{tag} Rückweg bestellt die Timer-Daten ab')
+        # Pinschild der Anlage → Pins mit diesem Pin
+        n = pg.locator('#stage .pintag').count()
+        check(n >= 3, f'{tag} Pinschilder anklickbar ({n})')
+        pg.locator('#stage .pintag', has_text='PA11').first.click(); feed(C['real'])
+        check('active' in pg.get_attribute('#nav-pins', 'class') and pg.inner_text('#pdet .pname') == 'PA11', f'{tag} Pinschild PA11 öffnet Pins mit PA11')
+        # Prozessor: Einzelschritt ohne Debug-Kästchen
+        pg.click('#nav-cpu'); feed(C['real'])
+        check(pg.is_visible('#step') and not pg.is_disabled('#step') and 'Haltepunkte beachten' in pg.inner_text('#tab-dbg .dbgbar'), f'{tag} Einzelschritt frei, Kästchen heißt „Haltepunkte beachten“')
+        check('Aufruf am Stück' in pg.inner_text('#stepover'), f'{tag} „Aufruf am Stück“')
+        pg.click('#step')
+        check(posted('debug')[-1] is True and len(posted('step')) >= 1, f'{tag} Einzelschritt schaltet Haltepunkte ein und schrittet')
+        # Wetterstation: MQTT erscheint
+        pg.select_option('#scenario', 'wetterstation-mqtt'); pg.wait_for_timeout(80)
+        check(pg.is_visible('#nav-mqtt'), f'{tag} Wetterstation: MQTT in der Leiste')
+        pg.select_option('#scenario', 'blinkly'); pg.wait_for_timeout(80)
+        check(pg.is_hidden('#nav-mqtt'), f'{tag} zurück bei Blinkly: MQTT wieder weg')
+        sx = pg.evaluate('() => document.documentElement.scrollWidth - document.documentElement.clientWidth')
+        check(sx <= 1, f'{tag} kein waagrechter Überlauf ({sx})')
+        pg.close()
+    b.close()
+print('Konsole/Fehler:', errors or 'keine')
+print('FEHLER:', len(fails) + len(errors))

@@ -13,7 +13,11 @@
  * Koordinaten: Zeichenfläche „Eigener Aufbau“, Platine links oben bei (110, 60), Maßstab 0,8 der Bildpunkte aus UM2953.
  */
 
-export const BOARD = { ox: 110, oy: 60, k: 0.8, w: 590 * 0.8, h: 695 * 0.8 } as const;
+// Seit 0.18.0 liegen alle Stifte auf dem Panelraster GRID (18 Zeichenpunkte = 2,54 mm): Platine leicht verschoben,
+// Stiftspalten und -reihen auf das Raster gerundet.
+export const GRID = 18;
+const snap = (v: number): number => Math.round(v / GRID) * GRID;
+export const BOARD = { ox: 104.4, oy: 60.4, k: 0.8, w: 590 * 0.8, h: 695 * 0.8 } as const;
 
 /** Signale, die keine Port-Pins sind */
 export type SupplySignal = 'GND' | '3V3' | '5V' | 'VIN' | 'E5V' | 'VDD' | 'AVDD' | 'AGND' | 'IOREF' | 'NRST' | '5V-USB-CHG' | 'NC' | 'UNKLAR';
@@ -36,8 +40,8 @@ export interface BoardPin {
 const X = (rx: number): number => BOARD.ox + BOARD.k * rx;
 const Y = (ry: number): number => BOARD.oy + BOARD.k * ry;
 /** y einer Morpho-Reihe 1 … 19 */
-export const rowY = (r: number): number => Y(262 + (r - 1) * 22.5);
-export const COL = { c7o: X(27), c7i: X(50), al: X(88), ar: X(503), c10i: X(545), c10o: X(567) } as const;
+export const rowY = (r: number): number => snap(Y(262)) + (r - 1) * GRID;
+export const COL = { c7o: snap(X(27)), c7i: snap(X(50)), al: snap(X(88)), ar: snap(X(503)), c10i: snap(X(545)), c10o: snap(X(567)) } as const;
 
 const CN7_ODD = ['PD0', 'PD2', 'VDD', 'PA14', 'NC', 'NC', 'PA13', 'NC', 'PC6', 'GND', 'NC', 'PC13', 'PC14', 'NC', 'PF0', 'PF1', 'NC', 'PB11', 'PA2'];
 // CN7-4, CN10-16 und CN10-34 nach UM2953 Rev 2, Abb. 7: zweiter Stift für PD2, PB12 bzw. PB0 (bis 0.17.5 „unklar“).

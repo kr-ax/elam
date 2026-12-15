@@ -18,8 +18,7 @@ with sync_playwright() as p:
         pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
         pg.on('console', lambda m: errors.append(m.text[:120]) if m.type in ('error', 'warning') else None)
         pg.goto('file://' + os.path.join(OUT, f'page_{theme}.html'))
-        pg.click('#nav-cpu')
-        pg.click('#sub-timer-btn')
+        pg.click('#nav-timer')
         posted = pg.evaluate('window.__posted.filter(m => m.cmd === "tmview")')
         check(posted and posted[-1]['value'] is True, f'{tag} Öffnen sendet tmview=true')
         def feed(arr, sv='1'):
@@ -85,8 +84,8 @@ with sync_playwright() as p:
         check('größer 0' in out2, f'{tag} Rechner 0 Hz')
         pg.fill('#tc-f', '440')
         pg.screenshot(path=os.path.join(OUT, f'timer_{theme}_{width}.png'), full_page=True)
-        # Unterreiter wechseln schließt die Ansicht
-        pg.click('#sub-code-btn')
+        # Bereich wechseln schließt die Ansicht (seit 0.18.0 ist Timer ein eigener Bereich)
+        pg.click('#nav-cpu')
         posted = pg.evaluate('window.__posted.filter(m => m.cmd === "tmview")')
         check(posted[-1]['value'] is False, f'{tag} Verlassen sendet tmview=false')
         pg.close()

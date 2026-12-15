@@ -8,8 +8,9 @@ und sehen in ELAM, was der Mikrocontroller und die angeschlossene Hardware damit
 ELAM ist für den Unterricht an beruflichen Schulen entstanden (Mikrocontrollertechnik, Automatisierungstechnik).
 Die Oberfläche ist auf Deutsch.
 
-> 📖 **Handbuch (OpenDocument, LibreOffice/Word):** [docs/ELAM-Handbuch.odt](docs/ELAM-Handbuch.odt) – Installation, Bedienung, alle
-> Lernsituationen mit Aufgaben und Musterlösungen sowie der Versuchsaufbau (früher „Eigener Aufbau“) mit Bauteilbibliothek.
+> 📖 **Handbuch:** [PDF](docs/ELAM-Handbuch.pdf) zum Lesen und Drucken, [OpenDocument](docs/ELAM-Handbuch.odt) zum Bearbeiten
+> (LibreOffice/Word) – Installation, Bedienung, alle Lernsituationen mit Aufgaben und Musterlösungen sowie der
+> Versuchsaufbau (früher „Eigener Aufbau“) mit Bauteilbibliothek und allen Bauteilbeschreibungen.
 >
 > 📝 **Änderungen:** [CHANGELOG.md](CHANGELOG.md)
 
@@ -25,8 +26,11 @@ Die Oberfläche ist auf Deutsch.
   Tastern auf Wunsch mit Prellen.
 - **Musterlösungen:** Zu fast jeder Lernsituation gibt es eine eingebaute Musterlösung (Haken „Musterlösung“).
   Für die Lernsituation „Markise mit Windwächter“ ist keine Musterlösung veröffentlicht.
-- **Blick in den Controller:** Pinout mit Zustand jedes Pins, Timing-Diagramm, Assembler, Codespeicher, Stack,
-  Pipeline und eine Timer-Seite mit Rechner für `setPrescaleFactor()` und `setOverflow()`.
+- **Klare Menüführung (seit 0.18.0):** Links steht die offene Lernsituation, darunter, was man dazu beobachten kann –
+  **Signale** (Timing-Diagramm), **Pins**, **Timer** –, mit einem Hinweis, was das Programm gerade benutzt. „Dazu
+  ansehen“ springt direkt hin, „‹ Zurück“ wieder zurück. Der **Prozessor** (Assembler, Codespeicher, Stack, Pipeline)
+  steht unter „Für Fortgeschrittene“. **Nebeneinander** zeigt z. B. Ampel und Timer gleichzeitig. Die Timer-Seite hat
+  einen Rechner für `setPrescaleFactor()` und `setOverflow()`.
 - **MQTT-Protokollanalyse:** In der Wetterstation spricht der Controller über ein WLAN-Modul mit einem
   simulierten Broker. Ablauf, Pakete, Broker-Zustand und AT-Befehle lassen sich Byte für Byte nachverfolgen.
 
@@ -55,12 +59,18 @@ Im Versuchsaufbau steckt man eigene Schaltungen am NUCLEO-C031C6 zusammen – an
 und an den Arduino-Buchsen. Bauteile: Widerstand, LED, RGB-LED, Taster, Schalter, Poti, Verteiler, Steckbrett,
 Lichtsensor (LDR), TMP36, Reedkontakt, Summer, Servo SG90, Relais-Modul, 7-Segment-Anzeige, LED-Balken, 74HC595,
 PCF8574 und LCD 1602 (I2C). ELAM zeichnet den Aufbau, rechnet die Schaltung vereinfacht (Netze, Pegel, LED-Strom,
-Spannung am ADC) und färbt im Lauf die Leitungen nach ihrem Pegel. Eine Prüfleiste meldet Kurzschluss, LED ohne
-Vorwiderstand, offene Eingänge und fehlende Pull-Widerstände; auf Wunsch zeigt ELAM den Stromfluss.
+Spannung am ADC) und färbt im Lauf die Leitungen nach ihrem Pegel, mit den Kürzeln H, L, PWM und ~ an der Platine.
+Die **Prüfung des Aufbaus** meldet Kurzschluss, LED ohne Vorwiderstand, offene Eingänge und fehlende Pull-Widerstände,
+sagt, was zu tun ist, und springt mit „Zeigen“ zum Bauteil; bei Warnungen steht ein gelbes Dreieck in der Menüleiste.
+Auf Wunsch zeigt ELAM den Stromfluss.
 
 - **Bearbeiten** über die Menüleiste mit Symbolen (Kurzbeschreibung beim Überfahren): Bauteile aus der Bibliothek ziehen,
-  verdrahten, Drähte nachträglich ändern, beschriften, drehen, löschen, rückgängig; Eigenschaften per Rechtsklick;
-  Zoom mit Strg + Mausrad; Bibliothek einklappbar.
+  verdrahten, Drähte nachträglich ändern, beschriften, drehen, löschen, rückgängig; über dem ausgewählten Bauteil
+  eine kleine Leiste (Eigenschaften …, Beschreibung, Drehen, Bezeichnung, Löschen), an einer angeklickten Leitung
+  ebenso (Farbe …, Knicke weg, Löschen) – ein Klick auf eine Leitung im Lauf beginnt das Bearbeiten; Bezeichnungen frei
+  verschiebbar; alle Anschlüsse rasten auf das Raster ein; Zoom mit Strg + Mausrad; Bibliothek einklappbar.
+- **Bauteilbeschreibungen** für alle 19 Bauteile in einem eigenen Fenster: Anschlüsse, Daten, Funktionsweise und ein
+  kurzes STM32duino-Beispiel, das man in den Editor übernehmen kann (dieselben Texte im Handbuch, Anhang E).
 - **Speichern:** Jeder Versuchsaufbau ist eine Textdatei `*.elam`. Ist ein PlatformIO-Projekt geöffnet, speichert ELAM jede
   Änderung sofort im Projektordner. Ohne Projekt bleibt der Aufbau im Speicher („● nicht gespeichert“), bis man
   **Speichern unter …** wählt. Speichern unter fragt immer nach dem Ort, z. B. für eine Vorlage; **Öffnen …** lädt eine
@@ -73,9 +83,9 @@ Beispiele und Dateiformat: [`sketches/aufbau-beispiel`](sketches/aufbau-beispiel
 
 ## Handbuch
 
-Das [Handbuch](docs/ELAM-Handbuch.odt) (OpenDocument-Text, Ausgabe mit Musterlösungen) erklärt Installation, Oberfläche,
-alle Lernsituationen mit Aufgaben, Startgerüsten und Musterlösungen sowie den Versuchsaufbau mit Bauteilbibliothek,
-Prüfleiste und Stromfluss. Die Musterlösung zur Lernsituation „Markise mit Windwächter“ wird Ende Dezember 2026
+Das Handbuch ([PDF](docs/ELAM-Handbuch.pdf), [OpenDocument-Text](docs/ELAM-Handbuch.odt); Ausgabe mit Musterlösungen) erklärt
+Installation, Oberfläche, alle Lernsituationen mit Aufgaben, Startgerüsten und Musterlösungen sowie den Versuchsaufbau mit
+Bauteilbibliothek, Prüfung des Aufbaus und Stromfluss; Anhang E beschreibt alle Bauteile mit Beispielprogrammen. Die Musterlösung zur Lernsituation „Markise mit Windwächter“ wird Ende Dezember 2026
 ergänzt.
 
 Die ältere [Schülerfassung ohne Musterlösungen](docs/ELAM-Handbuch-Schuelerfassung.pdf) (Stand ELAM 0.16) bleibt

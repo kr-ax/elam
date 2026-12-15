@@ -20,7 +20,7 @@ with sync_playwright() as p:
         pg.evaluate("s => { window.__st = s }", state or {})
         pg.reload() if False else None
         post(pg, snaps[snap])
-        if view == 'chip': pg.click('#nav-cpu'); pg.click('#sub-chip-btn')  # seit 0.15.0 im Prozessor
+        if view == 'chip': pg.click('#nav-pins')  # seit 0.15.0 im Prozessor
         else: pg.click({'parts': '#nav-sketch', 'timing': '#nav-timing'}[view])
         if click: pg.evaluate("n => chipSelect(n)", click)
         post(pg, snaps[snap])

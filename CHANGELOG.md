@@ -2,6 +2,56 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es unter **Releases** als `elam-<Version>.vsix`.
 
+## 0.18.0 – 15.12.2026
+
+Neue Oberfläche nach den Apple Human Interface Guidelines: weniger auf einmal, Funktionen am Objekt, Information nie
+nur über Farbe, Fehlermeldungen mit Handlungsanweisung.
+
+- **Menüführung:** Links steht die offene Lernsituation (bzw. der Versuchsaufbau) mit Namen – „Sketch“ entfällt.
+  Darunter **Beobachten:** *Signale* (bisher Timing), *Pins* (bisher Prozessor › Pinout), *Timer* (bisher
+  Prozessor › Timer) und *MQTT* (nur bei der Wetterstation); unter **Für Fortgeschrittene** der *Prozessor*
+  (Assembler, Codespeicher, Stack, Pipeline). Ein grüner Punkt mit Text zeigt, was das Programm benutzt
+  („TIM3 aktiv“, „3 Pins im Einsatz“).
+- **Dazu ansehen:** Über der Lernsituation führen Knöpfe direkt zu Timer, Signalen und Pins (mit Vorauswahl);
+  „‹ Zurück zur Lernsituation“ führt zurück. Ein Klick auf ein Pinschild der Anlage öffnet *Pins* mit diesem Pin.
+- **Nebeneinander:** „⇆ Neben die Lernsituation“ (im Pfad oben oder als „⇆“ bei „Dazu ansehen“) zeigt links die
+  Lernsituation und rechts Signale, Pins, Timer, MQTT oder den Prozessor – beide laufen gleichzeitig, die
+  Lernsituation bleibt bedienbar. Die Trennleiste lässt sich ziehen (30 … 70 %, Doppelklick = halbe-halbe); bei
+  schmalem Fenster stehen beide Hälften untereinander. Timer-Rechner und Pin-Details ordnen sich dabei untereinander an.
+- **Kopfleiste in einer Zeile:** Lernsituation, Start/Pause/Reset als Gruppe, Zustand als Plakette mit Zeichen,
+  Wort und Zeit („● Läuft · 0,73 s“). Tempo und „Programm laden …“ (bisher „ELF wählen …“) im Menü *Tempo ▾*;
+  „Musterlösung“ erscheint nur, wenn es eine gibt. Fehlermeldungen stehen als eigene Zeile darunter.
+- **Startseite:** Karte der Struktur in denselben Begriffen wie die Leiste (ersetzt „Was du hier findest“).
+- **Prozessor:** „Einzelschritt“ und „Aufruf am Stück“ (bisher „Schritt über“) gehen ohne vorheriges Einschalten;
+  das Kästchen heißt jetzt „Haltepunkte beachten“.
+- **Versuchsaufbau – Prüfung des Aufbaus:** aufklappbarer Kasten unter der Zeichnung. Jede Zeile nennt die Stufe mit
+  Zeichen und Wort (✖ Fehler, ! Warnung, i Hinweis), sagt „So behebst du es: …“ und springt mit „Zeigen“ zum Bauteil
+  (gelber Rahmen). Bei Warnungen oder Fehlern zeigt ein gelbes Dreieck mit Anzahl in der Menüleiste und in der
+  Kopfleiste darauf; betroffene Bauteile tragen ein kleines Dreieck.
+- **Versuchsaufbau – Werkzeuge am Bauteil:** Über dem ausgewählten Bauteil erscheint eine Leiste mit
+  „Eigenschaften …“ (öffnet alle Einstellungen wie das Kontextmenü), Beschreibung, Drehen, Bezeichnung und Löschen;
+  im Lauf beim Überfahren „Beschreibung“. Eine angeklickte Leitung bekommt ihre eigene Leiste (Farbe …, Knicke weg,
+  Löschen); ein Klick auf eine Leitung während des Laufs beginnt das Bearbeiten mit dieser Leitung. Bauteilbezeichnungen lassen sich mit der
+  Maus verschieben (gespeichert als `bez` in der `.elam`-Datei) und im Kontextmenü zurücksetzen.
+- **Bauteilbeschreibungen** im eigenen Fenster neben dem Aufbau: Bild mit beschrifteten Anschlüssen, Daten,
+  Funktionsweise, Anschließen, Bedienung in ELAM und Beispielcode (STM32duino) mit „Im Editor öffnen“ und
+  „Kopieren“ – für alle 19 Bauteile. Die Beispiele sind mit PlatformIO und Core 3.1.0 gebaut und in ELAM geprüft.
+- **Versuchsaufbau – Darstellung:** Zeichenfläche und Bibliothek folgen dem hellen Theme; Pegel-Kürzel H, L, PWM, ~
+  (⚡ bei Kurzschluss) an den Leitungsenden der Platine; deutlichere USER-LED „LD4 USER“ mit Leuchtschein; kräftigere
+  Schrift und Symbole.
+- **Raster:** Alle Stifte der Platine, Beinchen der Bauteile und Löcher von Steckbrett und Verteiler liegen auf dem
+  Raster 2,54 mm (18 Zeichenpunkte), auch nach dem Drehen; alte Dateien rasten beim Laden ein. Leitungen zwischen
+  Punkten gleicher Höhe sind waagrecht; die Leitungen zu 3,3 V und GND im neuen Aufbau laufen rechtwinklig.
+- **Bezeichnungen** stehen in jeder Drehlage über den Beinchen (z. B. LED-Balken, 7-Segment-Anzeige).
+- **Behoben:** Der blaue Taster B1 blieb bei gehaltener Maus nicht gedrückt (Versuchsaufbau und Platine der
+  Lernsituationen); jetzt gedrückt bis zum Loslassen.
+- **Schrittmotor:** Die Beschreibung erklärt den Halbschritt (Folge mit 8 Zuständen, Vergleich mit dem Vollschritt,
+  Beispielcode).
+- **Handbuch:** neue Begriffe und Bilder (Kapitel 2, 3 und 5), neuer Abschnitt 3.6 „Zwei Bereiche nebeneinander“,
+  Halbschritt in 4.6, in Kapitel 5 Prüfung des Aufbaus, Werkzeugleiste am Bauteil und Bauteilbeschreibung, neuer
+  Anhang E „Bauteile des Versuchsaufbaus“ mit allen Beschreibungen und Beispielprogrammen. Das Handbuch gibt es
+  jetzt auch als PDF (`docs/ELAM-Handbuch.pdf`).
+
 ## 0.17.9 – 13.12.2026
 
 - Handbuch ohne Versionsgeschichte (Anhang E entfällt; Änderungen stehen nur noch hier).

@@ -19,7 +19,20 @@
 export const AUFBAU_CSS = String.raw`
   .stage.aufbau { max-width: 1500px; padding: 6px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "tb tb" "lib st"; gap: 6px 8px; align-items: start; }
   .stage.aufbau svg { max-height: none; max-width: none; margin: 0; }
-  .stage.aufbau #stage { grid-area: st; min-width: 0; overflow: auto; height: calc(100vh - 160px); min-height: 360px; border-radius: 8px; background: #0f1522; }
+  .stage.aufbau #stage { grid-area: st; min-width: 0; overflow: auto; height: calc(100vh - 160px); min-height: 360px; border-radius: 8px; background: var(--ae-bg); }
+  /* Zeichenfläche folgt dem Theme (seit 0.18.0): dunkel wie bisher, hell mit dunkler Schrift; Hochkontrast mit kräftigen Linien */
+  .stage.aufbau { --ae-bg: #0f1522; --ae-dot: #2c3850; --ae-lab: #cbd5e1; --ae-valt: #fde68a; --ae-lib: #111827; --ae-libb: #2b3446; --ae-tile: #1a2130; --ae-tileb: #303a4c; --ae-tilet: #d5dbe5; --ae-libt: #cbd5e1; }
+  body.vscode-light .stage.aufbau, body.vscode-high-contrast-light .stage.aufbau { --ae-bg: #f4f5f7; --ae-dot: #c3c9d2; --ae-lab: #1f2937; --ae-valt: #92400e; --ae-lib: #ffffff; --ae-libb: #d6d9de; --ae-tile: #f3f4f6; --ae-tileb: #d1d5db; --ae-tilet: #1f2937; --ae-libt: #374151; }
+  body.vscode-light .stage.aufbau.ae-edit, body.vscode-light .stage.aufbau { background: var(--vscode-editor-background, #fff); border-color: #d6d9de; }
+  .stage.aufbau .ae-bgr { fill: var(--ae-bg); } .stage.aufbau .ae-dot { fill: var(--ae-dot); }
+  .stage.aufbau text.ae-lab { fill: var(--ae-lab); } .stage.aufbau text.ae-valt { fill: var(--ae-valt); }
+  body.vscode-light .stage.aufbau text.ae-o, body.vscode-high-contrast-light .stage.aufbau text.ae-o { fill: #1f2937; }
+  body.vscode-light .stage.aufbau text.ae-o-nc, body.vscode-high-contrast-light .stage.aufbau text.ae-o-nc { fill: #6b7280; }
+  body.vscode-light .stage.aufbau text.ae-o-gnd, body.vscode-high-contrast-light .stage.aufbau text.ae-o-gnd { fill: #374151; }
+  body.vscode-light .stage.aufbau text.ae-o-vdd { fill: #b91c1c; }
+  body.vscode-high-contrast .stage.aufbau polyline[stroke-width="3"] { stroke-width: 4; }
+  /* Pegel-Kürzel an den Leitungsenden (seit 0.18.0): Information nicht nur über Farbe */
+  .ae-lvb rect { stroke: #fff; stroke-width: .9; } .ae-lvb text { font: 700 9px system-ui, sans-serif; fill: #fff; }
   .stage.aufbau #stage.ae-pan { cursor: grabbing; }
   #ae-tb { grid-area: tb; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 3px 4px; border-radius: 8px; background: var(--vscode-editorWidget-background, #1f2430); border: 1px solid var(--vscode-panel-border, #333); }
   #ae-tb .ae-sep { width: 1px; align-self: stretch; margin: 3px 5px; background: var(--vscode-panel-border, #444); }
@@ -28,7 +41,7 @@ export const AUFBAU_CSS = String.raw`
   #ae-tb button.on { background: rgba(78,161,243,.22); border-color: #4ea1f3; color: #8cc4ff; }
   #ae-tb button.ae-main { background: var(--vscode-button-background, #0e639c); color: var(--vscode-button-foreground, #fff); }
   #ae-tb button.ae-main:hover { background: var(--vscode-button-hoverBackground, #1177bb); }
-  #ae-tb button:disabled { opacity: .4; cursor: default; }
+  #ae-tb button:disabled { opacity: .55; cursor: default; }
   #ae-tb button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
   #ae-tb .ae-zoom { min-width: 54px; font-size: 12px; font-variant-numeric: tabular-nums; }
   #ae-tb button[data-tip]:hover::after { content: attr(data-tip); position: absolute; top: calc(100% + 7px); left: 50%; transform: translateX(-50%); z-index: 30; white-space: nowrap; pointer-events: none; padding: 4px 8px; border-radius: 5px; font-size: 12px; line-height: 1.3; background: var(--vscode-editorHoverWidget-background, #252a36); color: var(--vscode-editorHoverWidget-foreground, #e5e7eb); border: 1px solid var(--vscode-editorHoverWidget-border, #454c5c); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
@@ -37,10 +50,10 @@ export const AUFBAU_CSS = String.raw`
   #ae-tb .ae-unsaved { margin-left: auto; padding: 1px 8px; border-radius: 10px; font-size: 12px; color: #9fe3b6; border: 1px solid #22603c; }
   #ae-tb .ae-unsaved.dirty { color: #fdba74; border-color: #9a5b13; }
   #ae-tb .ae-unsaved + .ae-status { margin-left: 0; }
-  #ae-tb .ae-status { margin-left: auto; padding: 0 8px; font-size: 12px; opacity: .8; }
-  #ae-lib { grid-area: lib; width: 252px; max-height: calc(100vh - 150px); overflow-y: auto; background: #111827; border: 1px solid #2b3446; border-radius: 8px; padding: 8px; box-sizing: border-box; }
-  #ae-lib .ae-libhead { display: flex; align-items: center; justify-content: space-between; color: #cbd5e1; font-weight: 600; font-size: .88em; margin: 0 0 6px; }
-  #ae-lib .ae-libhead button { background: transparent; border: 0; color: #cbd5e1; cursor: pointer; font-size: 15px; padding: 0 4px; }
+  #ae-tb .ae-status { margin-left: auto; padding: 0 8px; font-size: 12px; color: var(--vscode-descriptionForeground, #9aa7bd); }
+  #ae-lib { grid-area: lib; width: 252px; max-height: calc(100vh - 150px); overflow-y: auto; background: var(--ae-lib); border: 1px solid var(--ae-libb); border-radius: 8px; padding: 8px; box-sizing: border-box; }
+  #ae-lib .ae-libhead { display: flex; align-items: center; justify-content: space-between; color: var(--ae-libt); font-weight: 600; font-size: .88em; margin: 0 0 6px; }
+  #ae-lib .ae-libhead button { background: transparent; border: 0; color: var(--ae-libt); cursor: pointer; font-size: 15px; padding: 0 4px; }
   @media (max-width: 860px) {
     .stage.aufbau { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tb" "lib" "st"; }
     #ae-lib { width: auto; max-height: 230px; }
@@ -50,6 +63,17 @@ export const AUFBAU_CSS = String.raw`
   .ae-h { fill: #fff; stroke: #2563eb; stroke-width: 2; cursor: move; }
   .ae-h-mid { fill: #4ea1f3; stroke: #fff; stroke-width: 1.5; }
   .ae-h-end { fill: #fde68a; stroke: #b45309; cursor: crosshair; }
+  #ae-ftb { position: fixed; z-index: 45; display: flex; gap: 2px; padding: 4px; border-radius: 11px; background: var(--vscode-editorWidget-background, var(--vscode-editor-background, #252a36));
+    border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, #454c5c)); box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  #ae-ftb[hidden] { display: none; }
+  #ae-ftb button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 62px; padding: 4px 6px; border: 0; border-radius: 8px;
+    background: transparent; color: var(--vscode-foreground); font-size: 11px; }
+  #ae-ftb button:hover { background: var(--vscode-toolbar-hoverBackground, rgba(128,128,128,.2)); }
+  #ae-ftb button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  #ae-ftb button.dg { color: #e5534b; }
+  .ae-edit .ae-lab { cursor: move; }
+  .stage.aufbau:not(.ae-edit) [data-w] { cursor: pointer; }
+  .ae-lab-hl { fill: #f2b705; font-weight: 700; }
   #ae-ctx { position: fixed; z-index: 50; min-width: 210px; max-width: 340px; padding: 6px 0; border-radius: 8px; background: var(--vscode-menu-background, #252a36); color: var(--vscode-menu-foreground, #e5e7eb); border: 1px solid var(--vscode-menu-border, #454c5c); box-shadow: 0 6px 22px rgba(0,0,0,.45); font-size: 13px; }
   #ae-ctx .ae-ch { padding: 3px 12px 6px; font-weight: 600; border-bottom: 1px solid var(--vscode-menu-separatorBackground, #454c5c); margin-bottom: 4px; }
   #ae-ctx .ae-ch small { display: block; font-weight: 400; opacity: .7; }
@@ -67,9 +91,9 @@ export const AUFBAU_CSS = String.raw`
   #info details + details { margin-top: 8px; }
   #info ul.ae-helplist { margin: 4px 0 8px; padding-left: 20px; line-height: 1.5; }
   #info ul.ae-helplist kbd { border: 1px solid var(--vscode-panel-border, #555); border-radius: 3px; padding: 0 4px; font-family: inherit; font-size: .9em; }
-  #ae-lib h4 { margin: 8px 0 4px; font-size: .8em; letter-spacing: .5px; opacity: .75; color: #cbd5e1; }
+  #ae-lib h4 { margin: 8px 0 4px; font-size: .8em; letter-spacing: .5px; opacity: .85; color: var(--ae-libt); }
   #ae-lib .ae-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-  #ae-lib .ae-tile { background: #1a2130; border: 1px solid #303a4c; border-radius: 6px; padding: 2px 2px 4px; text-align: center; cursor: grab; user-select: none; color: #d5dbe5; font-size: 10px; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
+  #ae-lib .ae-tile { background: var(--ae-tile); border: 1px solid var(--ae-tileb); border-radius: 6px; padding: 2px 2px 4px; text-align: center; cursor: grab; user-select: none; color: var(--ae-tilet); font-size: 10.5px; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
   #ae-lib .ae-tile:hover { border-color: #4ea1f3; }
   #ae-lib .ae-tile svg { display: block; margin: 0 auto; width: 64px; height: 46px; pointer-events: none; }
   #ae-lib input { width: 100%; box-sizing: border-box; margin-bottom: 4px; }
@@ -85,8 +109,28 @@ export const AUFBAU_CSS = String.raw`
   .ae-props label { display: inline-flex; gap: 5px; align-items: center; }
   .ae-props input[type=text] { width: 9em; }
   .ae-props input[type=number] { width: 6em; }
-  .ae-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
-  .ae-msg { flex: 1 1 320px; border-radius: 6px; padding: 6px 9px; font-size: .92em; border: 1px solid; }
+  /* Prüfkasten (seit 0.18.0): aufklappbar wie die i-Kästen, je Zeile Stufe (Zeichen + Wort), „So behebst du es“, „Zeigen“ */
+  .ae-pk { margin: 8px 0 6px; border: 1.5px solid var(--vscode-panel-border, #444); border-radius: 9px; overflow: hidden; }
+  .ae-pk.has-w { border-color: #d29922; } .ae-pk.has-f { border-color: #e5534b; }
+  .ae-pk > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 7px 12px; cursor: pointer; font-weight: 600; }
+  .ae-pk > summary::-webkit-details-marker { display: none; }
+  .ae-pk > summary .ch { margin-left: auto; font-weight: 400; font-size: .85em; opacity: .7; }
+  .ae-pk.has-w > summary { background: rgba(210,153,34,.15); } .ae-pk.has-f > summary { background: rgba(229,83,75,.15); }
+  .ae-pk.ok > summary { color: #1f9d55; } body.vscode-dark .ae-pk.ok > summary { color: #5ee08f; }
+  .ae-pk .tri { width: 18px; height: 18px; flex: none; }
+  .ae-pr { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 10px; padding: 8px 12px; border-top: 1px solid var(--vscode-panel-border, #444); align-items: start; font-size: .95em; }
+  .ae-pr .lv { text-align: center; border-radius: 5px; font-weight: 700; font-size: .8em; color: #fff; padding: 2px 0; }
+  .ae-pr .lv.fehler { background: #c53030; } .ae-pr .lv.warnung { background: #a8650c; } .ae-pr .lv.hinweis { background: #2b6cb0; }
+  .ae-pr .fx { display: block; opacity: .82; font-size: .93em; margin-top: 2px; }
+  .ae-pr button.ae-go { color: var(--vscode-textLink-foreground, #3794ff); background: transparent; border: 1px solid currentColor; border-radius: 7px; padding: 2px 10px; font-weight: 600; white-space: nowrap; }
+  #ae-tb button.ae-warn { gap: 4px; min-width: auto; padding: 0 8px; border: 1.5px solid #d29922; background: rgba(210,153,34,.16); font-weight: 600; font-size: 12.5px; }
+  #ae-tb button.ae-warn svg, .hwarn svg { stroke: none; width: 17px; height: 17px; }
+  .hwarn { display: inline-flex; align-items: center; gap: 5px; border: 1.5px solid #d29922 !important; background: rgba(210,153,34,.16) !important; color: var(--vscode-foreground) !important; font-weight: 600; border-radius: 7px; padding: 4px 10px; }
+  .hwarn[hidden] { display: none; }
+  @keyframes aeHl { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .35; } }
+  .ae-hl { animation: aeHl .9s ease-in-out 4; }
+  @media (prefers-reduced-motion: reduce) { .ae-hl { animation: none; } }
+  .ae-msg { border-radius: 6px; padding: 6px 9px; font-size: .92em; border: 1px solid; }
   .ae-ok { background: #13261b; border-color: #22603c; color: #9fe3b6; }
   .ae-hinweis { background: #132036; border-color: #2f5ea8; color: #a9c8f5; }
   .ae-warnung { background: #2b2412; border-color: #8a6d1d; color: #f5d27a; }
@@ -103,7 +147,7 @@ export const AUFBAU_JS = String.raw`
   // ---------- Eigener Aufbau ----------
   let AUFBAU = {};
   let AE_LIB = [];
-  const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, stageInit: false };
+  const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, stageInit: false, b1Held: false, b1Up: null };
   try { const st0 = vscode.getState() || {}; AE.flow = !!st0.aeFlow; if (st0.aeZoom2) AE.zoom = Math.max(0.2, Math.min(4, Number(st0.aeZoom2) || 0)); if (st0.aeLib === false) AE.libOpen = false; } catch (x) {}
   const AE_HI = '#f97316', AE_LO = '#3b82f6', AE_MID = '#a855f7', AE_OFF = '#6b7280', AE_SHORT = '#ef4444';
   const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', pcf8574: 'IC', lcd1602: 'LCD' };
@@ -118,7 +162,7 @@ export const AUFBAU_JS = String.raw`
   function aeClone(o) { return JSON.parse(JSON.stringify(o)); }
   /** Konfiguration im Dateiformat */
   function aeFileCfg(cfg) {
-    return { elam: 1, titel: cfg.titel, aufgabe: cfg.aufgabe, bauteile: cfg.bauteile.map((p) => { const o = { id: p.id, typ: p.typ, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }; if (p.drehung) o.drehung = p.drehung; if (p.eig && Object.keys(p.eig).length) o.eig = p.eig; return o; }), 'drähte': cfg.draehte.map((w) => { const a = [w.from, w.to, w.farbe || '']; if (w.punkte && w.punkte.length) a.push(w.punkte.map((q) => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10])); return a; }), texte: cfg.texte };
+    return { elam: 1, titel: cfg.titel, aufgabe: cfg.aufgabe, bauteile: cfg.bauteile.map((p) => { const o = { id: p.id, typ: p.typ, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }; if (p.drehung) o.drehung = p.drehung; if (p.eig && Object.keys(p.eig).length) o.eig = p.eig; if (p.bez) o.bez = [Math.round(p.bez[0]), Math.round(p.bez[1])]; return o; }), 'drähte': cfg.draehte.map((w) => { const a = [w.from, w.to, w.farbe || '']; if (w.punkte && w.punkte.length) a.push(w.punkte.map((q) => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10])); return a; }), texte: cfg.texte };
   }
   function aeSave(key, cfg, keepHist) {
     const A = AUFBAU[key];
@@ -127,6 +171,15 @@ export const AUFBAU_JS = String.raw`
     post('aufbauSave', { key: key, config: aeFileCfg(cfg) });
   }
   function aeLibEntry(typ) { return AE_LIB.find((l) => l.typ === typ); }
+  /** Seit 0.18.0: ersten Anschluss (Steckbrett: Loch o-1) auf das Panelraster 18 legen – wie gridAlign in aufbau-art.ts */
+  function aeGrid(p) {
+    const L = aeLibEntry(p.typ); if (!L) return;
+    const names = Object.keys(L.pins);
+    const a = p.typ === 'steckbrett' ? [30, 14] : names.length ? L.pins[names[0]] : null;
+    if (!a) return;
+    const q = aePinPos(p, a[0], a[1]);
+    p.x += Math.round(q[0] / 18) * 18 - q[0]; p.y += Math.round(q[1] / 18) * 18 - q[1];
+  }
   /** Anschluss-Position eines Bauteils (wie placePin in aufbau-art.ts) */
   function aePinPos(p, px, py) {
     const L = aeLibEntry(p.typ); if (!L) return [p.x, p.y];
@@ -165,7 +218,7 @@ export const AUFBAU_JS = String.raw`
       e.preventDefault();
       aeSetZoom(AE.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY);
     }, { passive: false });
-    st.addEventListener('scroll', () => { if (active()) AE.scroll = [st.scrollLeft, st.scrollTop]; });
+    st.addEventListener('scroll', () => { if (active()) AE.scroll = [st.scrollLeft, st.scrollTop]; if (AE.ftbPlace && $('ae-ftb')) AE.ftbPlace(); });
     // Verschieben der Ansicht: mittlere Maustaste, im Lauf auch linke Taste auf leerer Fläche
     st.addEventListener('pointerdown', (e) => {
       if (!active()) return;
@@ -204,6 +257,7 @@ export const AUFBAU_JS = String.raw`
       AE.bgEls.forEach((b) => { b.setAttribute('width', vw.toFixed(1)); b.setAttribute('height', (vh - 10).toFixed(1)); });
     }
     const z = $('ae-zoomlbl'); if (z) z.textContent = Math.round(k * 100) + ' %';
+    if (AE.ftbPlace && $('ae-ftb')) AE.ftbPlace();
   }
   function aeSetZoom(z, cx, cy) {
     const st = $('stage'); if (!st) return;
@@ -233,6 +287,7 @@ export const AUFBAU_JS = String.raw`
     const box = $('stage-box');
     ['ae-lib', 'ae-tb'].forEach((id) => { const o = $(id); if (o) o.remove(); });
     const oldCtx = $('ae-ctx'); if (oldCtx) oldCtx.remove();
+    { const o = $('ae-ftb'); if (o) o.remove(); }
     if (AE.raf) { cancelAnimationFrame(AE.raf); AE.raf = 0; }
     if (AE.key !== part.key) { AE.key = part.key; AE.sel = null; AE.tool = 'select'; AE.ctx = null; AE.scroll = [0, 0]; }
     aeStageInit();
@@ -249,11 +304,11 @@ export const AUFBAU_JS = String.raw`
     const svgRoot = () => g.ownerSVGElement;
     const defs = el('defs', {}, g); defs.innerHTML = R.defs;
     AE.dims = { w: R.width, h: R.height + 20 };
-    const bg = el('rect', { x: 0, y: 0, width: R.width, height: R.height, fill: '#0f1522', rx: 8 }, g);
+    const bg = el('rect', { x: 0, y: 0, width: R.width, height: R.height, fill: '#0f1522', rx: 8, class: 'ae-bgr' }, g);
     const grid = el('rect', { x: 0, y: 0, width: R.width, height: R.height, fill: 'url(#ae-grid)', rx: 8, 'pointer-events': 'none' }, g);
     AE.bgEls = [bg, grid];
     const board = el('g', { filter: 'url(#ae-sh)' }, g); board.innerHTML = R.board;
-    const ld4 = board.querySelector('.ae-ld4');
+    const ld4 = board.querySelector('.ae-ld4'), ld4g = board.querySelector('.ae-ld4-glow');
     const b1 = board.querySelector('.ae-b1'), b2 = board.querySelector('.ae-b2');
     const partG = el('g', { filter: 'url(#ae-psh)' }, g);
     const labelG = el('g', {}, g);
@@ -272,9 +327,18 @@ export const AUFBAU_JS = String.raw`
       pg.innerHTML = p.svg;
       const P = { g: pg, p: p, glows: pg.querySelectorAll('.ae-glow'), dome: pg.querySelector('.ae-dome'), cap: pg.querySelector('.ae-cap'), hl: pg.querySelector('.ae-hl'), ptr: pg.querySelector('.ae-ptr'), sl: pg.querySelector('.ae-sl'), segs: pg.querySelectorAll('.ae-seg'), mag: pg.querySelector('.ae-mag'), wave: pg.querySelector('.ae-wave'), relon: pg.querySelectorAll('.ae-relon'), lcd: pg.querySelectorAll('.ae-lcd'), bl: pg.querySelector('.ae-bl'), val: pg.querySelector('.ae-val'), pos: null, closed: false, valT: null };
       parts[p.id] = P;
-      if (p.label) text(labelG, p.lx, p.ly, p.label, 10.5, '#cbd5e1', 400);
+      // im Lauf: beim Überfahren ein kleines „Beschreibung“ über dem Bauteil (seit 0.18.0)
+      pg.addEventListener('pointerenter', () => { if (editing()) return; clearTimeout(AE.ftbT); AE.ftbT = setTimeout(() => { AE.ftbHover = true; ftbShow(p.id, [['info', 'Beschreibung', () => post('partInfo', { typ: p.typ })]]); }, 450); });
+      pg.addEventListener('pointerleave', () => { if (editing()) return; clearTimeout(AE.ftbT); AE.ftbT = setTimeout(() => { AE.ftbHover = false; ftbClose(); }, 400); });
+      if (p.label) {
+        // seit 0.18.0: Bezeichnung beim Bearbeiten mit der Maus verschiebbar (gespeichert als „bez“ relativ zur Grundlage)
+        const lt = text(labelG, p.lx, p.ly, p.label, 10.5, '#cbd5e1', 400);
+        lt.setAttribute('class', 'ae-lab'); lt.setAttribute('data-id', p.id); P.lab = lt;
+        lt.addEventListener('pointerdown', (e) => labelDrag(e, p.id, lt));
+      }
       if (p.typ === 'ldr' || p.typ === 'tmp36') P.valT = text(labelG, p.box[2] + 6, (p.box[1] + p.box[3]) / 2 + 4, '', 10.5, '#fde68a', 600, 'start');
       else if (p.typ === 'hc595' || p.typ === 'pcf8574' || p.typ === 'summer' || p.typ === 'lcd1602') P.valT = text(labelG, p.lx, p.box[3] + 16, '', 10, '#fde68a', 600);
+      if (P.valT) P.valT.setAttribute('class', 'ae-valt');
       const tip = (t) => { el('title', {}, pg).textContent = t; };
       if (p.typ === 'taster') {
         pg.classList.add('ae-click');
@@ -300,6 +364,26 @@ export const AUFBAU_JS = String.raw`
     const wireG = el('g', {}, g);
     const flowG = el('g', { 'pointer-events': 'none' }, g);
     const ptsAttr = (pts) => pts.map((q) => q[0] + ',' + q[1]).join(' ');
+    // Pegel-Kürzel H/L/PWM/~ am Ende jeder Leitung, die an einem Stift der Platine beginnt (seit 0.18.0), je Stift nur einmal
+    const lvbG = el('g', { 'pointer-events': 'none' }, g);
+    const boardAt = {};
+    Object.keys(R.pins).forEach((k) => { if (k.indexOf('Platine:') === 0) boardAt[R.pins[k][0].toFixed(1) + ',' + R.pins[k][1].toFixed(1)] = 1; });
+    const lvbSeen = {};
+    function lvBadge(pts) {
+      for (const end of [0, pts.length - 1]) {
+        const p0 = pts[end], p1 = pts[end === 0 ? 1 : pts.length - 2];
+        const key = p0[0].toFixed(1) + ',' + p0[1].toFixed(1);
+        if (!p1 || !boardAt[key] || lvbSeen[key]) continue;
+        lvbSeen[key] = 1;
+        const hz = Math.abs(p1[1] - p0[1]) < 0.5, sx = Math.sign(p1[0] - p0[0]) || 1, sy = Math.sign(p1[1] - p0[1]) || 1;
+        const cx = hz ? p0[0] + sx * 15 : p0[0] + 11, cy = hz ? p0[1] : p0[1] + sy * 13;
+        const bg = el('g', { class: 'ae-lvb', opacity: 0, transform: 'translate(' + cx + ',' + cy + ')' }, lvbG);
+        const r = el('rect', { x: -7, y: -6.5, width: 14, height: 13, rx: 3, fill: AE_OFF }, bg);
+        const t = text(bg, 0, 3.2, '', 9, '#fff', 700);
+        return { g: bg, r: r, t: t, hz: hz, sx: sx };
+      }
+      return null;
+    }
     const wires = R.wires.map((w, i) => {
       const pts = ptsAttr(w.points);
       const W = { w: w, i: i, hidden: w.hidden };
@@ -312,6 +396,7 @@ export const AUFBAU_JS = String.raw`
       W.ends = [w.points[0], w.points[w.points.length - 1]].map((q) => el('circle', { cx: q[0], cy: q[1], r: 2.4, fill: '#e5e7eb', 'pointer-events': 'none' }, wireG));
       W.flow = el('polyline', { points: pts, fill: 'none', stroke: '#fde047', 'stroke-width': 3.6, 'stroke-linecap': 'round', 'stroke-dasharray': '0.1 14', opacity: 0 }, flowG);
       W.off = 0; W.speed = 0;
+      W.lvb = lvBadge(w.points);
       return W;
     });
     // Platine: B1 (PC13 gegen GND), B2 (Reset); gedrückt = Kappe etwas kleiner und dunkler
@@ -324,10 +409,20 @@ export const AUFBAU_JS = String.raw`
     if (b1) {
       b1.style.cursor = 'pointer';
       const t1 = document.createElementNS('http://www.w3.org/2000/svg', 'title'); t1.textContent = 'B1 USER: gedrückt = PC13 an GND (im Sketch INPUT_PULLUP)'; b1.appendChild(t1);
-      const press = (on) => { if (!editing()) { aeBtnDown(b1, on); post('sceneParam', { name: 'B1', value: on ? 1 : 0 }); } };
-      b1.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); try { b1.setPointerCapture(e.pointerId); } catch (x) {} press(true); });
-      b1.addEventListener('pointerup', () => press(false));
-      b1.addEventListener('pointercancel', () => press(false));
+      // Seit 0.18.0: gedrückt bleibt B1, bis die Maustaste irgendwo losgelassen wird (window-pointerup). Zustandsmeldungen
+      // oder ein Neuaufbau der Zeichnung während des Haltens ändern daran nichts (AE.b1Held überlebt den Neuaufbau).
+      const press = (on) => {
+        if (editing() && on) return;
+        if (AE.b1Held === on) return;
+        AE.b1Held = on; aeBtnDown(b1, on); post('sceneParam', { name: 'B1', value: on ? 1 : 0 });
+      };
+      if (AE.b1Held) aeBtnDown(b1, true);
+      b1.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return; e.preventDefault(); press(true);
+        if (AE.b1Up) window.removeEventListener('pointerup', AE.b1Up);
+        AE.b1Up = () => { window.removeEventListener('pointerup', AE.b1Up); window.removeEventListener('blur', AE.b1Up); AE.b1Up = null; press(false); };
+        window.addEventListener('pointerup', AE.b1Up); window.addEventListener('blur', AE.b1Up);
+      });
     }
     if (b2) {
       b2.style.cursor = 'pointer';
@@ -395,9 +490,16 @@ export const AUFBAU_JS = String.raw`
     }
 
     // ---------- Prüfleiste (unter dem Aufbau), Pins live und Bedienung (im Beschreibungsfeld) ----------
-    const bar = document.createElement('div'); bar.className = 'ae-bar'; ui.appendChild(bar);
+    const markG = el('g', { 'pointer-events': 'none' }, g);   // Dreiecke an Bauteilen mit Warnung/Fehler (seit 0.18.0)
+    const hlG = el('g', { 'pointer-events': 'none' }, g);     // „Zeigen“-Rahmen
     const info = $('info'); info.hidden = false;
-    const detOpen = Object.assign({ pins: true }, (vscode.getState() || {}).aeDet || {});
+    const detOpen = Object.assign({ pins: true, pk: true }, (vscode.getState() || {}).aeDet || {});
+    const bar = document.createElement('details'); bar.className = 'ae-pk ae-bar'; bar.open = !!detOpen.pk; ui.appendChild(bar);
+    bar.addEventListener('toggle', () => { detOpen.pk = bar.open; saveState({ aeDet: Object.assign({}, detOpen) }); });
+    const warnBtn = document.createElement('button'); warnBtn.type = 'button'; warnBtn.className = 'ae-warn tip-r'; warnBtn.hidden = true;
+    tb.insertBefore(warnBtn, status);
+    const openPk = () => { bar.open = true; detOpen.pk = true; saveState({ aeDet: Object.assign({}, detOpen) }); bar.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    warnBtn.onclick = openPk;
     const mkDet = (key, title) => {
       const d = document.createElement('details'); d.className = 'ae-det ae-det-' + key; d.open = !!detOpen[key];
       d.addEventListener('toggle', () => { detOpen[key] = d.open; saveState({ aeDet: Object.assign({}, detOpen) }); });
@@ -410,7 +512,10 @@ export const AUFBAU_JS = String.raw`
     [
       'Bearbeiten startet mit dem Stift ganz links in der Menüleiste (die Simulation hält dabei an); der Haken beendet das Bearbeiten. Start beendet es ebenfalls.',
       'Bauteil aus der Bibliothek auf die Fläche ziehen. Bauteile, deren Beine auf Löchern des Steckbretts liegen, stecken dort.',
-      'Klicken = auswählen, ziehen = verschieben. Rechtsklick auf ein Bauteil, einen Draht oder eine Beschriftung öffnet das Kontextmenü mit den Eigenschaften.',
+      'Klicken = auswählen, ziehen = verschieben. Über dem ausgewählten Bauteil erscheint eine kleine Leiste: Beschreibung, Drehen, Bezeichnung, Löschen. Rechtsklick auf ein Bauteil, einen Draht oder eine Beschriftung öffnet das Kontextmenü mit den Eigenschaften.',
+      'Bezeichnung eines Bauteils verschieben: mit der Maus ziehen (oder „Bezeichnung“ in der Leiste). „Bezeichnung zurücksetzen“ im Kontextmenü stellt sie wieder über das Bauteil.',
+      'Beschreibung eines Bauteils (Anschlüsse, Daten, Beispielcode): „Beschreibung“ in der Leiste über dem Bauteil oder im Kontextmenü. Im Lauf erscheint sie beim Überfahren des Bauteils.',
+      'Prüfung des Aufbaus: Der Kasten unter der Zeichnung sagt, was fehlt und was zu tun ist; „Zeigen“ springt zum Bauteil. Bei Warnungen oder Fehlern steht ein gelbes Dreieck in der Menüleiste.',
       'Verdrahten (W): Pin anklicken, mit Klicks Knickpunkte setzen, Ziel-Pin anklicken. Esc bricht ab.',
       'Draht ändern: Draht anklicken. Weiße Quadrate (Knickpunkte) ziehen, Doppelklick entfernt einen Knickpunkt. Blaue Punkte in der Mitte ziehen: neuer Knick bzw. Teilstück verschieben. Gelbe Enden auf einen anderen Pin ziehen.',
       'Name, Aufgabe und Löschen: Etikett-Symbol in der Menüleiste oder Rechtsklick auf eine freie Stelle der Fläche.',
@@ -419,13 +524,78 @@ export const AUFBAU_JS = String.raw`
       'Zoomen: Strg + Mausrad oder Lupen in der Menüleiste. Ansicht verschieben: Bildlaufleisten, mittlere Maustaste ziehen oder im Lauf auf leerer Fläche ziehen.',
     ].forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
     let lastBar = '', lastPins = '';
+    const AE_TRI = '<svg class="tri" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 21h21z" fill="#f2b705" stroke="#8a5a00" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 9v5.5" stroke="#3b2a00" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.3" fill="#3b2a00"/></svg>';
+    const LV = { fehler: ['✖ Fehler', 'Fehler'], warnung: ['! Warnung', 'Warnung'], hinweis: ['i Hinweis', 'Hinweis'] };
     function showBar(probs) {
       const key = JSON.stringify(probs);
       if (key === lastBar) return;
       lastBar = key;
       bar.textContent = '';
-      const list = probs.length ? probs : [{ level: 'ok', text: '✓ Keine Auffälligkeiten (kein Kurzschluss, LEDs mit Vorwiderstand, keine belegten Pins).' }];
-      list.forEach((p) => { const d = document.createElement('div'); d.className = 'ae-msg ae-' + p.level; d.textContent = (p.level === 'fehler' ? '✖ ' : p.level === 'warnung' ? '⚠ ' : p.level === 'hinweis' ? 'ⓘ ' : '') + p.text; bar.appendChild(d); });
+      const n = { fehler: 0, warnung: 0, hinweis: 0 };
+      probs.forEach((p) => { n[p.level] = (n[p.level] || 0) + 1; });
+      const bad = n.fehler + n.warnung;
+      bar.classList.toggle('has-f', n.fehler > 0); bar.classList.toggle('has-w', !n.fehler && n.warnung > 0); bar.classList.toggle('ok', !probs.length);
+      const sum = document.createElement('summary');
+      if (!probs.length) sum.textContent = '✓ Aufbau in Ordnung – kein Kurzschluss, LEDs mit Vorwiderstand, keine belegten Pins';
+      else {
+        const parts = [];
+        if (n.fehler) parts.push(n.fehler + ' Fehler');
+        if (n.warnung) parts.push(n.warnung + (n.warnung === 1 ? ' Warnung' : ' Warnungen'));
+        if (n.hinweis) parts.push(n.hinweis + (n.hinweis === 1 ? ' Hinweis' : ' Hinweise'));
+        sum.innerHTML = bad ? AE_TRI : '<span aria-hidden="true">ⓘ</span>';
+        sum.appendChild(document.createTextNode('Prüfung des Aufbaus: ' + parts.join(', ')));
+        const ch = document.createElement('span'); ch.className = 'ch'; ch.textContent = 'ein-/ausklappen'; sum.appendChild(ch);
+      }
+      bar.appendChild(sum);
+      probs.forEach((p) => {
+        const row = document.createElement('div'); row.className = 'ae-pr lv-' + p.level;
+        const lv = document.createElement('span'); lv.className = 'lv ' + p.level; lv.textContent = (LV[p.level] || ['', ''])[0]; row.appendChild(lv);
+        const tx = document.createElement('div'); tx.textContent = p.text;
+        if (p.fix) { const fx = document.createElement('span'); fx.className = 'fx'; fx.textContent = 'So behebst du es: ' + p.fix; tx.appendChild(fx); }
+        row.appendChild(tx);
+        if (p.part) { const go = document.createElement('button'); go.type = 'button'; go.className = 'ae-go'; go.textContent = 'Zeigen ›'; go.title = (p.part === 'Platine' ? (p.pin || 'Platine') : p.part) + ' in der Zeichnung zeigen'; go.onclick = () => aeShow(p); row.appendChild(go); }
+        else row.appendChild(document.createElement('span'));
+        bar.appendChild(row);
+      });
+      // Warndreieck in der Menüleiste und in der Kopfleiste: nur bei Warnung oder Fehler (Entscheidung Nutzer 15.12.2026)
+      const tip = bad + (bad === 1 ? ' Problem' : ' Probleme') + ' im Aufbau – Klick zeigt die Liste unter der Zeichnung';
+      warnBtn.hidden = !bad; warnBtn.innerHTML = AE_TRI + bad; warnBtn.setAttribute('data-tip', tip); warnBtn.setAttribute('aria-label', tip);
+      const hw = $('hx-warn');
+      if (hw) { hw.hidden = !bad; hw.innerHTML = AE_TRI + bad; hw.title = tip; hw.setAttribute('aria-label', tip); hw.onclick = () => { if (typeof showArea === 'function') showArea('sketch'); openPk(); }; }
+      // Dreieck an jedem betroffenen Bauteil
+      markG.textContent = '';
+      const seen = {};
+      probs.forEach((p) => {
+        if (!(p.level === 'fehler' || p.level === 'warnung') || !p.part || p.part === 'Platine' || seen[p.part]) return;
+        const rp = R.parts.find((x) => x.id === p.part); if (!rp) return;
+        seen[p.part] = 1;
+        const tg = el('g', { transform: 'translate(' + (rp.box[2] - 4) + ',' + (rp.box[1] - 4) + ')' }, markG);
+        el('path', { d: 'M0,-9 L9,7 L-9,7 Z', fill: '#f2b705', stroke: '#8a5a00', 'stroke-width': 1, 'stroke-linejoin': 'round' }, tg);
+        text(tg, 0, 5, '!', 10, '#3b2a00', 800);
+      });
+    }
+    /** „Zeigen“: Bauteil bzw. Stift der Platine in die Mitte holen und 4 s gelb einrahmen */
+    function aeShow(p) {
+      hlG.textContent = '';
+      let box = null, target = null;
+      if (p.part && p.part !== 'Platine') {
+        const rp = R.parts.find((x) => x.id === p.part); if (rp) box = rp.box;
+        target = g.querySelector('.ae-part[data-id="' + p.part + '"]');
+      } else if (p.pin) {
+        const pinEl = [].find.call(g.querySelectorAll('[data-pin]'), (e) => { const t = e.querySelector('title'); return t && new RegExp('^' + p.pin + '([^0-9A-Z]|$)').test(t.textContent); });
+        if (pinEl) { const k = 'Platine:' + pinEl.getAttribute('data-pin'); const q = R.pins[k]; if (q) box = [q[0] - 6, q[1] - 6, q[0] + 6, q[1] + 6]; target = pinEl; }
+      }
+      if (!box) return;
+      const st = $('stage');
+      if (target) {
+        const r = target.getBoundingClientRect(), sr = st.getBoundingClientRect();
+        st.scrollLeft += (r.left + r.width / 2) - (sr.left + sr.width / 2);
+        st.scrollTop += (r.top + r.height / 2) - (sr.top + sr.height / 2);
+      }
+      st.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      el('rect', { x: box[0] - 10, y: box[1] - 10, width: box[2] - box[0] + 20, height: box[3] - box[1] + 20, rx: 10, fill: 'none', stroke: 'rgba(242,183,5,.35)', 'stroke-width': 9 }, hlG);
+      el('rect', { x: box[0] - 10, y: box[1] - 10, width: box[2] - box[0] + 20, height: box[3] - box[1] + 20, rx: 10, fill: 'none', stroke: '#f2b705', 'stroke-width': 3, class: 'ae-hl' }, hlG);
+      clearTimeout(AE.hlT); AE.hlT = setTimeout(() => { hlG.textContent = ''; }, 4000);
     }
     const pinsBody = document.createElement('div'); pinsBox.appendChild(pinsBody);
     function showPins(sc) {
@@ -435,7 +605,7 @@ export const AUFBAU_JS = String.raw`
       lastPins = key;
       pinsBody.innerHTML = '';
       const h = document.createElement('div'); h.className = 'ae-legend';
-      h.innerHTML = '<span class="ae-c-hi">━ HIGH</span><span class="ae-c-lo">━ LOW</span><span class="ae-c-hi">╍ PWM</span><span class="ae-c-mid">━ dazwischen/analog</span><span class="ae-c-off">┄ offen</span><span class="ae-c-flow">• Strom</span>';
+      h.innerHTML = '<span class="ae-c-hi">━ H = HIGH</span><span class="ae-c-lo">━ L = LOW</span><span class="ae-c-hi">╍ PWM</span><span class="ae-c-mid">━ ~ = dazwischen/analog</span><span class="ae-c-off">┄ offen</span><span class="ae-c-flow">• Strom</span>';
       pinsBody.appendChild(h);
       if (!rows.length) { const n = document.createElement('p'); n.textContent = 'Werte erscheinen, sobald die Simulation läuft.'; pinsBody.appendChild(n); return; }
       const t = document.createElement('table'); t.className = 'ae-pins';
@@ -476,6 +646,7 @@ export const AUFBAU_JS = String.raw`
     }
     /** Beine, die auf Steckbrett-Löchern liegen, mit unsichtbaren Drähten verbinden */
     function plug(cfg, p) {
+      aeGrid(p);
       cfg.draehte = cfg.draehte.filter((w) => !(w.farbe === 'keine' && (w.from.indexOf(p.id + ':') === 0 || w.to.indexOf(p.id + ':') === 0)));
       if (p.typ === 'steckbrett' || p.typ === 'verteiler') return;
       const L = aeLibEntry(p.typ); if (!L) return;
@@ -513,8 +684,81 @@ export const AUFBAU_JS = String.raw`
       const h = AE.hist[part.key]; if (!h || !h.length) return;
       AE.sel = null; aeCloseCtx(); aeSave(part.key, h.pop(), true);
     }
+    // ---------- Werkzeuge am Bauteil (seit 0.18.0): schwebende Leiste über dem ausgewählten Bauteil ----------
+    const FTB_ICON = {
+      info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+      rot: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>',
+      lab: '<svg viewBox="0 0 24 24"><path d="M4 18 9 6h1l5 12M6 14h7"/><path d="M17 9l3 3-3 3"/></svg>',
+      del: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+      prop: '<svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
+      bend: '<svg viewBox="0 0 24 24"><path d="M4 18h6V8h10"/><path d="M4 6l16 12" stroke-dasharray="2 3"/></svg>',
+    };
+    /** Kontextmenü (Eigenschaften) direkt unter der Leiste öffnen */
+    function ftbProps(kind, ref) {
+      const f = $('ae-ftb'); const r = f ? f.getBoundingClientRect() : { left: 200, bottom: 200 };
+      AE.ctx = { kind: kind, ref: ref, x: r.left, y: r.bottom + 6 }; openCtx();
+    }
+    function ftbClose() { const o = $('ae-ftb'); if (o) o.remove(); clearTimeout(AE.ftbT); }
+    function ftbShow(id, items, elx) {
+      ftbClose();
+      const rpG = elx || (parts[id] && parts[id].g); if (!rpG) return;
+      const f = document.createElement('div'); f.id = 'ae-ftb'; f.setAttribute('role', 'toolbar'); f.setAttribute('aria-label', 'Werkzeuge für ' + id);
+      items.forEach((it) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = it[3] || ''; b.title = it[1];
+        b.innerHTML = FTB_ICON[it[0]]; const sp = document.createElement('span'); sp.textContent = it[1]; b.appendChild(sp);
+        b.addEventListener('pointerdown', (e) => e.stopPropagation());
+        b.onclick = (e) => { e.stopPropagation(); it[2](); };
+        f.appendChild(b);
+      });
+      f.addEventListener('pointerenter', () => clearTimeout(AE.ftbT));
+      f.addEventListener('pointerleave', () => { if (!editing()) AE.ftbT = setTimeout(ftbClose, 350); });
+      document.body.appendChild(f);
+      AE.ftbPlace = () => ftbPlace(id, elx);
+      ftbPlace(id, elx); requestAnimationFrame(() => ftbPlace(id, elx));
+    }
+    function ftbPlace(id, elx) {
+      const f = $('ae-ftb'); const rpG = elx || (parts[id] && parts[id].g); if (!f || !rpG) return;
+      const r = rpG.getBoundingClientRect(), sr = $('stage').getBoundingClientRect();
+      const fw = f.offsetWidth || 70 * f.childElementCount, fh = f.offsetHeight || 60;
+      let x = r.left + r.width / 2 - fw / 2, y = r.top - fh - 12;
+      if (y < sr.top + 2) y = r.bottom + 12;
+      x = Math.max(sr.left + 2, Math.min(x, sr.right - fw - 2));
+      f.style.left = x + 'px'; f.style.top = y + 'px';
+      f.hidden = r.bottom < sr.top || r.top > sr.bottom;
+    }
+    function labelHint(id) {
+      const lt = parts[id] && parts[id].lab; if (!lt) return;
+      AE.sel = { kind: 'part', id: id }; showSel();
+      lt.classList.add('ae-lab-hl');
+      status.textContent = 'Bezeichnung von ' + id + ' mit der Maus an die gewünschte Stelle ziehen';
+    }
+    function labelDrag(e, id, lt) {
+      if (!editing() || AE.tool !== 'select' || e.button !== 0) return;
+      e.preventDefault(); e.stopPropagation(); unfocus();
+      const q0 = svgPt(e); let moved = false;
+      const move = (ev) => { const q = svgPt(ev); const dx = q[0] - q0[0], dy = q[1] - q0[1]; if (Math.abs(dx) + Math.abs(dy) > 2) moved = true; lt.setAttribute('transform', 'translate(' + dx + ',' + dy + ')'); };
+      const up = (ev) => {
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+        if (!moved) { lt.removeAttribute('transform'); AE.sel = { kind: 'part', id: id }; showSel(); return; }
+        const q = svgPt(ev); const cfg = aeClone(A.config); const p = cfg.bauteile.find((x) => x.id === id); if (!p) return;
+        const b0 = p.bez || [0, 0]; p.bez = [Math.round(b0[0] + q[0] - q0[0]), Math.round(b0[1] + q[1] - q0[1])];
+        AE.sel = { kind: 'part', id: id }; commit(cfg);
+      };
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+    }
     function showSel() {
       selG.textContent = ''; handleG.textContent = '';
+      if (editing() && AE.sel && AE.sel.kind === 'part' && parts[AE.sel.id]) {
+        const id = AE.sel.id;
+        ftbShow(id, [['prop', 'Eigenschaften …', () => ftbProps('part', id)], ['info', 'Beschreibung', () => { const p = cfgPart(id); if (p) post('partInfo', { typ: p.typ }); }],
+          ['rot', 'Drehen (R)', () => rotateSel(id)], ['lab', 'Bezeichnung', () => labelHint(id)], ['del', 'Löschen', () => deleteSel({ kind: 'part', id: id }), 'dg']]);
+      } else if (editing() && AE.sel && AE.sel.kind === 'wire' && wires[AE.sel.i] && wires[AE.sel.i].line) {
+        const wi = AE.sel.i;
+        const items = [['prop', 'Farbe …', () => ftbProps('wire', wi)]];
+        if ((A.config.draehte[wi].punkte || []).length) items.push(['bend', 'Knicke weg', () => { const cfg = aeClone(A.config); cfg.draehte[wi].punkte = []; commit(cfg); }]);
+        items.push(['del', 'Löschen', () => deleteSel({ kind: 'wire', i: wi }), 'dg']);
+        ftbShow('wire' + wi, items, wires[wi].line);
+      } else if (editing() || !$('ae-ftb') || !AE.ftbHover) ftbClose();
       if (!editing() || !AE.sel) { helpText(); return; }
       if (AE.sel.kind === 'part') {
         const rp = R.parts.find((x) => x.id === AE.sel.id); if (!rp) { AE.sel = null; return; }
@@ -688,9 +932,13 @@ export const AUFBAU_JS = String.raw`
         if (editing()) {
           partProps(m, p);
           ctxSep(m);
+          ctxItem(m, 'Beschreibung …', '', () => { aeCloseCtx(); post('partInfo', { typ: p.typ }); });
           ctxItem(m, 'Drehen um 90°', 'R', () => rotateSel(p.id));
+          ctxItem(m, 'Bezeichnung verschieben', '', () => { aeCloseCtx(); labelHint(p.id); });
+          if (p.bez) ctxItem(m, 'Bezeichnung zurücksetzen', '', () => { aeCloseCtx(); const cfg = aeClone(A.config); delete cfg.bauteile.find((x) => x.id === p.id).bez; commit(cfg); });
           ctxItem(m, 'Löschen', 'Entf', () => deleteSel({ kind: 'part', id: p.id }));
         } else {
+          ctxItem(m, 'Beschreibung …', '', () => { aeCloseCtx(); post('partInfo', { typ: p.typ }); });
           const n = document.createElement('div'); n.className = 'ae-cn'; n.textContent = 'Eigenschaften ändern: erst bearbeiten.'; m.appendChild(n);
           ctxSep(m);
           ctxItem(m, 'Versuchsaufbau bearbeiten', '', () => { if (running) post('pause'); AE.edit = true; AE.sel = { kind: 'part', id: p.id }; choose(curScenario); });
@@ -819,7 +1067,14 @@ export const AUFBAU_JS = String.raw`
     texts.forEach((t, i) => { t.addEventListener('pointerdown', (e) => dragStart(e, 'text', null, i)); ctxOn(t, 'text', () => i); });
     wires.forEach((W) => {
       if (!W.hit) return;
-      W.hit.addEventListener('pointerdown', (e) => { if (!editing() || AE.tool === 'wire' || e.button !== 0) return; e.stopPropagation(); unfocus(); AE.sel = { kind: 'wire', i: W.i }; showSel(); });
+      W.hit.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        // seit 0.18.0: Klick auf eine Leitung im Lauf startet das Bearbeiten mit genau dieser Leitung
+        if (!editing()) { e.stopPropagation(); e.preventDefault(); if (running) post('pause'); AE.edit = true; AE.tool = 'select'; AE.ctx = null; AE.sel = { kind: 'wire', i: W.i }; choose(curScenario); return; }
+        if (AE.tool === 'wire') return;
+        e.stopPropagation(); unfocus(); AE.sel = { kind: 'wire', i: W.i }; showSel();
+      });
+      W.hit.appendChild(Object.assign(document.createElementNS('http://www.w3.org/2000/svg', 'title'), { textContent: 'Klicken: Leitung bearbeiten (Knickpunkte, Farbe, Löschen)' }));
       ctxOn(W.hit, 'wire', () => W.i);
     });
     // Verdrahten
@@ -935,6 +1190,17 @@ export const AUFBAU_JS = String.raw`
           if (dashOn) col = AE_LO;
         }
         W.line.setAttribute('stroke', col);
+        if (W.lvb) {
+          const st = live && !editing() ? (sc.netOf[W.w.node] === undefined ? 'offen' : sc.nets[sc.netOf[W.w.node]]) : null;
+          const lab = dashOn ? 'PWM' : st === 'high' ? 'H' : st === 'low' ? 'L' : st === 'mid' ? '~' : st === 'kurz' ? '⚡' : '';
+          W.lvb.g.setAttribute('opacity', lab ? 1 : 0);
+          if (lab) {
+            const w2 = lab.length > 1 ? 26 : 14;
+            W.lvb.r.setAttribute('width', w2); W.lvb.r.setAttribute('x', W.lvb.hz && W.lvb.sx < 0 ? -w2 + 7 : -7);
+            W.lvb.t.setAttribute('x', W.lvb.hz && W.lvb.sx < 0 ? -w2 / 2 + 7 : w2 / 2 - 7);
+            W.lvb.r.setAttribute('fill', dashOn ? '#c2410c' : col); W.lvb.t.textContent = lab;
+          }
+        }
         if (dashArr) W.line.setAttribute('stroke-dasharray', dashArr); else W.line.removeAttribute('stroke-dasharray');
         W.halo.setAttribute('opacity', col === '#111827' ? 1 : 0);
         W.dash.setAttribute('opacity', dashOn ? 1 : 0);
@@ -972,8 +1238,13 @@ export const AUFBAU_JS = String.raw`
           if (P.valT) P.valT.textContent = c ? (c.on ? 'I2C 0x' + c.addr.toString(16) : 'nicht am I2C-Bus') : '';
         }
       });
-      if (ld4) ld4.setAttribute('fill', out && out.PA5 ? '#3ddc6a' : '#bfe8c9');
-      if (b1) aeBtnDown(b1, !!(sc && sc.b1));
+      if (ld4) { const on = !!(out && out.PA5); ld4.setAttribute('fill', on ? '#4ade80' : '#14532d'); if (ld4g) ld4g.setAttribute('opacity', on ? 0.45 : 0); }
+      if (b1) {
+        // Gehaltene Taste hat Vorrang vor älteren Zustandsmeldungen; meldet der Simulator B1 = 0, obwohl gehalten wird
+        // (z. B. nach Reset oder neuem Programm), wird B1 = 1 erneut gesendet.
+        if (AE.b1Held) { aeBtnDown(b1, true); if (sc && !sc.b1 && running && Date.now() - (AE.b1Re || 0) > 300) { AE.b1Re = Date.now(); post('sceneParam', { name: 'B1', value: 1 }); } }
+        else aeBtnDown(b1, !!(sc && sc.b1));
+      }
       if (sc) {
         showBar((A.checks || []).concat(live ? sc.live : []));
         showPins(live ? sc : null);

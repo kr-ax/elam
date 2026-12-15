@@ -7,7 +7,7 @@
  * opacity), `ae-cap` (Tasterkappe gedrückt), `ae-ptr` (Poti-Zeiger, rotate), `ae-sl` (Schieber, translate).
  * Entwurf der Zeichnungen: Projekt-Docs `claude/steckbrett/p2-bauteile.py`, `nucleo-platine.py`.
  */
-import { BOARD, BOARD_PINS, COL, LOCKED, findBoardPin, isPortPin, rowY } from './scenes/nucleo-board.ts';
+import { BOARD, BOARD_PINS, COL, GRID, LOCKED, findBoardPin, isPortPin, rowY } from './scenes/nucleo-board.ts';
 import { PART_PINS, PART_NAMES, PART_TYPES, terminalNode, type AufbauConfig, type AufbauPart, type PartType } from './scenes/aufbau-model.ts';
 import { artFor, partLabel, partThumb, PART_DEFS, type Art } from './aufbau-parts.ts';
 export { partLabel };
@@ -31,7 +31,7 @@ export const ART_DEFS = `
 <radialGradient id="ae-btnb" cx=".38" cy=".33" r=".78"><stop offset="0" stop-color="#7fb6ff"/><stop offset=".55" stop-color="#2563eb"/><stop offset="1" stop-color="#1636a0"/></radialGradient>
 <radialGradient id="ae-btnk" cx=".38" cy=".33" r=".78"><stop offset="0" stop-color="#6b7079"/><stop offset=".55" stop-color="#2a2d33"/><stop offset="1" stop-color="#0c0d10"/></radialGradient>
 ${PART_DEFS}
-<pattern id="ae-grid" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#263044"/></pattern>`;
+<pattern id="ae-grid" x="-9" y="-9" width="18" height="18" patternUnits="userSpaceOnUse"><circle class="ae-dot" cx="9" cy="9" r="1.1" fill="#2c3850"/></pattern>`;
 
 // Bauteile: aufbau-parts.ts
 
@@ -91,7 +91,14 @@ export function boardSvg(wiredOuter: Set<string>): string {
       + `<text x="${f(cx)}" y="${f(cy + h + 13.2)}" font-size="7" font-weight="700" text-anchor="middle" fill="#1e3a8a">${label}</text>`;
   };
   o.push(tact(X(224), Y(246), 'ae-b1', 'ae-btnb', 'B1 USER'), tact(X(364), Y(246), 'ae-b2', 'ae-btnk', 'B2 RESET'));
-  o.push(`<rect class="ae-ld4" x="${f(X(456))}" y="${f(Y(228))}" width="7" height="5" fill="#bfe8c9" stroke="#7a9"/><rect x="${f(X(440))}" y="${f(Y(228))}" width="7" height="5" fill="#bfe8c9" stroke="#7a9"/><text x="${f(X(452))}" y="${f(Y(222))}" font-size="6" fill="#1e3a8a">LD3 LD4</text>`);
+  { // seit 0.18.0: USER-LED LD4 (PA5) so deutlich wie B1/B2 – Gehäuse, Leuchtschein, Schild „LD4 USER“; LD3 klein daneben
+    const lx = X(456), ly = Y(228);
+    o.push(`<rect x="${f(X(436))}" y="${f(ly + 1)}" width="6" height="4" fill="#fde2e2" stroke="#c99" stroke-width=".6"/><text x="${f(X(436) + 3)}" y="${f(ly - 3)}" font-size="5.5" text-anchor="middle" fill="#1e3a8a">LD3</text>`);
+    o.push(`<circle class="ae-ld4-glow" cx="${f(lx + 5)}" cy="${f(ly + 3.5)}" r="13" fill="#22c55e" opacity="0"/>`);
+    o.push(`<rect x="${f(lx - 2)}" y="${f(ly - 1.5)}" width="14" height="10" rx="1.5" fill="#d1d5db" stroke="#6b7280" stroke-width=".6"/>`);
+    o.push(`<rect class="ae-ld4" x="${f(lx + 1)}" y="${f(ly + 1)}" width="8" height="5" rx="1" fill="#14532d" stroke="#166534" stroke-width=".5"/>`);
+    o.push(`<rect x="${f(lx - 9)}" y="${f(ly + 11)}" width="28" height="9" rx="2" fill="#fff" stroke="#cbd5e1" stroke-width=".6"/><text x="${f(lx + 5)}" y="${f(ly + 17.5)}" font-size="6.2" font-weight="700" text-anchor="middle" fill="#1e3a8a">LD4 USER</text>`);
+  }
   o.push(hdr(X(355), Y(304), 4, 2, true, true), `<text x="${f(X(355))}" y="${f(Y(352))}" font-size="6" fill="#1e3a8a">JP5 (5-V-Auswahl)</text>`);
   o.push(hdr(X(272), Y(325), 2, 1, true, true), `<text x="${f(X(272))}" y="${f(Y(360))}" font-size="6" fill="#1e3a8a">IDD JP6</text>`);
   o.push(`<rect x="${f(X(160))}" y="${f(Y(318))}" width="${f(K * 50)}" height="${f(K * 40)}" fill="#374151"/><rect x="${f(X(170))}" y="${f(Y(306))}" width="${f(K * 30)}" height="${f(K * 14)}" fill="#9ca3af"/>`);
@@ -136,19 +143,21 @@ export function boardSvg(wiredOuter: Set<string>): string {
     const outerL = p.header === 'CN7' && p.num % 2 === 1, outerR = p.header === 'CN10' && p.num % 2 === 0;
     if (!outerL && !outerR) continue;
     let l = p.signal === 'UNKLAR' ? '? (unklar)' : p.signal;
+    // Farben für die dunkle Fläche; im hellen Theme setzt CSS (Klassen ae-o-…) dunkle Töne (seit 0.18.0)
     let c = l === 'NC' ? '#7d8aa3' : l === 'VDD' ? '#f87171' : l === 'GND' || l === 'AGND' ? '#9ca3af' : '#cbd5e1';
-    if (LOCKED[p.signal]) { l = '🔒 ' + l; c = '#8b93a3'; }
-    if (p.signal === 'UNKLAR') c = '#7d8aa3';
+    let k = l === 'NC' ? 'ae-o-nc' : l === 'VDD' ? 'ae-o-vdd' : l === 'GND' || l === 'AGND' ? 'ae-o-gnd' : 'ae-o';
+    if (LOCKED[p.signal]) { l = '🔒 ' + l; c = '#8b93a3'; k = 'ae-o-nc'; }
+    if (p.signal === 'UNKLAR') { c = '#7d8aa3'; k = 'ae-o-nc'; }
     const wired = wiredOuter.has(p.id);
-    if (outerL) o.push(`<text x="${x0 - 8}" y="${f(p.y + (wired ? -4 : 3))}" font-size="${wired ? 7.5 : 8.5}" text-anchor="end" fill="${c}" font-weight="${wired ? 700 : 400}">${l}</text>`);
-    else o.push(`<text x="${f(x0 + W + 8)}" y="${f(p.y + (wired ? -4 : 3))}" font-size="${wired ? 7.5 : 8.5}" fill="${c}" font-weight="${wired ? 700 : 400}">${l}</text>`);
+    if (outerL) o.push(`<text class="${k}" x="${x0 - 8}" y="${f(p.y + (wired ? -4 : 3))}" font-size="${wired ? 8 : 9}" text-anchor="end" fill="${c}" font-weight="${wired ? 700 : 400}">${l}</text>`);
+    else o.push(`<text class="${k}" x="${f(x0 + W + 8)}" y="${f(p.y + (wired ? -4 : 3))}" font-size="${wired ? 8 : 9}" fill="${c}" font-weight="${wired ? 700 : 400}">${l}</text>`);
   }
   return o.join('');
 }
 
 // ---------------------------------------------------------------- Zeichenpaket
 
-export interface RenderPart { id: string; idx: number; typ: PartType; transform: string; svg: string; label: string; lx: number; ly: number; box: [number, number, number, number] }
+export interface RenderPart { id: string; idx: number; typ: PartType; transform: string; svg: string; label: string; lx: number; ly: number; box: [number, number, number, number]; bez?: boolean }
 export interface RenderWire { points: Array<[number, number]>; color: string; node: string; hidden: boolean }
 export interface RenderText { text: string; x: number; y: number; size: number; color: string }
 export interface AufbauRender { width: number; height: number; defs: string; board: string; parts: RenderPart[]; wires: RenderWire[]; texts: RenderText[]; pins: Record<string, [number, number]>;
@@ -169,7 +178,33 @@ function placePin(p: AufbauPart, a: Art, px: number, py: number): [number, numbe
   return [p.x + k * (cx + rx), p.y + k * (cy + ry)];
 }
 
+/**
+ * Seit 0.18.0: Bauteil so verschieben, dass sein erster Anschluss (beim Steckbrett das Loch o-1) auf dem Panelraster
+ * (GRID = 18) liegt. Alle Anschlüsse eines Bauteils haben Abstände in ganzen Rastern, also liegen dann alle auf dem Raster
+ * – auch nach Drehen. Der Editor rastet beim Absetzen genauso ein (aePlace in aufbauview.ts); alte Dateien werden beim
+ * Zeichnen eingerastet.
+ */
+export function gridAlign(p: AufbauPart, a: Art = artFor(p)): AufbauPart {
+  const first = Object.values(a.pins)[0];
+  if (!first) return p;
+  const [x, y] = placePin(p, a, first[0], first[1]);
+  const dx = Math.round(x / GRID) * GRID - x, dy = Math.round(y / GRID) * GRID - y;
+  if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) return p;
+  return { ...p, x: p.x + dx, y: p.y + dy };
+}
+
+/** Knickpunkt neben einem Anschluss, der fast (< 1/2 Raster) auf gleicher Höhe/Linie liegt, genau ausrichten */
+function alignNear(pts: Array<[number, number]>, end: 0 | 1): void {
+  if (pts.length < 3) return;
+  const e = end === 0 ? 0 : pts.length - 1, q = end === 0 ? 1 : pts.length - 2, r = end === 0 ? 2 : pts.length - 3;
+  const P = pts[e], Q = pts[q], N = pts[r];
+  const dy = Math.abs(Q[1] - P[1]), dx = Math.abs(Q[0] - P[0]);
+  if (dy > 0.01 && dy < GRID / 2 && dy <= dx) { const old = Q[1]; pts[q] = [Q[0], P[1]]; if (r !== e && Math.abs(N[1] - old) < 0.01) pts[r] = [N[0], P[1]]; }
+  else if (dx > 0.01 && dx < GRID / 2) { const old = Q[0]; pts[q] = [P[0], Q[1]]; if (r !== e && Math.abs(N[0] - old) < 0.01) pts[r] = [P[0], N[1]]; }
+}
+
 export function renderAufbau(cfg: AufbauConfig): AufbauRender {
+  cfg = { ...cfg, bauteile: cfg.bauteile.map((p) => gridAlign(p)) };
   const pins: Record<string, [number, number]> = {};
   const parts: RenderPart[] = [];
   const rails: Array<{ id: string; x1: number; x2: number; yMinus: number; yPlus: number }> = [];
@@ -179,10 +214,12 @@ export function renderAufbau(cfg: AufbauConfig): AufbauRender {
     for (const [name, [px, py]] of Object.entries(a.pins)) pins[p.id + ':' + name] = placePin(p, a, px, py);
     const [e0, e1, e2, e3] = a.ext ?? [0, 0, a.w, a.h];
     const corners = [[e0, e1], [e2, e1], [e0, e3], [e2, e3]].map(([x, y]) => placePin(p, a, x, y));
+    // Seit 0.18.0 gehören die Beinchen zur Box (z. B. LED-Balken, 7-Segment, LCD): die Bezeichnung steht darüber, nie darauf
+    if (p.typ !== 'steckbrett' && p.typ !== 'verteiler') for (const [px, py] of Object.values(a.pins)) corners.push(placePin(p, a, px, py));
     const xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1]);
     const box: [number, number, number, number] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-    if (p.typ === 'verteiler') rails.push({ id: p.id, x1: p.x + 22, x2: p.x + a.w - 10, yMinus: p.y + 14, yPlus: p.y + 34 });
-    parts.push({ id: p.id, idx, typ: p.typ, transform, svg: a.svg, label: partLabel(p), lx: (box[0] + box[2]) / 2, ly: box[1] - 7, box });
+    if (p.typ === 'verteiler') rails.push({ id: p.id, x1: p.x + 22, x2: p.x + a.w - 10, yMinus: p.y + 14, yPlus: p.y + 32 });
+    parts.push({ id: p.id, idx, typ: p.typ, transform, svg: a.svg, label: partLabel(p), lx: (box[0] + box[2]) / 2 + (p.bez ? p.bez[0] : 0), ly: box[1] - 7 + (p.bez ? p.bez[1] : 0), box, bez: !!p.bez });
   });
   for (const bp of BOARD_PINS) pins['Platine:' + bp.id] = [bp.x, bp.y];
   const blocked = BOARD_PINS.filter((bp) => LOCKED[bp.signal] || bp.signal === 'NC' || bp.signal === 'UNKLAR').map((bp) => 'Platine:' + bp.id);
@@ -206,7 +243,8 @@ export function renderAufbau(cfg: AufbauConfig): AufbauRender {
     const bGuess = endpoint(w.to, mid.length ? mid[mid.length - 1] : aGuess);
     const a = endpoint(w.from, mid[0] ?? bGuess);
     const b = bGuess;
-    let pts: Array<[number, number]> = mid.length ? [a, ...mid, b] : a[0] === b[0] || a[1] === b[1] ? [a, b] : [a, [b[0], a[1]], b];
+    let pts: Array<[number, number]> = mid.length ? [a, ...mid.map((q) => [q[0], q[1]] as [number, number])] .concat([b]) : Math.abs(a[0] - b[0]) < 0.01 || Math.abs(a[1] - b[1]) < 0.01 ? [a, b] : [a, [b[0], a[1]], b];
+    alignNear(pts, 0); alignNear(pts, 1);
     // Ende an einer Schiene: senkrecht ins Loch, kleiner Versatz zum Einrasten oben am vorigen Punkt
     const isRail = (t: string): boolean => rails.some((r) => r.id === t.slice(0, t.indexOf(':')));
     if (isRail(w.to) && pts.length >= 2) {

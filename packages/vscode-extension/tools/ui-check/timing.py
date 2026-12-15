@@ -62,7 +62,7 @@ with sync_playwright() as p:
         check(pg.evaluate('window.__posted.filter(m => m.cmd === "tview")')[-1]['value'] is False, f'[{theme}] Prozessor bestellt ab')
         pg.click('#nav-timing'); pg.wait_for_timeout(100)
         check(pg.evaluate('window.__posted.filter(m => m.cmd === "tview")')[-1]['value'] is True, f'[{theme}] Zurück bestellt wieder')
-        pg.click('#nav-cpu'); pg.click('#sub-chip-btn')
+        pg.click('#nav-pins')
         check(pg.is_visible('#view-chip') and not pg.is_visible('#view-timing'), f'[{theme}] Umschalter zurück')
         pg.close()
     b.close()

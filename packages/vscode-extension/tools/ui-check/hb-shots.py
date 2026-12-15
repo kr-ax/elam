@@ -1,0 +1,262 @@
+# Bilder für das Handbuch (seit 0.18.0): helles Theme, 950 px breit, doppelte Auflösung, orange Nummern.
+# Vorher: node tools/ui-check/gen.ts D && node tools/ui-check/gen-{adc,timing,nav,timer,weather,aufbau,pk,hb}.ts D
+# Aufruf: M0_UI=D python3 tools/ui-check/hb-shots.py ZIELORDNER
+import json, os, sys, tempfile
+from playwright.sync_api import sync_playwright
+from PIL import Image, ImageDraw, ImageFont
+
+OUT = os.environ.get('M0_UI', os.path.join(tempfile.gettempdir(), 'm0-ui'))
+DST = sys.argv[1] if len(sys.argv) > 1 else os.path.join(OUT, 'hb')
+os.makedirs(DST, exist_ok=True)
+J = lambda n: json.load(open(os.path.join(OUT, n)))
+HB, TS, SN, NV, TM, WX, AU, PK = J('hb-snaps.json'), J('timing-snaps.json'), J('snaps.json'), J('nav-snaps.json'), J('timer-snaps.json'), J('weather-snaps.json'), J('aufbau-data.json'), J('pk-data.json')
+OR = (232, 98, 20)
+FONT = next((f for f in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf') if os.path.exists(f)), None)
+errors = []
+SOL = ['blinkly', 'ampel', 'wassertank', 'bahnuebergang', 'wetterstation-mqtt']
+
+def annotate(path, marks, clip=None, scale=2):
+    im = Image.open(path).convert('RGB')
+    d = ImageDraw.Draw(im)
+    f = ImageFont.truetype(FONT, 26) if FONT else ImageFont.load_default()
+    ox, oy = (clip['x'], clip['y']) if clip else (0, 0)
+    for box, num, side in marks:
+        if box is None:
+            print('  fehlt: Markierung', num); continue
+        if side in ('u', 'a'):
+            cx = (box['x'] - ox + box['width'] / 2) * scale
+            cy = (box['y'] - oy + box['height']) * scale + 30 if side == 'u' else (box['y'] - oy) * scale - 28
+            d.ellipse([cx - 17, cy - 17, cx + 17, cy + 17], fill=OR, outline='white', width=3)
+            d.text((cx, cy + 1), str(num), fill='white', font=ImageFont.truetype(FONT, 22 if num < 10 else 18), anchor='mm'); continue
+        x0, y0 = (box['x'] - ox) * scale - 4, (box['y'] - oy) * scale - 4
+        x1, y1 = x0 + box['width'] * scale + 8, y0 + box['height'] * scale + 8
+        d.rounded_rectangle([x0, y0, x1, y1], radius=8, outline=OR, width=4)
+        r = 19
+        cx, cy = {'l': (x0 - r - 22, (y0 + y1) / 2), 'r': (x1 + r + 22, (y0 + y1) / 2), 't': ((x0 + x1) / 2, y0 - r - 20),
+                  'b': ((x0 + x1) / 2, y1 + r + 20), 'tl': (x0 + r + 6, y0 - r - 18), 'tr': (x1 - r - 6, y0 - r - 18),
+                  'bl': (x0 + r + 6, y1 + r + 18), 'br': (x1 - r - 6, y1 + r + 18), 'in': (x1 - r - 10, y0 + r + 10)}[side]
+        cx = min(max(cx, r + 2), im.width - r - 2); cy = min(max(cy, r + 2), im.height - r - 2)
+        if side != 'in':
+            tx = min(max(cx, x0), x1); ty = min(max(cy, y0), y1)
+            d.line([cx, cy, tx, ty], fill=OR, width=4)
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=OR, outline='white', width=3)
+        d.text((cx, cy + 1), str(num), fill='white', font=f if num < 10 else ImageFont.truetype(FONT, 20), anchor='mm')
+    im.save(path)
+
+def new(page='page_light.html', w=950, h=1000):
+    pg = B.new_page(viewport={'width': w, 'height': h}, device_scale_factor=2)
+    pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
+    pg.on('console', lambda m: errors.append(m.text[:160]) if m.type == 'error' else None)
+    pg.goto('file://' + os.path.join(OUT, page))
+    return pg
+
+def state(pg, s, f='.pio/build/nucleo/firmware.elf', sv='1'):
+    pg.evaluate('a => window.postMessage({type:"state", snapshot:a[0], file:a[1], speedValue:a[2], solutions:a[3]}, "*")', [s, f, sv, SOL])
+
+def pbx(pg, loc):
+    for _ in range(10):
+        try:
+            b = loc.bounding_box(timeout=1000)
+        except Exception:
+            b = None
+        if b:
+            sx, sy = pg.evaluate('[scrollX, scrollY]')
+            return {'x': b['x'] + sx, 'y': b['y'] + sy, 'width': b['width'], 'height': b['height']}
+        pg.wait_for_timeout(100)
+    return None
+
+def bb(pg, sel, n=0):
+    loc = pg.locator(sel)
+    return pbx(pg, loc.nth(n)) if loc.count() > n else None
+
+def union(*bs):
+    bs = [b for b in bs if b]
+    x0 = min(b['x'] for b in bs); y0 = min(b['y'] for b in bs)
+    x1 = max(b['x'] + b['width'] for b in bs); y1 = max(b['y'] + b['height'] for b in bs)
+    return {'x': x0, 'y': y0, 'width': x1 - x0, 'height': y1 - y0}
+
+def shot(pg, name, marks=(), clip=None, full=True, move=True, vp=False):
+    p = os.path.join(DST, name + '.png')
+    pg.wait_for_timeout(150)
+    if move: pg.mouse.move(1, 1); pg.evaluate('() => document.activeElement && document.activeElement.blur()'); pg.wait_for_timeout(250)
+    if clip: pg.screenshot(path=p, clip=clip, full_page=not vp)
+    else: pg.screenshot(path=p, full_page=full)
+    annotate(p, marks, clip)
+    print('ok  ', name)
+
+with sync_playwright() as P:
+    B = P.chromium.launch()
+
+    # Abb. 1: Startseite
+    pg = new('page_start_light.html', 950, 1000)
+    state(pg, HB['tank'][-1])
+    shot(pg, 'abb01_start')
+
+    # Abb. 2: Lernsituation Wassertank
+    pg = new(w=1150, h=1000)
+    pg.select_option('#scenario', 'wassertank')
+    for s in HB['tank']: state(pg, s)
+    pg.wait_for_timeout(300)
+    shot(pg, 'abb02_lernsituation', [
+        (bb(pg, '.seg'), 1, 'b'), (bb(pg, '#scenario'), 2, 'b'), (bb(pg, '#st-pill'), 3, 'b'), (bb(pg, '#sol-label'), 4, 't'), (bb(pg, '#hx-more'), 5, 'r'),
+        (bb(pg, '#side'), 6, 'in'), (bb(pg, '#cx'), 7, 'r'), (bb(pg, '#stage-box'), 8, 'in'), (bb(pg, '#scene-ui'), 9, 'r'),
+        (bb(pg, '#info'), 10, 'l'), (bb(pg, '#con-wrap'), 11, 'r')], clip={'x': 0, 'y': 0, 'width': 1150, 'height': 800})
+    # Mehr-Menü offen
+    pg.click('#more-btn'); pg.wait_for_timeout(150)
+    m = bb(pg, '#hx-more .menu') or bb(pg, '#hx-more [role=menu]')
+    u = union(bb(pg, '#hx-more'), m); shot(pg, 'abb02b_mehr', [], clip={'x': u['x'] - 12, 'y': u['y'] - 12, 'width': u['width'] + 24, 'height': u['height'] + 24}, move=False)
+    pg.keyboard.press('Escape')
+
+    # Abb. 3: Signale Ampel
+    pg = new(w=950, h=760)
+    pg.select_option('#scenario', 'ampel')
+    pg.click('#nav-timing')
+    for s in TS: state(pg, s, 'ampel.elf', '20')
+    pg.wait_for_timeout(250)
+    b6 = bb(pg, 'svg.timing text.tl', 1); pg.mouse.click(b6['x'] + 10, b6['y'] + b6['height'] / 2); pg.click('#t-last'); pg.wait_for_timeout(200)
+    shot(pg, 'abb03_signale', [
+        (bb(pg, '#t-win'), 1, 'b'), (bb(pg, '#t-last'), 2, 'b'), (bb(pg, '#t-live'), 3, 'b'), (bb(pg, 'label:has(#t-dec)') or bb(pg, '#t-dec'), 4, 'b'),
+        (bb(pg, 'svg.timing text.tl', 1), 5, 'l'), (bb(pg, 'svg.timing'), 6, 'in'), (bb(pg, '#t-info'), 7, 'b')],
+        clip={'x': 0, 'y': 0, 'width': 950, 'height': bb(pg, 'svg.timing')['y'] + bb(pg, 'svg.timing')['height'] + 50})
+
+    # Abb. 5: Pins (Blinkly)
+    pg = new(h=1000)
+    pg.select_option('#scenario', 'blinkly')
+    state(pg, SN['blink']); pg.click('#nav-pins'); pg.evaluate("n => chipSelect(n)", 'PA5'); state(pg, SN['blink']); pg.wait_for_timeout(200)
+    shot(pg, 'abb05_pins', [(bb(pg, '#nav-pins'), 1, 'r'), (pbx(pg, pg.locator('#chip text', has_text='PA5').first), 2, 'b'),
+        (bb(pg, '#pdet'), 3, 'in')], clip={'x': 0, 'y': 0, 'width': 950, 'height': 760})
+
+    # Abb. 6–8: Prozessor (Blinkly angehalten)
+    def cpu(d, sub):
+        pg = new(h=1000)
+        pg.select_option('#scenario', 'blinkly')
+        pg.evaluate('m => window.postMessage(m, "*")', {'type': 'functions', 'functions': d['functions']})
+        state(pg, d['snap'], 'blinkly.elf')
+        pg.click('#nav-cpu'); pg.click('#sub-%s-btn' % sub)
+        pg.evaluate('m => window.postMessage(m, "*")', {'type': 'listing', 'listing': d['listing'], 'address': None})
+        state(pg, d['snap'], 'blinkly.elf'); pg.wait_for_timeout(250)
+        return pg
+    pg = cpu(HB['loop'], 'code')
+    shot(pg, 'abb06_assembler', [(bb(pg, 'label:has(#dbg-on)'), 1, 't'), (bb(pg, '#step'), 2, 't'), (bb(pg, '#stepover'), 3, 't'),
+        (bb(pg, '#listing .ln.bp .g'), 4, 'l'), (bb(pg, '#listing .ln.pc'), 5, 'r'), (bb(pg, '#regs'), 6, 'l')], clip={'x': 0, 'y': 0, 'width': 950, 'height': bb(pg, '#regs')['y'] + bb(pg, '#regs')['height'] + 20})
+    pg = cpu(HB['loop'], 'mem')
+    shot(pg, 'abb07_codespeicher', [(bb(pg, '#m-pc'), 1, 'b'), (bb(pg, '#m-hex'), 2, 'l')], clip={'x': 0, 'y': 0, 'width': 950, 'height': 700})
+    pg = cpu(HB['delay'], 'stack')
+    shot(pg, 'abb08_stack', [(bb(pg, '#s-tab'), 1, 'l'), (bb(pg, '#s-calls'), 2, 'l')], clip={'x': 0, 'y': 0, 'width': 950, 'height': 700})
+    pg = cpu(HB['loop'], 'pipe')
+    for s in NV['pipe'][:12]: state(pg, s, 'ampel.elf')
+    shot(pg, 'abb09_pipeline', [(pbx(pg, pg.locator('#sub-pipe button', has_text='Takt').first), 1, 'l'), (pbx(pg, pg.locator('#sub-pipe button', has_text='Einfach').first), 2, 'b')], clip={'x': 0, 'y': 0, 'width': 950, 'height': 900})
+
+    # Abb. 10: Timer (Bahnübergang)
+    pg = new(w=1250, h=1000)
+    pg.select_option('#scenario', 'bahnuebergang')
+    pg.click('#nav-timer')
+    for s in J('hb-timer.json'): state(pg, s, 'bahnuebergang.elf')
+    shot(pg, 'abb10_timer', [(bb(pg, '#tm-b-psc'), 1, 'b'), (bb(pg, '#tm-b-cnt'), 2, 'b'), (bb(pg, '#tm-b-arr'), 3, 'l')], clip={'x': 0, 'y': 0, 'width': 1250, 'height': bb(pg, '#tm-svg')['y'] + bb(pg, '#tm-svg')['height'] + 30})
+
+    # Abb. 11: MQTT (Wetterstation)
+    pg = new(h=1000)
+    pg.select_option('#scenario', 'wetterstation-mqtt')
+    state(pg, WX['run']); pg.click('#nav-mqtt'); state(pg, WX['run'])
+    shot(pg, 'abb11_mqtt', [(bb(pg, '#nav-mqtt'), 1, 'r')], clip={'x': 0, 'y': 0, 'width': 950, 'height': 860})
+
+    # Nebeneinander: Lernsituation + Signale (Ampel)
+    pg = new(w=1400, h=860)
+    pg.select_option('#scenario', 'ampel')
+    for s in TS: state(pg, s, 'ampel.elf', '20')
+    pg.click('#nav-sketch'); pg.wait_for_timeout(150)
+    split = pg.locator('#cx .cxs').first
+    if split.count(): split.click()
+    for s in TS[-5:]: state(pg, s, 'ampel.elf', '20')
+    pg.wait_for_timeout(300)
+    shot(pg, 'neu_nebeneinander', [(bb(pg, '#cx'), 1, 'b'), (bb(pg, '#split-bar'), 2, 't'), (bb(pg, '#crumb-split') or bb(pg, '#crumb'), 3, 'b')],
+         clip={'x': 0, 'y': 0, 'width': 1400, 'height': 760})
+
+    # ---------------------------------------------------------------- Versuchsaufbau
+    def aufbau(data, key, snap=None, w=1100, h=950, edit=False):
+        pg = new(w=w, h=h)
+        pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib}, "*")', data); pg.wait_for_timeout(100)
+        pg.select_option('#scenario', 'aufbau:' + key); pg.wait_for_timeout(150)
+        if snap: state(pg, snap, 'aufbau.elf'); pg.wait_for_timeout(200)
+        if edit: pg.click('#ae-tb .ae-editbtn'); pg.wait_for_timeout(150)
+        pg.click('#ae-tb button[data-tip="Ganzen Aufbau einpassen"]'); pg.wait_for_timeout(150)
+        return pg
+    def clipu(pg, *sels, pad=8, extra=0):
+        u = union(*[bb(pg, x) for x in sels])
+        return {'x': max(0, u['x'] - pad - extra), 'y': max(0, u['y'] - pad), 'width': u['width'] + 2 * pad + extra * 2, 'height': u['height'] + 2 * pad}
+
+    pg = aufbau(AU, 'aufbau.elam', AU['snaps']['pressed'])
+    state(pg, AU['snaps']['pressed']); pg.wait_for_timeout(200)
+    shot(pg, 'abb53_lauf', [(bb(pg, '#ae-tb'), 1, 'tl'), (bb(pg, '#stage .ae-b1'), 2, 'b'), (bb(pg, '#stage .ae-part[data-id="LED2"]'), 3, 'r'),
+        (bb(pg, '#stage .ae-lvb'), 4, 'l'), (bb(pg, '#stage .ae-ld4'), 5, 'b'), (bb(pg, '#stage .ae-part[data-id="P1"]'), 6, 'r'),
+        (bb(pg, '#scene-ui details.ae-pk'), 7, 'l')], clip=clipu(pg, '#ae-tb', '#stage-box', '#scene-ui', extra=40))
+    # Stromfluss
+    pg.click('#ae-tb .ae-flowbtn'); state(pg, AU['snaps']['bright']); pg.wait_for_timeout(300)
+    shot(pg, 'abb58_stromfluss', [], clip=clipu(pg, '#stage-box'))
+
+    # Menüleiste beim Bearbeiten (mit Warndreieck)
+    pg = aufbau(PK, 'fehler.elam', edit=True, w=1100)
+    pg.click('#ae-tb button[data-tip^="Bauteilbibliothek"]'); pg.wait_for_timeout(150)
+    btn = pg.locator('#ae-tb button')
+    tips = btn.evaluate_all('e => e.map(x => x.dataset.tip || "")')
+    mk = []
+    n = 1
+    for i, t in enumerate(tips):
+        if not pg.locator('#ae-tb button').nth(i).is_visible(): continue
+        if t.startswith('Verkleinern'): z0 = i
+        if t.startswith('Zoom') or t.startswith('Vergrößern') or t.startswith('Ganzen'): continue
+        if t.startswith('Verkleinern'):
+            mk.append((union(pbx(pg, btn.nth(i)), pbx(pg, btn.nth(i + 3))), 12, 'a')); continue
+        num = {'Stromfluss': 13, 'Pins in Sketch': 14}.get(t.split(' ')[0] if not t.startswith('Pins') else 'Pins in Sketch', None)
+        if t.startswith('Stromfluss'): num = 13
+        elif t.startswith('Pins in Sketch'): num = 14
+        elif 'Probleme' in t or 'Problem' in t: num = 16
+        else: num = n; n += 1
+        mk.append((pbx(pg, btn.nth(i)), num, 'a'))
+    mk.append((bb(pg, '#ae-tb .ae-status'), 15, 'l'))
+    tb = bb(pg, '#ae-tb')
+    shot(pg, 'abb55_menueleiste', mk, clip={'x': tb['x'] - 6, 'y': tb['y'] - 42, 'width': tb['width'] + 12, 'height': tb['height'] + 50})
+    print('   Leiste:', [t for t in tips])
+
+    # Prüfung des Aufbaus
+    pg = aufbau(PK, 'fehler.elam', w=1100)
+    pg.locator('#scene-ui details.ae-pk .ae-pr').nth(0).locator('button.ae-go').click(); pg.wait_for_timeout(250)
+    shot(pg, 'neu_pruefung', [(bb(pg, '#ae-tb .ae-warn'), 1, 'b'), (bb(pg, '#stage rect.ae-hl'), 2, 'r'), (bb(pg, '#scene-ui details.ae-pk > summary'), 3, 'l'),
+        (bb(pg, '#scene-ui details.ae-pk .ae-pr'), 4, 'l'), (bb(pg, '#scene-ui details.ae-pk .ae-pr button.ae-go'), 5, 'r')],
+        clip=clipu(pg, '#ae-tb', '#stage-box', '#scene-ui', extra=40))
+
+    # Bearbeiten: Bibliothek, Leitung ausgewählt (Leiste an der Leitung)
+    pg = aufbau(AU, 'aufbau.elam', AU['snaps']['idle'], edit=True, w=1250)
+    pg.evaluate("() => { const h = document.querySelectorAll('#stage polyline[data-w]')[3]; h.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })); }")
+    pg.mouse.move(5, 5); pg.wait_for_timeout(200)
+    shot(pg, 'abb56_bearbeiten', [(bb(pg, '#ae-lib'), 1, 'in'), (bb(pg, '#ae-tb'), 2, 'tr'), (bb(pg, '#stage [data-pin="CN10-28"]'), 3, 'l'),
+        (bb(pg, '#ae-ftb'), 4, 'r'), (bb(pg, '#ae-tb .ae-status'), 5, 'b'), (bb(pg, '#scene-ui details.ae-pk'), 6, 'l')],
+        clip=clipu(pg, '#ae-tb', '#stage-box', '#scene-ui', extra=40))
+
+    # Werkzeugleiste am Bauteil + Eigenschaften
+    pg = aufbau(AU, 'aufbau.elam', AU['snaps']['idle'], edit=True, w=1250)
+    r1 = bb(pg, '#stage .ae-part[data-id="R1"]')
+    pg.mouse.click(r1['x'] + r1['width'] / 2, r1['y'] + r1['height'] / 2); pg.mouse.move(r1['x'] + r1['width'] / 2, r1['y'] + r1['height'] / 2); pg.wait_for_timeout(200)
+    f = bb(pg, '#ae-ftb')
+    r1 = bb(pg, '#stage .ae-part[data-id="R1"]')
+    c = {'x': max(0, f['x'] - 60), 'y': max(0, f['y'] - 50), 'width': f['width'] + 160, 'height': r1['y'] + r1['height'] - f['y'] + 140}
+    shot(pg, 'neu_werkzeugleiste', [(f, 1, 'tl'), (r1, 2, 'b')], clip=c, move=False)
+    pg.locator('#ae-ftb button', has_text='Eigenschaften').click(); pg.wait_for_timeout(150)
+    m = bb(pg, '#ae-ctx'); print('   ctx', pg.locator('#ae-ctx').count(), m)
+    shot(pg, 'abb57_eigenschaften', [], clip={'x': m['x'] - 30, 'y': m['y'] - 30, 'width': m['width'] + 60, 'height': m['height'] + 60}, move=False, vp=True)
+
+    # Bauteilbeschreibung (Fenster)
+    pg = B.new_page(viewport={'width': 760, 'height': 1000}, device_scale_factor=2, bypass_csp=True)
+    pg.goto('file://' + os.path.join(OUT, 'partinfo_led.html')); pg.wait_for_timeout(200)
+    shot(pg, 'neu_beschreibung', [], clip={'x': 0, 'y': 0, 'width': 760, 'height': min(1000, pg.evaluate('document.body.scrollHeight'))})
+
+    # Bauteilbilder für Anhang E
+    import glob
+    for f in sorted(glob.glob(os.path.join(OUT, 'pi_*.html'))):
+        pg = B.new_page(viewport={'width': 700, 'height': 600}, device_scale_factor=2)
+        pg.goto('file://' + f); pg.wait_for_timeout(80)
+        pg.locator('#img').screenshot(path=os.path.join(DST, os.path.basename(f)[:-5] + '.png')); pg.close()
+    print('ok   Bauteilbilder')
+
+    B.close()
+print('Fehler:', errors[:10])

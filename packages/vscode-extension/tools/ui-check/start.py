@@ -1,6 +1,6 @@
 # Prüft die Startseite mit Elam und den Bezeichner/Urheberhinweis (seit 0.13.3).
 # Seit 0.17.8: Umschalter PlatformIO | Arduino IDE unter „So geht’s“ und Herkunfts-Etikett in der Firmware-Zeile.
-# Seit 0.15.2: aufklappbare Kästen „Was du hier findest“ (st-areas) und „So läuft dein Sketch gut im Simulator“ (st-tips).
+# Seit 0.15.2: aufklappbarer Kasten „So läuft dein Sketch gut im Simulator“ (st-tips); seit 0.18.0 Strukturkarte (.stmap) statt „Was du hier findest“.
 # Aufruf: node tools/ui-check/gen.ts /tmp/m0-ui && M0_UI=/tmp/m0-ui python3 tools/ui-check/start.py
 import os, json, tempfile
 VER = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'package.json')))['version']
@@ -26,7 +26,7 @@ with sync_playwright() as p:
             check(not pg.is_visible('#tab-hw'), f'{theme}/{w}: Sketch sichtbar')
             check('active' in pg.get_attribute('#nav-start', 'class'), 'Bereich Start nicht aktiv')
             check(pg.inner_text('.brand h2') == 'ELAM', 'Kopfzeile ohne ELAM')
-            check('Educational Lab for Automation and Microcontrollers' in pg.inner_text('.brand'), 'Langname fehlt')
+            check('Educational Lab for Automation and Microcontrollers' in (pg.get_attribute('.brand', 'title') or ''), 'Langname fehlt (seit 0.18.0 als Hinweis an der Marke)')
             check(pg.title() == 'ELAM', 'Titel nicht ELAM')
             cr = pg.inner_text('.credit')
             check(cr == 'Alexander Kramer · v' + VER, 'Urheberhinweis: ' + cr)
@@ -42,16 +42,18 @@ with sync_playwright() as p:
             ew = pg.eval_on_selector('#tab-start svg.elam', 'e => e.getBoundingClientRect().width')
             check(ew > 150, 'Elam zu klein: %r' % ew)
             # Seit 0.15.2: zwei Klappkästen, anfangs zu, Reihenfolge So geht’s → Übersicht → Tipps → Los geht’s
-            check(pg.locator('#tab-start .stfold').count() == 2, 'nicht zwei Klappkästen')
-            for k in ['st-areas', 'st-tips']:
-                check(not pg.evaluate('k => document.querySelector("[data-ifold=\\"" + k + "\\"]").classList.contains("open")', k), f'{k} anfangs offen')
-            check(not pg.is_visible('#start-groups'), 'Themen-Knöpfe sichtbar, obwohl eingeklappt')
+            # Seit 0.18.0: Karte der Struktur (immer sichtbar, gleiche Begriffe wie die Leiste) statt „Was du hier findest“
+            check(pg.locator('#tab-start .stfold').count() == 1, 'nicht ein Klappkasten (Tipps)')
+            check(not pg.evaluate('() => document.querySelector("[data-ifold=st-tips]").classList.contains("open")'), 'Tipps anfangs offen')
+            check(pg.is_visible('#start-groups') and pg.is_visible('.stmap'), 'Strukturkarte mit Themen-Knöpfen nicht sichtbar')
+            mp = pg.inner_text('.stmap')
+            for t in ['Lernsituation', 'Signale', 'Pins', 'Timer', 'Prozessor', 'Dazu ansehen']: check(t in mp, 'Strukturkarte ohne ' + t)
             check(not pg.is_visible('ol.sttips'), 'Tipps sichtbar, obwohl eingeklappt')
             check(pg.is_visible('text=Hallo, ich bin Elam!') and pg.is_visible('#start-go'), 'Begrüßung oder Los geht’s nicht sichtbar')
-            order = pg.evaluate('() => [...document.querySelectorAll("#tab-start h4, #tab-start [data-ifold], #start-go")].map(e => e.dataset.ifold || e.id || e.textContent.trim())')
-            check(order == ['So geht’s', 'st-areas', 'st-tips', 'start-go'], 'Reihenfolge: %r' % order)
+            order = pg.evaluate('() => [...document.querySelectorAll("#tab-start h4, #tab-start .stmap, #tab-start [data-ifold], #start-go")].map(e => e.dataset.ifold || e.id || e.className || e.textContent.trim())')
+            check(order == ['So geht’s', 'stmap', 'st-tips', 'start-go'], 'Reihenfolge: %r' % order)
             heads = pg.locator('#tab-start .stfold .tmfb').all_inner_texts()
-            check(heads == ['Was du hier findest', 'So läuft dein Sketch gut im Simulator'], 'Überschriften: %r' % heads)
+            check(heads == ['So läuft dein Sketch gut im Simulator'], 'Überschriften: %r' % heads)
             # Seit 0.17.8: Umschalter PlatformIO | Arduino IDE, anfangs PlatformIO, Auswahl gemerkt
             check(pg.is_checked('#st-tool-pio') and pg.is_visible('ol.tl-pio') and not pg.is_visible('ol.tl-ard'), f'{theme}/{w}: Start nicht mit PlatformIO')
             check('firmware.elf' in pg.inner_text('ol.tl-pio'), 'PlatformIO-Schritte ohne firmware.elf')
@@ -81,8 +83,7 @@ with sync_playwright() as p:
             pg.screenshot(path=os.path.join(OUT, f'start_tips_{theme}_{w}.png'), full_page=True)
             pg.click('[data-info="st-tips"]'); pg.wait_for_timeout(60)
             check(not pg.is_visible('ol.sttips') and not pg.evaluate('() => !!(window.__st.info || {})["st-tips"]'), 'Tipps klappen nicht zu')
-            pg.click('[data-info="st-areas"]'); pg.wait_for_timeout(60)
-            check(pg.is_visible('#start-groups'), 'Übersicht klappt nicht auf')
+            check(pg.is_visible('#start-groups'), 'Themen-Knöpfe nicht sichtbar')
             # Themen-Knöpfe = Gruppen des Menüs
             groups = pg.locator('#start-groups button').all_inner_texts()
             check(groups == ['GPIOs', 'Timer', 'PWM', 'ADC', 'UART', 'MQTT', 'SPI', 'I2C'], 'Gruppen: %r' % groups)
@@ -90,7 +91,8 @@ with sync_playwright() as p:
             # Klick auf „PWM“ öffnet die erste PWM-Lernsituation unter Sketch → Lernsituation
             pg.click('#start-groups button:has-text("PWM")'); pg.wait_for_timeout(150)
             check(pg.is_visible('#tab-hw') and pg.is_visible('#view-parts') and not pg.is_visible('#tab-start'), 'Klick PWM: kein Wechsel')
-            check('active' in pg.get_attribute('#nav-sketch', 'class'), 'Klick PWM: Bereich Sketch nicht aktiv')
+            check('active' in pg.get_attribute('#nav-sketch', 'class'), 'Klick PWM: Bereich Lernsituation nicht aktiv')
+            check(pg.inner_text('#nav-ls-name') == pg.eval_on_selector('#scenario', 'e => e.selectedOptions[0].textContent'), 'Leiste trägt den Namen der Lernsituation')
             check(pg.eval_on_selector('#scenario', 'e => e.value') == 'servomotor', 'Klick PWM: falsches Szenario')
             # Zurück über die Leiste, dann „Los geht’s“
             pg.click('#nav-start'); pg.wait_for_timeout(80)
@@ -100,14 +102,14 @@ with sync_playwright() as p:
             pg.close()
     # Zustand gemerkt: Seite mit gespeichertem Zustand öffnen → Übersicht offen, Tipps zu
     html = open(os.path.join(OUT, 'page_start_dark.html'), encoding='utf-8').read()
-    open(os.path.join(OUT, 'start_state.html'), 'w', encoding='utf-8').write(html.replace('window.__st={};', 'window.__st={info:{"st-areas":true}};', 1))
+    open(os.path.join(OUT, 'start_state.html'), 'w', encoding='utf-8').write(html.replace('window.__st={};', 'window.__st={info:{"st-tips":true}};', 1))
     pg = b.new_page(viewport={'width': 1100, 'height': 900})
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto('file://' + os.path.join(OUT, 'start_state.html'))
     pg.evaluate("m => window.postMessage(m, '*')", {'type': 'state', 'snapshot': snaps['blink'], 'file': 'firmware.elf', 'speedValue': '1'})
     pg.wait_for_timeout(150)
-    check(pg.is_visible('#start-groups'), 'Gemerkt: Übersicht nicht offen')
-    check(not pg.is_visible('ol.sttips'), 'Gemerkt: Tipps fälschlich offen')
+    check(pg.is_visible('#start-groups'), 'Strukturkarte nicht sichtbar')
+    check(pg.is_visible('ol.sttips'), 'Gemerkt: Tipps nicht offen')
     pg.close()
     open(os.path.join(OUT, 'start_state2.html'), 'w', encoding='utf-8').write(html.replace('window.__st={};', 'window.__st={tool:"ard"};', 1))
     pg = b.new_page(viewport={'width': 1100, 'height': 900})

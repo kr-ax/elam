@@ -36,3 +36,11 @@ Knickpunkt, gesperrte Stifte, Drahtfarbe, Löschen/Rückgängig, Beschriftung), 
 übernehmen“, „Neuer Aufbau“ und den Bausteine-Aufbau (LCD-Text, PCF8574, 74HC595, Summer, Relais) mit Zuständen aus
 `test/fixtures/aufbau/bausteine-teil1/2.elf`. Das Speichern aus dem Editor spielt `aufbau-echo.ts` nach (wie die
 Erweiterung: Datei schreiben, neu laden, neu zeichnen).
+
+Handbuch-Bilder (seit 0.18.0): `gen-hb.ts` erzeugt Läufe (Wassertank mit Konsole, Blinkly am Haltepunkt, Bahnübergang
+mit TIM3) sowie die Seiten der Bauteilbeschreibungen; `hb-shots.py` macht daraus die Bilder im hellen Theme mit orangen
+Nummern (doppelte Auflösung):
+```
+node tools/ui-check/gen.ts D && for g in adc timing nav timer weather aufbau pk hb; do node tools/ui-check/gen-$g.ts D; done
+M0_UI=D python3 tools/ui-check/hb-shots.py ZIEL
+```

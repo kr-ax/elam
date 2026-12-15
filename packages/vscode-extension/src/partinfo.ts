@@ -1,0 +1,560 @@
+/**
+ * Bauteilbeschreibungen im Versuchsaufbau (seit 0.18.0): eigenes Fenster (Webview-Panel neben dem Aufbau, wird für
+ * jedes Bauteil wiederverwendet; lässt sich in VS Code in ein neues Fenster ziehen). Je Bauteil: Bild mit beschrifteten
+ * Anschlüssen, Daten, Funktionsweise, Anschließen, Bedienung in ELAM und ein kurzes STM32duino-Beispiel.
+ * Dieselben Texte gehen ins Handbuch (gemeinsame Quelle PART_DOCS).
+ * Jeder Beispielcode ist mit PlatformIO + STM32duino-Core 3.1.0 gebaut und in ELAM mit dem Bauteil geprüft
+ * (test/partinfo-code.test.ts, ELF-Dateien unter test/fixtures/partinfo/).
+ */
+import { partThumb } from './aufbau-parts.ts';
+import { PART_NAMES, PART_PINS, type PartType } from './scenes/aufbau-model.ts';
+
+export interface PartDoc {
+  /** ein Satz: was ist das? */
+  kurz: string;
+  /** Anschlüsse: Name wie in PART_PINS, Erklärung */
+  pins: Array<[string, string]>;
+  /** Daten und Datenblatt-Eckwerte */
+  daten: string[];
+  /** Funktionsweise (Absätze) */
+  funktion: string[];
+  /** Anschließen: Eingang/Ausgang, Pegel, Polung */
+  anschluss: string[];
+  /** Bedienung in ELAM und was die Simulation vereinfacht */
+  elam: string[];
+  /** Beispielcode (STM32duino), Pins als Konstanten */
+  code: string;
+}
+
+export const PART_DOCS: Record<PartType, PartDoc> = {
+  widerstand: {
+    kurz: 'Ein Widerstand begrenzt den Strom. Er hat keine Polung.',
+    pins: [['1', 'Anschluss 1'], ['2', 'Anschluss 2 – beide Seiten sind gleich']],
+    daten: ['Wert in Ohm (Ω), am Gehäuse als Farbringe: 220 Ω = rot-rot-braun, 10 kΩ = braun-schwarz-orange', 'Belastbarkeit üblicher Bauform: 0,25 W', 'Ohmsches Gesetz: U = R · I'],
+    funktion: ['Am Widerstand fällt die Spannung U = R · I ab. In Reihe mit einer LED begrenzt er den Strom (Vorwiderstand). Zwei Widerstände in Reihe teilen eine Spannung (Spannungsteiler).',
+      'Als Pull-up (z. B. 10 kΩ nach 3,3 V) oder Pull-down (nach GND) gibt ein Widerstand einem offenen Eingang einen festen Pegel.'],
+    anschluss: ['Vorwiderstand: Ausgang → Widerstand → LED → GND.', 'Pull-up: Eingang → Widerstand → 3V3, Taster vom Eingang nach GND.'],
+    elam: ['Wert beim Bearbeiten im Kontextmenü (Rechtsklick) oder über „Eigenschaften …“ einstellen; die Farbringe passen sich an.', 'ELAM rechnet Ströme und Spannungen mit dem Wert; beim Stromfluss zeigen gelbe Punkte die Richtung.'],
+    code: `const uint32_t LED1 = D7;      // Ausgang → 220 Ω → LED → GND
+
+void setup() {
+  pinMode(LED1, OUTPUT);
+  digitalWrite(LED1, HIGH);       // LED an: I = (3,3 V - 1,9 V) / 220 Ω ≈ 6 mA
+}
+
+void loop() {
+}
+`,
+  },
+  'rgb-led': {
+    kurz: 'In der RGB-LED stecken drei LEDs (rot, grün, blau) mit gemeinsamer Kathode. Gemischt ergeben sie viele Farben.',
+    pins: [['R', 'Anode rot – über einen Vorwiderstand an einen PWM-Ausgang'], ['G', 'Anode grün – über einen Vorwiderstand'], ['B', 'Anode blau – über einen Vorwiderstand'], ['K', 'gemeinsame Kathode (längstes Bein) – an GND']],
+    daten: ['Durchlassspannung rot etwa 1,9 V, grün und blau etwa 2,9 V', 'je Farbe höchstens 20 mA; Vorwiderstände z. B. 220 Ω (rot) und 100 Ω (grün, blau)'],
+    funktion: ['Jede Farbe ist eine eigene LED. Mit PWM (analogWrite) stellt man die Helligkeit jeder Farbe ein; das Auge mischt die Farben: rot + grün = gelb, alle drei = weiß.'],
+    anschluss: ['R, G, B je über einen Vorwiderstand an einen PWM-fähigen Pin (D3, D5, D6, D9, D10, D11), K an GND.'],
+    elam: ['Die LED leuchtet in der gemischten Farbe; die Helligkeit folgt dem Tastgrad der PWM.', 'Fehlende Vorwiderstände meldet die Prüfung des Aufbaus.'],
+    code: `const uint32_t ROT = D3;        // je über einen Vorwiderstand an PWM-Pins
+const uint32_t GRUEN = D5;
+const uint32_t BLAU = D6;
+
+void setup() {
+  pinMode(ROT, OUTPUT);
+  pinMode(GRUEN, OUTPUT);
+  pinMode(BLAU, OUTPUT);
+}
+
+void loop() {
+  analogWrite(ROT, 255); analogWrite(GRUEN, 0);   analogWrite(BLAU, 0);   // rot
+  delay(1000);
+  analogWrite(ROT, 255); analogWrite(GRUEN, 128); analogWrite(BLAU, 0);   // orange
+  delay(1000);
+  analogWrite(ROT, 0);   analogWrite(GRUEN, 0);   analogWrite(BLAU, 255); // blau
+  delay(1000);
+}
+`,
+  },
+  schalter: {
+    kurz: 'Ein Schiebeschalter (Umschalter) verbindet den mittleren Anschluss entweder mit dem linken oder mit dem rechten.',
+    pins: [['1', 'Kontakt links'], ['2', 'Mitte – gemeinsamer Kontakt, z. B. zum Eingang'], ['3', 'Kontakt rechts']],
+    daten: ['Umschalter (1 × UM), bleibt in seiner Stellung stehen', 'Schaltet kleine Ströme bis etwa 0,3 A'],
+    funktion: ['Anders als ein Taster bleibt der Schalter in der Stellung, in die man ihn schiebt: In der einen Stellung ist die Mitte (2) mit 1 verbunden, in der anderen mit 3.'],
+    anschluss: ['Mitte an einen Eingang, ein Außenkontakt an GND, den anderen frei lassen; im Sketch INPUT_PULLUP. Dann liest der Eingang LOW in der einen und HIGH in der anderen Stellung.'],
+    elam: ['Im Lauf auf den Schalter klicken: Er schiebt um.', 'Startstellung beim Bearbeiten im Kontextmenü.'],
+    code: `const uint32_t SW1 = D2;        // Mitte des Schalters, Kontakt 1 an GND
+const uint32_t LED1 = D7;
+
+void setup() {
+  pinMode(SW1, INPUT_PULLUP);
+  pinMode(LED1, OUTPUT);
+}
+
+void loop() {
+  if (digitalRead(SW1) == LOW) {  // Mitte mit GND verbunden
+    digitalWrite(LED1, HIGH);
+  } else {
+    digitalWrite(LED1, LOW);
+  }
+  delay(10);
+}
+`,
+  },
+  poti: {
+    kurz: 'Ein Potentiometer (Poti) ist ein einstellbarer Spannungsteiler: Der Schleifer greift eine Spannung zwischen den beiden Enden ab.',
+    pins: [['1', 'Ende 1 – an GND'], ['S', 'Schleifer – an einen Analogeingang (A0 … A5)'], ['2', 'Ende 2 – an 3V3']],
+    daten: ['Gesamtwiderstand z. B. 10 kΩ (zwischen 1 und 2)', 'Drehwinkel etwa 270°, lineare Kennlinie'],
+    funktion: ['Am Schleifer liegt eine Spannung zwischen 0 V und 3,3 V, je nach Stellung. Der ADC wandelt sie in eine Zahl 0 … 1023 (10 Bit).'],
+    anschluss: ['1 an GND, 2 an 3V3, S an einen Analogeingang. Vertauscht man 1 und 2, dreht sich nur die Richtung um.'],
+    elam: ['Im Lauf mit dem Mausrad über dem Poti drehen oder nach oben/unten ziehen.', 'Startstellung und Widerstand beim Bearbeiten im Kontextmenü.'],
+    code: `const uint32_t POTI = A0;       // Schleifer S
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  int wert = analogRead(POTI);    // 0 ... 1023
+  float u = wert * 3.3 / 1023;    // Spannung in V
+  Serial.print("Poti: ");
+  Serial.print(wert);
+  Serial.print("  U = ");
+  Serial.println(u);
+  delay(500);
+}
+`,
+  },
+  verteiler: {
+    kurz: 'Der Verteiler ist eine Leiste mit zwei durchgehenden Schienen: − (blau) für GND und + (rot) für die Versorgung.',
+    pins: [['-', 'Schiene − (blau): alle Löcher miteinander verbunden – an GND der Platine'], ['+', 'Schiene + (rot): alle Löcher verbunden – an 3V3 (oder 5V)']],
+    daten: ['Lochabstand 2,54 mm', 'Länge beim Bearbeiten einstellbar'],
+    funktion: ['Alle Löcher einer Schiene sind leitend verbunden. So hat man GND und 3,3 V an vielen Stellen, ohne jeden Draht zur Platine zu ziehen.'],
+    anschluss: ['Schiene − einmal mit GND, Schiene + einmal mit 3V3 der Platine verbinden; dann Bauteile an die Schienen.'],
+    elam: ['Drähte rasten im nächsten Loch der Schiene ein. Ist eine benutzte Schiene nicht mit GND bzw. 3V3 verbunden, meldet die Prüfung des Aufbaus einen Hinweis.'],
+    code: `const uint32_t LED1 = D7;       // Kathoden beider LEDs an der Schiene −
+const uint32_t LED2 = D8;
+
+void setup() {
+  pinMode(LED1, OUTPUT);
+  pinMode(LED2, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(LED1, HIGH); digitalWrite(LED2, LOW);
+  delay(500);
+  digitalWrite(LED1, LOW);  digitalWrite(LED2, HIGH);
+  delay(500);
+}
+`,
+  },
+  steckbrett: {
+    kurz: 'Auf dem Steckbrett (Breadboard) steckt man Bauteile ohne Löten zusammen.',
+    pins: [['a … e', 'je Spalte 5 Löcher, untereinander verbunden (obere Hälfte)'], ['f … j', 'je Spalte 5 Löcher, verbunden (untere Hälfte); die Mitte trennt beide Hälften'], ['o+ o− u+ u−', 'Versorgungsschienen oben und unten, je über die ganze Länge verbunden']],
+    daten: ['30 Spalten, Lochabstand 2,54 mm', 'Bauteile mit mehreren Beinen (ICs) über die Mittelrinne stecken'],
+    funktion: ['Die Löcher sind innen durch Federkontakte verbunden: in einer Spalte a–e (bzw. f–j) und entlang jeder Schiene. Was in dieselbe Spalte gesteckt wird, ist verbunden.'],
+    anschluss: ['Schienen mit GND und 3V3 der Platine verbinden. Zwei Beine eines Bauteils nie in dieselbe Spalte stecken – sonst sind sie kurzgeschlossen.'],
+    elam: ['Liegen die Beine eines Bauteils beim Absetzen auf Löchern, steckt es dort (unsichtbare Verbindungen). Alle Löcher liegen auf dem Raster.'],
+    code: `const uint32_t LED1 = D7;       // LED und Widerstand auf dem Steckbrett
+
+void setup() {
+  pinMode(LED1, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(LED1, HIGH);
+  delay(1000);
+  digitalWrite(LED1, LOW);
+  delay(1000);
+}
+`,
+  },
+  ldr: {
+    kurz: 'Ein Fotowiderstand (LDR) ändert seinen Widerstand mit der Helligkeit: hell = klein, dunkel = groß.',
+    pins: [['1', 'Anschluss 1 – z. B. an 3V3'], ['2', 'Anschluss 2 – an den Analogeingang und über 10 kΩ an GND']],
+    daten: ['hell etwa 1 kΩ, dunkel über 100 kΩ (typischer GL5528)', 'reagiert träge (einige zehn Millisekunden)'],
+    funktion: ['Zusammen mit einem festen Widerstand bildet der LDR einen Spannungsteiler. Je heller es ist, desto kleiner sein Widerstand und desto größer die Spannung am Analogeingang.'],
+    anschluss: ['3V3 → LDR → Analogeingang → 10 kΩ → GND.'],
+    elam: ['Im Lauf die Helligkeit mit dem Mausrad über dem LDR oder durch Ziehen einstellen (0 … 100 %); der Wert steht daneben.', 'Startwert beim Bearbeiten im Kontextmenü.'],
+    code: `const uint32_t LDR = A1;        // Mitte des Spannungsteilers
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  int hell = analogRead(LDR);     // groß = hell
+  Serial.print("Helligkeit: ");
+  Serial.println(hell);
+  delay(500);
+}
+`,
+  },
+  reed: {
+    kurz: 'Ein Reedkontakt schließt, wenn ein Magnet in der Nähe ist – z. B. an Fenstern und Türen.',
+    pins: [['1', 'Kontakt 1 – z. B. zum Eingang'], ['2', 'Kontakt 2 – z. B. nach GND']],
+    daten: ['Schließer im Glasröhrchen, schaltet ab etwa 10 … 20 mT', 'kleine Ströme bis etwa 0,5 A'],
+    funktion: ['Zwei Kontaktzungen aus Eisen werden vom Magnetfeld angezogen und berühren sich. Ohne Magnet sind sie getrennt. Für den Controller verhält sich der Reedkontakt wie ein Taster.'],
+    anschluss: ['Eingang ↔ Reedkontakt ↔ GND, im Sketch INPUT_PULLUP: Magnet da = LOW.'],
+    elam: ['Im Lauf auf den Reedkontakt klicken: Der Magnet kommt bzw. geht.', 'Startzustand „Magnet“ beim Bearbeiten im Kontextmenü.'],
+    code: `const uint32_t REED = D2;       // Reedkontakt gegen GND
+const uint32_t LED1 = D7;
+
+void setup() {
+  pinMode(REED, INPUT_PULLUP);
+  pinMode(LED1, OUTPUT);
+}
+
+void loop() {
+  if (digitalRead(REED) == LOW) { // Magnet da
+    digitalWrite(LED1, HIGH);
+  } else {
+    digitalWrite(LED1, LOW);
+  }
+  delay(10);
+}
+`,
+  },
+  summer: {
+    kurz: 'Ein passiver Summer (Piezo) gibt einen Ton aus, wenn er mit einer Rechteckspannung angesteuert wird.',
+    pins: [['+', 'Plus – an einen Ausgang'], ['-', 'Minus – an GND']],
+    daten: ['passiver Piezo-Summer, am lautesten um 2 … 4 kHz', 'Strom wenige Milliampere'],
+    funktion: ['Die Tonhöhe ist die Frequenz der Rechteckspannung. tone(pin, f) erzeugt sie mit einem Timer; noTone(pin) schaltet aus.'],
+    anschluss: ['+ an einen Ausgang, − an GND.'],
+    elam: ['Der Summer zeigt die Frequenz in Hz und Schallwellen; der Ton ist nicht hörbar.'],
+    code: `const uint32_t SUMMER = D8;
+
+void setup() {
+}
+
+void loop() {
+  tone(SUMMER, 1000);             // 1 kHz
+  delay(500);
+  noTone(SUMMER);
+  delay(500);
+}
+`,
+  },
+  servo: {
+    kurz: 'Ein Modellbau-Servo dreht seinen Arm auf einen Winkel zwischen 0° und 180°, den ein Pulssignal vorgibt.',
+    pins: [['GND', 'Masse (braun)'], ['V+', 'Versorgung 5 V (rot)'], ['PWM', 'Steuersignal (orange) – an einen Ausgang']],
+    daten: ['SG90: 4,8 … 6 V, Stellzeit etwa 0,1 s je 60°', 'Signal 50 Hz (alle 20 ms ein Puls): 1 ms ≈ 0°, 1,5 ms ≈ 90°, 2 ms ≈ 180°'],
+    funktion: ['Im Servo regelt eine kleine Schaltung den Motor, bis der Arm zur Pulsbreite passt. Die Bibliothek Servo.h erzeugt die Pulse; write(w) stellt den Winkel ein.'],
+    anschluss: ['GND an GND, V+ an 5V, PWM an einen Ausgang. Mit 1 kHz-PWM (analogWrite ohne analogWriteFrequency(50)) erkennt der Servo keine Pulse.'],
+    elam: ['Der Arm dreht auf den Winkel; ohne gültiges Signal bleibt er stehen. Fehlt 5 V an V+, meldet die Prüfung des Aufbaus eine Warnung.'],
+    code: `#include <Servo.h>
+
+const uint32_t SERVO = D9;
+Servo arm;
+
+void setup() {
+  arm.attach(SERVO);
+}
+
+void loop() {
+  arm.write(0);
+  delay(1000);
+  arm.write(90);
+  delay(1000);
+  arm.write(180);
+  delay(1000);
+}
+`,
+  },
+  relais: {
+    kurz: 'Ein Relais-Modul schaltet mit einem kleinen Steuersignal einen getrennten Stromkreis, z. B. eine Lampe.',
+    pins: [['S', 'Steuereingang – an einen Ausgang'], ['+', 'Versorgung 5 V'], ['-', 'GND']],
+    daten: ['Relais SRD-05VDC-SL-C, Spule 5 V, Kontakte bis 10 A', 'Modul mit Transistor und Freilaufdiode; Eingang S HIGH = Relais zieht an'],
+    funktion: ['Strom durch die Spule erzeugt ein Magnetfeld, das einen Anker anzieht und den Kontakt umschaltet. Der Controller treibt nur den kleinen Strom für den Transistor des Moduls.'],
+    anschluss: ['+ an 5V, − an GND, S an einen Ausgang. An 3,3 V zieht das Relais nicht sicher an.'],
+    elam: ['Das Relais zeigt „an“ und die Lampe leuchtet. Liegt + nicht an 5 V, meldet die Prüfung eine Warnung.'],
+    code: `const uint32_t RELAIS = D4;     // Eingang S des Moduls
+
+void setup() {
+  pinMode(RELAIS, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(RELAIS, HIGH);     // Lampe an
+  delay(1000);
+  digitalWrite(RELAIS, LOW);      // Lampe aus
+  delay(1000);
+}
+`,
+  },
+  siebenseg: {
+    kurz: 'Eine 7-Segment-Anzeige besteht aus 7 LED-Balken (a … g) und einem Punkt (dp), mit denen man Ziffern darstellt.',
+    pins: [['a … g', 'Segmente – je über einen Vorwiderstand an einen Ausgang'], ['dp', 'Dezimalpunkt'], ['COM', 'gemeinsamer Anschluss (unten): bei gemeinsamer Kathode an GND'], ['COM2', 'zweiter gemeinsamer Anschluss (oben), innen mit COM verbunden']],
+    daten: ['5161AS: gemeinsame Kathode, rot, U_F etwa 1,9 V je Segment', 'je Segment etwa 5 … 10 mA, Vorwiderstand z. B. 330 Ω'],
+    funktion: ['Jedes Segment ist eine LED. Für eine Ziffer schaltet man die passenden Segmente ein, z. B. „1“ = b und c, „0“ = a b c d e f.', 'Bei gemeinsamer Anode liegt COM an 3V3 und ein Segment leuchtet bei LOW.'],
+    anschluss: ['a … g je über einen Vorwiderstand an einen Ausgang, COM an GND.'],
+    elam: ['Die Segmente leuchten so hell, wie der Strom es ergibt. Farbe und „gemeinsame Anode/Kathode“ beim Bearbeiten im Kontextmenü.'],
+    code: `// Segmente a ... g (gemeinsame Kathode, COM an GND)
+const uint32_t SEG[7] = {D2, D3, D4, D5, D6, D7, D8};
+// Ziffern 0 ... 9: je Zeile a b c d e f g
+const int ZIFFER[10][7] = {
+  {1,1,1,1,1,1,0}, {0,1,1,0,0,0,0}, {1,1,0,1,1,0,1}, {1,1,1,1,0,0,1}, {0,1,1,0,0,1,1},
+  {1,0,1,1,0,1,1}, {1,0,1,1,1,1,1}, {1,1,1,0,0,0,0}, {1,1,1,1,1,1,1}, {1,1,1,1,0,1,1},
+};
+int z = 0;
+
+void setup() {
+  for (int i = 0; i < 7; i++) pinMode(SEG[i], OUTPUT);
+}
+
+void loop() {
+  for (int i = 0; i < 7; i++) digitalWrite(SEG[i], ZIFFER[z][i]);
+  z = (z + 1) % 10;
+  delay(1000);
+}
+`,
+  },
+  ledbalken: {
+    kurz: 'Der LED-Balken enthält 10 einzelne LEDs nebeneinander, z. B. für eine Pegel- oder Füllstandsanzeige.',
+    pins: [['A1 … A10', 'Anoden (oben) – je über einen Vorwiderstand an einen Ausgang'], ['K1 … K10', 'Kathoden (unten) – an GND']],
+    daten: ['10 LEDs, je etwa 2 V und höchstens 20 mA', 'Vorwiderstand je LED z. B. 220 Ω'],
+    funktion: ['Jede LED wird wie eine einzelne LED geschaltet. Schaltet man von links so viele ein, wie ein Messwert groß ist, entsteht eine Balkenanzeige.'],
+    anschluss: ['Ai über Vorwiderstand an einen Ausgang, Ki an GND (z. B. Schiene − des Verteilers).'],
+    elam: ['Jede LED leuchtet mit ihrem berechneten Strom. Fehlende Vorwiderstände meldet die Prüfung des Aufbaus.'],
+    code: `const uint32_t BALKEN[5] = {D2, D3, D4, D5, D6};   // A1 ... A5
+int n = 0;
+
+void setup() {
+  for (int i = 0; i < 5; i++) pinMode(BALKEN[i], OUTPUT);
+}
+
+void loop() {
+  for (int i = 0; i < 5; i++) digitalWrite(BALKEN[i], i < n ? HIGH : LOW);
+  n = (n + 1) % 6;                // 0 ... 5 LEDs an
+  delay(300);
+}
+`,
+  },
+  hc595: {
+    kurz: 'Das Schieberegister 74HC595 macht aus 3 Leitungen 8 Ausgänge: Die Bits werden nacheinander hineingeschoben und dann gleichzeitig ausgegeben.',
+    pins: [['DS', 'Dateneingang (seriell)'], ['SHCP', 'Schiebetakt – bei steigender Flanke wird DS übernommen'], ['STCP', 'Speichertakt – steigende Flanke gibt die 8 Bits auf Q0 … Q7 aus'], ['Q0 … Q7', 'parallele Ausgänge'], ['OE', 'Ausgänge freigeben (LOW = an) – an GND'], ['MR', 'Löschen (LOW = löschen) – an 3V3'], ['Q7S', 'serieller Ausgang zum nächsten 595'], ['VCC, GND', 'Versorgung 2 … 6 V, GND']],
+    daten: ['8 Bit, Takt bis über 20 MHz', 'je Ausgang höchstens etwa 6 mA (bei 3,3 V), zusammen höchstens 70 mA'],
+    funktion: ['Mit jeder steigenden Flanke an SHCP rutschen die Bits eine Stelle weiter, DS kommt hinten herein. Erst die Flanke an STCP überträgt alle 8 Bits gleichzeitig an die Ausgänge – während des Schiebens flackert nichts.'],
+    anschluss: ['DS, SHCP, STCP an drei Ausgänge; OE an GND, MR an 3V3, VCC an 3V3, GND an GND; an Q0 … Q7 z. B. LEDs mit Vorwiderstand.'],
+    elam: ['Unter dem Baustein steht, was in Q7 … Q0 steht. Offene Eingänge (z. B. OE, MR) meldet die Prüfung des Aufbaus.'],
+    code: `const uint32_t DS = D11;        // Daten
+const uint32_t SHCP = D13;      // Schiebetakt
+const uint32_t STCP = D10;      // Speichertakt
+byte zahl = 0;
+
+void setup() {
+  pinMode(DS, OUTPUT);
+  pinMode(SHCP, OUTPUT);
+  pinMode(STCP, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(STCP, LOW);
+  shiftOut(DS, SHCP, MSBFIRST, zahl);   // 8 Bits hineinschieben
+  digitalWrite(STCP, HIGH);             // auf Q0 ... Q7 ausgeben
+  zahl++;
+  delay(500);
+}
+`,
+  },
+  pcf8574: {
+    kurz: 'Der Portexpander PCF8574 hat 8 Ein-/Ausgänge P0 … P7, die man über den I2C-Bus mit nur zwei Leitungen anspricht.',
+    pins: [['SDA, SCL', 'I2C-Daten und -Takt – an D14 (PB9) und D15 (PB8), je mit Pull-up 4,7 kΩ nach 3V3'], ['A0 … A2', 'Adresswahl: an GND = Adresse 0x20'], ['P0 … P7', 'Ein-/Ausgänge (quasi-bidirektional)'], ['INT', 'meldet Änderungen an Eingängen (LOW)'], ['VCC, GND', 'Versorgung 2,5 … 6 V, GND']],
+    daten: ['Adresse 0x20 … 0x27 (A2 A1 A0)', 'Ausgänge: LOW kräftig (bis 25 mA), HIGH nur schwach (100 µA) – LEDs deshalb „aktiv LOW“ anschließen'],
+    funktion: ['Ein geschriebenes Byte stellt P0 … P7 ein (1 = HIGH, 0 = LOW). Ein Pin, der auf 1 steht, kann auch als Eingang gelesen werden: Ein Taster nach GND zieht ihn auf 0.'],
+    anschluss: ['SDA an D14, SCL an D15 mit Pull-ups, A0 … A2 an GND, VCC an 3V3; LED: 3V3 → Vorwiderstand → LED → P0.'],
+    elam: ['Unter dem Baustein stehen Adresse und Zustand von P7 … P0. Falsche I2C-Pins oder fehlende Pull-ups meldet die Prüfung des Aufbaus.'],
+    code: `#include <Wire.h>
+
+const uint8_t PCF = 0x20;       // A0 ... A2 an GND
+
+void setup() {
+  Wire.begin();                 // SDA = D14, SCL = D15
+}
+
+void loop() {
+  Wire.beginTransmission(PCF);
+  Wire.write(0xFE);             // P0 = LOW: LED an P0 leuchtet
+  Wire.endTransmission();
+  delay(500);
+  Wire.beginTransmission(PCF);
+  Wire.write(0xFF);             // alle HIGH: LED aus
+  Wire.endTransmission();
+  delay(500);
+}
+`,
+  },
+  lcd1602: {
+    kurz: 'Das LCD 1602 zeigt 2 Zeilen mit je 16 Zeichen. Mit dem I2C-Modul auf der Rückseite braucht es nur 4 Leitungen.',
+    pins: [['GND', 'Masse'], ['VCC', 'Versorgung 5 V'], ['SDA', 'I2C-Daten – an D14 (PB9)'], ['SCL', 'I2C-Takt – an D15 (PB8)']],
+    daten: ['HD44780-kompatibles Display mit I2C-Modul (PCF8574), Adresse meist 0x27 (sonst 0x3F)', 'Hintergrundlicht abschaltbar'],
+    funktion: ['Der Controller schickt Befehle und Zeichen über I2C an den PCF8574 auf dem Modul; der gibt sie im 4-Bit-Modus an den Display-Controller weiter. Die Bibliothek LiquidCrystal_I2C erledigt das.'],
+    anschluss: ['VCC an 5V, GND an GND, SDA an D14, SCL an D15. Das Modul hat eigene Pull-up-Widerstände.'],
+    elam: ['Die Anzeige zeigt den Text der Firmware; darunter steht die I2C-Adresse. Adresse beim Bearbeiten im Kontextmenü.', 'Bibliothek in platformio.ini: lib_deps = marcoschwartz/LiquidCrystal_I2C'],
+    code: `#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);   // Adresse, 16 Zeichen, 2 Zeilen
+int zaehler = 0;
+
+void setup() {
+  lcd.init();
+  lcd.backlight();
+  lcd.setCursor(0, 0);
+  lcd.print("Hallo ELAM");
+}
+
+void loop() {
+  lcd.setCursor(0, 1);
+  lcd.print("Zaehler: ");
+  lcd.print(zaehler);
+  zaehler++;
+  delay(1000);
+}
+`,
+  },
+
+  led: {
+    kurz: 'Eine Leuchtdiode (LED) leuchtet, wenn Strom in Durchlassrichtung von der Anode zur Kathode fließt.',
+    pins: [['A', 'Anode (+), langes Bein – zum Ausgang des Controllers bzw. zum Vorwiderstand'], ['K', 'Kathode (−), kurzes Bein, flache Seite am Gehäuse – nach GND']],
+    daten: ['Durchlassspannung U_F: rot etwa 1,9 V, gelb 2,0 V, grün 2,1 V, blau/weiß 2,9 V', 'Betriebsstrom etwa 5 … 20 mA, höchstens 20 mA', 'Ein Port-Pin des STM32C031 liefert höchstens etwa 25 mA'],
+    funktion: ['Die LED ist eine Diode: In Sperrrichtung fließt kein Strom. In Durchlassrichtung fließt erst ab der Durchlassspannung Strom, dann steigt er sehr schnell. Deshalb braucht jede LED einen Vorwiderstand, der den Strom begrenzt.',
+      'Vorwiderstand: R = (3,3 V − U_F) / I. Beispiel rot mit 7 mA: R = (3,3 V − 1,9 V) / 0,007 A ≈ 200 Ω → 220 Ω.'],
+    anschluss: ['Ausgang des Controllers → Vorwiderstand (z. B. 220 Ω) → Anode, Kathode → GND. Dann leuchtet die LED bei HIGH.', 'Umgekehrt (3V3 → Widerstand → Anode, Kathode → Pin) leuchtet sie bei LOW („aktiv LOW“).'],
+    elam: ['Die LED leuchtet so hell, wie der berechnete Strom es ergibt; bei PWM entsprechend dem Tastgrad.', 'Fehlt der Vorwiderstand, meldet die Prüfung des Aufbaus eine Warnung. Ein zu großer Strom erscheint als Warnung mit dem Wert in mA.', 'Farbe im Kontextmenü (Rechtsklick) beim Bearbeiten.'],
+    code: `const uint32_t LED1 = PB2;      // Pin wie im Versuchsaufbau
+
+void setup() {
+  pinMode(LED1, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(LED1, HIGH);       // LED an
+  delay(500);
+  digitalWrite(LED1, LOW);        // LED aus
+  delay(500);
+}
+`,
+  },
+  taster: {
+    kurz: 'Ein Taster verbindet seine beiden Anschlüsse, solange er gedrückt ist (Schließer).',
+    pins: [['1', 'Kontakt 1 – z. B. zum Eingang des Controllers'], ['2', 'Kontakt 2 – z. B. nach GND']],
+    daten: ['Kurzhubtaster 6 × 6 mm, Schließer', 'Prellen: beim Schließen und Öffnen einige Millisekunden lang mehrere Wechsel'],
+    funktion: ['Gedrückt ist der Kontakt geschlossen, losgelassen offen. Ein offener Eingang „hängt in der Luft“ – deshalb braucht der Eingang einen Pull-up- oder Pull-down-Widerstand, damit er einen festen Pegel hat.',
+      'Mechanische Kontakte prellen: Beim Drücken wechselt der Pegel kurz mehrmals. Ein Programm, das Flanken zählt, sieht dann mehrere Drücke.'],
+    anschluss: ['Üblich: Eingang ↔ Taster ↔ GND und im Sketch INPUT_PULLUP. Dann ist der Eingang losgelassen HIGH und gedrückt LOW.', 'Gegen 3,3 V geschaltet braucht der Eingang INPUT_PULLDOWN (gedrückt = HIGH).'],
+    elam: ['Im Lauf mit der Maus auf den Taster drücken und halten; Loslassen öffnet ihn wieder.', 'Eigenschaft „prellt“ (Kontextmenü beim Bearbeiten): dann prellt der Taster wie ein echter einige Millisekunden lang.', 'Der blaue Taster B1 auf der Platine liegt an PC13 gegen GND (INPUT_PULLUP).'],
+    code: `const uint32_t S1 = PB14;       // Taster gegen GND
+const uint32_t LED1 = PB2;
+
+void setup() {
+  pinMode(S1, INPUT_PULLUP);      // interner Pull-up: losgelassen HIGH
+  pinMode(LED1, OUTPUT);
+}
+
+void loop() {
+  if (digitalRead(S1) == LOW) {   // gedrückt = LOW
+    digitalWrite(LED1, HIGH);
+  } else {
+    digitalWrite(LED1, LOW);
+  }
+  delay(10);                      // Abtastzeit 10 ms
+}
+`,
+  },
+  tmp36: {
+    kurz: 'Der TMP36 ist ein Temperatursensor, der die Temperatur als Spannung ausgibt.',
+    pins: [['+', 'Versorgung +V_S (2,7 … 5,5 V) – an 3V3'], ['U', 'Ausgang V_OUT – an einen Analogeingang (z. B. A0)'], ['-', 'GND']],
+    daten: ['Messbereich −40 … +125 °C, Genauigkeit etwa ±2 °C', 'Kennlinie: 10 mV pro °C, 500 mV bei 0 °C (750 mV bei 25 °C)', 'Versorgung 2,7 … 5,5 V, Strom unter 50 µA'],
+    funktion: ['Im Sensor steckt eine Halbleiterschaltung, deren Spannung linear mit der Temperatur steigt: U = 0,5 V + 0,01 V/°C · ϑ.',
+      'Umgekehrt: ϑ = (U − 0,5 V) · 100 °C/V. Der ADC des STM32C031 misst mit 10 Bit (0 … 1023) im Bereich 0 … 3,3 V.'],
+    anschluss: ['+ an 3V3, − an GND, U an einen Analogeingang (A0 … A5). Kein Widerstand nötig.', 'Achtung Polung: Vertauschte Versorgung macht den echten Sensor heiß und zerstört ihn.'],
+    elam: ['Im Lauf die Temperatur mit dem Mausrad über dem Sensor oder durch Ziehen nach oben/unten einstellen; der Wert steht neben dem Sensor.', 'Startwert (z. B. 20 °C) im Kontextmenü beim Bearbeiten.', 'Ohne Versorgung (+ oder − offen) meldet die Prüfung des Aufbaus einen Hinweis.'],
+    code: `const uint32_t TMP = A0;        // Ausgang U des TMP36
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  int roh = analogRead(TMP);      // 0 ... 1023 (10 Bit)
+  float u = roh * 3.3 / 1023;     // Spannung in V
+  float t = (u - 0.5) * 100;      // 10 mV/°C, 0,5 V bei 0 °C
+  Serial.print("Temperatur: ");
+  Serial.println(t);
+  delay(500);
+}
+`,
+  },
+};
+
+const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Bild des Bauteils mit beschrifteten Anschlüssen (SVG) */
+export function partInfoSvg(typ: PartType): string {
+  const a = partThumb(typ);
+  const xs = Object.values(a.pins).map((p) => p[0]), ys = Object.values(a.pins).map((p) => p[1]);
+  // Steckbrett: nur das Bild (die Tabelle erklärt die Lochreihen); dichte Reihen (Abstand < 14): Schrift gedreht
+  const ent = typ === 'steckbrett' ? [] : Object.entries(a.pins);
+  const dense = ent.some(([n1, p1]) => ent.some(([n2, p2]) => n1 !== n2 && Math.abs(p1[1] - p2[1]) < 1 && Math.abs(p1[0] - p2[0]) < 14));
+  const labels = ent.map(([n, [x, y]]) => {
+    const below = y > a.h / 2, left = x <= 0;
+    const dot = `<circle cx="${x}" cy="${y}" r="2.6" fill="#f2b705" stroke="#5c4300" stroke-width=".8"/>`;
+    if (dense && !left) {
+      const ty = below ? y + 6 : y - 6;
+      return dot + `<text x="${x + 3}" y="${ty}" font-size="8" font-weight="700" text-anchor="${below ? 'end' : 'start'}" fill="currentColor" transform="rotate(-90 ${x + 3} ${ty})">${esc(n)}</text>`;
+    }
+    const tx = left ? x - 6 : x, ty = below ? y + 14 : y - 6;
+    return dot + `<text x="${tx}" y="${ty}" font-size="9" font-weight="700" text-anchor="${left ? 'end' : 'middle'}" fill="currentColor">${esc(n)}</text>`;
+  }).join('');
+  const pad = dense ? 30 : 22;
+  const x0 = Math.min(0, ...xs) - 30, y0 = Math.min(0, ...ys) - pad, x1 = Math.max(a.w, ...xs) + 30, y1 = Math.max(a.h, ...ys) + pad + 4;
+  return `<svg class="pi-img" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="${esc(PART_NAMES[typ])} mit Anschlüssen">${a.svg}${labels}</svg>`;
+}
+
+/** HTML des Beschreibungsfensters */
+export function partInfoHtml(typ: PartType, nonce: string, cspSource: string, defs: string): string {
+  const d = PART_DOCS[typ];
+  const name = PART_NAMES[typ];
+  const list = (xs: string[]): string => xs.map((x) => `<p>${esc(x)}</p>`).join('');
+  const body = d ? `
+  <p class="kurz">${esc(d.kurz)}</p>
+  <section><h2>Anschlüsse</h2><div class="pins">${partInfoSvg(typ)}<table>${d.pins.map(([n, t]) => `<tr><th>${esc(n)}</th><td>${esc(t)}</td></tr>`).join('')}</table></div></section>
+  <section><h2>Daten</h2><ul>${d.daten.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
+  <section><h2>So funktioniert es</h2>${list(d.funktion)}</section>
+  <section><h2>Anschließen</h2>${list(d.anschluss)}</section>
+  <section><h2>In ELAM bedienen</h2>${list(d.elam)}</section>
+  <section><h2>Beispiel (STM32duino)</h2>
+    <div class="cbar"><button id="open" type="button">Im Editor öffnen</button><button id="copy" type="button" class="sec">Kopieren</button><span id="done" role="status"></span></div>
+    <pre><code>${esc(d.code)}</code></pre></section>`
+    : `<p class="kurz">Für dieses Bauteil gibt es noch keine ausführliche Beschreibung.</p>
+  <section><h2>Anschlüsse</h2><div class="pins">${partInfoSvg(typ)}<table>${PART_PINS[typ].map((n) => `<tr><th>${esc(n)}</th><td></td></tr>`).join('')}</table></div></section>`;
+  return `<!DOCTYPE html>
+<html lang="de"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src ${cspSource} data:;">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${esc(name)}</title>
+<style nonce="${nonce}">
+  body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); font-size: 14px; line-height: 1.5; padding: 14px 20px 30px; max-width: 760px; }
+  h1 { font-size: 1.5em; margin: 0 0 4px; } h2 { font-size: 1.08em; margin: 0 0 6px; }
+  .kurz { font-size: 1.05em; margin: 0 0 14px; }
+  .pi-defs { position: absolute; }
+  section { border-top: 1px solid var(--vscode-panel-border, #444); padding: 12px 0 6px; }
+  section p { margin: 0 0 8px; } ul { margin: 0 0 6px; padding-left: 20px; }
+  .pins { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+  .pi-img { width: 240px; max-width: 100%; height: auto; background: #f4f5f7; color: #1f2937; border-radius: 8px; padding: 6px; box-sizing: border-box; }
+  table { border-collapse: collapse; flex: 1 1 260px; } th { text-align: left; padding: 3px 12px 3px 0; vertical-align: top; white-space: nowrap; }
+  td { padding: 3px 0; vertical-align: top; } tr + tr th, tr + tr td { border-top: 1px solid var(--vscode-panel-border, #333); }
+  pre { background: var(--vscode-textCodeBlock-background, rgba(128,128,128,.12)); padding: 10px 12px; border-radius: 6px; overflow-x: auto; font-size: 13px; }
+  code { font-family: var(--vscode-editor-font-family, monospace); }
+  .cbar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  button { font: inherit; padding: 4px 12px; border-radius: 4px; border: 1px solid transparent; cursor: pointer; color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+  button.sec { color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border-color: var(--vscode-dropdown-border); }
+  #done { opacity: .75; font-size: .9em; }
+</style></head>
+<body><svg class="pi-defs" width="0" height="0" aria-hidden="true">${defs}</svg>
+<h1>${esc(name)}</h1>${body}
+<script nonce="${nonce}">
+  const vscode = acquireVsCodeApi();
+  const o = document.getElementById('open'), c = document.getElementById('copy'), dn = document.getElementById('done');
+  if (o) o.onclick = () => vscode.postMessage({ cmd: 'openCode' });
+  if (c) c.onclick = () => { vscode.postMessage({ cmd: 'copyCode' }); dn.textContent = 'kopiert'; setTimeout(() => { dn.textContent = ''; }, 1500); };
+</script>
+</body></html>`;
+}

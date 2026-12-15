@@ -7,9 +7,15 @@ import { SimClient } from './simclient.ts';
 import { SCENE_IDS } from './scenes/scene.ts';
 import { getWebviewHtml } from './webview.ts';
 import { SCENARIOS } from './scenarios.ts';
+import { PART_DOCS, partInfoHtml } from './partinfo.ts';
+import { ART_DEFS } from './aufbau-art.ts';
+import { PART_TYPES, PART_NAMES, type PartType } from './scenes/aufbau-model.ts';
 import { loadAufbauText, library, pinBlock, applyPinBlock, newAufbauText, aufbauFileText, aufbauFileBase, type AufbauEntry } from './aufbau-info.ts';
 
 let panel: vscode.WebviewPanel | undefined;
+/** Bauteilbeschreibung (seit 0.18.0): ein Fenster für alle Bauteile, wird wiederverwendet */
+let infoPanel: vscode.WebviewPanel | undefined;
+let infoTyp: PartType | null = null;
 let sim: SimClient | undefined;
 let watcher: vscode.Disposable | undefined;
 let elfFile: string | undefined;
@@ -63,6 +69,27 @@ function disposeAll(): void {
   panel = undefined;
   void sim?.dispose();
   sim = undefined;
+}
+
+/** Beschreibung eines Bauteils im eigenen Fenster neben dem Aufbau öffnen (seit 0.18.0) */
+function openPartInfo(typ: string): void {
+  if (!(PART_TYPES as string[]).includes(typ)) return;
+  const t = typ as PartType;
+  infoTyp = t;
+  if (!infoPanel) {
+    infoPanel = vscode.window.createWebviewPanel('elamPartInfo', 'Bauteil: ' + PART_NAMES[t], { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, { enableScripts: true, retainContextWhenHidden: false });
+    infoPanel.onDidDispose(() => { infoPanel = undefined; infoTyp = null; });
+    infoPanel.webview.onDidReceiveMessage(async (m) => {
+      const code = infoTyp ? PART_DOCS[infoTyp]?.code : undefined;
+      if (!code) return;
+      if (m?.cmd === 'openCode') {
+        const doc = await vscode.workspace.openTextDocument({ language: 'cpp', content: '#include <Arduino.h>\n\n' + code });
+        await vscode.window.showTextDocument(doc, { preview: false, viewColumn: vscode.ViewColumn.Active });
+      } else if (m?.cmd === 'copyCode') await vscode.env.clipboard.writeText(code);
+    });
+  } else infoPanel.reveal(undefined, true);
+  infoPanel.title = 'Bauteil: ' + PART_NAMES[t];
+  infoPanel.webview.html = partInfoHtml(t, randomBytes(16).toString('hex'), infoPanel.webview.cspSource, ART_DEFS);
 }
 
 async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
@@ -124,6 +151,7 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
       case 'aufbauSaveAs': void aufbauSaveAs(String(m.value?.key ?? '')); break;
       case 'aufbauOpen': void aufbauOpen(); break;
       case 'aufbauDelete': void aufbauDelete(String(m.value?.key ?? '')); break;
+      case 'partInfo': openPartInfo(String(m.value?.typ ?? '')); break;
       case 'scene':
         if (m.value?.id === 'aufbau') {
           const e = aufbau.find((a) => a.key === String(m.value?.key));

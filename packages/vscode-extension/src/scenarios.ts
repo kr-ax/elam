@@ -237,6 +237,10 @@ export interface ScenarioInfo {
   timing: Array<{ object: string; text: string }>;
   /** Tabelle mit Zeitpunkten (z. B. des Zuges) */
   table?: { caption: string; head: string[]; rows: string[][] };
+  /** weitere Tabellen (seit 0.18.0, z. B. Halbschritt-Folge) */
+  tables?: Array<{ caption: string; head: string[]; rows: string[][] }>;
+  /** kurzer Beispielcode (seit 0.18.0), STM32duino */
+  code?: { caption: string; text: string };
   /** kleines Zeitdiagramm (nur Signale der Umwelt), Zeiten in s */
   diagram?: {
     caption: string;
@@ -319,6 +323,44 @@ export function crossingInfo(servo = false): ScenarioInfo {
   };
 }
 
+/** Halbschritt-Folge IN1 … IN4 (seit 0.18.0, auch im Handbuch) */
+export const HALFSTEP: ReadonlyArray<readonly [number, number, number, number]> = [[1, 0, 0, 0], [1, 0, 1, 0], [0, 0, 1, 0], [0, 1, 1, 0], [0, 1, 0, 0], [0, 1, 0, 1], [0, 0, 0, 1], [1, 0, 0, 1]];
+/** Beispielcode Halbschritt – gebaut mit PlatformIO + Core 3.1.0 und in ELAM geprüft (test/stepper-halfstep.test.ts) */
+export const HALFSTEP_CODE = `const uint32_t IN1 = D3;    // PB3
+const uint32_t IN2 = D5;    // PB4
+const uint32_t IN3 = D6;    // PB5
+const uint32_t IN4 = D10;   // PB0
+
+// Halbschritt-Folge: je Zeile IN1, IN2, IN3, IN4
+const int HALB[8][4] = {
+  {1, 0, 0, 0},   // A+       0°
+  {1, 0, 1, 0},   // A+ B+   45°
+  {0, 0, 1, 0},   // B+      90°
+  {0, 1, 1, 0},   // A- B+  135°
+  {0, 1, 0, 0},   // A-     180°
+  {0, 1, 0, 1},   // A- B-  225°
+  {0, 0, 0, 1},   // B-     270°
+  {1, 0, 0, 1},   // A+ B-  315°
+};
+int nummer = 0;
+
+void setup() {
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(IN1, HALB[nummer][0]);
+  digitalWrite(IN2, HALB[nummer][1]);
+  digitalWrite(IN3, HALB[nummer][2]);
+  digitalWrite(IN4, HALB[nummer][3]);
+  nummer = (nummer + 1) % 8;    // vorwärts; rückwärts: (nummer + 7) % 8
+  delay(500);
+}
+`;
+
 /** Beschreibung des Schrittmotors – alle Zahlen aus den Konstanten des Szenen-Modells. */
 export function stepperInfo(): ScenarioInfo {
   const S = STEPPER;
@@ -335,6 +377,22 @@ export function stepperInfo(): ScenarioInfo {
       caption: 'Vollschritt-Folge (je eine Spule bestromt)',
       head: ['Schritt', 'IN1', 'IN2', 'IN3', 'IN4', 'Strom', 'Rotor (Nordpol)'],
       rows: [['1', '1', '0', '0', '0', 'A+', '0° (oben)'], ['2', '0', '0', '1', '0', 'B+', '90° (rechts)'], ['3', '0', '1', '0', '0', 'A−', '180° (unten)'], ['4', '0', '0', '0', '1', 'B−', '270° (links)']],
+    },
+    // seit 0.18.0: Halbschritt – wie man ihn programmiert
+    tables: [{
+      caption: 'Halbschritt-Folge (8 Zustände: zwischen zwei Vollschritten beide Spulen bestromt)',
+      head: ['Zustand', 'IN1', 'IN2', 'IN3', 'IN4', 'Strom', 'Rotor (Nordpol)'],
+      rows: HALFSTEP.map((r, i) => [String(i), ...r.map(String), ['A+', 'A+ B+', 'B+', 'A− B+', 'A−', 'A− B−', 'B−', 'A+ B−'][i], `${i * 45}°`]),
+    }, {
+      caption: 'Vollschritt und Halbschritt im Vergleich',
+      head: ['', 'Vollschritt', 'Halbschritt'],
+      rows: [['Zustände je Folge', '4', '8'], [`Schrittwinkel (dieser Motor)`, `${360 / S.stepsPerRev}°`, `${360 / S.stepsPerRev / 2}°`],
+        [`Schrittwinkel (üblicher Motor, ${S.realStepsPerRev} Schritte)`, `${fmt(360 / S.realStepsPerRev, 1)}°`, `${fmt(360 / S.realStepsPerRev / 2, 1)}°`],
+        ['bestromte Spulen', 'immer eine', 'abwechselnd eine und zwei'], ['Lauf', 'gröber', 'feiner und ruhiger'], ['für eine Umdrehung', `${S.stepsPerRev} Schritte`, `${S.stepsPerRev * 2} Schritte`]],
+    }],
+    code: {
+      caption: 'Halbschritt programmieren: die 8 Zustände in einer Tabelle, ein Zähler läuft 0 … 7 (rückwärts: nummer = (nummer + 7) % 8)',
+      text: HALFSTEP_CODE,
     },
   };
 }

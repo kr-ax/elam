@@ -12,8 +12,8 @@ with sync_playwright() as p:
     pg.goto('file://' + os.path.join(OUT, 'page_dark.html')); post(pg, snaps['busy'])
     # Default-Ansicht = Bauteile
     assert pg.is_visible('#stage') and not pg.is_visible('#view-chip')
-    pg.click('#nav-cpu'); pg.click('#sub-chip-btn'); assert pg.is_visible('#view-chip') and not pg.is_visible('#view-parts')
-    assert pg.evaluate("window.__st.sub") == 'chip'
+    pg.click('#nav-pins'); assert pg.is_visible('#view-chip') and not pg.is_visible('#view-parts')
+    assert pg.evaluate("window.__st.area") == 'pins'
     # echter Klick auf Pin 43 (PB4) per Titel
     pg.click('.chip .pg:has(title:text-matches("Pin 43 "))')
     assert pg.inner_text('#pdet .pname') == 'PB4', pg.inner_text('#pdet .pname')

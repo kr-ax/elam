@@ -17,12 +17,14 @@ html = html.replace('<body>', '<body>' + stub);
 // start.py prüft die Startseite über page_start_*.html.
 const htmlStart = html;
 html = html.replace('</body>', '<script nonce="abc">document.getElementById("nav-sketch").click();</script></body>');
-const DARK = ":root{--vscode-font-family:'Segoe UI',system-ui,sans-serif;--vscode-foreground:#cccccc;--vscode-editor-background:#1e1e1e;--vscode-button-background:#0e639c;--vscode-button-foreground:#fff;--vscode-button-hoverBackground:#1177bb;--vscode-dropdown-background:#3c3c3c;--vscode-dropdown-foreground:#f0f0f0;--vscode-dropdown-border:#3c3c3c;--vscode-panel-border:#404040;}body{background:#1e1e1e}";
-const LIGHT = ":root{--vscode-font-family:'Segoe UI',system-ui,sans-serif;--vscode-foreground:#333;--vscode-editor-background:#fff;--vscode-button-background:#007acc;--vscode-button-foreground:#fff;--vscode-button-hoverBackground:#0062a3;--vscode-dropdown-background:#fff;--vscode-dropdown-foreground:#333;--vscode-dropdown-border:#ccc;--vscode-panel-border:#ddd;}body{background:#fff}";
-writeFileSync(join(OUT, 'page_dark.html'), html.replace('</head>', '<style nonce="abc">' + DARK + '</style></head>'));
-writeFileSync(join(OUT, 'page_light.html'), html.replace('</head>', '<style nonce="abc">' + LIGHT + '</style></head>'));
-writeFileSync(join(OUT, 'page_start_dark.html'), htmlStart.replace('</head>', '<style nonce="abc">' + DARK + '</style></head>'));
-writeFileSync(join(OUT, 'page_start_light.html'), htmlStart.replace('</head>', '<style nonce="abc">' + LIGHT + '</style></head>'));
+// Seit 0.18.0: body-Klasse wie in VS Code (vscode-dark/vscode-light) und Widget-Farben
+const DARK = ":root{--vscode-editorWidget-background:#252526;--vscode-descriptionForeground:#9d9d9d;--vscode-textLink-foreground:#3794ff;--vscode-font-family:'Segoe UI',system-ui,sans-serif;--vscode-foreground:#cccccc;--vscode-editor-background:#1e1e1e;--vscode-button-background:#0e639c;--vscode-button-foreground:#fff;--vscode-button-hoverBackground:#1177bb;--vscode-dropdown-background:#3c3c3c;--vscode-dropdown-foreground:#f0f0f0;--vscode-dropdown-border:#3c3c3c;--vscode-panel-border:#404040;}body{background:#1e1e1e}";
+const LIGHT = ":root{--vscode-editorWidget-background:#f3f3f3;--vscode-descriptionForeground:#616161;--vscode-textLink-foreground:#006ab1;--vscode-font-family:'Segoe UI',system-ui,sans-serif;--vscode-foreground:#333;--vscode-editor-background:#fff;--vscode-button-background:#007acc;--vscode-button-foreground:#fff;--vscode-button-hoverBackground:#0062a3;--vscode-dropdown-background:#fff;--vscode-dropdown-foreground:#333;--vscode-dropdown-border:#ccc;--vscode-panel-border:#ddd;}body{background:#fff}";
+const th = (h: string, t: string): string => h.replace('<body>', '<body class="vscode-' + t + '">');
+writeFileSync(join(OUT, 'page_dark.html'), th(html, 'dark').replace('</head>', '<style nonce="abc">' + DARK + '</style></head>'));
+writeFileSync(join(OUT, 'page_light.html'), th(html, 'light').replace('</head>', '<style nonce="abc">' + LIGHT + '</style></head>'));
+writeFileSync(join(OUT, 'page_start_dark.html'), th(htmlStart, 'dark').replace('</head>', '<style nonce="abc">' + DARK + '</style></head>'));
+writeFileSync(join(OUT, 'page_start_light.html'), th(htmlStart, 'light').replace('</head>', '<style nonce="abc">' + LIGHT + '</style></head>'));
 
 const sim = new Simulator();
 const empty = sim.snapshot();

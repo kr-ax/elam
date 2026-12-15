@@ -438,14 +438,14 @@ export class AufbauScene implements SimScene {
         pwmNet[this.circuit.netOf.get('MCU:' + p)!] = true;
       }
       const ma = c.driven && r ? (r.pinCurrent.get(p) ?? 0) * 1000 : null;
-      if (ma !== null && Math.abs(ma) > I_MAX_PIN * 1000) live.push({ level: 'fehler', text: `${p} ist überlastet (${Math.abs(ma).toFixed(0)} mA, erlaubt etwa ${I_MAX_PIN * 1000} mA) – Kurzschluss oder fehlender Widerstand?` });
+      if (ma !== null && Math.abs(ma) > I_MAX_PIN * 1000) live.push({ level: 'fehler', text: `${p} ist überlastet (${Math.abs(ma).toFixed(0)} mA, erlaubt etwa ${I_MAX_PIN * 1000} mA) – Kurzschluss oder fehlender Widerstand?`, part: 'Platine', pin: p, fix: `Prüfen, was an ${p} hängt: Kurzschluss nach GND/3V3 entfernen oder einen Widerstand einbauen.` });
       const v = r ? r.pinVoltage.get(p) ?? null : null;
       const used = [...this.circuit.netOf].some(([n, x]) => x === this.circuit.netOf.get('MCU:' + p) && n !== 'MCU:' + p);
-      if (c.mode === 'input' && c.pull === 'none' && v === null && used) live.push({ level: 'warnung', text: `${p} ist ein Eingang ohne Pull-Widerstand und hängt in der Luft – er liest einen zufälligen Pegel.` });
+      if (c.mode === 'input' && c.pull === 'none' && v === null && used) live.push({ level: 'warnung', text: `${p} ist ein Eingang ohne Pull-Widerstand und hängt in der Luft – er liest einen zufälligen Pegel.`, part: 'Platine', pin: p, fix: `Im Sketch pinMode(…, INPUT_PULLUP) für ${p} schreiben oder einen Pull-Widerstand einbauen.` });
       if (p === 'PC13' && !used && c.mode !== 'input') return;   // B1 nur zeigen, wenn der Sketch PC13 als Eingang nutzt
       pins.push({ pin: p, arduino: p === 'PC13' ? 'B1' : pinLabel(p), mode: c.mode, pull: c.pull, level: c.driven ? (this.lv.get(p) ?? c.level) : v !== null ? v >= 1.65 : c.level, v, pwm, ma });
     });
-    if (r) for (const [k, i] of r.led) if (i > 0.02) live.push({ level: 'warnung', text: `${k}: LED-Strom ${(i * 1000).toFixed(0)} mA – zu hoch, Vorwiderstand vergrößern.` });
+    if (r) for (const [k, i] of r.led) if (i > 0.02) live.push({ level: 'warnung', text: `${k}: LED-Strom ${(i * 1000).toFixed(0)} mA – zu hoch, Vorwiderstand vergrößern.`, part: k.split(' ')[0], fix: 'Einen größeren Vorwiderstand nehmen (z. B. 220 Ω).' });
     const servo: Record<string, number | null> = {}, buzz: Record<string, number> = {}, relay: Record<string, boolean> = {};
     const chips: Record<string, ChipView> = {};
     for (const p of this.cfg.bauteile) {
@@ -477,7 +477,7 @@ export class AufbauScene implements SimScene {
     for (const p of this.cfg.bauteile) {
       if (p.typ === 'relais' && r && !relay[p.id]) {
         const vs = this.netV(r, this.node(p, 'S')), vm = this.netV(r, this.node(p, '-')), vp = this.netV(r, this.node(p, '+'));
-        if (vs !== null && vm !== null && vs - vm > 1.5 && vp !== null && vp - vm < 4.5) live.push({ level: 'warnung', text: `${p.id}: Eingang S ist HIGH, aber das Relais zieht nicht an – das Modul braucht 5 V an +.` });
+        if (vs !== null && vm !== null && vs - vm > 1.5 && vp !== null && vp - vm < 4.5) live.push({ level: 'warnung', text: `${p.id}: Eingang S ist HIGH, aber das Relais zieht nicht an – das Modul braucht 5 V an +.`, part: p.id, fix: '+ des Moduls an 5V statt an 3V3 anschließen.' });
       }
     }
     return {

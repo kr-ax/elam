@@ -124,6 +124,13 @@ export const ELAM_CSS = `
   .startpage .nw { white-space: nowrap; }
   .kbd { font-family: var(--vscode-editor-font-family, monospace); font-size: .85em; padding: 0 5px; border-radius: 4px;
     border: 1px solid var(--vscode-panel-border, #444); opacity: .85; white-space: nowrap; }
+  .stmap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0 12px; }
+  .stmap > div { border: 1px solid var(--vscode-panel-border, #444); border-radius: 8px; padding: 8px 10px; font-size: .92em; line-height: 1.35; }
+  .stmap > div b { display: block; margin-bottom: 2px; }
+  .stmap > div.k { grid-column: 1 / -1; border-color: var(--vscode-focusBorder, #4aa3ff); background: rgba(74,163,255,.08); }
+  .stmap .chips { margin-top: 6px; }
+  .stmap > p { grid-column: 1 / -1; margin: 0; }
+  @media (max-width: 620px) { .stmap { grid-template-columns: 1fr; } }
   .fwsrc { display: inline-block; font-size: .85em; font-weight: 600; padding: 0 8px; border-radius: 9px; margin-right: 8px; color: #fff; opacity: 1; }
   .fwsrc.pio { background: #f5822a; } .fwsrc.ard { background: #00979d; } .fwsrc.sol { background: #6b5bd2; } .fwsrc.own { background: #6b7487; }
 `;
@@ -152,25 +159,18 @@ export const START_HTML = `<section id="tab-start" hidden>
         <li>Oben eine <b>Lernsituation</b> wählen und <b>▶ Start</b> drücken.</li>
       </ol>
       <p class="small tl-note">Nach jedem neuen Bauen oder Exportieren lädt ELAM dein Programm automatisch neu.
-        Liegt die Datei woanders: <b class="nw">ELF wählen …</b></p>
+        Liegt die Datei woanders: <b class="nw">Tempo ▾ → Programm laden …</b></p>
     </div>
-    <div class="tmcard tmfold stfold" data-ifold="st-areas">
-      <h3><button type="button" class="tmfb" data-info="st-areas" aria-expanded="false">Was du hier findest</button></h3>
-      <div class="area"><b>Sketch</b>
-        Lernsituationen nach Themen – klick eins an:
-        <div class="chips" id="start-groups"></div>
-        <p class="small">Lernsituation: der Aufbau mit allen Bauteilen.
-          Mit „Musterlösung“ siehst du, wie es laufen soll.</p>
-      </div>
-      <div class="area"><b>Timing</b>
-        Pegel der Pins über der Zeit – auch Bussignale wie UART, SPI und I2C.
-      </div>
-      <div class="area"><b>Prozessor</b>
-        Schau dem Prozessor zu: Pinout (alle Pins), Assembler, Codespeicher, Stack, Pipeline und Timer – im Debug-Modus Schritt für Schritt.
-      </div>
-      <div class="area"><b>MQTT</b>
-        Bei der Wetterstation: wer wann welches MQTT-Paket schickt, jedes Paket Byte für Byte, was der Broker weiß, und die AT-Befehle an das WLAN-Modul.
-      </div>
+    <!-- seit 0.18.0: Karte der Struktur, gleiche Begriffe wie die Leiste links -->
+    <div class="stmap" aria-label="So ist ELAM aufgebaut">
+      <div class="k"><b>Lernsituation</b>Oben wählen. Links steht dann ihr Name – dort siehst und bedienst du sie.
+        <div class="chips" id="start-groups"></div></div>
+      <div><b>∿ Signale</b>Wann welcher Pin HIGH oder LOW ist – auch UART, SPI und I2C.</div>
+      <div><b>⌗ Pins</b>Wie jeder Anschluss des Controllers eingestellt ist.</div>
+      <div><b>◷ Timer</b>Zähler, Takt, PWM und Interrupts der Timer.</div>
+      <p class="small">Ein grüner Punkt in der Leiste zeigt, was deine Lernsituation gerade benutzt. „Dazu ansehen“ über der
+        Lernsituation führt direkt hin, „‹ Zurück“ wieder zurück. <b>Prozessor</b> (Assembler, Codespeicher, Stack, Pipeline)
+        ist für Fortgeschrittene, <b>MQTT</b> erscheint bei der Wetterstation.</p>
     </div>
     <div class="tmcard tmfold stfold" data-ifold="st-tips">
       <h3><button type="button" class="tmfb" data-info="st-tips" aria-expanded="false">So läuft dein Sketch gut im Simulator</button></h3>
@@ -199,7 +199,7 @@ delay(20);</div></li>
           <div class="tmcode">analogWriteFrequency(50);   // oder Servo.h benutzen</div></li>
         <li><b>Bauen und laden.</b> <i>PlatformIO:</i> mit der Arbeitsvorlage <code>vorlage-blinkly</code> starten und
           bauen. <i>Arduino IDE:</i> Board „Nucleo-64 / Nucleo C031C6“ wählen und „Kompilierte Binärdatei exportieren“.
-          ELAM findet <code>firmware.elf</code> bzw. <code>build/…/Sketch.ino.elf</code> selbst (sonst „ELF wählen …“)
+          ELAM findet <code>firmware.elf</code> bzw. <code>build/…/Sketch.ino.elf</code> selbst (sonst „Tempo ▾ → Programm laden …“)
           und lädt sie nach jedem neuen Bauen automatisch neu.</li>
       </ol>
     </div>

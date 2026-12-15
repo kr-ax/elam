@@ -37,7 +37,7 @@ with sync_playwright() as p:
         check('dimmer' not in ' '.join(opts), f'{tag} keine LED-Dimmer-Szene')
 
         # ================= Timer-Seite: kein Tastgrad-Rechner (auf Wunsch entfernt)
-        pg.click('#nav-cpu'); pg.click('#sub-timer-btn'); pg.wait_for_timeout(60)
+        pg.click('#nav-timer'); pg.wait_for_timeout(60)
         check(pg.locator('#tc-out3').count() == 0 and 'Tastgrad' not in pg.inner_text('#sub-timer'), f'{tag} Timer-Seite ohne Tastgrad-Rechner')
         pg.click('#nav-sketch'); pg.wait_for_timeout(40)
 

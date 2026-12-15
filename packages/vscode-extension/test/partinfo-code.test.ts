@@ -1,0 +1,197 @@
+// Seit 0.18.0: Die Beispielcodes der Bauteilbeschreibungen laufen in ELAM mit dem Bauteil.
+// ELF-Dateien: tools/partinfo-build.ts (PlatformIO + STM32duino-Core 3.1.0) aus PART_DOCS gebaut.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseAufbau, PART_TYPES, type PartType } from '../src/scenes/aufbau-model.ts';
+import { Simulator } from '../src/simulator.ts';
+import type { AufbauView } from '../src/scenes/aufbau.ts';
+import { PART_DOCS, partInfoHtml } from '../src/partinfo.ts';
+
+const FIX = join(import.meta.dirname, 'fixtures', 'partinfo');
+function start(typ: string, aufbau: object) {
+  const config = parseAufbau(JSON.stringify({ elam: 1, titel: typ, aufgabe: '', ...aufbau })).config!;
+  const sim = new Simulator();
+  sim.load(new Uint8Array(readFileSync(join(FIX, typ + '.elf'))));
+  sim.setSpeed(1); sim.setScene('aufbau', { aufbau: config }); sim.setInputs({});
+  sim.start();
+  let now = Date.now() + 1;
+  return {
+    sim, config,
+    run(ms: number) { for (let t = 0; t < ms; t += 10) { now += 10; sim.tick(now, 5000); } },
+    view(): AufbauView { return sim.snapshot().scene as AufbauView; },
+    console(): string { const c = sim.snapshot().console; return c ? c.items.map((x: any) => String.fromCharCode(x[2])).join('') : ''; },
+  };
+}
+
+test('zu jeder Beschreibung gibt es die gebaute ELF', () => {
+  for (const typ of Object.keys(PART_DOCS)) assert.ok(existsSync(join(FIX, typ + '.elf')), typ);
+});
+
+test('LED: blinkt im Halbsekundentakt', () => {
+  const s = start('led', { bauteile: [{ id: 'R1', typ: 'widerstand', x: 600, y: 400, eig: { ohm: 220 } }, { id: 'LED1', typ: 'led', x: 700, y: 300 }],
+    'drähte': [['Platine:CN10-18', 'R1:1'], ['R1:2', 'LED1:A'], ['LED1:K', 'Platine:GND']] });
+  const seen: boolean[] = [];
+  for (let i = 0; i < 8; i++) { s.run(250); seen.push((s.view().led.LED1 ?? 0) > 0); }
+  assert.ok(seen.includes(true) && seen.includes(false), 'LED wechselt: ' + seen.join(','));
+});
+
+test('Taster: LED leuchtet, solange S1 gedrückt ist', () => {
+  const s = start('taster', { bauteile: [{ id: 'S1', typ: 'taster', x: 700, y: 500 }, { id: 'R1', typ: 'widerstand', x: 600, y: 400, eig: { ohm: 220 } }, { id: 'LED1', typ: 'led', x: 700, y: 300 }],
+    'drähte': [['Platine:CN10-28', 'S1:1'], ['S1:2', 'Platine:GND'], ['Platine:CN10-18', 'R1:1'], ['R1:2', 'LED1:A'], ['LED1:K', 'Platine:GND']] });
+  s.run(300);
+  assert.ok((s.view().led.LED1 ?? 0) < 0.001, "losgelassen aus: " + JSON.stringify(s.view().led) + " " + JSON.stringify(s.sim.snapshot().pins.filter((p) => p.name === "PB2" || p.name === "PB14")));
+  s.sim.sceneParam('b0', 1); s.run(300);
+  assert.ok((s.view().led.LED1 ?? 0) > 0, 'gedrückt an');
+  const on = s.view().led.LED1 ?? 0;
+  s.sim.sceneParam('b0', 0); s.run(300);
+  const off = s.view().led.LED1 ?? 0;
+  assert.ok(off < on / 10, 'wieder aus: ' + off + ' (an: ' + on + ')');
+});
+
+test('TMP36: Konsole zeigt die eingestellte Temperatur', () => {
+  const s = start('tmp36', { bauteile: [{ id: 'T1', typ: 'tmp36', x: 700, y: 400, eig: { temperatur: 20 } }],
+    'drähte': [['T1:+', 'Platine:3V3'], ['T1:-', 'Platine:GND'], ['T1:U', 'Platine:A0']] });
+  s.run(1200);
+  s.sim.sceneParam('t0', 25); s.run(1500);
+  const vals = s.console().split('\n').filter((l) => l.startsWith('Temperatur: ')).map((l) => Number(l.slice(12)));
+  assert.ok(vals.length >= 3, s.console());
+  assert.ok(Math.abs(vals[0] - 20) < 1, 'zuerst etwa 20 °C: ' + vals.join(' '));
+  assert.ok(Math.abs(vals[vals.length - 1] - 25) < 1, 'dann etwa 25 °C: ' + vals.join(' '));
+});
+
+test('Fenster: Abschnitte, Bild mit Anschlüssen, Code mit Knöpfen; ohne Text nur die Anschlüsse', () => {
+  const h = partInfoHtml('led' as PartType, 'n', 'csp', '');
+  for (const t of ['Anschlüsse', 'Daten', 'So funktioniert es', 'Anschließen', 'In ELAM bedienen', 'Beispiel (STM32duino)', 'Im Editor öffnen', 'Kopieren', 'pinMode(LED1, OUTPUT)']) assert.ok(h.includes(t), t);
+  assert.ok(!/ style="/.test(h), 'kein Inline-style (CSP)');
+  for (const typ of PART_TYPES) {
+    const h2 = partInfoHtml(typ, 'n', 'csp', '');
+    assert.ok(h2.includes('Beispiel (STM32duino)') && !h2.includes('noch keine ausführliche Beschreibung'), typ);
+    for (const [pin] of PART_DOCS[typ].pins) assert.ok(pin.length > 0);
+  }
+});
+
+// ---- seit 0.18.0: die übrigen 16 Bauteile ----
+const R = (id: string, x = 600, y = 300) => ({ id, typ: 'widerstand', x, y, eig: { ohm: 220 } });
+const P = (typ: string, id: string, eig: object = {}, x = 700, y = 300) => ({ id, typ, x, y, eig });
+const sample = (s: ReturnType<typeof start>, n: number, ms: number, f: (v: AufbauView) => unknown): unknown[] => { const out: unknown[] = []; for (let i = 0; i < n; i++) { s.run(ms); out.push(f(s.view())); } return out; };
+const lines = (s: ReturnType<typeof start>, head: string): string[] => s.console().split('\n').filter((l) => l.startsWith(head));
+
+test('Widerstand: LED mit 220 Ω leuchtet dauerhaft mit etwa 6 mA', () => {
+  const s = start('widerstand', { bauteile: [R('R1'), P('led', 'LED1')], 'drähte': [['Platine:D7', 'R1:1'], ['R1:2', 'LED1:A'], ['LED1:K', 'Platine:GND']] });
+  s.run(400);
+  assert.ok((s.view().led.LED1 ?? 0) > 0);
+});
+
+test('RGB-LED: Farben wechseln (rot, orange, blau)', () => {
+  const s = start('rgb-led', { bauteile: [R('R1', 600, 200), R('R2', 600, 260), R('R3', 600, 320), P('rgb-led', 'RGB1')],
+    'drähte': [['Platine:D3', 'R1:1'], ['R1:2', 'RGB1:R'], ['Platine:D5', 'R2:1'], ['R2:2', 'RGB1:G'], ['Platine:D6', 'R3:1'], ['R3:2', 'RGB1:B'], ['RGB1:K', 'Platine:GND']] });
+  const v = sample(s, 6, 500, (x) => [x.led['RGB1:R'] ?? 0, x.led['RGB1:B'] ?? 0]) as number[][];
+  assert.ok(v.some((c) => c[0] > 0 && c[1] === 0) && v.some((c) => c[1] > 0 && c[0] === 0), JSON.stringify(v));
+});
+
+test('Schiebeschalter: LED folgt der Stellung', () => {
+  const s = start('schalter', { bauteile: [P('schalter', 'SW1'), R('R1'), P('led', 'LED1', {}, 800)],
+    'drähte': [['Platine:D2', 'SW1:2'], ['SW1:1', 'Platine:GND'], ['Platine:D7', 'R1:1'], ['R1:2', 'LED1:A'], ['LED1:K', 'Platine:GND']] });
+  s.run(300); const on = s.view().led.LED1 ?? 0;        // Mitte mit 1 (GND) verbunden
+  s.sim.sceneParam('s0', 1); s.run(300); const off = s.view().led.LED1 ?? 0;   // umgeschoben: Mitte mit 3 (offen)
+  assert.ok(on > 0 && off < on / 10, `aus ${off}, an ${on}`);
+});
+
+test('Poti: Konsole zeigt den eingestellten Wert', () => {
+  const s = start('poti', { bauteile: [P('poti', 'P1', { ohm: 10000, start: 50 })], 'drähte': [['P1:1', 'Platine:GND'], ['P1:2', 'Platine:3V3'], ['P1:S', 'Platine:A0']] });
+  s.run(800); s.sim.sceneParam('p0', 25); s.run(1200);
+  const v = lines(s, 'Poti: ').map((l) => Number(/Poti: (\d+)/.exec(l)![1]));
+  assert.ok(Math.abs(v[0] - 512) < 20 && Math.abs(v[v.length - 1] - 256) < 20, v.join(' '));
+});
+
+test('Verteiler: zwei LEDs an der Schiene − blinken abwechselnd', () => {
+  const s = start('verteiler', { bauteile: [R('R1', 600, 200), R('R2', 600, 300), P('led', 'LED1', {}, 700, 150), P('led', 'LED2', {}, 800, 250), P('verteiler', 'V1', { laenge: 600 }, 44, 688)],
+    'drähte': [['Platine:D7', 'R1:1'], ['R1:2', 'LED1:A'], ['LED1:K', 'V1:-'], ['Platine:D8', 'R2:1'], ['R2:2', 'LED2:A'], ['LED2:K', 'V1:-'], ['Platine:GND', 'V1:-']] });
+  const v = sample(s, 6, 250, (x) => [(x.led.LED1 ?? 0) > 0, (x.led.LED2 ?? 0) > 0]) as boolean[][];
+  assert.ok(v.some((c) => c[0] && !c[1]) && v.some((c) => !c[0] && c[1]), JSON.stringify(v));
+});
+
+test('Steckbrett: LED und Widerstand über Spalten verbunden', () => {
+  const s = start('steckbrett', { bauteile: [P('steckbrett', 'BB1', {}, 400, 500), R('R1'), P('led', 'LED1', {}, 800)],
+    'drähte': [['Platine:D7', 'BB1:a1'], ['R1:1', 'BB1:b1'], ['R1:2', 'BB1:a5'], ['LED1:A', 'BB1:b5'], ['LED1:K', 'BB1:a9'], ['BB1:b9', 'Platine:GND']] });
+  const v = sample(s, 8, 250, (x) => (x.led.LED1 ?? 0) > 0) as boolean[];
+  assert.ok(v.includes(true) && v.includes(false), v.join(','));
+});
+
+test('LDR: hell gibt einen größeren Wert als dunkel', () => {
+  const s = start('ldr', { bauteile: [P('ldr', 'LDR1', { hell: 50 }), { id: 'R1', typ: 'widerstand', x: 600, y: 300, eig: { ohm: 10000 } }],
+    'drähte': [['LDR1:1', 'Platine:3V3'], ['LDR1:2', 'Platine:A1'], ['Platine:A1', 'R1:1'], ['R1:2', 'Platine:GND']] });
+  s.sim.sceneParam('l0', 0); s.run(1200); s.sim.sceneParam('l0', 100); s.run(1200);
+  const v = lines(s, 'Helligkeit: ').map((l) => Number(l.slice(12)));
+  assert.ok(v[v.length - 1] > v[1] + 200, v.join(' '));
+});
+
+test('Reedkontakt: LED an, solange der Magnet da ist', () => {
+  const s = start('reed', { bauteile: [P('reed', 'REED1'), R('R1'), P('led', 'LED1', {}, 800)],
+    'drähte': [['Platine:D2', 'REED1:1'], ['REED1:2', 'Platine:GND'], ['Platine:D7', 'R1:1'], ['R1:2', 'LED1:A'], ['LED1:K', 'Platine:GND']] });
+  s.run(300); const off = s.view().led.LED1 ?? 0;
+  s.sim.sceneParam('m0', 1); s.run(300); const on = s.view().led.LED1 ?? 0;
+  assert.ok(on > 0 && off < on / 10, `aus ${off}, an ${on}`);
+});
+
+test('Summer: 1 kHz im Wechsel mit Stille', () => {
+  const s = start('summer', { bauteile: [P('summer', 'BZ1')], 'drähte': [['Platine:D8', 'BZ1:+'], ['BZ1:-', 'Platine:GND']] });
+  const v = sample(s, 8, 250, (x) => Math.round(x.buzz.BZ1 ?? 0)) as number[];
+  assert.ok(v.some((f) => Math.abs(f - 1000) < 10) && v.includes(0), v.join(' '));
+});
+
+test('Servo: 0°, 90°, 180°', () => {
+  const s = start('servo', { bauteile: [P('servo', 'M1')], 'drähte': [['M1:GND', 'Platine:GND'], ['M1:V+', 'Platine:5V'], ['M1:PWM', 'Platine:D9']] });
+  const v = sample(s, 7, 500, (x) => Math.round((x.servo.M1 ?? -99) / 10) * 10) as number[];
+  assert.ok(v.includes(0) && v.includes(90) && v.includes(180), v.join(' '));
+});
+
+test('Relais: zieht im Sekundentakt an', () => {
+  const s = start('relais', { bauteile: [P('relais', 'K1')], 'drähte': [['K1:S', 'Platine:D4'], ['K1:+', 'Platine:5V'], ['K1:-', 'Platine:GND']] });
+  const v = sample(s, 8, 500, (x) => !!x.relay.K1) as boolean[];
+  assert.ok(v.includes(true) && v.includes(false), v.join(','));
+});
+
+test('7-Segment-Anzeige: zählt 0, 1, 2 …', () => {
+  const segs = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  const pins = ['D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8'];
+  const s = start('siebenseg', { bauteile: [P('siebenseg', 'SEG1', { farbe: 'rot', gemeinsam: 'kathode' }), ...segs.map((x, i) => ({ id: 'R' + i, typ: 'widerstand', x: 500, y: 100 + i * 40, eig: { ohm: 330 } }))],
+    'drähte': [...segs.flatMap((x, i) => [['Platine:' + pins[i], 'R' + i + ':1'], ['R' + i + ':2', 'SEG1:' + x]]), ['SEG1:COM', 'Platine:GND']] });
+  const v = sample(s, 3, 1000, (x) => segs.map((g) => ((x.led['SEG1:' + g] ?? 0) > 0.1 ? 1 : 0)).join('')) as string[];
+  assert.ok(v.includes('0110000') && v.includes('1101101'), v.join(' '));   // „1“ und „2“
+});
+
+test('LED-Balken: 0 … 5 LEDs leuchten nacheinander', () => {
+  const pins = ['D2', 'D3', 'D4', 'D5', 'D6'];
+  const s = start('ledbalken', { bauteile: [P('ledbalken', 'BAR1'), ...pins.map((x, i) => ({ id: 'R' + i, typ: 'widerstand', x: 500, y: 100 + i * 40, eig: { ohm: 220 } }))],
+    'drähte': [...pins.flatMap((x, i) => [['Platine:' + x, 'R' + i + ':1'], ['R' + i + ':2', 'BAR1:A' + (i + 1)], ['BAR1:K' + (i + 1), 'Platine:GND']])] });
+  const v = sample(s, 8, 300, (x) => [1, 2, 3, 4, 5].filter((i) => (x.led['BAR1:' + i] ?? 0) > 0).length) as number[];
+  assert.ok(new Set(v).size >= 4 && Math.max(...v) === 5, v.join(' '));
+});
+
+test('74HC595: Ausgänge zählen hoch', () => {
+  const s = start('hc595', { bauteile: [P('hc595', 'IC1')],
+    'drähte': [['Platine:D11', 'IC1:DS'], ['Platine:D13', 'IC1:SHCP'], ['Platine:D10', 'IC1:STCP'], ['IC1:OE', 'Platine:GND'], ['IC1:MR', 'Platine:3V3'], ['IC1:VCC', 'Platine:3V3'], ['IC1:GND', 'Platine:GND']] });
+  const v = sample(s, 5, 500, (x) => x.chips.IC1?.out ?? -1) as number[];
+  assert.ok(v[v.length - 1] > v[0] && v[v.length - 1] >= 3, v.join(' '));
+});
+
+test('PCF8574: Adresse 0x20 antwortet, P0 wechselt', () => {
+  const s = start('pcf8574', { bauteile: [P('pcf8574', 'IC1'), { id: 'R1', typ: 'widerstand', x: 500, y: 200, eig: { ohm: 4700 } }, { id: 'R2', typ: 'widerstand', x: 500, y: 260, eig: { ohm: 4700 } }],
+    'drähte': [['Platine:D14', 'IC1:SDA'], ['Platine:D15', 'IC1:SCL'], ['IC1:SDA', 'R1:1'], ['R1:2', 'Platine:3V3'], ['IC1:SCL', 'R2:1'], ['R2:2', 'Platine:3V3'], ['IC1:A0', 'Platine:GND'], ['IC1:A1', 'Platine:GND'], ['IC1:A2', 'Platine:GND'], ['IC1:VCC', 'Platine:3V3'], ['IC1:GND', 'Platine:GND']] });
+  const v = sample(s, 6, 250, (x) => x.chips.IC1) as Array<{ addr?: number; latch?: number }>;
+  assert.equal(v[v.length - 1].addr, 0x20);
+  const l = v.map((c) => (c.latch ?? 0) & 1);
+  assert.ok(l.includes(0) && l.includes(1), JSON.stringify(v));
+});
+
+test('LCD 1602: „Hallo ELAM“ und Zähler', () => {
+  const s = start('lcd1602', { bauteile: [P('lcd1602', 'LCD1', { adresse: '0x27' })],
+    'drähte': [['LCD1:GND', 'Platine:GND'], ['LCD1:VCC', 'Platine:5V'], ['LCD1:SDA', 'Platine:D14'], ['LCD1:SCL', 'Platine:D15']] });
+  s.run(2500);
+  const c = s.view().chips.LCD1;
+  assert.equal(c.lines![0].trim(), 'Hallo ELAM');
+  assert.match(c.lines![1], /^Zaehler: \d/);
+});

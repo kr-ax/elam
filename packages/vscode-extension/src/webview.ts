@@ -77,8 +77,71 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
   .glow { transition: opacity .06s linear; }
   .stats { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin-top: 14px; font-variant-numeric: tabular-nums; font-size: .92em; }
   .stats dt { opacity: .65; } .stats dd { margin: 0; }
-  #msg { margin-top: 8px; min-height: 1.4em; }
-  #msg.error { color: var(--vscode-errorForeground); }
+  /* ---- Kopfleiste (seit 0.18.0) ---- */
+  .hx { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 0 0 10px; }
+  .hx .brand { display: flex; align-items: center; gap: 6px; }
+  .hx .brand h2 { margin: 0; font-size: 1.05em; font-weight: 700; letter-spacing: .02em; }
+  .hx .brand svg { width: 22px; height: 22px; }
+  .hx .pick { display: flex; flex-direction: column; align-items: stretch; gap: 1px; }
+  .hx .pick label { font-size: .78em; opacity: .7; }
+  .hx #scenario { font-size: 1.05em; font-weight: 600; padding: 4px 8px; min-width: 260px; max-width: 460px; }
+  .hx .seg { display: inline-flex; border: 1px solid var(--vscode-dropdown-border, #555); border-radius: 7px; overflow: hidden; }
+  .hx .seg button { border-radius: 0; border: 0; border-right: 1px solid var(--vscode-dropdown-border, #555); padding: 6px 14px; }
+  .hx .seg button:last-child { border-right: 0; }
+  .hx .seg button:disabled { opacity: .45; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 14px; border: 1.5px solid currentColor; font-size: .92em; white-space: nowrap; }
+  .pill b { font-weight: 600; } .pill #st-time { opacity: .8; font-variant-numeric: tabular-nums; }
+  .pill.s-running { color: #1f9d55; } body.vscode-dark .pill.s-running, body.vscode-high-contrast .pill.s-running { color: #5ee08f; }
+  .pill.s-paused, .pill.s-halted, .pill.s-ready, .pill.s-empty { color: var(--vscode-descriptionForeground, #8b97ab); }
+  .pill.s-error { color: var(--vscode-errorForeground, #f14c4c); }
+  .hsp { flex: 1 1 0; }
+  .hx .solbox { display: flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
+  .more { position: relative; }
+  .moremenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 250px; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px;
+    border-radius: 8px; background: var(--vscode-menu-background, var(--vscode-editorWidget-background, #252526)); color: var(--vscode-menu-foreground, inherit);
+    border: 1px solid var(--vscode-menu-border, var(--vscode-panel-border, #454545)); box-shadow: 0 6px 22px rgba(0,0,0,.35); }
+  .moremenu label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .moremenu .small { margin: 0; font-size: .85em; opacity: .75; word-break: break-all; }
+  #msg { margin: 0 0 8px; }
+  #msg:empty { display: none; }
+  #msg.error { color: var(--vscode-errorForeground); border-left: 3px solid var(--vscode-errorForeground); padding: 4px 10px; background: rgba(241,76,76,.08); }
+  /* Rückweg und Querverweise (seit 0.18.0) */
+  #crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 12px; }
+  #crumb .path { opacity: .75; } #crumb .path b { opacity: 1; }
+  #crumb-back { color: var(--vscode-textLink-foreground, #3794ff); background: transparent; border: 1px solid currentColor; border-radius: 7px; padding: 3px 12px; font-weight: 600; }
+  #crumb-back:hover { background: rgba(55,148,255,.1); }
+  /* Nebeneinander (seit 0.18.0): links die Lernsituation, rechts Signale/Pins/Timer/MQTT/Prozessor; Breite ziehbar */
+  #crumb-split { margin-left: auto; color: var(--vscode-textLink-foreground, #3794ff); background: transparent; border: 1px solid currentColor; border-radius: 7px; padding: 3px 12px; font-weight: 600; }
+  #crumb-split:hover { background: rgba(55,148,255,.1); }
+  #main.split { display: grid; grid-template-columns: minmax(0, var(--sl, 46%)) 12px minmax(0, 1fr); align-items: start; }
+  #main.split > #crumb { grid-column: 1 / -1; }
+  #main.split > #tab-hw { display: contents !important; }
+  #main.split #view-parts, #main.split #con-wrap, #main.split .stats { grid-column: 1; min-width: 0; }
+  #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt { grid-column: 3; grid-row: 2 / span 40; min-width: 0; }
+  #main.split > #split-bar { display: block; grid-column: 2; grid-row: 2 / span 40; align-self: stretch; min-height: 300px; cursor: col-resize; position: relative; }
+  #main.split > #split-bar::before { content: ''; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px; border-radius: 1px; background: var(--vscode-panel-border, #444); }
+  #main.split > #split-bar:hover::before, #main.split > #split-bar:focus-visible::before { background: var(--vscode-focusBorder, #4aa3ff); width: 3px; }
+  #main.split > #file { grid-column: 1 / -1; }
+  #main.split .stage { max-width: none; }
+  #main.split .tmgrid { grid-template-columns: minmax(0, 1fr); }
+  #main.split svg.tmd { min-width: 560px; }
+  #main.split .chipcard { grid-template-columns: minmax(0, 1fr); }
+  #main.split .chipcard .pdet { border-left: 0; border-top: 1px solid var(--cc-line); }
+  @media (max-width: 1000px) {
+    #main.split { display: block; } #main.split > #split-bar { display: none; }
+    #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt { border-top: 1px solid var(--vscode-panel-border, #444); padding-top: 10px; margin-top: 10px; }
+  }
+  #cx { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: -2px 0 10px; }
+  #cx .t { opacity: .7; font-size: .92em; }
+  #cx button { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 14px; color: var(--vscode-foreground);
+    background: transparent; border: 1px solid var(--vscode-panel-border, #555); }
+  #cx button:hover { border-color: var(--vscode-focusBorder, #4aa3ff); background: rgba(74,163,255,.08); }
+  #cx button span { opacity: .75; }
+  #cx .cxg { display: inline-flex; }
+  #cx .cxg > button:first-child { border-radius: 14px 0 0 14px; }
+  #cx .cxg > button.cxs { border-radius: 0 14px 14px 0; border-left: 0; padding: 3px 9px; }
+  .pintag { cursor: pointer; }
+  .pintag:hover rect { stroke-width: 2.5; }
   #file { opacity: .65; font-size: .88em; margin-top: 10px; word-break: break-all; }
   .tabs { display: flex; gap: 2px; margin: 4px 0 12px; border-bottom: 1px solid var(--vscode-panel-border, #444); }
   .tab { background: transparent; color: var(--vscode-foreground); border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 14px; opacity: .7; }
@@ -86,21 +149,32 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
   .tab.active { opacity: 1; border-bottom-color: var(--vscode-focusBorder, #4aa3ff); font-weight: 600; }
   [hidden] { display: none !important; }
   .subtabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 4px 0 12px; border-bottom: 1px solid var(--vscode-panel-border, #444); }
+  /* seit 0.18.0: Pins und Timer sind eigene Bereiche; der Prozessor zeigt nur Assembler, Codespeicher, Stack, Pipeline */
+  #tab-dbg.m-pins .subtabs, #tab-dbg.m-pins .dbgbar, #tab-dbg.m-pins .ibox[data-ibox="dbg"],
+  #tab-dbg.m-timer .subtabs, #tab-dbg.m-timer .dbgbar, #tab-dbg.m-timer .ibox[data-ibox="dbg"] { display: none !important; }
+  #tab-dbg.m-cpu #sub-chip-btn, #tab-dbg.m-cpu #sub-timer-btn { display: none; }
   .tab.sub { padding: 4px 12px; font-size: .95em; }
   /* ---- Navigation (seit 0.14.0): links Bereiche, oben Unterpunkte ---- */
   .bar2 { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin: -6px 0 4px; }
   .bar2 .pick { flex-wrap: wrap; }
   .shell { display: flex; align-items: flex-start; gap: 0; border-top: 1px solid var(--vscode-panel-border, #444); margin: 4px -14px 0; }
-  nav.side { position: sticky; top: 0; flex: 0 0 160px; align-self: stretch; box-sizing: border-box; padding: 10px 6px; display: flex; flex-direction: column; gap: 2px;
+  nav.side { position: sticky; top: 0; flex: 0 0 188px; align-self: stretch; box-sizing: border-box; padding: 10px 6px; display: flex; flex-direction: column; gap: 2px;
     border-right: 1px solid var(--vscode-panel-border, #444); background: rgba(128,128,128,.06); min-height: calc(100vh - 40px); }
   nav.side button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: transparent; color: var(--vscode-foreground);
     border: 0; border-left: 3px solid transparent; border-radius: 3px; padding: 8px 10px; }
   nav.side button:hover { background: var(--vscode-toolbar-hoverBackground, rgba(128,128,128,.15)); }
   nav.side button.active { border-left-color: var(--vscode-focusBorder, #4aa3ff); font-weight: 600; background: rgba(74,163,255,.16); }
-  nav.side .ic { width: 18px; text-align: center; font-size: 1.1em; opacity: .85; flex: 0 0 18px; }
+  nav.side .ic { width: 18px; text-align: center; font-size: 1.1em; opacity: .85; flex: 0 0 18px; align-self: flex-start; }
+  nav.side .lbl { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  nav.side .lbl small { font-size: .8em; opacity: .72; font-weight: 400; margin-top: 1px; }
+  nav.side .lbl small.use::before { content: '● '; }
+  nav.side .lbl small.use { opacity: 1; color: #1f9d55; } body.vscode-dark nav.side .lbl small.use, body.vscode-high-contrast nav.side .lbl small.use { color: #5ee08f; }
+  nav.side .grp { font-size: .78em; font-weight: 600; opacity: .65; margin: 12px 8px 2px; }
+  nav.side button.adv:not(.active) { opacity: .72; }
+  #nav-ls-name { overflow-wrap: anywhere; }
   nav.side .fold { white-space: nowrap; margin-top: 10px; opacity: .7; font-size: .88em; border-top: 1px solid var(--vscode-panel-border, #444); border-radius: 0; padding-top: 10px; }
   .shell.mini nav.side { flex-basis: 44px; }
-  .shell.mini nav.side .lbl { display: none; }
+  .shell.mini nav.side .lbl, .shell.mini nav.side .grp { display: none; }
   .shell.mini nav.side button { justify-content: center; gap: 0; padding: 8px 0; }
   .main { flex: 1 1 auto; min-width: 0; padding: 10px 14px 4px; }
   .main > section > .subtabs:first-child { margin-top: 0; }
@@ -306,50 +380,63 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
 ${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}${ADC_CSS}${KEYPAD_CSS}${AUFBAU_CSS}${ELAM_CSS}${MQTT_CSS}</style>
 </head>
 <body>
-<div class="top">
-  <div class="brand">${ELAM_ICON}<h2>ELAM</h2><span class="long">Educational Lab for Automation and Microcontrollers</span></div>
-</div>
-<div class="bar">
-  <button id="start">▶ Start</button>
-  <button id="pause" class="secondary">⏸ Pause</button>
-  <button id="reset" class="secondary">⟲ Reset</button>
-  <button id="load" class="secondary">ELF wählen …</button>
-  <label>Tempo
-    <select id="speed">
-      <option value="0.00001">0,00001×</option>
-      <option value="0.0001">0,0001×</option>
-      <option value="0.001">0,001×</option>
-      <option value="0.01">0,01×</option>
-      <option value="0.1">0,1×</option>
-      <option value="0.5">0,5×</option>
-      <option value="1" selected>1× (Echtzeit)</option>
-      <option value="2">2×</option>
-      <option value="10">10×</option>
-      <option value="max">max</option>
-    </select>
-  </label>
-</div>
-<div class="bar2">
+<!-- Kopfleiste seit 0.18.0: eine Zeile – Lernsituation, Start/Pause/Reset, Zustand, Weiteres unter „Mehr“ -->
+<header class="hx" id="hx">
+  <div class="brand" title="ELAM – Educational Lab for Automation and Microcontrollers">${ELAM_ICON}<h2>ELAM</h2></div>
   <div class="pick">
-    <label for="scenario">Lernsituation / Aufbau</label>
+    <label for="scenario">Lernsituation / Versuchsaufbau</label>
     <select id="scenario"></select>
-    <label class="solbox" id="sol-label"><input type="checkbox" id="solution"> Musterlösung</label>
   </div>
-</div>
+  <div class="seg" role="group" aria-label="Simulation">
+    <button id="start" title="Simulation starten">▶ Start</button><button id="pause" class="secondary" title="Simulation anhalten">⏸ Pause</button><button id="reset" class="secondary" title="Controller neu starten (wie der Reset-Taster)">⟲ Reset</button>
+  </div>
+  <span class="pill" id="st-pill" role="status" aria-live="polite"><span class="pd" aria-hidden="true">○</span><b id="st-word">Kein Programm</b><span id="st-time"></span></span>
+  <span class="hsp"></span>
+  <button type="button" class="hwarn" id="hx-warn" hidden></button>
+  <label class="solbox" id="sol-label" hidden><input type="checkbox" id="solution"> Musterlösung</label>
+  <div class="more" id="hx-more">
+    <button type="button" class="secondary" id="more-btn" aria-haspopup="true" aria-expanded="false" title="Tempo und Programm">Tempo <b id="more-speed">1×</b> ▾</button>
+    <div class="moremenu" id="more-menu" role="menu" hidden>
+      <label>Tempo
+        <select id="speed">
+          <option value="0.00001">0,00001×</option>
+          <option value="0.0001">0,0001×</option>
+          <option value="0.001">0,001×</option>
+          <option value="0.01">0,01×</option>
+          <option value="0.1">0,1×</option>
+          <option value="0.5">0,5×</option>
+          <option value="1" selected>1× (Echtzeit)</option>
+          <option value="2">2×</option>
+          <option value="10">10×</option>
+          <option value="max">max</option>
+        </select>
+      </label>
+      <button id="load" class="secondary" title="Eine andere .elf-Datei laden (sonst findet ELAM firmware.elf bzw. .ino.elf selbst)">Programm laden …</button>
+      <p class="small" id="more-file"></p>
+    </div>
+  </div>
+</header>
 <div id="msg"></div>
 <div class="shell" id="shell">
 <nav class="side" id="side" aria-label="Bereiche">
   <button class="nav" id="nav-start" data-area="start" title="Start"><span class="ic">⌂</span><span class="lbl">Start</span></button>
-  <button class="nav" id="nav-sketch" data-area="sketch" title="Sketch: Lernsituation"><span class="ic">✎</span><span class="lbl">Sketch</span></button>
-  <button class="nav" id="nav-timing" data-area="timing" title="Timing-Diagramm"><span class="ic">∿</span><span class="lbl">Timing</span></button>
-  <button class="nav" id="nav-cpu" data-area="cpu" title="Prozessor: Pinout, Assembler, Codespeicher, Stack, Pipeline, Timer"><span class="ic">▦</span><span class="lbl">Prozessor</span></button>
-  <button class="nav" id="nav-mqtt" data-area="mqtt" title="MQTT: Ablauf, Pakete, Broker, AT-Befehle"><span class="ic">⇄</span><span class="lbl">MQTT</span></button>
+  <div class="grp" id="grp-ls">Lernsituation</div>
+  <button class="nav" id="nav-sketch" data-area="sketch" title="Lernsituation ansehen und bedienen"><span class="ic">▣</span><span class="lbl"><span id="nav-ls-name">Lernsituation</span><small>ansehen und bedienen</small></span></button>
+  <div class="grp">Beobachten</div>
+  <button class="nav" id="nav-timing" data-area="timing" title="Signale: Pegel der Pins über der Zeit (Timing-Diagramm)"><span class="ic">∿</span><span class="lbl">Signale<small id="use-timing">Pegel über der Zeit</small></span></button>
+  <button class="nav" id="nav-pins" data-area="pins" title="Pins: wie jeder Anschluss des Controllers eingestellt ist"><span class="ic">⌗</span><span class="lbl">Pins<small id="use-pins">alle 48 Anschlüsse</small></span></button>
+  <button class="nav" id="nav-timer" data-area="timer" title="Timer: Zähler, Takt, PWM und Interrupts"><span class="ic">◷</span><span class="lbl">Timer<small id="use-timer">kein Timer aktiv</small></span></button>
+  <button class="nav" id="nav-mqtt" data-area="mqtt" title="MQTT: Ablauf, Pakete, Broker, AT-Befehle" hidden><span class="ic">⇄</span><span class="lbl">MQTT<small>Pakete und Broker</small></span></button>
+  <div class="grp">Für Fortgeschrittene</div>
+  <button class="nav adv" id="nav-cpu" data-area="cpu" title="Prozessor: Assembler, Codespeicher, Stack, Pipeline – Schritt für Schritt"><span class="ic">▦</span><span class="lbl">Prozessor<small>Assembler, Speicher, Stack, Pipeline</small></span></button>
   <button class="fold" id="nav-fold" title="Leiste ein- oder ausklappen"><span class="ic">«</span><span class="lbl">Leiste einklappen</span></button>
 </nav>
 <div class="main" id="main">
+<div id="crumb" hidden><button type="button" id="crumb-back">‹ Zurück zur Lernsituation</button><span class="path"><span id="crumb-ls"></span> <span id="crumb-sep">›</span> <b id="crumb-here"></b></span><button type="button" id="crumb-split" title="Diese Ansicht rechts neben der Lernsituation zeigen – beide laufen gleichzeitig">⇆ Neben die Lernsituation</button></div>
+<div id="split-bar" hidden role="separator" aria-orientation="vertical" aria-label="Breite der beiden Hälften ändern" tabindex="0" title="Ziehen: Breite ändern · Doppelklick: halbe-halbe"></div>
 ${START_HTML}
 <section id="tab-hw" hidden>
-<div id="view-parts"><p id="desc"></p><div class="stage" id="stage-box"><div id="stage"></div></div>${CROSSING_HTML}</div>
+<div id="view-parts"><p id="desc"></p><div id="cx" hidden></div><div class="stage" id="stage-box"><div id="stage"></div></div>${CROSSING_HTML}</div>
 <div id="view-timing" hidden>${TIMING_HTML}</div>
 ${CONSOLE_HTML}
 <dl class="stats">
@@ -362,9 +449,9 @@ ${CONSOLE_HTML}
 </section>
 <section id="tab-dbg" hidden>
   <div class="dbgbar">
-    <label class="chk"><input type="checkbox" id="dbg-on"> Debug-Modus</label>
+    <label class="chk" title="Ist das Kästchen aus, läuft die Simulation über Haltepunkte hinweg. Einzelschritt schaltet es selbst ein."><input type="checkbox" id="dbg-on"> Haltepunkte beachten</label>
     <button id="step" class="secondary" title="Genau einen Befehl ausführen">⤵ Einzelschritt</button>
-    <button id="stepover" class="secondary" title="Unterprogrammaufruf (bl) komplett ausführen, z. B. delay()">⤼ Schritt über</button>
+    <button id="stepover" class="secondary" title="Unterprogrammaufruf (bl) am Stück ausführen, z. B. delay()">⤼ Aufruf am Stück</button>
     <button type="button" class="ibtn" data-info="dbg" title="Erklärung ein-/ausblenden" aria-expanded="false">i</button>
   </div>
   <div class="ibox" data-ibox="dbg" hidden><button type="button" class="ix" data-info="dbg" title="Ausblenden" aria-label="Erklärung ausblenden">✕</button><p class="hint" id="dbg-hint"></p></div>
@@ -848,13 +935,13 @@ ${MQTT_HTML}
     }
     [[b1, btn.signal], [b2, rst.signal]].forEach(function (pair) {
       const b = pair[0], sig = pair[1];
-      b.grp.addEventListener('pointerdown', function (ev) { b.grp.setPointerCapture(ev.pointerId); applyPress(b, sig, true); ev.preventDefault(); });
-      const up = function () { applyPress(b, sig, false); };
-      b.grp.addEventListener('pointerup', up);
-      b.grp.addEventListener('pointercancel', up);
-      b.grp.addEventListener('keydown', function (ev) { if ((ev.key === ' ' || ev.key === 'Enter') && !ev.repeat) { ev.preventDefault(); applyPress(b, sig, true); } });
-      b.grp.addEventListener('keyup', function (ev) { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); applyPress(b, sig, false); } });
-      b.grp.addEventListener('blur', up);
+      // Seit 0.18.0: Loslassen nur über window-pointerup (bzw. Fenster verlässt den Fokus); blur zählt nur bei der Tastatur.
+      let byKey = false;
+      const up = function () { window.removeEventListener('pointerup', up); window.removeEventListener('blur', up); applyPress(b, sig, false); };
+      b.grp.addEventListener('pointerdown', function (ev) { if (ev.button !== 0) return; ev.preventDefault(); byKey = false; applyPress(b, sig, true); window.addEventListener('pointerup', up); window.addEventListener('blur', up); });
+      b.grp.addEventListener('keydown', function (ev) { if ((ev.key === ' ' || ev.key === 'Enter') && !ev.repeat) { ev.preventDefault(); byKey = true; applyPress(b, sig, true); } });
+      b.grp.addEventListener('keyup', function (ev) { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); byKey = false; applyPress(b, sig, false); } });
+      b.grp.addEventListener('blur', function () { if (byKey) { byKey = false; applyPress(b, sig, false); } });
     });
     text(g, 400, 112, 'Maus gedrückt halten oder Leertaste', 11, '#9aa7bd');
 
@@ -1120,6 +1207,7 @@ ${CONSOLE_JS}
   function solSync() {
     const ok = solutions.indexOf(curScenario) >= 0;
     solBox.disabled = !ok;
+    $('sol-label').hidden = !ok;   // seit 0.18.0 nur sichtbar, wenn es zu dieser Lernsituation eine Musterlösung gibt
     $('sol-label').classList.toggle('off', !ok);
     $('sol-label').title = ok ? 'Musterlösung dieses Szenarios laden und starten (ohne eigene firmware.elf)' : 'Für dieses Szenario gibt es keine Musterlösung.';
   }
@@ -1132,6 +1220,42 @@ ${CONSOLE_JS}
     solSync();
     saveState({ scenario: s.id });
     render(s);
+    navScenario(s);
+  }
+  // Seit 0.18.0: Die Leiste trägt den Namen der offenen Lernsituation; MQTT nur, wenn die Lernsituation es benutzt.
+  function navScenario(s) {
+    const ae = s.id.indexOf('aufbau:') === 0;
+    $('grp-ls').textContent = ae ? 'Versuchsaufbau' : 'Lernsituation';
+    $('nav-ls-name').textContent = ae ? s.title.replace(/^Versuchsaufbau: /, '') : s.title;
+    $('crumb-back').textContent = ae ? '‹ Zurück zum Versuchsaufbau' : '‹ Zurück zur Lernsituation';
+    $('crumb-ls').textContent = $('nav-ls-name').textContent;
+    if (!ae) $('hx-warn').hidden = true;   // Warndreieck gibt es nur im Versuchsaufbau
+    const mq = (s.parts || []).some((x) => x.type === 'weather');
+    $('nav-mqtt').hidden = !mq;
+    if (!mq && $('nav-mqtt').classList.contains('active')) showArea('sketch');
+    setTimeout(() => { markPinTags(); navUseKey = ''; navUse(lastSnap); }, 0);
+  }
+  // Pinschilder der Lernsituation (z. B. „PA11 · A4“): Klick öffnet „Pins“ mit diesem Pin
+  function markPinTags() {
+    if ($('stage-box').classList.contains('aufbau')) return;
+    const NS = 'http://www.w3.org/2000/svg';
+    $('stage').querySelectorAll('text').forEach((t) => {
+      const name = (t.textContent || '').trim();
+      if (!/^P[A-F][0-9]{1,2}$/.test(name) || (t.parentNode && t.parentNode.classList && t.parentNode.classList.contains('pintag'))) return;
+      // Schild = Rechteck direkt davor, das die Schrift enthält (pinTag/tag der Szenen); Unterzeile gehört dazu
+      const r = t.previousElementSibling;
+      if (!r || r.tagName !== 'rect') return;
+      const rx = +r.getAttribute('x'), ry = +r.getAttribute('y'), rw = +r.getAttribute('width'), rh = +r.getAttribute('height');
+      const tx = +t.getAttribute('x'), ty = +t.getAttribute('y');
+      if (!(rw > 0 && rw <= 160 && rh <= 60 && tx > rx && tx < rx + rw && ty > ry && ty < ry + rh)) return;
+      const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'pintag');
+      r.parentNode.insertBefore(g, r);
+      const sub = t.nextElementSibling;
+      g.appendChild(r); g.appendChild(t);
+      if (sub && sub.tagName === 'text' && +sub.getAttribute('y') < ry + rh && +sub.getAttribute('y') > ry) g.appendChild(sub);
+      const tt = document.createElementNS(NS, 'title'); tt.textContent = name + ' unter „Pins“ ansehen'; g.appendChild(tt);
+      g.addEventListener('click', (e) => { e.stopPropagation(); showArea('pins'); if (typeof chipSelect === 'function') chipSelect(name); });
+    });
   }
   // Eigener Aufbau (seit 0.17.0): Aufbau-Dateien aus dem Projektordner als eigene Gruppe im Menü
   let aeGroup = null;
@@ -1166,7 +1290,10 @@ ${CONSOLE_JS}
   // damit alle Ansichten wie bisher melden können, ob sie sichtbar sind (tview, pview, sview, mview, tmview).
   const TABS = ['start', 'hw', 'dbg', 'mqtt'];
   const SUBS = ['chip', 'code', 'pipe', 'mem', 'stack', 'timer'];
-  const AREAS = ['start', 'sketch', 'timing', 'cpu', 'mqtt'];
+  const AREAS = ['start', 'sketch', 'timing', 'pins', 'timer', 'mqtt', 'cpu'];
+  const AREA_NAME = { timing: 'Signale', pins: 'Pins', timer: 'Timer', mqtt: 'MQTT', cpu: 'Prozessor' };
+  const CPU_SUBS = ['code', 'mem', 'stack', 'pipe'];
+  let cpuSub = 'code';
   let curTab = 'start';
   let curSub = 'code';
   let curArea = 'start';
@@ -1196,15 +1323,97 @@ ${CONSOLE_JS}
       b.classList.toggle('active', a === area);
       if (a === area) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
-    // Seit 0.15.0 ist Pinout ein Unterpunkt des Prozessors; Sketch zeigt nur noch die Lernsituation.
+    // Seit 0.18.0: Pins und Timer sind eigene Bereiche (intern weiter Unterreiter chip/timer von tab-dbg);
+    // der Prozessor zeigt Assembler, Codespeicher, Stack und Pipeline.
     if (area === 'sketch') showView('parts');
     else if (area === 'timing') showView('timing');
-    showTab(area === 'cpu' ? 'dbg' : area === 'start' ? 'start' : area === 'mqtt' ? 'mqtt' : 'hw', area === 'cpu' ? sub : undefined);
+    if (area === 'cpu' && CPU_SUBS.indexOf(sub) >= 0) cpuSub = sub;
+    const dsub = area === 'pins' ? 'chip' : area === 'timer' ? 'timer' : area === 'cpu' ? cpuSub : undefined;
+    const dbgTab = $('tab-dbg');
+    ['m-pins', 'm-timer', 'm-cpu'].forEach((c) => dbgTab.classList.toggle(c, c === 'm-' + area));
+    showTab(dsub ? 'dbg' : area === 'start' ? 'start' : area === 'mqtt' ? 'mqtt' : 'hw', dsub);
     if (area === 'mqtt' && typeof mqShow === 'function') mqShow(MQ.sub);
-    saveState({ area: curArea, sub: curSub });
+    const cr = $('crumb');
+    cr.hidden = !AREA_NAME[area];
+    if (AREA_NAME[area]) $('crumb-here').textContent = AREA_NAME[area];
+    // Nebeneinander: zusätzlich links die Lernsituation (sie läuft aus demselben Zustand weiter und bleibt bedienbar)
+    const split = SPLIT.on && !!AREA_NAME[area];
+    $('main').classList.toggle('split', split);
+    $('split-bar').hidden = !split;
+    if (split) {
+      $('tab-hw').hidden = false; $('view-parts').hidden = false;
+      $('view-timing').hidden = area !== 'timing';
+      timingHw(true);
+      $('nav-sketch').classList.add('active');
+    }
+    $('crumb-back').hidden = split;
+    $('crumb-sep').textContent = split ? '| daneben:' : '›';
+    $('crumb-split').textContent = split ? '✕ Nebeneinander beenden' : '⇆ Neben die Lernsituation';
+    $('crumb-split').title = split ? 'Nur noch diese Ansicht zeigen' : 'Diese Ansicht rechts neben der Lernsituation zeigen – beide laufen gleichzeitig';
+    saveState({ area: curArea, sub: cpuSub });
+  }
+  const SPLIT = { on: !!(vscode.getState() || {}).split, left: Number((vscode.getState() || {}).splitL) || 46 };
+  $('main').style.setProperty('--sl', SPLIT.left + '%');
+  function splitSet(on) { SPLIT.on = on; saveState({ split: on }); showArea(curArea === 'sketch' || curArea === 'start' ? 'timer' : curArea); }
+  $('crumb-split').onclick = () => splitSet(!SPLIT.on);
+  { // Trennleiste ziehen (30 … 70 %), Doppelklick = halbe-halbe, Pfeiltasten in 2-%-Schritten
+    const bar = $('split-bar');
+    const setL = (v) => { SPLIT.left = Math.max(30, Math.min(70, Math.round(v))); $('main').style.setProperty('--sl', SPLIT.left + '%'); saveState({ splitL: SPLIT.left }); window.dispatchEvent(new Event('resize')); };
+    bar.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); const m = $('main').getBoundingClientRect();
+      const mv = (ev) => setL((ev.clientX - m.left) / m.width * 100);
+      const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+    });
+    bar.addEventListener('dblclick', () => setL(50));
+    bar.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') setL(SPLIT.left - 2); if (e.key === 'ArrowRight') setL(SPLIT.left + 2); });
   }
   document.querySelectorAll('nav.side button[data-area]').forEach((b) => { b.onclick = () => showArea(b.dataset.area); });
-  document.querySelectorAll('.tab[data-sub]').forEach((b) => { b.onclick = () => showArea('cpu', b.dataset.sub); });
+  document.querySelectorAll('.tab[data-sub]').forEach((b) => { b.onclick = () => showArea(b.dataset.sub === 'chip' ? 'pins' : b.dataset.sub === 'timer' ? 'timer' : 'cpu', b.dataset.sub); });
+  $('crumb-back').onclick = () => showArea('sketch');
+  // „Dazu ansehen“ und Untertitel der Leiste: was das Programm gerade benutzt (aus dem Zustand)
+  let navUseKey = '';
+  function navUse(s) {
+    // Pins im Einsatz (nicht analog, ohne Programmieranschluss PA13/PA14); die Pins der Lernsituation zuerst
+    const usedHere = {};
+    { // alle „signal“-Angaben der gewählten Lernsituation (Lampen, Taster, Schleifen, Segmente …)
+      const walk = (o, d) => { if (!o || typeof o !== 'object' || d > 6) return; if (typeof o.signal === 'string') usedHere[o.signal] = true; Object.keys(o).forEach((k) => walk(o[k], d + 1)); };
+      const sc = DATA.scenarios.find((x) => x.id === curScenario); if (sc) walk(sc.parts, 0);
+    }
+    const pins = (s && s.pins || []).filter((p) => p.mode !== 'analog' && p.name !== 'PA13' && p.name !== 'PA14').map((p) => p.name)
+      .sort((x, y) => (usedHere[y] ? 1 : 0) - (usedHere[x] ? 1 : 0));
+    const tims = (s && s.timersOn) || [];
+    const mq = !$('nav-mqtt').hidden;
+    const key = pins.join() + '|' + tims.join() + '|' + mq;
+    if (key === navUseKey) return;
+    navUseKey = key;
+    const set = (id, on, txt, off) => { const e = $(id); e.textContent = on ? txt : off; e.classList.toggle('use', !!on); };
+    const list = pins.slice(0, 3).join(', ') + (pins.length > 3 ? ' +' + (pins.length - 3) : '');
+    set('use-timing', pins.length, list, 'Pegel über der Zeit');
+    set('use-pins', pins.length, pins.length + (pins.length === 1 ? ' Pin im Einsatz' : ' Pins im Einsatz'), 'alle 48 Anschlüsse');
+    set('use-timer', tims.length, tims.join(', ') + ' aktiv', 'kein Timer aktiv');
+    const cx = $('cx'); cx.textContent = '';
+    const chips = [];
+    if (tims.length) chips.push(['◷', 'Timer', tims.join(', '), () => { showArea('timer'); const ts = $('tm-sel'); if (ts && [].some.call(ts.options, (o) => o.value === tims[0])) { ts.value = tims[0]; ts.dispatchEvent(new Event('change')); } }]);
+    if (pins.length) chips.push(['∿', 'Signale', list, () => showArea('timing')]);
+    if (pins.length) chips.push(['⌗', 'Pins', pins.length + ' im Einsatz', () => { showArea('pins'); if (typeof chipSelect === 'function') chipSelect(pins[0]); }]);
+    if (mq) chips.push(['⇄', 'MQTT', 'Pakete und Broker', () => showArea('mqtt')]);
+    cx.hidden = !chips.length;
+    if (!chips.length) return;
+    const t = document.createElement('span'); t.className = 't'; t.textContent = 'Dazu ansehen:'; cx.appendChild(t);
+    chips.forEach((c) => {
+      const grp = document.createElement('span'); grp.className = 'cxg';
+      const b = document.createElement('button'); b.type = 'button';
+      const i = document.createElement('span'); i.textContent = c[0];
+      const n = document.createElement('b'); n.textContent = c[1];
+      const d = document.createElement('span'); d.textContent = c[2];
+      b.append(i, n, d, document.createTextNode(' ›')); b.title = c[1] + ' öffnen'; b.onclick = c[3];
+      const sb = document.createElement('button'); sb.type = 'button'; sb.className = 'cxs'; sb.textContent = '⇆';
+      sb.title = c[1] + ' neben der Lernsituation zeigen'; sb.setAttribute('aria-label', sb.title);
+      sb.onclick = () => { SPLIT.on = true; saveState({ split: true }); c[3](); };
+      grp.append(b, sb); cx.appendChild(grp);
+    });
+  }
   function navMini(on) {
     $('shell').classList.toggle('mini', on);
     $('nav-fold').querySelector('.ic').textContent = on ? '»' : '«';
@@ -1314,8 +1523,9 @@ ${CONSOLE_JS}
   $('fsel').onchange = (e) => { follow = false; wantAddr = Number(e.target.value); post('listing', wantAddr); };
   $('topc').onclick = () => { follow = true; wantAddr = null; post('listing', null); };
   $('dbg-on').onchange = (e) => post('debug', e.target.checked);
-  $('step').onclick = () => { follow = true; post('step'); };
-  $('stepover').onclick = () => { follow = true; post('stepOver'); };
+  // Seit 0.18.0: Einzelschritt und „Aufruf am Stück“ schalten „Haltepunkte beachten“ selbst ein (kein Debug-Kästchen vorher nötig)
+  $('step').onclick = () => { follow = true; if (!$('dbg-on').checked) post('debug', true); post('step'); };
+  $('stepover').onclick = () => { follow = true; if (!$('dbg-on').checked) post('debug', true); post('stepOver'); };
 
   const EXC = { 2: 'NMI', 3: 'HardFault', 11: 'SVCall', 14: 'PendSV', 15: 'SysTick' };
   function updateRegs(s) {
@@ -1357,12 +1567,12 @@ ${CONSOLE_JS}
   function updateDebug(s) {
     lastSnap = s;
     $('dbg-on').checked = !!s.debug;
-    const can = s.debug && (s.state === 'ready' || s.state === 'paused' || s.state === 'running');
+    const can = s.state === 'ready' || s.state === 'paused' || s.state === 'running';
     $('step').disabled = !can;
     $('stepover').disabled = !can;
     $('dbg-hint').textContent = s.debug
       ? 'Einzelschritt hält die laufende Simulation an. Mit dem Punkt links neben einem Befehl setzt du einen Haltepunkt; Start führt ab hier weiter aus.'
-      : 'Debug-Modus aus: Die Simulation läuft ungestört in Echtzeit. Einzelschritt und Haltepunkte sind erst im Debug-Modus aktiv.';
+      : 'Die Simulation läuft ungestört in Echtzeit und über Haltepunkte hinweg. Einzelschritt hält an und schaltet „Haltepunkte beachten“ ein.';
     updateRegs(s);
     markPc(s.state !== 'running');
     markBreakpoints();
@@ -2170,7 +2380,10 @@ ${CONSOLE_JS}
   $('pause').onclick = () => post('pause');
   $('reset').onclick = () => post('reset');
   $('load').onclick = () => post('load');
-  $('speed').onchange = (e) => { post('speed', e.target.value); const tsl = $('tm-slow'); if ([].some.call(tsl.options, (o) => o.value === e.target.value)) tsl.value = e.target.value; };
+  $('more-btn').onclick = (e) => { e.stopPropagation(); const m = $('more-menu'); m.hidden = !m.hidden; $('more-btn').setAttribute('aria-expanded', m.hidden ? 'false' : 'true'); };
+  document.addEventListener('pointerdown', (e) => { const m = $('more-menu'); if (!m.hidden && !$('hx-more').contains(e.target)) { m.hidden = true; $('more-btn').setAttribute('aria-expanded', 'false'); } });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('more-menu').hidden) { $('more-menu').hidden = true; $('more-btn').setAttribute('aria-expanded', 'false'); $('more-btn').focus(); } });
+  $('speed').onchange = (e) => { $('more-speed').textContent = e.target.selectedOptions[0].textContent.replace(' (Echtzeit)', ''); post('speed', e.target.value); const tsl = $('tm-slow'); if ([].some.call(tsl.options, (o) => o.value === e.target.value)) tsl.value = e.target.value; };
   const names = { empty: 'keine Firmware', ready: 'bereit', running: 'läuft', paused: 'pausiert', halted: 'angehalten', error: 'Fehler' };
   window.addEventListener('message', (ev) => {
     const m = ev.data;
@@ -2196,12 +2409,22 @@ ${CONSOLE_JS}
     $('s-cycles').textContent = s.cycles.toLocaleString('de-DE');
     $('s-pc').textContent = '0x' + (s.pc >>> 0).toString(16).padStart(8, '0');
     $('s-factor').textContent = s.realtimeFactor == null ? '–' : s.realtimeFactor.toFixed(2) + '× Echtzeit';
-    const msg = $('msg'); msg.textContent = s.message; msg.className = s.state === 'error' ? 'error' : '';
+    const msg = $('msg'); msg.textContent = s.state === 'error' ? s.message : ''; msg.className = s.state === 'error' ? 'error' : '';
+    { // Zustand als Plakette: Zeichen + Wort + Zeit, nie nur Farbe (seit 0.18.0)
+      const pill = $('st-pill');
+      pill.className = 'pill s-' + s.state;
+      pill.title = s.message || '';
+      pill.querySelector('.pd').textContent = { running: '●', paused: '❚❚', halted: '❚❚', ready: '○', empty: '○', error: '⚠' }[s.state] || '○';
+      $('st-word').textContent = { empty: 'Kein Programm', ready: 'Bereit', running: 'Läuft', paused: 'Angehalten', halted: 'Angehalten', error: 'Fehler' }[s.state] || s.state;
+      $('st-time').textContent = s.state === 'empty' ? '' : '· ' + s.simSeconds.toFixed(2).replace('.', ',') + ' s';
+    }
+    navUse(s);
     const running = s.state === 'running';
     $('start').disabled = !(s.state === 'ready' || s.state === 'paused');
     $('pause').disabled = !running;
     $('reset').disabled = s.state === 'empty';
-    if (m.speedValue) { $('speed').value = m.speedValue; const tsl = $('tm-slow'); if ([].some.call(tsl.options, (o) => o.value === m.speedValue)) tsl.value = m.speedValue; }
+    $('more-file').textContent = m.file ? 'Programm: ' + String(m.file).replace(/^Musterlösung: /, 'Musterlösung ') : 'Kein Programm geladen.';
+    if (m.speedValue) { $('speed').value = m.speedValue; $('more-speed').textContent = $('speed').selectedOptions[0] ? $('speed').selectedOptions[0].textContent.replace(' (Echtzeit)', '') : m.speedValue; const tsl = $('tm-slow'); if ([].some.call(tsl.options, (o) => o.value === m.speedValue)) tsl.value = m.speedValue; }
     updateDebug(s);
     updatePipeline(s);
     updateMemory(s);
@@ -2214,6 +2437,7 @@ ${CONSOLE_JS}
     let sub = st.sub;
     if (SUBS.indexOf(st.tab) >= 0) sub = st.tab;
     curSub = SUBS.indexOf(sub) >= 0 ? sub : 'code';
+    if (CPU_SUBS.indexOf(curSub) >= 0) cpuSub = curSub; else curSub = 'code';
     navMini(!!st.navMini);
     showArea('start');
   }

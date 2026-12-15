@@ -42,6 +42,7 @@ export const CROSSING_CSS = String.raw`
   #info h4 { margin: 12px 0 4px; font-size: 1em; }
   #info p { margin: 4px 0; line-height: 1.45; }
   table.xinfo { border-collapse: collapse; width: 100%; font-size: .92em; margin: 4px 0 8px; }
+  pre.xcode { background: var(--vscode-textCodeBlock-background, rgba(128,128,128,.12)); padding: 8px 10px; border-radius: 6px; overflow-x: auto; font-family: var(--vscode-editor-font-family, monospace); font-size: .88em; margin: 4px 0 10px; }
   table.xinfo th, table.xinfo td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--vscode-panel-border, #444); vertical-align: top; }
   table.xinfo th { font-weight: 600; opacity: .8; }
   table.xinfo td.pin { font-family: var(--vscode-editor-font-family, monospace); font-weight: 600; white-space: nowrap; }
@@ -333,6 +334,8 @@ export const CROSSING_JS = String.raw`
     inf.timing.forEach((x) => { const dt = document.createElement('dt'); dt.textContent = x.object; const dd = document.createElement('dd'); dd.textContent = x.text; dl.appendChild(dt); dl.appendChild(dd); });
     d.appendChild(dl);
     if (inf.table) { h(inf.table.caption); table(inf.table.head, inf.table.rows, -1); }
+    (inf.tables || []).forEach((tb) => { h(tb.caption); table(tb.head, tb.rows, -1); });
+    if (inf.code) { h(inf.code.caption); const pre = document.createElement('pre'); pre.className = 'xcode'; pre.textContent = inf.code.text; d.appendChild(pre); }
     if (inf.diagram) { h(inf.diagram.caption); d.appendChild(infoDiagram(inf.diagram)); }
     if (inf.checks) {
       h('Was ausgewertet wird');

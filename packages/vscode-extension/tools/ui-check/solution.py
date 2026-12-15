@@ -36,7 +36,7 @@ with sync_playwright() as p:
         pg.check('#solution')
         check(posted('solution')[n0:] == ['bahnuebergang'], f'{tag} sendet solution bahnuebergang {posted("solution")[n0:]}')
         state('bahnuebergang', 1, 'Musterlösung: Bahnübergang mit Zug (Timer + GPIO) (eingebaut)')
-        check(box() == [True, False] and 'Musterlösung: Bahnübergang' in pg.text_content('#file'), f'{tag} Zustand: angekreuzt, Dateizeile')
+        check(box() == [True, False] and 'Bahnübergang' in pg.text_content('#file') and pg.inner_text('#file .fwsrc') == 'Musterlösung', f'{tag} Zustand: angekreuzt, Dateizeile mit Etikett „Musterlösung“ (seit 0.17.8)')
         # Szenario wechseln → aus, solution null
         pg.select_option('#scenario', 'besucherzaehler')
         check(box() == [False, False] and posted('solution')[-1] is None, f'{tag} Wechsel: aus und solution null')
@@ -52,7 +52,7 @@ with sync_playwright() as p:
         check(box()[0] is True, f'{tag} gleicher Zähler: Checkbox bleibt (keine Rückwirkung)')
         lab = pg.locator('#sol-label').bounding_box(); sel = pg.locator('#scenario').bounding_box()
         check(lab['width'] > 60 and lab['height'] < 40, f'{tag} Beschriftung einzeilig {lab}')
-        if theme == 'dark' and width > 800: pg.locator('.bar2').screenshot(path=os.path.join(OUT, f'solution_bar_{theme}.png'))
+        if theme == 'dark' and width > 800: pg.locator('#hx').screenshot(path=os.path.join(OUT, f'solution_bar_{theme}.png'))
         if width < 800: pg.screenshot(path=os.path.join(OUT, f'solution_narrow_{theme}.png'))
         pg.close()
     b.close()

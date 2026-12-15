@@ -169,8 +169,9 @@ export function applyPinBlock(source: string, block: string): string {
 export function newAufbauText(titel: string): string {
   return JSON.stringify({
     elam: 1, titel, aufgabe: '',
-    bauteile: [{ id: 'V1', typ: 'verteiler', x: 40, y: 680, eig: { laenge: 990 } }],
-    'drähte': [['Platine:CN10-20', 'V1:-', 'schwarz', [[612, 431.6]]], ['Platine:CN7-16', 'V1:+', 'rot', [[96, 395.6]]]],
+    // Seit 0.18.0 auf dem Raster (18): Verteiler-Löcher, Stifte und Knickpunkte, damit beide Leitungen rechtwinklig laufen
+    bauteile: [{ id: 'V1', typ: 'verteiler', x: 44, y: 688, eig: { laenge: 990 } }],
+    'drähte': [['Platine:CN10-20', 'V1:-', 'schwarz', [[612, 432]]], ['Platine:CN7-16', 'V1:+', 'rot', [[90, 396]]]],
     texte: [],
   }, null, 2) + '\n';
 }

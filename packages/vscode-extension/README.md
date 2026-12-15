@@ -6,10 +6,15 @@ Zeigt ein virtuelles NUCLEO-C031C6 (LED LD4 an PA5) und führt die Firmware aus 
 (`firmware.elf`) oder aus der Arduino IDE (`<Sketch>.ino.elf`, „Kompilierte Binärdatei exportieren“) im Cortex-M0+-Emulator aus.
 
 ## Ansichten
-Aufbau seit 0.14.0: Oben stehen Start/Pause/Reset, ELF wählen, Tempo und darunter **Lernsituation / Aufbau** mit
-**Musterlösung**. Links eine Leiste mit den Bereichen **Start**, **Sketch**, **Timing** und **Prozessor** (einklappbar);
-oben im Inhalt die Unterpunkte des Bereichs. Gemerkt werden der Unterpunkt je Bereich und die eingeklappte Leiste;
-beim Öffnen erscheint immer die Startseite.
+Seit 0.18.0: Oben eine Zeile mit **Lernsituation / Versuchsaufbau**, Start/Pause/Reset, Zustand („● Läuft · 0,73 s“),
+**Musterlösung** (nur wenn vorhanden) und dem Menü **Tempo ▾** (Tempo, „Programm laden …“). Links die Leiste
+(einklappbar): **Start** · die offene **Lernsituation** mit Namen · **Beobachten**: **Signale** (Timing-Diagramm),
+**Pins**, **Timer**, **MQTT** (nur Wetterstation) · **Für Fortgeschrittene**: **Prozessor** (Assembler, Codespeicher,
+Stack, Pipeline). Ein grüner Punkt mit Text zeigt, was das Programm benutzt; „Dazu ansehen“ über der Lernsituation
+springt hin, „‹ Zurück“ zurück; mit „⇆ Neben die Lernsituation“ stehen Lernsituation und Ansicht nebeneinander
+(Trennleiste ziehbar). Gemerkt werden der Unterpunkt im Prozessor und die eingeklappte Leiste; beim Öffnen
+erscheint immer die Startseite. Die Abschnitte unten nennen teils noch die früheren Namen (Sketch = Lernsituation,
+Timing = Signale, Prozessor → Pinout = Pins, Prozessor → Timer = Timer).
 
 - **Start**: erscheint bei jedem Öffnen. Maskottchen **Elam** erklärt kurz den Ablauf (ELF bauen → laden →
   Lernsituation wählen → Start) und die Bereiche; die Themen-Knöpfe öffnen die erste Lernsituation einer Gruppe.
@@ -20,7 +25,8 @@ beim Öffnen erscheint immer die Startseite.
   Sensoren, Aktoren, Anzeigen, 74HC595/PCF8574/LCD 1602), Bibliothek zum Ziehen, Verdrahten, Beschriftungen,
   Prüfleiste, Pins live, Stromfluss, B1/B2 der Platine bedienbar. Befehl **ELAM: Neuen Versuchsaufbau anlegen**.
   Seit 0.17.6: Menüleiste mit Symbolen (Kurzbeschreibung beim Überfahren), Zoom (Strg + Mausrad), Bibliothek
-  einklappbar, Drähte nachträglich ändern, Eigenschaften per Rechtsklick, Name vergeben, Versuchsaufbau löschen;
+  einklappbar, Drähte nachträglich ändern, Eigenschaften per Rechtsklick (seit 0.18.0 auch „Eigenschaften …“ in der
+  Leiste am Bauteil), Name vergeben, Versuchsaufbau löschen;
   Bedienhilfe und Pins live einklappbar im Beschreibungsfeld.
 - **Prozessor → Pinout** (seit 0.15.0 im Bereich Prozessor, vorher unter Sketch): der STM32C031C6 im Gehäuse LQFP48 mit allen 48 Pins (Pinbelegung nach Datenblatt DS13867).
   Die 45 GPIO-Pins sind nach Zustand gefärbt (Ausgang HIGH/LOW, Eingang, Alternativfunktion, Analog/unbenutzt);
