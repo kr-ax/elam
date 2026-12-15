@@ -17,9 +17,11 @@ Arduino-Sketch für das NUCLEO-C031C6 – Ausgangspunkt für eigene Programme im
 2. Sketch in der Arduino IDE öffnen und schreiben.
 3. **Sketch → Kompilierte Binärdatei exportieren** (`Strg+Alt+S`). Es entsteht
    `build/STMicroelectronics.stm32.Nucleo_64/<Sketch>.ino.elf`.
-4. In **VS Code** den Sketch-Ordner öffnen (oder den Sketchbook-Ordner, in dem die Sketch-Ordner liegen), Befehlspalette
-   (`Strg+Umschalt+P`) → **ELAM: Simulator öffnen**. ELAM findet die `.ino.elf` selbst und lädt sie nach jedem neuen
-   Export automatisch neu. Liegen mehrere Sketche im Ordner, nimmt ELAM den zuletzt exportierten.
+4. In **VS Code** den Sketch-Ordner öffnen (oder den Sketchbook-Ordner, in dem die Sketch-Ordner liegen) und im Explorer
+   **Doppelklick auf `aufbau.elam`**: ELAM öffnet sich mit dem Versuchsaufbau „Blinkly mit LED an D13“ (LED mit 220 Ω an
+   PA5). ELAM findet die `.ino.elf` selbst und lädt sie nach jedem neuen Export automatisch neu. Liegen mehrere Sketche im
+   Ordner, nimmt ELAM den zuletzt exportierten. Ohne Versuchsaufbau: Befehlspalette (`Strg+Umschalt+P`) →
+   **ELAM: Simulator öffnen**.
 
 ELAM selbst läuft in VS Code; die Arduino IDE dient nur zum Schreiben und Übersetzen. Auf die echte Platine lädt man wie
 gewohnt mit **Hochladen**.

@@ -138,7 +138,7 @@ npm run build
 code .          # dann F5 → „Erweiterung starten"
 ```
 Im neuen VS-Code-Fenster (Extension Development Host) euer PlatformIO-Projekt öffnen,
-bauen, dann `Strg+Umschalt+P` → **ELAM: Simulator öffnen** → **Start**.
+bauen, dann `Strg+Umschalt+P` → **ELAM: Simulator öffnen** → **Start** (oder Doppelklick auf eine `.elam`-Datei).
 
 ## Installieren (VSIX)
 ```powershell

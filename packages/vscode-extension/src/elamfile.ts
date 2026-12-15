@@ -1,0 +1,74 @@
+// Karte im Editor-Tab einer .elam-Datei (seit 0.18.1): Doppelklick im Explorer öffnet den Versuchsaufbau im
+// ELAM-Fenster; der Tab zeigt Titel, Inhalt und die Knöpfe „Im ELAM-Fenster zeigen“ / „Als Text bearbeiten“.
+
+import { PART_NAMES } from './scenes/aufbau-model.ts';
+
+const esc = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Ergebnis des Öffnens: Datei im Projekt, Kopie ins Projekt, nur im Speicher, nicht geöffnet */
+export type ElamOpen = 'projekt' | 'kopie' | 'speicher' | 'abbruch';
+
+export interface ElamFileSummary { ok: boolean; title: string; aufgabe: string; parts: string[]; wires: number; error?: string }
+
+
+/** Kurzfassung des Datei-Inhalts für die Karte; fehlerhafte Dateien liefern ok = false. */
+export function summarizeElam(text: string, fileName: string): ElamFileSummary {
+  try {
+    const j = JSON.parse(text) as { titel?: unknown; aufgabe?: unknown; bauteile?: unknown; ['drähte']?: unknown };
+    const parts = Array.isArray(j.bauteile) ? j.bauteile.map((b: { id?: unknown; typ?: unknown }) => {
+      const typ = String(b?.typ ?? '');
+      return `${String(b?.id ?? '?')} (${(PART_NAMES as Record<string, string>)[typ] ?? typ})`;
+    }) : [];
+    return {
+      ok: true,
+      title: typeof j.titel === 'string' && j.titel.trim() ? j.titel : fileName,
+      aufgabe: typeof j.aufgabe === 'string' ? j.aufgabe : '',
+      parts,
+      wires: Array.isArray(j['drähte']) ? j['drähte'].length : 0,
+    };
+  } catch (e) {
+    return { ok: false, title: fileName, aufgabe: '', parts: [], wires: 0, error: (e as Error).message };
+  }
+}
+
+const STATUS: Record<ElamOpen, string> = {
+  projekt: 'Dieser Versuchsaufbau ist im ELAM-Fenster geöffnet. Änderungen dort werden automatisch in dieser Datei gespeichert.',
+  kopie: 'Eine Kopie im Projekt ist im ELAM-Fenster geöffnet. Änderungen werden in der Kopie gespeichert, nicht in dieser Datei.',
+  speicher: 'Dieser Versuchsaufbau ist im ELAM-Fenster nur im Speicher geöffnet. Sichern mit „Speichern unter …“ in der Menüleiste.',
+  abbruch: 'Der Versuchsaufbau ist gerade nicht im ELAM-Fenster geöffnet.',
+};
+
+export function elamFileHtml(nonce: string, cspSource: string, s: ElamFileSummary, opened: ElamOpen): string {
+  const info = s.ok
+    ? `<p>${STATUS[opened]}</p>`
+      + (s.aufgabe ? `<p class="aufg">${esc(s.aufgabe)}</p>` : '')
+      + `<p class="small">Bauteile: ${s.parts.length ? esc(s.parts.join(', ')) : 'keine'} · Drähte: ${s.wires}</p>`
+    : `<p class="err">Die Datei ist kein gültiger Versuchsaufbau: ${esc(s.error ?? '')}</p><p>Öffne sie als Text und korrigiere sie, oder lege in ELAM einen neuen Versuchsaufbau an.</p>`;
+  return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src ${cspSource};">
+<style nonce="${nonce}">
+  body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); padding: 24px; }
+  .card { max-width: 640px; padding: 18px 22px; border: 1px solid var(--vscode-panel-border, #8884); border-radius: 10px;
+          background: var(--vscode-editorWidget-background, transparent); }
+  h1 { font-size: 1.35em; margin: 0 0 8px; }
+  p { line-height: 1.45; margin: 6px 0 12px; }
+  .aufg { opacity: .85; }
+  .small { font-size: .92em; opacity: .75; margin-top: 14px; }
+  .err { color: var(--vscode-errorForeground, #c00); }
+  button { font: inherit; padding: 6px 14px; margin: 4px 8px 0 0; border: 0; border-radius: 3px; cursor: pointer;
+           background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+  button.sec { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
+  button:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: 2px; }
+</style></head><body>
+<div class="card" role="region" aria-label="Versuchsaufbau">
+  <h1>⚡ ${esc(s.title)}</h1>
+  ${info}
+  ${s.ok ? '<button id="show">Im ELAM-Fenster zeigen</button>' : ''}<button id="text" class="${s.ok ? 'sec' : ''}">Als Text bearbeiten</button>
+</div>
+<script nonce="${nonce}">
+  const vscode = acquireVsCodeApi();
+  const b = document.getElementById('show');
+  if (b) b.addEventListener('click', function () { vscode.postMessage({ cmd: 'show' }); });
+  document.getElementById('text').addEventListener('click', function () { vscode.postMessage({ cmd: 'text' }); });
+</script></body></html>`;
+}

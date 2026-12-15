@@ -2,6 +2,17 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es unter **Releases** als `elam-<Version>.vsix`.
 
+## 0.18.1 – 2026-12-15
+
+- **Doppelklick auf eine `.elam`-Datei öffnet ELAM** mit diesem Versuchsaufbau (ELAM ist in VS Code das Standard-Programm
+  für `*.elam`). Ist ELAM schon offen, kommt das Fenster nach vorn. Im Tab der Datei steht eine Karte mit Titel, Aufgabe,
+  Bauteilen und den Knöpfen „Im ELAM-Fenster zeigen“ und „Als Text bearbeiten“ (Text weiter auch über „Öffnen mit …“).
+  Dateien außerhalb des Projekts: dieselbe Rückfrage wie beim Öffnen über die Menüleiste (kopieren oder nur öffnen).
+- **Vorlagen mit Versuchsaufbau:** `vorlage-blinkly/aufbau.elam` und `vorlage-arduino/Blinkly/aufbau.elam` –
+  „Blinkly mit LED an D13“ (LED mit 220 Ω an PA5, blinkt mit LD4). So startet ELAM ganz ohne Befehlspalette.
+- Fehlermeldung ohne Firmware nennt jetzt „Programm laden …“ im Menü Tempo ▾ (statt „ELF wählen …“).
+- LIESMICH der Vorlagen, README und Handbuch (2.3, 2.5, 2.8, 5.1) angepasst.
+
 ## 0.18.0 – 15.12.2026
 
 Neue Oberfläche nach den Apple Human Interface Guidelines: weniger auf einmal, Funktionen am Objekt, Information nie

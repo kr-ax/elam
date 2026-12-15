@@ -8,6 +8,7 @@ import { SCENE_IDS } from './scenes/scene.ts';
 import { getWebviewHtml } from './webview.ts';
 import { SCENARIOS } from './scenarios.ts';
 import { PART_DOCS, partInfoHtml } from './partinfo.ts';
+import { elamFileHtml, summarizeElam, type ElamOpen } from './elamfile.ts';
 import { ART_DEFS } from './aufbau-art.ts';
 import { PART_TYPES, PART_NAMES, type PartType } from './scenes/aufbau-model.ts';
 import { loadAufbauText, library, pinBlock, applyPinBlock, newAufbauText, aufbauFileText, aufbauFileBase, type AufbauEntry } from './aufbau-info.ts';
@@ -42,6 +43,7 @@ let aufbauTimer: NodeJS.Timeout | undefined;
 let aufbauKey: string | null = null;
 const aufbauText = new Map<string, string>();
 let aufbauSelect: string | null = null;
+let panelReady = false;
 
 export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
@@ -52,8 +54,37 @@ export function activate(context: vscode.ExtensionContext): void {
       await pickElf();
       await openSimulator(context);
     }),
+    vscode.window.registerCustomEditorProvider('m0plus.elamFile', new ElamFileEditor(context), { webviewOptions: { retainContextWhenHidden: false } }),
     { dispose: () => disposeAll() },
   );
+}
+
+/** Doppelklick auf *.elam (seit 0.18.1): Versuchsaufbau im ELAM-Fenster öffnen, im Tab eine Karte zeigen */
+class ElamFileEditor implements vscode.CustomTextEditorProvider {
+  private readonly context: vscode.ExtensionContext;
+  constructor(context: vscode.ExtensionContext) { this.context = context; }
+  async resolveCustomTextEditor(doc: vscode.TextDocument, view: vscode.WebviewPanel): Promise<void> {
+    view.webview.options = { enableScripts: true };
+    let opened: ElamOpen = 'abbruch';
+    const render = (): void => {
+      view.webview.html = elamFileHtml(randomBytes(16).toString('hex'), view.webview.cspSource, summarizeElam(doc.getText(), path.basename(doc.uri.fsPath)), opened);
+    };
+    const sub = vscode.workspace.onDidChangeTextDocument((e) => { if (e.document.uri.toString() === doc.uri.toString()) render(); });
+    view.onDidDispose(() => sub.dispose());
+    view.webview.onDidReceiveMessage(async (m) => {
+      if (m?.cmd === 'show') { opened = await openElamFile(this.context, doc.uri.fsPath); render(); }
+      if (m?.cmd === 'text') await vscode.commands.executeCommand('vscode.openWith', doc.uri, 'default');
+    });
+    render();
+    if (summarizeElam(doc.getText(), '').ok) { opened = await openElamFile(this.context, doc.uri.fsPath); render(); }
+  }
+}
+
+/** ELAM-Fenster öffnen bzw. nach vorn holen und den Versuchsaufbau aus der Datei wählen */
+async function openElamFile(context: vscode.ExtensionContext, file: string): Promise<ElamOpen> {
+  if (!panel) await openSimulator(context);
+  else panel.reveal(vscode.ViewColumn.Beside, false);
+  return aufbauOpenFile(file);
 }
 
 export function deactivate(): void {
@@ -105,6 +136,7 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
     void panel?.webview.postMessage(functionsMsg);
   };
   sim.onListing = (listing, address) => void panel?.webview.postMessage({ type: 'listing', listing, address });
+  panelReady = false;
   panel = vscode.window.createWebviewPanel('m0plusSim', 'ELAM', vscode.ViewColumn.Beside, {
     enableScripts: true,
     retainContextWhenHidden: true,
@@ -121,6 +153,7 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
     if (m?.type !== 'cmd' || !sim) return;
     switch (m.cmd) {
       case 'ready':
+        panelReady = true;
         if (functionsMsg) void panel?.webview.postMessage(functionsMsg);
         postAufbau();
         sim.requestListing(null);
@@ -201,7 +234,7 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
   elfFile = await findElf();
   if (elfFile) await loadElf(false);
   else {
-    sim.fail('Keine Firmware gefunden. In PlatformIO bauen oder in der Arduino IDE „Kompilierte Binärdatei exportieren“ – oder „ELF wählen …“ verwenden bzw. die Musterlösung ankreuzen.');
+    sim.fail('Keine Firmware gefunden. In PlatformIO bauen oder in der Arduino IDE „Kompilierte Binärdatei exportieren“ – oder im Menü Tempo ▾ „Programm laden …“ wählen bzw. die Musterlösung ankreuzen.');
     push();
   }
   setupWatcher();
@@ -248,7 +281,7 @@ function postAufbau(): void {
       return { key: a.key, title: a.title, aufgabe: a.aufgabe, errors: a.errors, checks: a.checks, render: a.render, info: a.info, config: a.config, mem: !!m, dirty: !!m?.dirty, saved: m?.lastFile ? path.basename(m.lastFile) : '' };
     }),
   });
-  aufbauSelect = null;
+  if (panelReady) aufbauSelect = null;
 }
 
 /** Editor: ganze Konfiguration speichern (seit 0.17.1); im Speicher, wenn der Aufbau keine Datei im Projekt hat */
@@ -359,26 +392,33 @@ async function aufbauSaveAs(key: string): Promise<void> {
 async function aufbauOpen(): Promise<void> {
   const pick = await vscode.window.showOpenDialog({ title: 'ELAM: Versuchsaufbau öffnen', canSelectMany: false, filters: { 'ELAM-Versuchsaufbau': ['elam'] } });
   if (!pick?.length) return;
-  const file = pick[0].fsPath;
-  if (inWorkspace(file)) { aufbauSelect = path.relative(workspaceRoot()!, file).replace(/\\/g, '/'); await loadAufbau(true); return; }
+  await aufbauOpenFile(pick[0].fsPath);
+}
+
+/** Versuchsaufbau aus einer Datei wählen (Dialog oder Doppelklick, seit 0.18.1 eigene Funktion) */
+async function aufbauOpenFile(file: string): Promise<ElamOpen> {
+  if (inWorkspace(file)) { aufbauSelect = path.relative(workspaceRoot()!, file).replace(/\\/g, '/'); await loadAufbau(true); return 'projekt'; }
+  const had = memAufbau.find((m) => m.lastFile === file);
+  if (had) { aufbauSelect = had.key; publishAufbau(); return 'speicher'; }
   let text: string;
-  try { text = await readFile(file, 'utf8'); } catch (err) { void vscode.window.showErrorMessage(`ELAM: Datei nicht lesbar: ${(err as Error).message}`); return; }
+  try { text = await readFile(file, 'utf8'); } catch (err) { void vscode.window.showErrorMessage(`ELAM: Datei nicht lesbar: ${(err as Error).message}`); return 'abbruch'; }
   const title = loadAufbauText('x', file, text).title;
   const root = workspaceRoot();
   if (root) {
     const how = await vscode.window.showInformationMessage(`Versuchsaufbau „${title}“ liegt außerhalb des Projekts.`, { modal: true, detail: 'In das Projekt kopieren: Änderungen werden dort automatisch gespeichert.\nNur öffnen: Änderungen bleiben im Speicher, bis du „Speichern unter …“ wählst.' }, 'In das Projekt kopieren', 'Nur öffnen');
-    if (!how) return;
+    if (!how) return 'abbruch';
     if (how === 'In das Projekt kopieren') {
       let name = path.basename(file);
       for (let n = 2; ; n++) { try { await readFile(path.join(root, name)); name = `${path.basename(file, '.elam')}-${n}.elam`; } catch { break; } }
       await writeFile(path.join(root, name), text, 'utf8');
-      aufbauSelect = name; await loadAufbau(true); return;
+      aufbauSelect = name; await loadAufbau(true); return 'kopie';
     }
   }
   const key = memKey(title);
   memAufbau.push({ key, text, dirty: false, lastFile: file });
   aufbauSelect = key;
   publishAufbau();
+  return 'speicher';
 }
 
 /** Aufbau-Datei nach Rückfrage in den Papierkorb verschieben; Aufbau im Speicher verwerfen (seit 0.17.6) */

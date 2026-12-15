@@ -97,8 +97,9 @@ Voraussetzung: Visual Studio Code. Gebaut wird wahlweise mit **PlatformIO** oder
 
 1. Die Datei `elam-X.Y.Z.vsix` unter **Releases** herunterladen.
 2. In VS Code links **Erweiterungen** öffnen, oben auf **⋯** klicken und **Aus VSIX installieren …** wählen.
-3. Programm bauen und den Ordner in VS Code öffnen, dann **ELAM: Simulator öffnen**. ELAM findet die Firmware selbst
-   und lädt sie nach jedem neuen Bauen automatisch neu:
+3. Programm bauen und den Ordner in VS Code öffnen, dann im Explorer **Doppelklick auf `aufbau.elam`** (liegt in beiden
+   Vorlagen) – oder Befehlspalette → **ELAM: Simulator öffnen**. ELAM findet die Firmware selbst und lädt sie nach jedem
+   neuen Bauen automatisch neu:
 
 | | PlatformIO (Erweiterung **PlatformIO IDE** in VS Code) | Arduino IDE 2 |
 |---|---|---|
