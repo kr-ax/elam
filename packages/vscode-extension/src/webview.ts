@@ -96,8 +96,36 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
   .pill.s-error { color: var(--vscode-errorForeground, #f14c4c); }
   .hsp { flex: 1 1 0; }
   .hx .solbox { display: flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
+  .hx { flex-wrap: nowrap; } .hx .pick { min-width: 0; flex: 0 1 auto; } .hx #scenario { min-width: 180px; max-width: 440px; width: 100%; }
+  .hx .seg { flex: none; } .hx .seg button { padding: 6px 12px; font-size: 14px; line-height: 1; }
+  .hx .seg select { border: 0; border-radius: 0; padding: 5px 4px 5px 8px; font-weight: 600; min-width: 0; width: 4.4em; }
+  .hx .pill { flex: none; } .hx .pgrp { display: flex; align-items: center; gap: 12px; flex: none; margin-left: auto; }
+  .prog { position: relative; }
+  #more-btn:disabled { opacity: .45; }
+  .moremenu .mh { font-size: .82em; opacity: .65; padding: 0 8px; }
+  .moremenu .mi { display: flex; align-items: flex-start; gap: 6px; text-align: left; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+  .moremenu button.mi:hover, .moremenu button.mi:focus-visible { background: var(--vscode-list-activeSelectionBackground, #0a64d6); color: var(--vscode-list-activeSelectionForeground, #fff); }
+  .moremenu .mi .ck { width: 14px; flex: none; } .moremenu .mi small { display: block; opacity: .7; font-size: .85em; overflow-wrap: anywhere; }
+  .moremenu .msep { height: 1px; background: var(--vscode-menu-separatorBackground, #454545); margin: 2px 6px; }
+  @media (max-width: 1100px) { .hx { flex-wrap: wrap; } }
   .more { position: relative; }
-  .moremenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 250px; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px;
+  .psheet { position: fixed; z-index: 80; top: 64px; right: 12px; bottom: 12px; width: min(460px, calc(100vw - 40px)); display: flex; flex-direction: column;
+    background: var(--vscode-editorWidget-background, #252526); color: var(--vscode-editorWidget-foreground, inherit); border: 1px solid var(--vscode-editorWidget-border, #454545);
+    border-radius: 12px; box-shadow: -10px 0 36px rgba(0,0,0,.4); animation: psin .18s ease-out; }
+  @keyframes psin { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .psheet { animation: none; } }
+  .psheet > header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--vscode-panel-border, #444); }
+  .psheet > header b { flex: 1; font-size: 1.05em; }
+  .psheet .ps-body { overflow: auto; padding: 4px 16px 20px; line-height: 1.5; }
+  .psheet .ps-body h1 { display: none; } .psheet .ps-body .kurz { margin: 10px 0 12px; }
+  .psheet .ps-body section { border-top: 1px solid var(--vscode-panel-border, #444); padding: 10px 0 4px; } .psheet .ps-body h2 { font-size: 1em; margin: 0 0 6px; }
+  .psheet .ps-body section p { margin: 0 0 8px; } .psheet .ps-body ul { margin: 0 0 6px; padding-left: 20px; }
+  .psheet .pins { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+  .psheet .pi-img { width: 220px; max-width: 100%; height: auto; background: #f4f5f7; color: #1f2937; border-radius: 8px; padding: 6px; box-sizing: border-box; }
+  .psheet table { border-collapse: collapse; flex: 1 1 200px; } .psheet th { text-align: left; padding: 3px 10px 3px 0; vertical-align: top; white-space: nowrap; } .psheet td { padding: 3px 0; vertical-align: top; }
+  .psheet pre { background: var(--vscode-textCodeBlock-background, rgba(128,128,128,.12)); padding: 10px 12px; border-radius: 6px; overflow-x: auto; font-size: 12.5px; }
+  .psheet .cbar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .moremenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: 330px; padding: 6px; display: flex; flex-direction: column; gap: 2px;
     border-radius: 8px; background: var(--vscode-menu-background, var(--vscode-editorWidget-background, #252526)); color: var(--vscode-menu-foreground, inherit);
     border: 1px solid var(--vscode-menu-border, var(--vscode-panel-border, #454545)); box-shadow: 0 6px 22px rgba(0,0,0,.35); }
   .moremenu label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -110,9 +138,18 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
   #crumb .path { opacity: .75; } #crumb .path b { opacity: 1; }
   #crumb-back { color: var(--vscode-textLink-foreground, #3794ff); background: transparent; border: 1px solid currentColor; border-radius: 7px; padding: 3px 12px; font-weight: 600; }
   #crumb-back:hover { background: rgba(55,148,255,.1); }
-  /* Nebeneinander (seit 0.18.0): links die Lernsituation, rechts Signale/Pins/Timer/MQTT/Prozessor; Breite ziehbar */
+  /* Geteilte Ansicht (seit 0.18.0, bis 0.18.1 „Nebeneinander“): links die Lernsituation, rechts Signale/Pins/Timer/MQTT/Prozessor;
+     Breite ziehbar, Seiten tauschbar (0.18.2). Unter 1000 px untereinander, beide Teile scrollbar. */
   #crumb-split { margin-left: auto; color: var(--vscode-textLink-foreground, #3794ff); background: transparent; border: 1px solid currentColor; border-radius: 7px; padding: 3px 12px; font-weight: 600; }
-  #crumb-split:hover { background: rgba(55,148,255,.1); }
+  #crumb-split:hover, #crumb-swap:hover { background: rgba(55,148,255,.1); }
+  #crumb-swap { margin-left: auto; color: var(--vscode-textLink-foreground, #3794ff); background: transparent; border: 1px solid currentColor; border-radius: 7px; padding: 3px 12px; font-weight: 600; }
+  #crumb-swap:not([hidden]) + #crumb-split { margin-left: 0; }
+  /* Seiten getauscht (seit 0.18.2): die Lernsituation steht rechts */
+  #main.split.swap #view-parts, #main.split.swap #con-wrap, #main.split.swap .stats { grid-column: 3; }
+  #main.split.swap #view-timing, #main.split.swap > #tab-dbg, #main.split.swap > #tab-mqtt { grid-column: 1; }
+  #main.split.swapping #view-parts, #main.split.swapping #view-timing, #main.split.swapping > #tab-dbg, #main.split.swapping > #tab-mqtt { animation: swapin .22s ease-out; }
+  @keyframes swapin { from { opacity: .25; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #main.split.swapping * { animation: none !important; } }
   #main.split { display: grid; grid-template-columns: minmax(0, var(--sl, 46%)) 12px minmax(0, 1fr); align-items: start; }
   #main.split > #crumb { grid-column: 1 / -1; }
   #main.split > #tab-hw { display: contents !important; }
@@ -387,36 +424,44 @@ ${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}
     <label for="scenario">Lernsituation / Versuchsaufbau</label>
     <select id="scenario"></select>
   </div>
+  <!-- seit 0.18.2: ▶ ❚❚ ⟲ als Symbole und das Tempo (Pop-up) in einer Gruppe; Programm eigene Taste (Apple HIG: Pop-up für Werte, Pull-down für Befehle) -->
   <div class="seg" role="group" aria-label="Simulation">
-    <button id="start" title="Simulation starten">▶ Start</button><button id="pause" class="secondary" title="Simulation anhalten">⏸ Pause</button><button id="reset" class="secondary" title="Controller neu starten (wie der Reset-Taster)">⟲ Reset</button>
+    <button id="start" title="Start – Simulation starten" aria-label="Start">▶</button><button id="pause" class="secondary" title="Pause – Simulation anhalten" aria-label="Pause">❚❚</button><button id="reset" class="secondary" title="Reset – Controller neu starten (wie der Reset-Taster)" aria-label="Reset">⟲</button><select id="speed" aria-label="Tempo" title="Tempo der Simulation (1× = Echtzeit)">
+      <option value="0.00001">0,00001×</option>
+      <option value="0.0001">0,0001×</option>
+      <option value="0.001">0,001×</option>
+      <option value="0.01">0,01×</option>
+      <option value="0.1">0,1×</option>
+      <option value="0.5">0,5×</option>
+      <option value="1" selected>1×</option>
+      <option value="2">2×</option>
+      <option value="10">10×</option>
+      <option value="max">max</option>
+    </select>
   </div>
   <span class="pill" id="st-pill" role="status" aria-live="polite"><span class="pd" aria-hidden="true">○</span><b id="st-word">Kein Programm</b><span id="st-time"></span></span>
   <span class="hsp"></span>
   <button type="button" class="hwarn" id="hx-warn" hidden></button>
-  <label class="solbox" id="sol-label" hidden><input type="checkbox" id="solution"> Musterlösung</label>
-  <div class="more" id="hx-more">
-    <button type="button" class="secondary" id="more-btn" aria-haspopup="true" aria-expanded="false" title="Tempo und Programm">Tempo <b id="more-speed">1×</b> ▾</button>
+  <div class="pgrp">
+  <div class="prog" id="hx-more">
+    <button type="button" class="secondary" id="more-btn" aria-haspopup="true" aria-expanded="false" title="Programm"><span aria-hidden="true">▤</span> <span id="prog-name">Eigenes Programm</span> ▾</button>
     <div class="moremenu" id="more-menu" role="menu" hidden>
-      <label>Tempo
-        <select id="speed">
-          <option value="0.00001">0,00001×</option>
-          <option value="0.0001">0,0001×</option>
-          <option value="0.001">0,001×</option>
-          <option value="0.01">0,01×</option>
-          <option value="0.1">0,1×</option>
-          <option value="0.5">0,5×</option>
-          <option value="1" selected>1× (Echtzeit)</option>
-          <option value="2">2×</option>
-          <option value="10">10×</option>
-          <option value="max">max</option>
-        </select>
-      </label>
-      <button id="load" class="secondary" title="Eine andere .elf-Datei laden (sonst findet ELAM firmware.elf bzw. .ino.elf selbst)">Programm laden …</button>
-      <p class="small" id="more-file"></p>
+      <div class="mh">Programm</div>
+      <div class="mi cur" id="prog-own"><span class="ck">✓</span><span>Eigenes Programm<small id="more-file"></small></span></div>
+      <div class="msep"></div>
+      <button id="load" class="mi" role="menuitem" title="Eine andere .elf-Datei laden (sonst findet ELAM firmware.elf bzw. .ino.elf selbst)"><span class="ck"></span>Anderes Programm laden …</button>
+      <button id="auto" class="mi" role="menuitem" title="Wieder automatisch die zuletzt gebaute firmware.elf bzw. .ino.elf im Projekt verwenden"><span class="ck"></span>Automatisch suchen</button>
     </div>
+  </div>
+  <label class="solbox" id="sol-label" hidden><input type="checkbox" id="solution"> Musterlösung</label>
   </div>
 </header>
 <div id="msg"></div>
+<!-- Bauteil-Beschreibung als Blatt im ELAM-Fenster (seit 0.18.2; vorher eigenes VS-Code-Fenster daneben) -->
+<aside id="psheet" class="psheet" role="dialog" aria-modal="false" aria-labelledby="ps-title" hidden>
+  <header><b id="ps-title"></b><button type="button" class="secondary" id="ps-win" title="Beschreibung in einem eigenen VS-Code-Fenster öffnen">↗ In eigenem Fenster</button><button type="button" class="secondary" id="ps-close" title="Schließen (Esc)" aria-label="Schließen">✕</button></header>
+  <div class="ps-body" id="ps-body"></div>
+</aside>
 <div class="shell" id="shell">
 <nav class="side" id="side" aria-label="Bereiche">
   <button class="nav" id="nav-start" data-area="start" title="Start"><span class="ic">⌂</span><span class="lbl">Start</span></button>
@@ -432,7 +477,7 @@ ${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}
   <button class="fold" id="nav-fold" title="Leiste ein- oder ausklappen"><span class="ic">«</span><span class="lbl">Leiste einklappen</span></button>
 </nav>
 <div class="main" id="main">
-<div id="crumb" hidden><button type="button" id="crumb-back">‹ Zurück zur Lernsituation</button><span class="path"><span id="crumb-ls"></span> <span id="crumb-sep">›</span> <b id="crumb-here"></b></span><button type="button" id="crumb-split" title="Diese Ansicht rechts neben der Lernsituation zeigen – beide laufen gleichzeitig">⇆ Neben die Lernsituation</button></div>
+<div id="crumb" hidden><button type="button" id="crumb-back">‹ Zurück zur Lernsituation</button><span class="path"><span id="crumb-ls"></span> <span id="crumb-sep">›</span> <b id="crumb-here"></b></span><button type="button" id="crumb-swap" hidden title="Linke und rechte Hälfte tauschen" aria-label="Seiten tauschen">⇄ Seiten tauschen</button><button type="button" id="crumb-split" title="Geteilte Ansicht: diese Ansicht rechts neben der Lernsituation zeigen – beide laufen gleichzeitig">⇆ Geteilte Ansicht</button></div>
 <div id="split-bar" hidden role="separator" aria-orientation="vertical" aria-label="Breite der beiden Hälften ändern" tabindex="0" title="Ziehen: Breite ändern · Doppelklick: halbe-halbe"></div>
 ${START_HTML}
 <section id="tab-hw" hidden>
@@ -1209,7 +1254,7 @@ ${CONSOLE_JS}
     solBox.disabled = !ok;
     $('sol-label').hidden = !ok;   // seit 0.18.0 nur sichtbar, wenn es zu dieser Lernsituation eine Musterlösung gibt
     $('sol-label').classList.toggle('off', !ok);
-    $('sol-label').title = ok ? 'Musterlösung dieses Szenarios laden und starten (ohne eigene firmware.elf)' : 'Für dieses Szenario gibt es keine Musterlösung.';
+    $('sol-label').title = ok ? 'Musterlösung dieses Szenarios laden (danach ▶ Start drücken; die eigene firmware.elf bleibt unverändert)' : 'Für dieses Szenario gibt es keine Musterlösung.';
   }
   solBox.onchange = () => post('solution', solBox.checked ? curScenario : null);
   function choose(id) {
@@ -1336,9 +1381,12 @@ ${CONSOLE_JS}
     const cr = $('crumb');
     cr.hidden = !AREA_NAME[area];
     if (AREA_NAME[area]) $('crumb-here').textContent = AREA_NAME[area];
-    // Nebeneinander: zusätzlich links die Lernsituation (sie läuft aus demselben Zustand weiter und bleibt bedienbar)
+    // Geteilte Ansicht: zusätzlich die Lernsituation (sie läuft aus demselben Zustand weiter und bleibt bedienbar),
+    // links oder – nach „⇄ Seiten tauschen“ – rechts
     const split = SPLIT.on && !!AREA_NAME[area];
     $('main').classList.toggle('split', split);
+    $('main').classList.toggle('swap', split && SPLIT.swap);
+    $('crumb-swap').hidden = !split;
     $('split-bar').hidden = !split;
     if (split) {
       $('tab-hw').hidden = false; $('view-parts').hidden = false;
@@ -1347,15 +1395,27 @@ ${CONSOLE_JS}
       $('nav-sketch').classList.add('active');
     }
     $('crumb-back').hidden = split;
-    $('crumb-sep').textContent = split ? '| daneben:' : '›';
-    $('crumb-split').textContent = split ? '✕ Nebeneinander beenden' : '⇆ Neben die Lernsituation';
-    $('crumb-split').title = split ? 'Nur noch diese Ansicht zeigen' : 'Diese Ansicht rechts neben der Lernsituation zeigen – beide laufen gleichzeitig';
+    $('crumb-sep').textContent = split ? (SPLIT.swap ? '| links:' : '| rechts:') : '›';
+    $('crumb-split').textContent = split ? '✕ Geteilte Ansicht beenden' : '⇆ Geteilte Ansicht';
+    $('crumb-split').title = split ? 'Nur noch die linke Hälfte zeigen' : 'Geteilte Ansicht: diese Ansicht rechts neben der Lernsituation zeigen – beide laufen gleichzeitig';
     saveState({ area: curArea, sub: cpuSub });
   }
-  const SPLIT = { on: !!(vscode.getState() || {}).split, left: Number((vscode.getState() || {}).splitL) || 46 };
+  const SPLIT = { on: !!(vscode.getState() || {}).split, left: Number((vscode.getState() || {}).splitL) || 46, swap: !!(vscode.getState() || {}).splitSwap };
   $('main').style.setProperty('--sl', SPLIT.left + '%');
-  function splitSet(on) { SPLIT.on = on; saveState({ split: on }); showArea(curArea === 'sketch' || curArea === 'start' ? 'timer' : curArea); }
+  // Beenden behält die linke Hälfte (seit 0.18.2; vorher blieb immer die rechte): normal die Lernsituation, getauscht die andere Ansicht
+  function splitSet(on) {
+    const keepOther = !on && SPLIT.swap;
+    SPLIT.on = on; saveState({ split: on });
+    if (on) showArea(curArea === 'sketch' || curArea === 'start' ? 'timer' : curArea);
+    else showArea(keepOther ? curArea : 'sketch');
+  }
   $('crumb-split').onclick = () => splitSet(!SPLIT.on);
+  $('crumb-swap').onclick = () => {
+    SPLIT.swap = !SPLIT.swap; saveState({ splitSwap: SPLIT.swap });
+    SPLIT.left = 100 - SPLIT.left; $('main').style.setProperty('--sl', SPLIT.left + '%'); saveState({ splitL: SPLIT.left });
+    const m = $('main'); m.classList.remove('swapping'); void m.offsetWidth; m.classList.add('swapping'); setTimeout(() => m.classList.remove('swapping'), 300);
+    showArea(curArea); window.dispatchEvent(new Event('resize'));
+  };
   { // Trennleiste ziehen (30 … 70 %), Doppelklick = halbe-halbe, Pfeiltasten in 2-%-Schritten
     const bar = $('split-bar');
     const setL = (v) => { SPLIT.left = Math.max(30, Math.min(70, Math.round(v))); $('main').style.setProperty('--sl', SPLIT.left + '%'); saveState({ splitL: SPLIT.left }); window.dispatchEvent(new Event('resize')); };
@@ -1409,7 +1469,7 @@ ${CONSOLE_JS}
       const d = document.createElement('span'); d.textContent = c[2];
       b.append(i, n, d, document.createTextNode(' ›')); b.title = c[1] + ' öffnen'; b.onclick = c[3];
       const sb = document.createElement('button'); sb.type = 'button'; sb.className = 'cxs'; sb.textContent = '⇆';
-      sb.title = c[1] + ' neben der Lernsituation zeigen'; sb.setAttribute('aria-label', sb.title);
+      sb.title = c[1] + ' in der geteilten Ansicht neben der Lernsituation zeigen'; sb.setAttribute('aria-label', sb.title);
       sb.onclick = () => { SPLIT.on = true; saveState({ split: true }); c[3](); };
       grp.append(b, sb); cx.appendChild(grp);
     });
@@ -2379,16 +2439,33 @@ ${CONSOLE_JS}
   $('start').onclick = () => post('start');
   $('pause').onclick = () => post('pause');
   $('reset').onclick = () => post('reset');
-  $('load').onclick = () => post('load');
+  // Beschreibung als Blatt (seit 0.18.2): ✕ oder Esc schließt, „↗ In eigenem Fenster“ öffnet das VS-Code-Fenster wie bis 0.18.1
+  let psTyp = null;
+  function psOpen(m) {
+    psTyp = m.typ; $('ps-title').textContent = m.title; $('ps-body').innerHTML = m.html; $('ps-body').scrollTop = 0;
+    const sh = $('psheet'); const was = !sh.hidden; sh.hidden = false;
+    const o = $('ps-open'), c = $('ps-copy'), d = $('ps-done');
+    if (o) o.onclick = () => post('partCode', { typ: psTyp, cmd: 'openCode' });
+    if (c) c.onclick = () => { post('partCode', { typ: psTyp, cmd: 'copyCode' }); d.textContent = 'kopiert'; setTimeout(() => { d.textContent = ''; }, 1500); };
+    if (!was) $('ps-close').focus();
+  }
+  function psClose() { $('psheet').hidden = true; psTyp = null; }
+  $('ps-close').onclick = psClose;
+  $('ps-win').onclick = () => { const t = psTyp; psClose(); if (t) post('partInfo', { typ: t, window: true }); };
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('psheet').hidden) psClose(); });
+  const closeProg = () => { $('more-menu').hidden = true; $('more-btn').setAttribute('aria-expanded', 'false'); };
+  $('load').onclick = () => { closeProg(); post('load'); };
+  $('auto').onclick = () => { closeProg(); post('autoFind'); };
   $('more-btn').onclick = (e) => { e.stopPropagation(); const m = $('more-menu'); m.hidden = !m.hidden; $('more-btn').setAttribute('aria-expanded', m.hidden ? 'false' : 'true'); };
   document.addEventListener('pointerdown', (e) => { const m = $('more-menu'); if (!m.hidden && !$('hx-more').contains(e.target)) { m.hidden = true; $('more-btn').setAttribute('aria-expanded', 'false'); } });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('more-menu').hidden) { $('more-menu').hidden = true; $('more-btn').setAttribute('aria-expanded', 'false'); $('more-btn').focus(); } });
-  $('speed').onchange = (e) => { $('more-speed').textContent = e.target.selectedOptions[0].textContent.replace(' (Echtzeit)', ''); post('speed', e.target.value); const tsl = $('tm-slow'); if ([].some.call(tsl.options, (o) => o.value === e.target.value)) tsl.value = e.target.value; };
+  $('speed').onchange = (e) => { post('speed', e.target.value); const tsl = $('tm-slow'); if ([].some.call(tsl.options, (o) => o.value === e.target.value)) tsl.value = e.target.value; };
   const names = { empty: 'keine Firmware', ready: 'bereit', running: 'läuft', paused: 'pausiert', halted: 'angehalten', error: 'Fehler' };
   window.addEventListener('message', (ev) => {
     const m = ev.data;
     if (m.type === 'functions') { funcs = m.functions; fillFunctions(); return; }
     if (m.type === 'listing') { listing = m.listing; renderListing(); return; }
+    if (m.type === 'partInfo') { psOpen(m); return; }
     if (m.type === 'aufbau') { AE_LIB = m.lib || AE_LIB; aufbauList(m.list || [], m.select || null); return; }
     if (m.type !== 'state') return;
     const s = m.snapshot;
@@ -2423,8 +2500,18 @@ ${CONSOLE_JS}
     $('start').disabled = !(s.state === 'ready' || s.state === 'paused');
     $('pause').disabled = !running;
     $('reset').disabled = s.state === 'empty';
-    $('more-file').textContent = m.file ? 'Programm: ' + String(m.file).replace(/^Musterlösung: /, 'Musterlösung ') : 'Kein Programm geladen.';
-    if (m.speedValue) { $('speed').value = m.speedValue; $('more-speed').textContent = $('speed').selectedOptions[0] ? $('speed').selectedOptions[0].textContent.replace(' (Echtzeit)', '') : m.speedValue; const tsl = $('tm-slow'); if ([].some.call(tsl.options, (o) => o.value === m.speedValue)) tsl.value = m.speedValue; }
+    { // Programm-Taste (seit 0.18.2): „Eigenes Programm“, Datei und Herkunft im Tooltip und im Menü; bei Musterlösung ausgegraut
+      const own = m.ownFile || '';
+      const org = !own ? '' : own.toLowerCase().endsWith('.ino.elf') ? 'Arduino IDE' : own.indexOf('.pio') >= 0 ? 'PlatformIO' : 'selbst gewählt';
+      const base = own.split(/[\\/]/).pop();
+      $('prog-name').textContent = own ? 'Eigenes Programm' : 'Kein Programm';
+      $('more-file').textContent = own ? base + ' · ' + org + (m.ownAuto ? ' (automatisch gefunden)' : '') : 'noch keins gefunden – in PlatformIO bauen oder laden';
+      $('more-btn').title = own ? 'Eigenes Programm: ' + own + ' (' + org + ')' : 'Kein eigenes Programm geladen';
+      $('more-btn').disabled = !!m.solution;
+      if (m.solution) closeProg();
+    }
+    if (m.fresh && s.state === 'ready') { $('st-word').textContent = 'Neu geladen'; $('st-time').textContent = '· ▶ Start drücken'; $('st-pill').title = 'Neues Programm geladen – ▶ Start drücken'; }
+    if (m.speedValue && [].some.call($('speed').options, (o) => o.value === m.speedValue)) { $('speed').value = m.speedValue; const tsl = $('tm-slow'); if ([].some.call(tsl.options, (o) => o.value === m.speedValue)) tsl.value = m.speedValue; }
     updateDebug(s);
     updatePipeline(s);
     updateMemory(s);
