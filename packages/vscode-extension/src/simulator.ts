@@ -758,7 +758,7 @@ export class Simulator {
     const ports = this.gpio.ports();
     return pins.map((name) => {
       const st = ports.find((p) => p.port === name[1])?.pins[Number(name.slice(2))];
-      return st ? { mode: st.mode, pull: st.pull, driven: st.driven, level: st.level } : { mode: 'input', pull: 'none', driven: false, level: false };
+      return st ? { mode: st.mode, pull: st.pull, driven: st.driven, level: st.level, od: st.outputType === 'open-drain' } : { mode: 'input', pull: 'none', driven: false, level: false };
     });
   }
 

@@ -29,7 +29,9 @@ import {
   type AufbauConfig, type AufbauPart, type Circuit, type ExtraSource, type McuPinState, type NetState, type Problem, type SolveResult,
 } from './aufbau-model.ts';
 
-export interface PinConfig { mode: 'input' | 'output' | 'af' | 'analog'; pull: 'none' | 'up' | 'down' | 'reserved'; driven: boolean; level: boolean }
+export interface PinConfig { mode: 'input' | 'output' | 'af' | 'analog'; pull: 'none' | 'up' | 'down' | 'reserved'; driven: boolean; level: boolean;
+  /** Open-Drain (seit 0.18.2): Peripherie-Ausgang mit Open-Drain (I2C) zählt nicht als PWM */
+  od?: boolean }
 export type PinConfigs = (pins: readonly string[]) => PinConfig[];
 
 const BOUNCE_PRESS = [0, 0.08, 0.19, 0.36, 0.52, 0.74, 1];
@@ -333,7 +335,11 @@ export class AufbauScene implements SimScene {
       this.ledOn = r.ledOn;
       this.last = r;
       for (const p of pins) {
-        const want = r.external.has(p) ? r.external.get(p)! : null;
+        // Treibt der Controller den Pin selbst, bleibt der Pegel von außen stehen (seit 0.18.2): Er gilt, sobald ein
+        // Open-Drain-Ausgang (I2C) loslässt. Vorher fiel er weg, die Leitung blieb nach dem Loslassen LOW, es gab keine
+        // Flanke und damit keine Neuberechnung – I2C zeigte unter „Signale“ nur START.
+        if (!r.external.has(p)) continue;
+        const want = r.external.get(p)!;
         if (this.driven.get(p) !== want) { this.driven.set(p, want); this.io.drive(p, want); }
       }
     } finally { this.busy = false; }
@@ -341,6 +347,8 @@ export class AufbauScene implements SimScene {
 
   outputEdge(pin: string, level: boolean, cycle: number): void {
     this.lv.set(pin, level);
+    const ci = this.circuit.mcuPins.indexOf(pin), pc = ci >= 0 ? this.lastCfg[ci] : undefined;
+    if (pc && pc.mode === 'af' && pc.od) { this.pwm.delete(pin); this.update(); return; } // I2C-Takt/Daten sind kein PWM (seit 0.18.2)
     let t = this.pwm.get(pin);
     if (!t) { t = { lastRise: -1, lastFall: -1, period: 0, high: 0 }; this.pwm.set(pin, t); }
     if (level) { if (t.lastRise >= 0) t.period = cycle - t.lastRise; t.lastRise = cycle; }
