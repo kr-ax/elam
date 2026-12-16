@@ -509,8 +509,8 @@ export function partInfoSvg(typ: PartType): string {
   return `<svg class="pi-img" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="${esc(PART_NAMES[typ])} mit Anschlüssen">${a.svg}${labels}</svg>`;
 }
 
-/** HTML des Beschreibungsfensters */
-export function partInfoHtml(typ: PartType, nonce: string, cspSource: string, defs: string): string {
+/** Inhalt der Beschreibung (Überschrift und Abschnitte); `pre` = Vorsilbe für die IDs der Knöpfe (seit 0.18.2 auch im ELAM-Fenster) */
+export function partInfoBody(typ: PartType, pre = ''): string {
   const d = PART_DOCS[typ];
   const name = PART_NAMES[typ];
   const list = (xs: string[]): string => xs.map((x) => `<p>${esc(x)}</p>`).join('');
@@ -522,10 +522,16 @@ export function partInfoHtml(typ: PartType, nonce: string, cspSource: string, de
   <section><h2>Anschließen</h2>${list(d.anschluss)}</section>
   <section><h2>In ELAM bedienen</h2>${list(d.elam)}</section>
   <section><h2>Beispiel (STM32duino)</h2>
-    <div class="cbar"><button id="open" type="button">Im Editor öffnen</button><button id="copy" type="button" class="sec">Kopieren</button><span id="done" role="status"></span></div>
+    <div class="cbar"><button id="${pre}open" type="button">Im Editor öffnen</button><button id="${pre}copy" type="button" class="sec">Kopieren</button><span id="${pre}done" role="status"></span></div>
     <pre><code>${esc(d.code)}</code></pre></section>`
     : `<p class="kurz">Für dieses Bauteil gibt es noch keine ausführliche Beschreibung.</p>
   <section><h2>Anschlüsse</h2><div class="pins">${partInfoSvg(typ)}<table>${PART_PINS[typ].map((n) => `<tr><th>${esc(n)}</th><td></td></tr>`).join('')}</table></div></section>`;
+  return `<h1>${esc(name)}</h1>${body}`;
+}
+
+/** HTML des Beschreibungsfensters (eigenes VS-Code-Fenster, „↗ In eigenem Fenster“) */
+export function partInfoHtml(typ: PartType, nonce: string, cspSource: string, defs: string): string {
+  const name = PART_NAMES[typ];
   return `<!DOCTYPE html>
 <html lang="de"><head><meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src ${cspSource} data:;">
@@ -549,7 +555,7 @@ export function partInfoHtml(typ: PartType, nonce: string, cspSource: string, de
   #done { opacity: .75; font-size: .9em; }
 </style></head>
 <body><svg class="pi-defs" width="0" height="0" aria-hidden="true">${defs}</svg>
-<h1>${esc(name)}</h1>${body}
+${partInfoBody(typ)}
 <script nonce="${nonce}">
   const vscode = acquireVsCodeApi();
   const o = document.getElementById('open'), c = document.getElementById('copy'), dn = document.getElementById('done');

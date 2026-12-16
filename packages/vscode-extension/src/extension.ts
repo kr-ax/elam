@@ -7,7 +7,7 @@ import { SimClient } from './simclient.ts';
 import { SCENE_IDS } from './scenes/scene.ts';
 import { getWebviewHtml } from './webview.ts';
 import { SCENARIOS } from './scenarios.ts';
-import { PART_DOCS, partInfoHtml } from './partinfo.ts';
+import { PART_DOCS, partInfoBody, partInfoHtml } from './partinfo.ts';
 import { elamFileHtml, summarizeElam, type ElamOpen } from './elamfile.ts';
 import { ART_DEFS } from './aufbau-art.ts';
 import { PART_TYPES, PART_NAMES, type PartType } from './scenes/aufbau-model.ts';
@@ -22,6 +22,8 @@ let watcher: vscode.Disposable | undefined;
 let elfFile: string | undefined;
 /** true = Datei über „ELF wählen …“ oder m0plus.elfPath festgelegt; false = automatisch gefunden (PlatformIO/Arduino IDE) */
 let elfManual = false;
+/** Programm frisch geladen und noch nicht gestartet (seit 0.18.2: Plakette „Neu geladen · ▶ Start drücken“) */
+let fresh = false;
 let speedValue = '1';
 let reloadTimer: NodeJS.Timeout | undefined;
 let functionsMsg: unknown;
@@ -65,18 +67,29 @@ class ElamFileEditor implements vscode.CustomTextEditorProvider {
   constructor(context: vscode.ExtensionContext) { this.context = context; }
   async resolveCustomTextEditor(doc: vscode.TextDocument, view: vscode.WebviewPanel): Promise<void> {
     view.webview.options = { enableScripts: true };
-    let opened: ElamOpen = 'abbruch';
+    let opened: ElamOpen = 'frage';
     const render = (): void => {
       view.webview.html = elamFileHtml(randomBytes(16).toString('hex'), view.webview.cspSource, summarizeElam(doc.getText(), path.basename(doc.uri.fsPath)), opened);
     };
     const sub = vscode.workspace.onDidChangeTextDocument((e) => { if (e.document.uri.toString() === doc.uri.toString()) render(); });
     view.onDidDispose(() => sub.dispose());
     view.webview.onDidReceiveMessage(async (m) => {
-      if (m?.cmd === 'show') { opened = await openElamFile(this.context, doc.uri.fsPath); render(); }
+      if (m?.cmd === 'show') {
+        opened = await openElamFile(this.context, doc.uri.fsPath); render();
+        // Abfrage erledigt: Tab schließen (Entscheidung Nutzer 16.12.2026), nur wenn ELAM den Aufbau wirklich zeigt
+        if (opened !== 'abbruch') closeTabOf(doc.uri, 'm0plus.elamFile');
+      }
       if (m?.cmd === 'text') await vscode.commands.executeCommand('vscode.openWith', doc.uri, 'default');
     });
-    render();
-    if (summarizeElam(doc.getText(), '').ok) { opened = await openElamFile(this.context, doc.uri.fsPath); render(); }
+    render();   // seit 0.18.2 kein automatisches Öffnen mehr – erst der Klick auf „Im ELAM-Fenster öffnen“
+  }
+}
+
+/** Tab einer Datei mit einem bestimmten Editor schließen */
+function closeTabOf(uri: vscode.Uri, viewType: string): void {
+  for (const g of vscode.window.tabGroups.all) for (const t of g.tabs) {
+    const inp = t.input;
+    if (inp instanceof vscode.TabInputCustom && inp.viewType === viewType && inp.uri.toString() === uri.toString()) void vscode.window.tabGroups.close(t);
   }
 }
 
@@ -103,6 +116,24 @@ function disposeAll(): void {
 }
 
 /** Beschreibung eines Bauteils im eigenen Fenster neben dem Aufbau öffnen (seit 0.18.0) */
+/** Beispielcode eines Bauteils im Editor öffnen oder kopieren */
+async function partCode(t: PartType, cmd: string): Promise<void> {
+  const code = PART_DOCS[t]?.code;
+  if (!code) return;
+  if (cmd === 'openCode') {
+    const doc = await vscode.workspace.openTextDocument({ language: 'cpp', content: '#include <Arduino.h>\n\n' + code });
+    await vscode.window.showTextDocument(doc, { preview: false, viewColumn: vscode.ViewColumn.Active });
+  } else if (cmd === 'copyCode') await vscode.env.clipboard.writeText(code);
+}
+
+/** Beschreibung als Blatt im ELAM-Fenster (seit 0.18.2): verdeckt nichts, die geteilte Ansicht bleibt bedienbar */
+function showPartSheet(typ: string): void {
+  if (!(PART_TYPES as string[]).includes(typ) || !panel) return;
+  const t = typ as PartType;
+  void panel.webview.postMessage({ type: 'partInfo', typ: t, title: PART_NAMES[t], html: partInfoBody(t, 'ps-') });
+}
+
+/** Beschreibung in einem eigenen VS-Code-Fenster („↗ In eigenem Fenster“) */
 function openPartInfo(typ: string): void {
   if (!(PART_TYPES as string[]).includes(typ)) return;
   const t = typ as PartType;
@@ -110,14 +141,7 @@ function openPartInfo(typ: string): void {
   if (!infoPanel) {
     infoPanel = vscode.window.createWebviewPanel('elamPartInfo', 'Bauteil: ' + PART_NAMES[t], { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, { enableScripts: true, retainContextWhenHidden: false });
     infoPanel.onDidDispose(() => { infoPanel = undefined; infoTyp = null; });
-    infoPanel.webview.onDidReceiveMessage(async (m) => {
-      const code = infoTyp ? PART_DOCS[infoTyp]?.code : undefined;
-      if (!code) return;
-      if (m?.cmd === 'openCode') {
-        const doc = await vscode.workspace.openTextDocument({ language: 'cpp', content: '#include <Arduino.h>\n\n' + code });
-        await vscode.window.showTextDocument(doc, { preview: false, viewColumn: vscode.ViewColumn.Active });
-      } else if (m?.cmd === 'copyCode') await vscode.env.clipboard.writeText(code);
-    });
+    infoPanel.webview.onDidReceiveMessage((m) => { if (infoTyp) void partCode(infoTyp, String(m?.cmd ?? '')); });
   } else infoPanel.reveal(undefined, true);
   infoPanel.title = 'Bauteil: ' + PART_NAMES[t];
   infoPanel.webview.html = partInfoHtml(t, randomBytes(16).toString('hex'), infoPanel.webview.cspSource, ART_DEFS);
@@ -184,7 +208,8 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
       case 'aufbauSaveAs': void aufbauSaveAs(String(m.value?.key ?? '')); break;
       case 'aufbauOpen': void aufbauOpen(); break;
       case 'aufbauDelete': void aufbauDelete(String(m.value?.key ?? '')); break;
-      case 'partInfo': openPartInfo(String(m.value?.typ ?? '')); break;
+      case 'partInfo': if (m.value?.window) openPartInfo(String(m.value?.typ ?? '')); else showPartSheet(String(m.value?.typ ?? '')); break;
+      case 'partCode': if ((PART_TYPES as string[]).includes(String(m.value?.typ))) void partCode(m.value.typ as PartType, String(m.value?.cmd ?? '')); break;
       case 'scene':
         if (m.value?.id === 'aufbau') {
           const e = aufbau.find((a) => a.key === String(m.value?.key));
@@ -203,9 +228,9 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
         break;
       case 'bp': sim.toggleBreakpoint(Number(m.value)); break;
       case 'listing': sim.requestListing(m.value === null || m.value === undefined ? null : Number(m.value)); break;
-      case 'start': sim.start(); break;
+      case 'start': fresh = false; sim.start(); break;
       case 'pause': sim.pause(); break;
-      case 'reset': sim.reset(); break;
+      case 'reset': fresh = false; sim.reset(); break;
       case 'speed':
         speedValue = String(m.value);
         sim.setSpeed(speedValue === 'max' ? Infinity : Number(speedValue));
@@ -213,6 +238,12 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
       case 'load':
         if (await pickElf()) { clearSolution(); await loadElf(false); }
         break;
+      case 'autoFind': { // seit 0.18.2: zurück zur automatischen Suche (eine gewählte Datei wird vergessen)
+        const f = await findElf(true);
+        if (f) { elfFile = f; elfManual = false; clearSolution(); setupWatcher(); await loadElf(false); }
+        else void vscode.window.showInformationMessage('ELAM: Keine gebaute Firmware im Projekt gefunden (.pio/build/…/firmware.elf bzw. build/…/*.ino.elf).');
+        break;
+      }
       case 'solution':
         await setSolution(typeof m.value === 'string' ? m.value : null);
         break;
@@ -234,7 +265,7 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
   elfFile = await findElf();
   if (elfFile) await loadElf(false);
   else {
-    sim.fail('Keine Firmware gefunden. In PlatformIO bauen oder in der Arduino IDE „Kompilierte Binärdatei exportieren“ – oder im Menü Tempo ▾ „Programm laden …“ wählen bzw. die Musterlösung ankreuzen.');
+    sim.fail('Keine Firmware gefunden. In PlatformIO bauen oder in der Arduino IDE „Kompilierte Binärdatei exportieren“ – oder über die Taste „Kein Programm ▾“ → „Anderes Programm laden …“ wählen bzw. die Musterlösung ankreuzen.');
     push();
   }
   setupWatcher();
@@ -459,6 +490,9 @@ function push(): void {
     snapshot: sim.snapshot,
     file: solutionId ? 'Musterlösung: ' + (SCENARIOS.find((s) => s.id === solutionId)?.title ?? solutionId) + ' (eingebaut)' : elfFile ?? '',
     speedValue,
+    ownFile: elfFile ?? '',
+    ownAuto: !elfManual,
+    fresh,
     solutions,
     solution: solutionId,
     solutionSeq,
@@ -474,8 +508,8 @@ function workspaceRoot(): string | undefined {
  *  (Sketch-Ordner selbst geöffnet oder der Sketchbook-Ordner mit Sketchen eine Ebene darunter). */
 const ELF_GLOB = '{.pio/build/*/firmware.elf,build/*/*.ino.elf,*/build/*/*.ino.elf}';
 
-async function findElf(): Promise<string | undefined> {
-  const configured = vscode.workspace.getConfiguration('m0plus').get<string>('elfPath', '').trim();
+async function findElf(ignoreSetting = false): Promise<string | undefined> {
+  const configured = ignoreSetting ? '' : vscode.workspace.getConfiguration('m0plus').get<string>('elfPath', '').trim();
   const root = workspaceRoot();
   elfManual = !!configured;
   if (configured) return path.isAbsolute(configured) || !root ? configured : path.join(root, configured);
@@ -507,6 +541,7 @@ async function loadElf(autoStart: boolean): Promise<void> {
   try {
     const bytes = await readFile(elfFile);
     sim.load(new Uint8Array(bytes));
+    fresh = !autoStart;
     if (autoStart) sim.start();
   } catch (e) {
     sim.fail(`ELF nicht lesbar: ${(e as Error).message}`);
@@ -530,8 +565,9 @@ function setupWatcher(): void {
   const onChange = (u: vscode.Uri) => {
     // PlatformIO bzw. die Arduino IDE schreiben die Datei evtl. in mehreren Schritten: kurz warten.
     if (reloadTimer) clearTimeout(reloadTimer);
-    // eigene Firmware neu gebaut: eine laufende Musterlösung endet, die eigene Firmware startet
-    reloadTimer = setTimeout(() => { elfFile = u.fsPath; clearSolution(); void loadElf(true); }, 400);
+    // eigene Firmware neu gebaut: eine laufende Musterlösung endet, die eigene Firmware wird geladen und wartet auf ▶ Start
+    // (seit 0.18.2; bis 0.18.1 startete sie sofort)
+    reloadTimer = setTimeout(() => { elfFile = u.fsPath; clearSolution(); void loadElf(false); }, 400);
   };
   fsw.onDidChange(onChange);
   fsw.onDidCreate(onChange);
@@ -544,7 +580,7 @@ function clearSolution(): void {
   solutionSeq++;
 }
 
-/** Musterlösung eines Szenarios laden und starten (id) bzw. beenden (null): dann die eigene Firmware laden, gestoppt. */
+/** Musterlösung eines Szenarios laden (id; seit 0.18.2 ohne Start – ▶ Start drücken) bzw. beenden (null): dann die eigene Firmware laden, gestoppt. */
 async function setSolution(id: string | null): Promise<void> {
   if (!sim) return;
   if (id !== null && !solutions.includes(id)) id = null;   // nur bekannte Szenarien (keine fremden Pfade)
@@ -552,7 +588,7 @@ async function setSolution(id: string | null): Promise<void> {
     try {
       const bytes = await readFile(path.join(solutionDir, id + '.elf'));
       sim.load(new Uint8Array(bytes));
-      sim.start();
+      fresh = true;
       solutionId = id;
     } catch (e) {
       solutionId = null;

@@ -2,9 +2,11 @@
  * „Eigener Aufbau“ (seit 0.17.0): Aufbau-Datei `*.elam` lesen und prüfen, Netze bilden und die Schaltung rechnen.
  *
  * Datei (JSON):
- *   { "elam": 1, "titel": "…", "aufgabe": "…",
+ *   { "elam": 2, "titel": "…", "aufgabe": "…",
  *     "bauteile": [ { "id": "LED1", "typ": "led", "x": 760, "y": 320, "drehung": 0, "eig": { "farbe": "rot" } }, … ],
- *     "drähte":   [ [ "Platine:D7", "R1:1", "grün", [[x, y], …] ], … ],
+ *     "draehte":  [ [ "Platine:D7", "R1:1", "gruen", [[x, y], …] ], … ],
+ * Seit 0.18.2 (Format 2) schreibt ELAM nur ASCII (Schlüssel "draehte", Farben gruen/weiss/tuerkis, freie Texte als \uXXXX);
+ * Format 1 mit "drähte", "grün", "weiß", "türkis" wird weiter gelesen und beim nächsten Speichern umgeschrieben.
  *     "texte":    [ { "text": "Ampel", "x": 600, "y": 80, "groesse": 16, "farbe": "#ffffff" } ] }   (seit 0.17.3)
  * Anschlüsse heißen `Bauteil:Pin`; an der Platine `Platine:<Leistenpin | Arduino-Name | Port-Pin | GND | 3V3 | 5V>`.
  * Draht mit Farbe "keine" wird nicht gezeichnet (Bauteil steckt direkt im Steckbrett, seit 0.17.2).
@@ -99,7 +101,7 @@ export interface Problem { level: 'fehler' | 'warnung' | 'hinweis'; text: string
 export function num(v: unknown, d: number): number { const n = Number(v); return Number.isFinite(n) ? n : d; }
 
 export function normColor(c: unknown): string {
-  const s = String(c ?? '').toLowerCase().replace('ü', 'ue').replace('ß', 'ss');
+  const s = String(c ?? '').toLowerCase().replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe');
   return s in LED_VF ? s : 'rot';
 }
 
