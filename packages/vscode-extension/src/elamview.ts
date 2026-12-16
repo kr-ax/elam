@@ -158,8 +158,8 @@ export const START_HTML = `<section id="tab-start" hidden>
         <li>Den Sketch-Ordner in VS Code öffnen. ELAM findet die <code>.ino.elf</code> im Ordner <code>build</code> selbst.</li>
         <li>Oben eine <b>Lernsituation</b> wählen und <b>▶ Start</b> drücken.</li>
       </ol>
-      <p class="small tl-note">Nach jedem neuen Bauen oder Exportieren lädt ELAM dein Programm automatisch neu.
-        Liegt die Datei woanders: <b class="nw">Tempo ▾ → Programm laden …</b></p>
+      <p class="small tl-note">Nach jedem neuen Bauen oder Exportieren lädt ELAM dein Programm automatisch neu – starten musst du es mit <b>▶ Start</b>.
+        Liegt die Datei woanders: <b class="nw">Eigenes Programm ▾</b> → <b class="nw">Anderes Programm laden …</b></p>
     </div>
     <!-- seit 0.18.0: Karte der Struktur, gleiche Begriffe wie die Leiste links -->
     <div class="stmap" aria-label="So ist ELAM aufgebaut">
@@ -199,8 +199,8 @@ delay(20);</div></li>
           <div class="tmcode">analogWriteFrequency(50);   // oder Servo.h benutzen</div></li>
         <li><b>Bauen und laden.</b> <i>PlatformIO:</i> mit der Arbeitsvorlage <code>vorlage-blinkly</code> starten und
           bauen. <i>Arduino IDE:</i> Board „Nucleo-64 / Nucleo C031C6“ wählen und „Kompilierte Binärdatei exportieren“.
-          ELAM findet <code>firmware.elf</code> bzw. <code>build/…/Sketch.ino.elf</code> selbst (sonst „Tempo ▾ → Programm laden …“)
-          und lädt sie nach jedem neuen Bauen automatisch neu.</li>
+          ELAM findet <code>firmware.elf</code> bzw. <code>build/…/Sketch.ino.elf</code> selbst (sonst „Eigenes Programm ▾ → Anderes Programm laden …“)
+          und lädt sie nach jedem neuen Bauen automatisch neu (danach ▶ Start drücken).</li>
       </ol>
     </div>
     <button class="go" id="start-go">Los geht’s →</button>

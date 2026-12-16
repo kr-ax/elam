@@ -1,12 +1,13 @@
-// Karte im Editor-Tab einer .elam-Datei (seit 0.18.1): Doppelklick im Explorer öffnet den Versuchsaufbau im
-// ELAM-Fenster; der Tab zeigt Titel, Inhalt und die Knöpfe „Im ELAM-Fenster zeigen“ / „Als Text bearbeiten“.
+// Karte im Editor-Tab einer .elam-Datei (seit 0.18.1): Doppelklick im Explorer zeigt Titel und Inhalt und fragt
+// „Wie möchtest du den Versuchsaufbau öffnen?“ – „Im ELAM-Fenster öffnen“ (Hauptknopf) / „Als Text bearbeiten“.
+// Seit 0.18.2 öffnet erst der Klick ELAM (vorher sofort beim Doppelklick → zwei Fenster); danach schließt sich der Tab.
 
 import { PART_NAMES } from './scenes/aufbau-model.ts';
 
 const esc = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Ergebnis des Öffnens: Datei im Projekt, Kopie ins Projekt, nur im Speicher, nicht geöffnet */
-export type ElamOpen = 'projekt' | 'kopie' | 'speicher' | 'abbruch';
+export type ElamOpen = 'frage' | 'projekt' | 'kopie' | 'speicher' | 'abbruch';
 
 export interface ElamFileSummary { ok: boolean; title: string; aufgabe: string; parts: string[]; wires: number; error?: string }
 
@@ -14,7 +15,7 @@ export interface ElamFileSummary { ok: boolean; title: string; aufgabe: string; 
 /** Kurzfassung des Datei-Inhalts für die Karte; fehlerhafte Dateien liefern ok = false. */
 export function summarizeElam(text: string, fileName: string): ElamFileSummary {
   try {
-    const j = JSON.parse(text) as { titel?: unknown; aufgabe?: unknown; bauteile?: unknown; ['drähte']?: unknown };
+    const j = JSON.parse(text) as { titel?: unknown; aufgabe?: unknown; bauteile?: unknown; draehte?: unknown; ['drähte']?: unknown };
     const parts = Array.isArray(j.bauteile) ? j.bauteile.map((b: { id?: unknown; typ?: unknown }) => {
       const typ = String(b?.typ ?? '');
       return `${String(b?.id ?? '?')} (${(PART_NAMES as Record<string, string>)[typ] ?? typ})`;
@@ -24,7 +25,7 @@ export function summarizeElam(text: string, fileName: string): ElamFileSummary {
       title: typeof j.titel === 'string' && j.titel.trim() ? j.titel : fileName,
       aufgabe: typeof j.aufgabe === 'string' ? j.aufgabe : '',
       parts,
-      wires: Array.isArray(j['drähte']) ? j['drähte'].length : 0,
+      wires: Array.isArray(j.draehte) ? j.draehte.length : Array.isArray(j['drähte']) ? j['drähte'].length : 0,
     };
   } catch (e) {
     return { ok: false, title: fileName, aufgabe: '', parts: [], wires: 0, error: (e as Error).message };
@@ -32,6 +33,7 @@ export function summarizeElam(text: string, fileName: string): ElamFileSummary {
 }
 
 const STATUS: Record<ElamOpen, string> = {
+  frage: 'Wie möchtest du den Versuchsaufbau öffnen?',
   projekt: 'Dieser Versuchsaufbau ist im ELAM-Fenster geöffnet. Änderungen dort werden automatisch in dieser Datei gespeichert.',
   kopie: 'Eine Kopie im Projekt ist im ELAM-Fenster geöffnet. Änderungen werden in der Kopie gespeichert, nicht in dieser Datei.',
   speicher: 'Dieser Versuchsaufbau ist im ELAM-Fenster nur im Speicher geöffnet. Sichern mit „Speichern unter …“ in der Menüleiste.',
@@ -63,12 +65,12 @@ export function elamFileHtml(nonce: string, cspSource: string, s: ElamFileSummar
 <div class="card" role="region" aria-label="Versuchsaufbau">
   <h1>⚡ ${esc(s.title)}</h1>
   ${info}
-  ${s.ok ? '<button id="show">Im ELAM-Fenster zeigen</button>' : ''}<button id="text" class="${s.ok ? 'sec' : ''}">Als Text bearbeiten</button>
+  ${s.ok ? `<button id="show" autofocus>${opened === 'frage' || opened === 'abbruch' ? 'Im ELAM-Fenster öffnen' : 'Im ELAM-Fenster zeigen'}</button>` : ''}<button id="text" class="${s.ok ? 'sec' : ''}">Als Text bearbeiten</button>
 </div>
 <script nonce="${nonce}">
   const vscode = acquireVsCodeApi();
   const b = document.getElementById('show');
-  if (b) b.addEventListener('click', function () { vscode.postMessage({ cmd: 'show' }); });
+  if (b) { b.addEventListener('click', function () { vscode.postMessage({ cmd: 'show' }); }); b.focus(); }
   document.getElementById('text').addEventListener('click', function () { vscode.postMessage({ cmd: 'text' }); });
 </script></body></html>`;
 }

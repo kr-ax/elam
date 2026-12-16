@@ -154,6 +154,7 @@ export const AUFBAU_JS = String.raw`
   const AE_DEFAULT = { widerstand: { ohm: 220 }, led: { farbe: 'rot' }, poti: { ohm: 10000, start: 50 }, verteiler: { laenge: 600 }, ldr: { hell: 50 }, tmp36: { temperatur: 20 }, siebenseg: { farbe: 'rot', gemeinsam: 'kathode' }, lcd1602: { adresse: '0x27' } };
   const AE_MODE = { input: 'Eingang', output: 'Ausgang', af: 'Alternativfunktion', analog: 'Analog' };
   function aeNum(x, d) { const n = Number(x); return isFinite(n) ? n : d; }
+  const AE_NET_WORD = { high: 'HIGH', low: 'LOW', mid: 'Zwischenpegel', kurz: 'Kurzschluss!', offen: 'offen (kein fester Pegel)' };
   function aeLevelText(p) {
     if (p.pwm) return 'PWM ' + (p.pwm.hz >= 1000 ? (p.pwm.hz / 1000).toFixed(2).replace('.', ',') + ' kHz' : Math.round(p.pwm.hz) + ' Hz') + ' · ' + Math.round(p.pwm.duty * 100) + ' %';
     if (p.mode === 'analog') return p.v === null ? 'offen' : p.v.toFixed(2).replace('.', ',') + ' V';
@@ -162,7 +163,7 @@ export const AUFBAU_JS = String.raw`
   function aeClone(o) { return JSON.parse(JSON.stringify(o)); }
   /** Konfiguration im Dateiformat */
   function aeFileCfg(cfg) {
-    return { elam: 1, titel: cfg.titel, aufgabe: cfg.aufgabe, bauteile: cfg.bauteile.map((p) => { const o = { id: p.id, typ: p.typ, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }; if (p.drehung) o.drehung = p.drehung; if (p.eig && Object.keys(p.eig).length) o.eig = p.eig; if (p.bez) o.bez = [Math.round(p.bez[0]), Math.round(p.bez[1])]; return o; }), 'drähte': cfg.draehte.map((w) => { const a = [w.from, w.to, w.farbe || '']; if (w.punkte && w.punkte.length) a.push(w.punkte.map((q) => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10])); return a; }), texte: cfg.texte };
+    return { elam: 2, titel: cfg.titel, aufgabe: cfg.aufgabe, bauteile: cfg.bauteile.map((p) => { const o = { id: p.id, typ: p.typ, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }; if (p.drehung) o.drehung = p.drehung; if (p.eig && Object.keys(p.eig).length) o.eig = p.eig; if (p.bez) o.bez = [Math.round(p.bez[0]), Math.round(p.bez[1])]; return o; }), draehte: cfg.draehte.map((w) => { const a = [w.from, w.to, w.farbe || '']; if (w.punkte && w.punkte.length) a.push(w.punkte.map((q) => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10])); return a; }), texte: cfg.texte };
   }
   function aeSave(key, cfg, keepHist) {
     const A = AUFBAU[key];
@@ -364,7 +365,8 @@ export const AUFBAU_JS = String.raw`
     const wireG = el('g', {}, g);
     const flowG = el('g', { 'pointer-events': 'none' }, g);
     const ptsAttr = (pts) => pts.map((q) => q[0] + ',' + q[1]).join(' ');
-    // Pegel-Kürzel H/L/PWM/~ am Ende jeder Leitung, die an einem Stift der Platine beginnt (seit 0.18.0), je Stift nur einmal
+    // Warnkästchen ⚡ (Kurzschluss) am Ende jeder Leitung, die an einem Stift der Platine beginnt (seit 0.18.0 mit H/L/PWM/~,
+    // seit 0.18.2 nur noch ⚡), je Stift nur einmal
     const lvbG = el('g', { 'pointer-events': 'none' }, g);
     const boardAt = {};
     Object.keys(R.pins).forEach((k) => { if (k.indexOf('Platine:') === 0) boardAt[R.pins[k][0].toFixed(1) + ',' + R.pins[k][1].toFixed(1)] = 1; });
@@ -893,7 +895,7 @@ export const AUFBAU_JS = String.raw`
       const set = (k, v) => { const cfg = aeClone(A.config); const q = cfg.bauteile.find((x) => x.id === p.id); q.eig = q.eig || {}; q.eig[k] = v; commit(cfg); };
       const e = p.eig || {};
       if (p.typ === 'widerstand') { const s = ctxField(m, 'Widerstand', selectEl([[100, '100 Ω'], [150, '150 Ω'], [220, '220 Ω'], [330, '330 Ω'], [470, '470 Ω'], [680, '680 Ω'], [1000, '1 kΩ'], [2200, '2,2 kΩ'], [4700, '4,7 kΩ'], [10000, '10 kΩ'], [22000, '22 kΩ'], [47000, '47 kΩ'], [100000, '100 kΩ']], String(aeNum(e.ohm, 220)))); s.onchange = () => set('ohm', Number(s.value)); }
-      if (p.typ === 'led' || p.typ === 'siebenseg') { const s = ctxField(m, 'Farbe', selectEl([['rot', 'rot'], ['gruen', 'grün'], ['gelb', 'gelb'], ['blau', 'blau'], ['weiss', 'weiß']], String(e.farbe || 'rot').replace('ü', 'ue'))); s.onchange = () => set('farbe', s.value); }
+      if (p.typ === 'led' || p.typ === 'siebenseg') { const s = ctxField(m, 'Farbe', selectEl([['rot', 'rot'], ['gruen', 'grün'], ['gelb', 'gelb'], ['blau', 'blau'], ['weiss', 'weiß']], String(e.farbe || 'rot').replace('ü', 'ue').replace('ß', 'ss'))); s.onchange = () => set('farbe', s.value); }
       if (p.typ === 'siebenseg') { const s = ctxField(m, 'Gemeinsamer Anschluss', selectEl([['kathode', 'Kathode (COM an GND)'], ['anode', 'Anode (COM an 3,3 V)']], String(e.gemeinsam || 'kathode'))); s.onchange = () => set('gemeinsam', s.value); }
       if (p.typ === 'taster') { const c = ctxField(m, 'prellt', inputEl('checkbox', e.prellt)); c.onchange = () => set('prellt', c.checked); }
       if (p.typ === 'schalter') { const s = ctxField(m, 'Start-Stellung', selectEl([['0', '1–2 verbunden'], ['1', '2–3 verbunden']], String(aeNum(e.stellung, 0)))); s.onchange = () => set('stellung', Number(s.value)); }
@@ -907,7 +909,7 @@ export const AUFBAU_JS = String.raw`
       if (p.typ === 'verteiler') { const n = ctxField(m, 'Länge (px)', inputEl('number', aeNum(e.laenge, 600))); n.min = 120; n.step = 18; n.onchange = () => set('laenge', Math.max(120, Number(n.value) || 600)); }
       if (p.typ === 'lcd1602') { const s = ctxField(m, 'I2C-Adresse', selectEl([['0x27', '0x27'], ['0x3F', '0x3F']], String(e.adresse || '0x27'))); s.onchange = () => set('adresse', s.value); }
     }
-    const WIRE_COLORS = [['', 'automatisch'], ['schwarz', 'schwarz'], ['rot', 'rot'], ['grün', 'grün'], ['gelb', 'gelb'], ['blau', 'blau'], ['orange', 'orange'], ['weiß', 'weiß'], ['violett', 'violett'], ['pink', 'pink'], ['grau', 'grau'], ['braun', 'braun'], ['türkis', 'türkis']];
+    const WIRE_COLORS = [['', 'automatisch'], ['schwarz', 'schwarz'], ['rot', 'rot'], ['gruen', 'grün'], ['gelb', 'gelb'], ['blau', 'blau'], ['orange', 'orange'], ['weiss', 'weiß'], ['violett', 'violett'], ['pink', 'pink'], ['grau', 'grau'], ['braun', 'braun'], ['tuerkis', 'türkis']]; // Werte seit 0.18.2 ASCII
     function openCtx() {
       const c = AE.ctx; if (!c) return;
       const old = $('ae-ctx'); if (old) old.remove();
@@ -946,7 +948,7 @@ export const AUFBAU_JS = String.raw`
       } else if (c.kind === 'wire') {
         const w = A.config.draehte[c.ref]; if (!w) { AE.ctx = null; return; }
         ctxHead(m, 'Draht', w.from + ' → ' + w.to);
-        const s = ctxField(m, 'Farbe', selectEl(WIRE_COLORS, w.farbe || ''));
+        const s = ctxField(m, 'Farbe', selectEl(WIRE_COLORS, (w.farbe || '').replace(/ü/g, 'ue').replace(/ß/g, 'ss')));
         s.onchange = () => { const cfg = aeClone(A.config); cfg.draehte[c.ref].farbe = s.value; commit(cfg); };
         if (AE.lastWireMa && AE.lastWireMa[c.ref] !== undefined) { const n = document.createElement('div'); n.className = 'ae-cn'; n.textContent = 'Strom zuletzt: ' + Math.abs(AE.lastWireMa[c.ref]).toFixed(2).replace('.', ',') + ' mA'; m.appendChild(n); }
         ctxSep(m);
@@ -1192,13 +1194,28 @@ export const AUFBAU_JS = String.raw`
         W.line.setAttribute('stroke', col);
         if (W.lvb) {
           const st = live && !editing() ? (sc.netOf[W.w.node] === undefined ? 'offen' : sc.nets[sc.netOf[W.w.node]]) : null;
-          const lab = dashOn ? 'PWM' : st === 'high' ? 'H' : st === 'low' ? 'L' : st === 'mid' ? '~' : st === 'kurz' ? '⚡' : '';
+          // seit 0.18.2 nur noch ⚡ (Kurzschluss); Pegel zeigen Farbe/Strichelung der Leitung und der Tooltip
+          const lab = st === 'kurz' ? '⚡' : '';
           W.lvb.g.setAttribute('opacity', lab ? 1 : 0);
           if (lab) {
             const w2 = lab.length > 1 ? 26 : 14;
             W.lvb.r.setAttribute('width', w2); W.lvb.r.setAttribute('x', W.lvb.hz && W.lvb.sx < 0 ? -w2 + 7 : -7);
             W.lvb.t.setAttribute('x', W.lvb.hz && W.lvb.sx < 0 ? -w2 / 2 + 7 : w2 / 2 - 7);
             W.lvb.r.setAttribute('fill', dashOn ? '#c2410c' : col); W.lvb.t.textContent = lab;
+          }
+        }
+        { // Tooltip der Leitung (seit 0.18.2, ersetzt die Pegel-Kürzel): Pegel und die Controller-Pins an diesem Netz
+          let tip = '';
+          if (live && !editing()) {
+            const net = sc.netOf[W.w.node];
+            const st = net === undefined ? 'offen' : sc.nets[net];
+            tip = 'Leitung: ' + (dashOn ? 'PWM' : AE_NET_WORD[st] || st);
+            (sc.pins || []).forEach((p) => { if (net !== undefined && sc.netOf['MCU:' + p.pin] === net) tip += ' · ' + p.pin + (p.arduino ? ' (' + p.arduino + ')' : '') + ': ' + AE_MODE[p.mode] + ', ' + aeLevelText(p) + (p.v !== null && p.mode !== 'analog' ? ', ' + p.v.toFixed(2).replace('.', ',') + ' V' : '') + (p.ma === null ? '' : ', ' + Math.abs(p.ma).toFixed(1).replace('.', ',') + ' mA'); });
+          }
+          if (W.tipText !== tip) {
+            W.tipText = tip;
+            if (!W.tip) { W.tip = document.createElementNS('http://www.w3.org/2000/svg', 'title'); W.hit.appendChild(W.tip); }
+            W.tip.textContent = tip;
           }
         }
         if (dashArr) W.line.setAttribute('stroke-dasharray', dashArr); else W.line.removeAttribute('stroke-dasharray');
