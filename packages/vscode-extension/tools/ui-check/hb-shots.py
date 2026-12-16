@@ -51,7 +51,7 @@ def new(page='page_light.html', w=950, h=1000):
     return pg
 
 def state(pg, s, f='.pio/build/nucleo/firmware.elf', sv='1'):
-    pg.evaluate('a => window.postMessage({type:"state", snapshot:a[0], file:a[1], speedValue:a[2], solutions:a[3]}, "*")', [s, f, sv, SOL])
+    pg.evaluate('a => window.postMessage({type:"state", snapshot:a[0], file:a[1], ownFile:a[1], ownAuto:true, speedValue:a[2], solutions:a[3]}, "*")', [s, f, sv, SOL])
 
 def pbx(pg, loc):
     for _ in range(10):
@@ -98,13 +98,13 @@ with sync_playwright() as P:
     for s in HB['tank']: state(pg, s)
     pg.wait_for_timeout(300)
     shot(pg, 'abb02_lernsituation', [
-        (bb(pg, '.seg'), 1, 'b'), (bb(pg, '#scenario'), 2, 'b'), (bb(pg, '#st-pill'), 3, 'b'), (bb(pg, '#sol-label'), 4, 't'), (bb(pg, '#hx-more'), 5, 'r'),
+        (bb(pg, '.seg'), 1, 'b'), (bb(pg, '#scenario'), 2, 'b'), (bb(pg, '#st-pill'), 3, 'b'), (bb(pg, '#sol-label'), 4, 'b'), (bb(pg, '#more-btn'), 5, 'b'),
         (bb(pg, '#side'), 6, 'in'), (bb(pg, '#cx'), 7, 'r'), (bb(pg, '#stage-box'), 8, 'in'), (bb(pg, '#scene-ui'), 9, 'r'),
         (bb(pg, '#info'), 10, 'l'), (bb(pg, '#con-wrap'), 11, 'r')], clip={'x': 0, 'y': 0, 'width': 1150, 'height': 800})
-    # Mehr-Menü offen
+    # Programm-Menü offen (seit 0.18.2; bis 0.18.1 Menü „Tempo ▾“)
     pg.click('#more-btn'); pg.wait_for_timeout(150)
-    m = bb(pg, '#hx-more .menu') or bb(pg, '#hx-more [role=menu]')
-    u = union(bb(pg, '#hx-more'), m); shot(pg, 'abb02b_mehr', [], clip={'x': u['x'] - 12, 'y': u['y'] - 12, 'width': u['width'] + 24, 'height': u['height'] + 24}, move=False)
+    m = bb(pg, '#more-menu')
+    u = union(bb(pg, '#hx-more'), bb(pg, '#sol-label'), m); shot(pg, 'abb02b_mehr', [], clip={'x': u['x'] - 12, 'y': u['y'] - 12, 'width': u['width'] + 24, 'height': u['height'] + 24}, move=False)
     pg.keyboard.press('Escape')
 
     # Abb. 3: Signale Ampel
@@ -169,7 +169,7 @@ with sync_playwright() as P:
     if split.count(): split.click()
     for s in TS[-5:]: state(pg, s, 'ampel.elf', '20')
     pg.wait_for_timeout(300)
-    shot(pg, 'neu_nebeneinander', [(bb(pg, '#cx'), 1, 'b'), (bb(pg, '#split-bar'), 2, 't'), (bb(pg, '#crumb-split') or bb(pg, '#crumb'), 3, 'b')],
+    shot(pg, 'neu_nebeneinander', [(bb(pg, '#cx'), 1, 'b'), (bb(pg, '#split-bar'), 2, 't'), (bb(pg, '#crumb-split') or bb(pg, '#crumb'), 3, 't'), (bb(pg, '#crumb-swap'), 4, 't')],
          clip={'x': 0, 'y': 0, 'width': 1400, 'height': 760})
 
     # ---------------------------------------------------------------- Versuchsaufbau
@@ -188,7 +188,7 @@ with sync_playwright() as P:
     pg = aufbau(AU, 'aufbau.elam', AU['snaps']['pressed'])
     state(pg, AU['snaps']['pressed']); pg.wait_for_timeout(200)
     shot(pg, 'abb53_lauf', [(bb(pg, '#ae-tb'), 1, 'tl'), (bb(pg, '#stage .ae-b1'), 2, 'b'), (bb(pg, '#stage .ae-part[data-id="LED2"]'), 3, 'r'),
-        (bb(pg, '#stage .ae-lvb'), 4, 'l'), (bb(pg, '#stage .ae-ld4'), 5, 'b'), (bb(pg, '#stage .ae-part[data-id="P1"]'), 6, 'r'),
+        (pbx(pg, pg.locator('#stage text.ae-i').nth(14)), 4, 'l'), (bb(pg, '#stage .ae-ld4'), 5, 'b'), (bb(pg, '#stage .ae-part[data-id="P1"]'), 6, 'r'),
         (bb(pg, '#scene-ui details.ae-pk'), 7, 'l')], clip=clipu(pg, '#ae-tb', '#stage-box', '#scene-ui', extra=40))
     # Stromfluss
     pg.click('#ae-tb .ae-flowbtn'); state(pg, AU['snaps']['bright']); pg.wait_for_timeout(300)
@@ -245,10 +245,10 @@ with sync_playwright() as P:
     m = bb(pg, '#ae-ctx'); print('   ctx', pg.locator('#ae-ctx').count(), m)
     shot(pg, 'abb57_eigenschaften', [], clip={'x': m['x'] - 30, 'y': m['y'] - 30, 'width': m['width'] + 60, 'height': m['height'] + 60}, move=False, vp=True)
 
-    # Bauteilbeschreibung (Fenster)
-    pg = B.new_page(viewport={'width': 760, 'height': 1000}, device_scale_factor=2, bypass_csp=True)
-    pg.goto('file://' + os.path.join(OUT, 'partinfo_led.html')); pg.wait_for_timeout(200)
-    shot(pg, 'neu_beschreibung', [], clip={'x': 0, 'y': 0, 'width': 760, 'height': min(1000, pg.evaluate('document.body.scrollHeight'))})
+    # Bauteilbeschreibung als Blatt im ELAM-Fenster (seit 0.18.2)
+    pg = aufbau(AU, 'aufbau.elam', AU['snaps']['pressed'], w=1150, h=900)
+    pg.evaluate('m => window.postMessage(m, "*")', J('partsheet-led.json')); pg.wait_for_timeout(400)
+    shot(pg, 'neu_beschreibung', [(bb(pg, '#ps-close'), 1, 'b'), (bb(pg, '#ps-win'), 2, 'b')], clip={'x': 0, 'y': 0, 'width': 1150, 'height': 900})
 
     # Bauteilbilder für Anhang E
     import glob

@@ -1,5 +1,6 @@
-# Nebeneinander (seit 0.18.0): Lernsituation links, Signale/Pins/Timer rechts, gleichzeitig sichtbar und bestellt;
-# Trennleiste ziehbar; „✕ Nebeneinander beenden“; Chip „⇆“ in „Dazu ansehen“. Schmales Fenster: untereinander.
+# Geteilte Ansicht (seit 0.18.0, bis 0.18.1 „Nebeneinander“): Lernsituation links, Signale/Pins/Timer rechts, gleichzeitig
+# sichtbar und bestellt; Trennleiste ziehbar; „⇄ Seiten tauschen“ (0.18.2); „✕ Geteilte Ansicht beenden“ behält die linke
+# Hälfte (0.18.2); Chip „⇆“ in „Dazu ansehen“. Schmales Fenster: untereinander.
 # Vorher: node tools/ui-check/gen.ts && node tools/ui-check/gen-crossing.ts && node tools/ui-check/gen-timer.ts
 import json, os, tempfile
 from playwright.sync_api import sync_playwright
@@ -26,7 +27,7 @@ with sync_playwright() as p:
         pg.click('#cx .cxg:has-text("Timer") .cxs')
         for s in T['live'][:3]: feed(s)
         feed(C['real'])
-        check('split' in (pg.get_attribute('#main', 'class') or ''), f'{tag} Nebeneinander an')
+        check('split' in (pg.get_attribute('#main', 'class') or ''), f'{tag} geteilte Ansicht an')
         check(pg.is_visible('#view-parts') and pg.is_visible('#sub-timer'), f'{tag} Lernsituation und Timer sichtbar')
         check(posted('tmview')[-1] is True, f'{tag} Timer-Daten bestellt')
         lp = pg.locator('#view-parts').bounding_box(); rp = pg.locator('#tab-dbg').bounding_box()
@@ -49,8 +50,34 @@ with sync_playwright() as p:
         pg.click('#nav-pins'); feed(C['real'])
         check(pg.is_visible('#view-chip') and pg.is_visible('#view-parts') and pg.is_hidden('#view-timing'), f'{tag} Pins daneben')
         if width > 1000: pg.screenshot(path=os.path.join(OUT, f'split_pins_{theme}.png'))
+        # Beschreibung als Blatt im ELAM-Fenster (seit 0.18.2): beide Hälften bleiben sichtbar und scrollbar
+        pg.evaluate('() => window.postMessage({type:"partInfo", typ:"led", title:"LED", html:"<h1>LED</h1><p class=kurz>Test</p><section><h2>Beispiel</h2><div class=cbar><button id=ps-open>Im Editor öffnen</button><button id=ps-copy>Kopieren</button><span id=ps-done></span></div></section>"}, "*")'); pg.wait_for_timeout(250)
+        check(pg.is_visible('#psheet') and pg.inner_text('#ps-title') == 'LED' and pg.is_visible('#view-parts'), f'{tag} Blatt offen, Lernsituation sichtbar')
+        pg.click('#ps-copy'); check(posted('partCode')[-1] == {'typ': 'led', 'cmd': 'copyCode'}, f'{tag} Kopieren aus dem Blatt')
+        y0 = pg.evaluate('() => document.scrollingElement.scrollTop'); pg.mouse.move(300, 600); pg.mouse.wheel(0, 300); pg.wait_for_timeout(150)
+        check(pg.evaluate('() => document.scrollingElement.scrollTop') > y0 or width <= 1000, f'{tag} Seite scrollt bei offenem Blatt')
+        pg.keyboard.press('Escape'); check(pg.is_hidden('#psheet'), f'{tag} Esc schließt das Blatt')
+        pg.evaluate('() => window.postMessage({type:"partInfo", typ:"led", title:"LED", html:"<p>x</p>"}, "*")'); pg.wait_for_timeout(150)
+        pg.click('#ps-win'); check(posted('partInfo')[-1] == {'typ': 'led', 'window': True} and pg.is_hidden('#psheet'), f'{tag} „↗ In eigenem Fenster“')
+        pg.evaluate('() => window.scrollTo(0, 0)')
+        check(pg.inner_text('#crumb-split') == '✕ Geteilte Ansicht beenden' and pg.is_visible('#crumb-swap'), f'{tag} Knöpfe: {pg.inner_text("#crumb-swap")} / {pg.inner_text("#crumb-split")}')
+        # Seiten tauschen: Pins links, Lernsituation rechts
+        pg.click('#crumb-swap'); feed(C['real']); pg.wait_for_timeout(350)
+        lp = pg.locator('#view-parts').bounding_box(); rp = pg.locator('#tab-dbg').bounding_box()
+        check('swap' in (pg.get_attribute('#main', 'class') or '').split() and pg.evaluate('() => window.__st.splitSwap') is True, f'{tag} getauscht und gemerkt')
+        if width > 1000:
+            check(rp['x'] + rp['width'] <= lp['x'] + 1, f'{tag} Pins links, Lernsituation rechts ({rp["x"]:.0f} | {lp["x"]:.0f})')
+            check('links' in pg.inner_text('#crumb-sep'), f'{tag} Pfad: {pg.inner_text("#crumb")}')
+            pg.screenshot(path=os.path.join(OUT, f'split_swap_{theme}.png'))
+        # Beenden behält die linke Hälfte (getauscht: Pins)
+        pg.click('#crumb-split'); feed(C['real'])
+        check('split' not in (pg.get_attribute('#main', 'class') or '') and pg.is_visible('#view-chip') and pg.is_hidden('#view-parts'), f'{tag} Beenden (getauscht) behält Pins links')
+        pg.click('#crumb-split'); feed(C['real'])
+        pg.click('#crumb-swap'); feed(C['real'])
+        check('swap' not in (pg.get_attribute('#main', 'class') or '').split(), f'{tag} zurückgetauscht')
         pg.click('#crumb-split')
-        check('split' not in (pg.get_attribute('#main', 'class') or '') and pg.is_hidden('#view-parts') and pg.evaluate('() => window.__st.split') is False, f'{tag} Nebeneinander beendet')
+        check('split' not in (pg.get_attribute('#main', 'class') or '') and pg.is_visible('#view-parts') and 'active' in pg.get_attribute('#nav-sketch', 'class') and pg.evaluate('() => window.__st.split') is False, f'{tag} Beenden behält die Lernsituation (links)')
+        pg.click('#nav-pins'); feed(C['real'])
         pg.click('#crumb-split'); feed(C['real'])
         check('split' in (pg.get_attribute('#main', 'class') or ''), f'{tag} über den Knopf wieder an')
         pg.click('#nav-sketch')

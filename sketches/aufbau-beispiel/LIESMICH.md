@@ -1,8 +1,8 @@
 # ELAM – Beispiel „Versuchsaufbau“ (seit ELAM 0.17.0, bis 0.17.5 „Eigener Aufbau“)
 
 PlatformIO-Projekt mit einer **Aufbau-Datei** `aufbau.elam`: Bauteile und Drähte an den Pins des NUCLEO-C031C6.
-ELAM findet jede `*.elam`-Datei im geöffneten Ordner und zeigt sie unter *Sketch → Lernsituation* in der Gruppe
-**Versuchsaufbauten**. Ändert man die Datei, zeichnet ELAM den Aufbau sofort neu.
+ELAM findet jede `*.elam`-Datei im geöffneten Ordner und zeigt sie oben in der Auswahl der Lernsituation in der Gruppe
+**Versuchsaufbauten**; schneller geht es mit **Doppelklick auf `aufbau.elam`** und **Im ELAM-Fenster öffnen**. Ändert man die Datei, zeichnet ELAM den Aufbau sofort neu.
 
 ## Bedienen (seit ELAM 0.17.1, Menüleiste seit 0.17.6)
 
@@ -38,18 +38,20 @@ ELAM findet jede `*.elam`-Datei im geöffneten Ordner und zeigt sie unter *Sketc
 
 ## Aufbau-Datei
 
+Die Datei enthält seit ELAM 0.18.2 nur international übliche Zeichen (ASCII): Schlüssel `draehte`, Farben `gruen`, `weiss`, `tuerkis`; Umlaute in Titel, Aufgabe und Beschriftungen speichert ELAM als `\u00e4` usw. Ältere Dateien (`"drähte"`, `"grün"`) liest ELAM weiter und schreibt sie beim nächsten Speichern um.
+
 ```json
 {
-  "elam": 1,
+  "elam": 2,
   "titel": "LEDs, Taster und Poti",
-  "aufgabe": "Text, der über der Zeichnung steht",
+  "aufgabe": "Text oberhalb der Zeichnung",
   "bauteile": [
     { "id": "R1", "typ": "widerstand", "x": 760, "y": 404.6, "eig": { "ohm": 220 } },
     { "id": "LED1", "typ": "led", "x": 837.4, "y": 323, "eig": { "farbe": "rot" } }
   ],
-  "drähte": [
-    ["Platine:CN10-18", "R1:1", "grün"],
-    ["R1:2", "LED1:A", "grün", [[850, 413.6]]]
+  "draehte": [
+    ["Platine:CN10-18", "R1:1", "gruen"],
+    ["R1:2", "LED1:A", "gruen", [[850, 413.6]]]
   ],
   "texte": [
     { "text": "Ampel", "x": 700, "y": 80, "groesse": 20, "farbe": "#ffffff" }

@@ -11,7 +11,7 @@ und auf dem echten Board.
 | `platformio.ini` | Board, Framework, Pinbelegung des NUCLEO, Baudrate 9600 |
 | `boards/nucleo_c031c6.json` | Board-Beschreibung – **nicht löschen** (sonst „Unknown board ID“); beruht auf PlatformIO (Apache 2.0), siehe `boards/LIESMICH.md` |
 | `src/main.cpp` | Blinkly: LED LD4 (PA5) blinkt mit 1 Hz, Ausgabe auf der Konsole |
-| `aufbau.elam` | Versuchsaufbau „Blinkly mit LED an D13“ (LED mit 220 Ω an PA5) – **Doppelklick öffnet ELAM** mit diesem Aufbau |
+| `aufbau.elam` | Versuchsaufbau „Blinkly mit LED an D13“ (LED mit 220 Ω an PA5) – **Doppelklick, dann „Im ELAM-Fenster öffnen“** zeigt diesen Aufbau in ELAM |
 | `.vscode/extensions.json` | schlägt PlatformIO und ELAM zur Installation vor |
 
 ## Neues Projekt aus der Vorlage
@@ -20,8 +20,9 @@ und auf dem echten Board.
 2. Ordner in VS Code öffnen (*Datei → Ordner öffnen*).
 3. `src/main.cpp` bearbeiten – Name, Klasse, Datum eintragen.
 4. Bauen: oben rechts auf das Häkchen ✓ klicken. Die Datei entsteht unter `.pio/build/nucleo_c031c6/firmware.elf`.
-5. Simulator: im Explorer **Doppelklick auf `aufbau.elam`**. ELAM öffnet sich mit dem Versuchsaufbau, findet die
-   `firmware.elf` automatisch und lädt sie nach jedem neuen Build neu. ▶ Start – LED1 blinkt mit LD4.
+5. Simulator: im Explorer **Doppelklick auf `aufbau.elam`**, dann **Im ELAM-Fenster öffnen**. ELAM öffnet sich mit dem
+   Versuchsaufbau, findet die `firmware.elf` automatisch und lädt sie nach jedem neuen Build neu (ohne zu starten).
+   **▶** (Start) drücken – LED1 blinkt mit LD4.
    Für eine Lernsituation: oben in ELAM auswählen (oder Befehlspalette `Strg+Umschalt+P` → **ELAM: Simulator öffnen**).
 6. Echtes Board: Board per USB anschließen, unten in der Statusleiste auf den Pfeil → (Upload) klicken.
    Konsole: Stecker-Symbol (Serial Monitor), Baudrate 9600.

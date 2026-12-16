@@ -1,13 +1,13 @@
 {
-  "elam": 1,
+  "elam": 2,
   "titel": "Blinkly mit LED an D13",
-  "aufgabe": "Die LED LED1 an D13 (PA5) blinkt zusammen mit der LED LD4 auf dem NUCLEO: 0,5 s an, 0,5 s aus. Baue den Aufbau für deine eigenen Programme weiter aus.",
+  "aufgabe": "Die LED LED1 an D13 (PA5) blinkt zusammen mit der LED LD4 auf dem NUCLEO: 0,5 s an, 0,5 s aus. Baue den Aufbau f\u00fcr deine eigenen Programme weiter aus.",
   "bauteile": [
     { "id": "R1", "typ": "widerstand", "x": 790, "y": 348.8, "eig": { "ohm": 220 } },
     { "id": "LED1", "typ": "led", "x": 879, "y": 236, "eig": { "farbe": "rot" } },
     { "id": "V1", "typ": "verteiler", "x": 40, "y": 690, "eig": { "laenge": 1020 } }
   ],
-  "drähte": [
+  "draehte": [
     ["Platine:CN10-11", "R1:1", "orange"],
     ["R1:2", "LED1:A", "orange", [[900, 359.6]]],
     ["LED1:K", "V1:-", "schwarz", [[935, 332]]],

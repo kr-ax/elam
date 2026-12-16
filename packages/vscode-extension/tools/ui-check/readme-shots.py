@@ -18,7 +18,7 @@ def new(page='page_dark.html', w=1280, h=860):
     return pg
 
 def state(pg, s, f='firmware.elf', sv='1'):
-    pg.evaluate('a => window.postMessage({type:"state", snapshot:a[0], file:a[1], speedValue:a[2], solutions:a[3]}, "*")', [s, f, sv, SOL])
+    pg.evaluate('a => window.postMessage({type:"state", snapshot:a[0], file:a[1], ownFile:a[4], ownAuto:true, speedValue:a[2], solutions:a[3]}, "*")', [s, f, sv, SOL, '/projekt/.pio/build/nucleo_c031c6/' + f])
 
 def shot(pg, name):
     pg.mouse.move(1, 1); pg.wait_for_timeout(300)
@@ -37,7 +37,7 @@ with sync_playwright() as P:
     pg = new(); pg.select_option('#scenario', 'blinkly'); state(pg, SN['blink'])
     pg.click('#nav-pins'); pg.evaluate("n => chipSelect(n)", 'PA5'); state(pg, SN['blink']); shot(pg, 'pins')
 
-    # Nebeneinander: I2C-Ampel und Signale mit Bytes
+    # Geteilte Ansicht: I2C-Ampel und Signale mit Bytes
     I2C = J('readme-i2c.json')
     pg = new(w=1600, h=860); pg.select_option('#scenario', 'i2c-ampel')
     for s in I2C: state(pg, s)
@@ -46,13 +46,16 @@ with sync_playwright() as P:
     for s in I2C[-3:]: state(pg, s)
     pg.wait_for_timeout(300); pg.check('#t-dec'); pg.select_option('#t-win', '0.0005'); pg.wait_for_timeout(150)
     lb = pg.locator('svg.timing text.tl').nth(1).bounding_box(); pg.mouse.click(lb['x'] + 10, lb['y'] + lb['height'] / 2)
-    pg.click('#t-last'); pg.mouse.move(1, 1); pg.wait_for_timeout(300)
-    pg.screenshot(path=os.path.join(DST, 'nebeneinander.png'), clip={'x': 0, 'y': 0, 'width': 1600, 'height': 620}); print('ok   nebeneinander')
+    pg.click('#t-last')
+    for _ in range(14): pg.click('#t-prev')   # seit 0.18.2: ein paar Flanken zurück, damit die Bytes im Bild stehen
+    pg.mouse.move(1, 1); pg.wait_for_timeout(300)
+    pg.screenshot(path=os.path.join(DST, 'geteilte-ansicht.png'), clip={'x': 0, 'y': 0, 'width': 1600, 'height': 620}); print('ok   geteilte-ansicht')
 
     # Versuchsaufbau „Temperatur auf dem LCD“ beim Bearbeiten, LCD ausgewählt (Werkzeugleisten)
     pg = new(w=1400, h=900)
     pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib}, "*")', LCD); pg.wait_for_timeout(100)
     pg.select_option('#scenario', 'aufbau:aufbau.elam'); pg.wait_for_timeout(150)
+    state(pg, dict(LCD['snap'], state='paused')); pg.wait_for_timeout(150)
     pg.click('#ae-tb .ae-editbtn'); pg.wait_for_timeout(150)
     pg.click('#ae-tb button[data-tip="Ganzen Aufbau einpassen"]'); pg.wait_for_timeout(150)
     r = pg.locator('#stage .ae-part[data-id="LCD1"]').bounding_box(); pg.mouse.click(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2)

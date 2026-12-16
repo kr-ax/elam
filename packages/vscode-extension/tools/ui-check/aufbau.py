@@ -41,6 +41,10 @@ with sync_playwright() as p:
         n_pins = pg.locator('#stage .ae-pin').count()
         check(n_pins == 76 + 32, f'{tag} alle Stifte und Buchsen: {n_pins}')
         check(pg.locator('#stage .ae-part').count() == 7, f'{tag} 7 Bauteile')
+        # seit 0.18.2: Innenreihen CN7/CN10 voll beschriftet (je 19), kein nachgebildetes Logo, kein „STM32“-Schriftzug im Kreis
+        n_in = pg.locator('#stage text.ae-i, #stage text.ae-i-pwr, #stage text.ae-i-nc').count()
+        check(n_in == 38, f'{tag} Innenreihen beschriftet: {n_in} von 38')
+        check(pg.eval_on_selector_all('#stage text', 'e => e.filter(x => x.textContent === "ST" || x.textContent === "STM32").length') == 0, f'{tag} kein ST-Logo / STM32-Schriftzug')
         tip = pg.eval_on_selector('#stage [data-pin="CN10-28"] title', 'e => e.textContent')
         check('PB14' in tip and 'CN10 Pin 28' in tip, f'{tag} Hinweis am Stift: {tip}')
         tip7 = pg.eval_on_selector('#stage [data-pin="CN9-8"] title', 'e => e.textContent')
@@ -57,6 +61,11 @@ with sync_playwright() as p:
         check('#f97316' in cols and '#3b82f6' in cols, f'{tag} Pegelfarben HIGH/LOW')
         dash = pg.eval_on_selector_all('#stage polyline[stroke-dasharray="6 6"]', 'e => e.filter(x => x.getAttribute("opacity") === "1").length')
         check(dash >= 1, f'{tag} PWM gestrichelt ({dash})')
+        # seit 0.18.2: keine Pegel-Kürzel H/L/PWM/~ mehr, nur ⚡ bei Kurzschluss; Pegel im Tooltip der Leitung
+        lv = pg.eval_on_selector_all('#stage .ae-lvb', 'e => e.filter(x => x.getAttribute("opacity") === "1").map(x => x.textContent)')
+        check(all(t == '⚡' for t in lv), f'{tag} keine Kürzel H/L/PWM: {lv}')
+        tips = pg.eval_on_selector_all('#stage polyline[data-w] title', 'e => e.map(x => x.textContent)')
+        check(any('Leitung: HIGH' in t for t in tips) and any('Leitung: LOW' in t for t in tips), f'{tag} Tooltip der Leitungen: {tips[:2]}')
         check('PWM 1 kHz' in pg.inner_text('#info table.ae-pins') or 'PWM 1,00 kHz' in pg.inner_text('#info table.ae-pins'), f'{tag} PWM in Pins live: ' + pg.inner_text('#info table.ae-pins').replace('\n', ' | ')[:200])
         if big: pg.locator('#stage').screenshot(path=os.path.join(OUT, f'aufbau_pressed_{theme}.png'))
         # Bedienung
@@ -175,7 +184,7 @@ with sync_playwright() as p:
         pb = pg.locator('#stage .ae-hit[data-t="LED1:A"]').bounding_box()
         pg.mouse.click(pb['x'] + pb['width'] / 2, pb['y'] + pb['height'] / 2); sync()
         sv = posted('aufbauSave')[n0:]
-        w = sv[-1]['config']['drähte'][-1] if sv else []
+        w = sv[-1]['config']['draehte'][-1] if sv else []
         check(len(sv) == 1 and w[0] == 'Platine:CN10-1' and w[1] == 'LED1:A' and len(w) == 4 and len(w[3]) == 1, f'{tag} neuer Draht {w}')
         locked = sum(pg.locator(f'#stage .ae-hit[data-t="Platine:{x}"]').count() for x in ('CN10-36', 'CN10-10', 'CN7-7', 'CN7-9'))
         check(locked == 0, f'{tag} gesperrte Stifte nicht verdrahtbar ({locked})')
@@ -189,16 +198,16 @@ with sync_playwright() as p:
         check(pg.locator('#stage .ae-h-end').count() == 2 and pg.locator('#stage .ae-h-mid').count() >= 1, f'{tag} Draht gewählt mit Griffen')
         pg.mouse.click(mid[0], mid[1], button='right'); pg.wait_for_timeout(50)
         check('Draht' in pg.inner_text('#ae-ctx'), f'{tag} Kontextmenü Draht')
-        pg.select_option('#ae-ctx select', 'grün'); sync()
+        pg.select_option('#ae-ctx select', 'gruen'); sync()
         sv = posted('aufbauSave')[n0:]
-        check(len(sv) == 1 and sv[-1]['config']['drähte'][0][2] == 'grün', f'{tag} Drahtfarbe')
+        check(len(sv) == 1 and sv[-1]['config']['draehte'][0][2] == 'gruen', f'{tag} Drahtfarbe (ASCII)')
         pg.keyboard.press('Escape')
         # Draht nachträglich ändern: Mitte ziehen → neue Knickpunkte, rechtwinklig
         n0 = len(posted('aufbauSave'))
         hm = pg.locator('#stage .ae-h-mid').first.bounding_box()
         pg.mouse.move(hm['x'] + hm['width'] / 2, hm['y'] + hm['height'] / 2); pg.mouse.down(); pg.mouse.move(hm['x'] + hm['width'] / 2, hm['y'] + 40, steps=5); pg.mouse.up(); sync()
         sv = posted('aufbauSave')[n0:]
-        wd = sv[-1]['config']['drähte'][0] if sv else []
+        wd = sv[-1]['config']['draehte'][0] if sv else []
         pts = wd[3] if len(wd) > 3 else []
         ortho = all(a[0] == b[0] or a[1] == b[1] for a, b in zip(pts, pts[1:]))
         check(len(sv) == 1 and len(pts) >= 2 and ortho, f'{tag} Teilstück verschoben, rechtwinklig {wd}')
@@ -212,12 +221,12 @@ with sync_playwright() as p:
         e1 = pg.locator('#stage .ae-h-end').nth(1).bounding_box()
         tgt = pg.evaluate("() => { const s = document.querySelector('#stage svg'); const g = s.querySelector('g'); const h = document.querySelector('#stage .ae-hit[data-t=\"Platine:CN10-3\"]'); const P = s.createSVGPoint(); P.x = +h.getAttribute('cx'); P.y = +h.getAttribute('cy'); const q = P.matrixTransform(g.getScreenCTM()); return [q.x, q.y]; }")
         pg.mouse.move(e1['x'] + e1['width'] / 2, e1['y'] + e1['height'] / 2); pg.mouse.down(); pg.mouse.move(tgt[0], tgt[1], steps=6); pg.mouse.up(); sync()
-        wd = posted('aufbauSave')[-1]['config']['drähte'][0]
+        wd = posted('aufbauSave')[-1]['config']['draehte'][0]
         check(len(posted('aufbauSave')) == n0 + 1 and 'Platine:CN10-3' in wd[:2], f'{tag} Drahtende umgesteckt {wd[:2]}')
         pg.keyboard.press('Delete'); sync()
-        nd = len(posted('aufbauSave')[-1]['config']['drähte'])
+        nd = len(posted('aufbauSave')[-1]['config']['draehte'])
         pg.keyboard.press('Control+z'); sync()
-        check(len(posted('aufbauSave')[-1]['config']['drähte']) == nd + 1, f'{tag} Löschen und Rückgängig')
+        check(len(posted('aufbauSave')[-1]['config']['draehte']) == nd + 1, f'{tag} Löschen und Rückgängig')
         # Beschriftung
         pg.click('#ae-tb button[aria-label^="Beschriftung"]')
         pg.mouse.click(st['x'] + st['width'] * 0.75, st['y'] + st['height'] * 0.05); sync()

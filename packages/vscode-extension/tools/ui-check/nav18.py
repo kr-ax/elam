@@ -1,6 +1,6 @@
 # Menüführung seit 0.18.0: Leiste mit Namen der Lernsituation, „Beobachten“ (Signale, Pins, Timer, MQTT nur bei MQTT),
 # „Für Fortgeschrittene“ (Prozessor); Hinweis, was benutzt wird; „Dazu ansehen“ mit Vorauswahl; Rückweg; Pinschilder;
-# Kopfleiste mit Zustandsplakette und Menü „Tempo ▾“; Einzelschritt ohne Debug-Kästchen.
+# Kopfleiste mit Zustandsplakette, Tempo-Pop-up und Programm-Taste (seit 0.18.2); Einzelschritt ohne Debug-Kästchen.
 # Vorher: node tools/ui-check/gen.ts && node tools/ui-check/gen-crossing.ts
 import json, os, tempfile
 from playwright.sync_api import sync_playwright
@@ -29,11 +29,24 @@ with sync_playwright() as p:
         check(first('#nav-sketch .lbl') == 'Blinkly' and pg.inner_text('#grp-ls') == 'Lernsituation', f'{tag} Leiste trägt den Namen: {first("#nav-sketch .lbl")}')
         check(pg.inner_text('#st-word') == 'Läuft' and '●' in pg.inner_text('#st-pill') and ' s' in pg.inner_text('#st-time'), f'{tag} Plakette: {pg.inner_text("#st-pill")}')
         check(pg.inner_text('#msg') == '', f'{tag} keine Meldungszeile ohne Fehler')
-        # Menü „Tempo ▾“
-        check(pg.is_hidden('#speed') and pg.is_hidden('#load'), f'{tag} Tempo und Programm laden im Menü')
-        pg.click('#more-btn'); check(pg.is_visible('#speed') and pg.is_visible('#load') and 'Programm laden' in pg.inner_text('#load'), f'{tag} Menü öffnet')
-        pg.select_option('#speed', '0.1'); check(posted('speed')[-1] == '0.1' and pg.inner_text('#more-speed') == '0,1×', f'{tag} Tempo gewählt: {pg.inner_text("#more-speed")}')
+        # Kopfleiste seit 0.18.2: ▶ ❚❚ ⟲ als Symbole, Tempo als Pop-up im selben Segment, Programm-Taste + Musterlösung
+        check(pg.is_visible('#speed') and pg.is_hidden('#load'), f'{tag} Tempo sichtbar im Segment, „Anderes Programm laden …“ im Menü')
+        check(pg.get_attribute('#start', 'aria-label') == 'Start' and pg.inner_text('#start').strip() == '▶', f'{tag} Start als Symbol mit aria-label')
+        pg.select_option('#speed', '0.1'); check(posted('speed')[-1] == '0.1', f'{tag} Tempo gewählt')
+        hx = pg.locator('#hx').bounding_box()
+        if width >= 1280: check(hx['height'] < 70, f'{tag} Kopfleiste einzeilig ({hx["height"]:.0f} px)')
+        pg.click('#more-btn'); check(pg.is_visible('#load') and pg.is_visible('#auto') and 'Anderes Programm laden' in pg.inner_text('#load'), f'{tag} Programm-Menü öffnet')
+        check(pg.inner_text('#prog-name') in ('Eigenes Programm', 'Kein Programm'), f'{tag} Taste: {pg.inner_text("#prog-name")}')
         pg.keyboard.press('Escape'); check(pg.is_hidden('#more-menu'), f'{tag} Esc schließt das Menü')
+        pg.click('#more-btn'); pg.click('#auto'); check(len(posted('autoFind')) >= 1 and pg.is_hidden('#more-menu'), f'{tag} „Automatisch suchen“ sendet autoFind')
+        # nach dem Bauen: Plakette „Neu geladen“
+        rd = dict(S['blink']); rd['state'] = 'ready'
+        pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"firmware.elf", ownFile:"/p/.pio/build/x/firmware.elf", ownAuto:true, fresh:true, speedValue:"1"}, "*")', rd); pg.wait_for_timeout(100)
+        check(pg.inner_text('#st-word') == 'Neu geladen' and 'Start' in pg.inner_text('#st-time'), f'{tag} Plakette nach dem Bauen: {pg.inner_text("#st-pill")}')
+        check('PlatformIO' in (pg.get_attribute('#more-btn', 'title') or ''), f'{tag} Tooltip nennt die Herkunft')
+        pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"x", ownFile:"/p/f.elf", solution:"blinkly", speedValue:"1"}, "*")', rd); pg.wait_for_timeout(100)
+        check(pg.is_disabled('#more-btn'), f'{tag} Musterlösung: Programm-Taste ausgegraut')
+        feed(S['blink'], 'firmware.elf')
         # Bahnübergang: TIM3 aktiv, Dazu ansehen, Rückweg
         pg.select_option('#scenario', 'bahnuebergang'); feed(C['real'])
         check(C['real'].get('timersOn') == ['TIM3'], 'Snapshot meldet TIM3 als laufend: %r' % C['real'].get('timersOn'))

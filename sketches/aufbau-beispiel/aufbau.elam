@@ -1,22 +1,22 @@
 {
-  "elam": 1,
+  "elam": 2,
   "titel": "LEDs, Taster und Poti",
-  "aufgabe": "LED1 blinkt im Sekundentakt. Solange S1 gedrückt ist, leuchtet LED2; ihre Helligkeit stellt man am Poti P1 ein.",
+  "aufgabe": "LED1 blinkt im Sekundentakt. Solange S1 gedr\u00fcckt ist, leuchtet LED2; ihre Helligkeit stellt man am Poti P1 ein.",
   "bauteile": [
     { "id": "P1", "typ": "poti", "x": 700, "y": 342.6, "drehung": 90, "eig": { "ohm": 10000, "start": 50 } },
     { "id": "R1", "typ": "widerstand", "x": 790, "y": 402.8, "eig": { "ohm": 220 } },
     { "id": "LED1", "typ": "led", "x": 879, "y": 290, "eig": { "farbe": "rot" } },
     { "id": "R2", "typ": "widerstand", "x": 880, "y": 456.8, "eig": { "ohm": 220 } },
-    { "id": "LED2", "typ": "led", "x": 969, "y": 335, "eig": { "farbe": "grün" } },
+    { "id": "LED2", "typ": "led", "x": 969, "y": 335, "eig": { "farbe": "gruen" } },
     { "id": "S1", "typ": "taster", "x": 720, "y": 590, "eig": { "prellt": true } },
     { "id": "V1", "typ": "verteiler", "x": 40, "y": 690, "eig": { "laenge": 1020 } }
   ],
-  "drähte": [
+  "draehte": [
     ["Platine:CN10-9", "P1:1", "schwarz", [[640, 341.6], [640, 359.6]]],
     ["Platine:CN10-7", "P1:2", "rot", [[650, 323.6], [650, 395.6]]],
     ["Platine:CN10-14", "P1:S", "orange"],
-    ["Platine:CN10-18", "R1:1", "grün"],
-    ["R1:2", "LED1:A", "grün", [[900, 413.6]]],
+    ["Platine:CN10-18", "R1:1", "gruen"],
+    ["R1:2", "LED1:A", "gruen", [[900, 413.6]]],
     ["LED1:K", "V1:-", "schwarz", [[935, 386]]],
     ["Platine:CN10-20", "V1:-", "schwarz", [[672, 431.6]]],
     ["Platine:CN10-24", "R2:1", "gelb"],
