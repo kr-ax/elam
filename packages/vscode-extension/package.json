@@ -2,7 +2,7 @@
   "name": "m0plus-sim",
   "displayName": "ELAM – Educational Lab for Automation and Microcontrollers",
   "description": "ELAM: simuliert PlatformIO-Firmware für das NUCLEO-C031C6 (STM32C031, Cortex-M0+) direkt in VS Code – mit Lernsituationen für den Unterricht.",
-  "version": "0.18.1",
+  "version": "0.18.2",
   "publisher": "m0plus",
   "license": "MIT",
   "private": true,
@@ -60,7 +60,7 @@
         "m0plus.autoReload": {
           "type": "boolean",
           "default": true,
-          "description": "ELF nach jedem Bauen (PlatformIO) bzw. Exportieren (Arduino IDE) automatisch neu laden und starten."
+          "description": "ELF nach jedem Bauen (PlatformIO) bzw. Exportieren (Arduino IDE) automatisch neu laden (seit 0.18.2 ohne Start – danach ▶ Start drücken)."
         }
       }
     }

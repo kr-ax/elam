@@ -167,27 +167,49 @@ export function applyPinBlock(source: string, block: string): string {
 
 /** Neue, leere Aufbau-Datei (Verteiler mit GND und 3V3) */
 export function newAufbauText(titel: string): string {
-  return JSON.stringify({
-    elam: 1, titel, aufgabe: '',
+  return asciiOnly(JSON.stringify({
+    elam: ELAM_FORMAT, titel, aufgabe: '',
     // Seit 0.18.0 auf dem Raster (18): Verteiler-Löcher, Stifte und Knickpunkte, damit beide Leitungen rechtwinklig laufen
     bauteile: [{ id: 'V1', typ: 'verteiler', x: 44, y: 688, eig: { laenge: 990 } }],
-    'drähte': [['Platine:CN10-20', 'V1:-', 'schwarz', [[612, 432]]], ['Platine:CN7-16', 'V1:+', 'rot', [[90, 396]]]],
+    draehte: [['Platine:CN10-20', 'V1:-', 'schwarz', [[612, 432]]], ['Platine:CN7-16', 'V1:+', 'rot', [[90, 396]]]],
     texte: [],
-  }, null, 2) + '\n';
+  }, null, 2)) + '\n';
+}
+
+/** Format der .elam-Datei (seit 0.18.2: 2 = nur ASCII; Version 1 mit "drähte", "grün" … wird weiter gelesen) */
+export const ELAM_FORMAT = 2;
+
+/** Alle Zeichen außerhalb ASCII als \uXXXX (gültiges JSON; beim Lesen erscheinen wieder Umlaute) */
+export function asciiOnly(json: string): string {
+  return json.replace(/[\u007f-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+}
+
+/** Feste Werte (Farben) ohne Umlaute: grün → gruen, weiß → weiss, türkis → tuerkis */
+export function asciiWord(v: unknown): unknown {
+  return typeof v === 'string' ? v.replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/Ä/g, 'Ae').replace(/Ö/g, 'Oe').replace(/Ü/g, 'Ue').replace(/ß/g, 'ss') : v;
 }
 
 /** Konfiguration (vom Editor) als Dateitext, gut lesbar: je Bauteil/Draht eine Zeile */
-export function aufbauFileText(raw: { titel?: unknown; aufgabe?: unknown; bauteile?: unknown[]; 'drähte'?: unknown[]; texte?: unknown[] }): string {
-  const parts = (raw.bauteile ?? []).map((p) => '    ' + JSON.stringify(p));
-  const wires = (raw['drähte'] ?? []).map((w) => '    ' + JSON.stringify(w));
-  const texts = (raw.texte ?? []).map((t) => '    ' + JSON.stringify(t));
+export function aufbauFileText(raw: { titel?: unknown; aufgabe?: unknown; bauteile?: unknown[]; draehte?: unknown[]; 'drähte'?: unknown[]; texte?: unknown[] }): string {
+  // Seit 0.18.2 nur ASCII (Format 2): Schlüssel "draehte", Farben ohne Umlaute, freie Texte als \uXXXX
+  const part = (p: unknown): unknown => {
+    if (!p || typeof p !== 'object') return p;
+    const o = { ...(p as Record<string, unknown>) };
+    if (o.eig && typeof o.eig === 'object') { const e = { ...(o.eig as Record<string, unknown>) }; if ('farbe' in e) e.farbe = asciiWord(e.farbe); o.eig = e; }
+    return o;
+  };
+  const wire = (w: unknown): unknown => Array.isArray(w) && w.length > 2 ? w.map((x, i) => i === 2 ? asciiWord(x) : x) : w;
+  const J = (v: unknown): string => asciiOnly(JSON.stringify(v));
+  const parts = (raw.bauteile ?? []).map((p) => '    ' + J(part(p)));
+  const wires = (raw.draehte ?? raw['drähte'] ?? []).map((w) => '    ' + J(wire(w)));
+  const texts = (raw.texte ?? []).map((t) => '    ' + J(t));
   return [
     '{',
-    '  "elam": 1,',
-    `  "titel": ${JSON.stringify(String(raw.titel ?? ''))},`,
-    `  "aufgabe": ${JSON.stringify(String(raw.aufgabe ?? ''))},`,
+    `  "elam": ${ELAM_FORMAT},`,
+    `  "titel": ${J(String(raw.titel ?? ''))},`,
+    `  "aufgabe": ${J(String(raw.aufgabe ?? ''))},`,
     '  "bauteile": [', parts.join(',\n'), '  ],',
-    '  "drähte": [', wires.join(',\n'), '  ],',
+    '  "draehte": [', wires.join(',\n'), '  ],',
     '  "texte": [', texts.join(',\n'), '  ]',
     '}', '',
   ].filter((l, i, a) => !(l === '' && i < a.length - 1)).join('\n');

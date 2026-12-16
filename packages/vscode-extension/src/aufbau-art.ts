@@ -102,9 +102,9 @@ export function boardSvg(wiredOuter: Set<string>): string {
   o.push(hdr(X(355), Y(304), 4, 2, true, true), `<text x="${f(X(355))}" y="${f(Y(352))}" font-size="6" fill="#1e3a8a">JP5 (5-V-Auswahl)</text>`);
   o.push(hdr(X(272), Y(325), 2, 1, true, true), `<text x="${f(X(272))}" y="${f(Y(360))}" font-size="6" fill="#1e3a8a">IDD JP6</text>`);
   o.push(`<rect x="${f(X(160))}" y="${f(Y(318))}" width="${f(K * 50)}" height="${f(K * 40)}" fill="#374151"/><rect x="${f(X(170))}" y="${f(Y(306))}" width="${f(K * 30)}" height="${f(K * 14)}" fill="#9ca3af"/>`);
-  o.push(`<circle cx="${f(X(285))}" cy="${f(Y(405))}" r="${f(K * 22)}" fill="#3ba3db"/><text x="${f(X(285))}" y="${f(Y(409))}" font-size="6.5" fill="#fff" text-anchor="middle" font-weight="700">STM32</text>`);
+  o.push(`<circle cx="${f(X(285))}" cy="${f(Y(405))}" r="${f(K * 22)}" fill="#d7dad6" stroke="#c3c7c1" stroke-width=".8"/>`); // seit 0.18.2 neutral grau, ohne Markenschrift
   o.push(chip(X(252), Y(462), K * 80, 'STM32C031C6'), `<text x="${f(X(262))}" y="${f(Y(560))}" font-size="7" fill="#1e3a8a">LQFP48 · U7</text>`);
-  o.push(`<text x="${f(X(392))}" y="${f(Y(520))}" font-size="${f(K * 58)}" font-style="italic" font-weight="900" fill="#1f6fb5" font-family="Arial Black,Inter,sans-serif">ST</text>`);
+  // seit 0.18.2: kein nachgebildetes Hersteller-Logo mehr (Markenrecht); Name steht als normaler Text im weißen Feld
   o.push(`<rect x="${f(X(220))}" y="${f(Y(577))}" width="${f(K * 212)}" height="${f(K * 78)}" fill="#fff" stroke="#333" stroke-width=".8"/><text x="${f(X(326))}" y="${f(Y(612))}" font-size="10.5" font-weight="700" text-anchor="middle" fill="#111">NUCLEO-C031C6</text><text x="${f(X(326))}" y="${f(Y(632))}" font-size="7" text-anchor="middle" fill="#555">STM32 Nucleo-64</text>`);
   o.push(`<rect x="${f(X(205))}" y="${f(Y(662))}" width="${f(K * 76)}" height="${f(K * 26)}" fill="#1d4ed8"/><text x="${f(X(243))}" y="${f(Y(681))}" font-size="8" fill="#fff" text-anchor="middle" font-weight="700">MB1717C</text>`);
   for (const [xo, xi, lab] of [[COL.c7o, COL.c7i, 'CN7'], [COL.c10i, COL.c10o, 'CN10']] as const) {
@@ -136,8 +136,15 @@ export function boardSvg(wiredOuter: Set<string>): string {
       }
     }
   }
-  ['PD1', 'PD2', 'E5V', 'GND'].forEach((l, i) => o.push(`<text x="${f(COL.c7i + 9)}" y="${f(rowY(1 + i) + 2.5)}" font-size="6.5" fill="#6b7280">${l}</text>`));
-  o.push(`<text x="${f(COL.c10i - 9)}" y="${f(rowY(1) + 2.5)}" font-size="6.5" text-anchor="end" fill="#6b7280">PD3</text>`);
+  // Innenreihen der Morpho-Leisten (seit 0.18.2 alle Stifte beschriftet): zwischen Stift und Arduino-Buchse, zur Platinenmitte hin
+  for (const p of BOARD_PINS) {
+    const inL = p.header === 'CN7' && p.num % 2 === 0, inR = p.header === 'CN10' && p.num % 2 === 1;
+    if (!inL && !inR) continue;
+    const l = p.signal === 'UNKLAR' ? '?' : p.signal;
+    const k = l === 'NC' || l === '?' ? 'ae-i-nc' : isPortPin(p.signal) ? 'ae-i' : 'ae-i-pwr';
+    const c = k === 'ae-i' ? '#1f2937' : k === 'ae-i-nc' ? '#9ca3af' : '#6b7280';
+    o.push(`<text class="${k}" x="${f(inL ? COL.c7i + 10 : COL.c10i - 10)}" y="${f(p.y + 2)}" font-size="${l.length > 4 ? 4.6 : 5.6}" ${inL ? '' : 'text-anchor="end" '}fill="${c}"${k === 'ae-i' ? ' font-weight="600"' : ''}>${l}</text>`);
+  }
   // Außenbeschriftung der Morpho-Außenreihen
   for (const p of BOARD_PINS) {
     const outerL = p.header === 'CN7' && p.num % 2 === 1, outerR = p.header === 'CN10' && p.num % 2 === 0;

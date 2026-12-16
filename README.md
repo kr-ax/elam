@@ -8,10 +8,10 @@ und sehen in ELAM, was der Mikrocontroller und die angeschlossene Hardware damit
 ELAM ist für den Unterricht am Technischen Gymnasium und an Berufsschulen entwickelt worden.
 Die Oberfläche ist auf Deutsch.
 
-> ⬇️ **Download:** [**elam-0.18.1.vsix**](https://codeberg.org/puter/elam/releases/download/v0.18.1/elam-0.18.1.vsix) (aktuelle Version) –
+> ⬇️ **Download:** [**elam-0.18.2.vsix**](https://codeberg.org/puter/elam/releases/download/v0.18.2/elam-0.18.2.vsix) (aktuelle Version) –
 > alle Dateien und frühere Versionen unter [**Releases**](https://codeberg.org/puter/elam/releases/latest). Installieren: in VS Code
 > **Erweiterungen → ⋯ → Aus VSIX installieren …** ([Anleitung](#installation)). Vorlagen zum direkten Herunterladen:
-> [PlatformIO](https://codeberg.org/puter/elam/releases/download/v0.18.1/elam-vorlage-blinkly.zip) · [Arduino IDE](https://codeberg.org/puter/elam/releases/download/v0.18.1/elam-vorlage-arduino.zip)
+> [PlatformIO](https://codeberg.org/puter/elam/releases/download/v0.18.2/elam-vorlage-blinkly.zip) · [Arduino IDE](https://codeberg.org/puter/elam/releases/download/v0.18.2/elam-vorlage-arduino.zip)
 >
 > 📖 **Handbuch:** [PDF](docs/ELAM-Handbuch.pdf) zum Lesen und Drucken, [OpenDocument](docs/ELAM-Handbuch.odt) zum Bearbeiten
 > (LibreOffice/Word) – Installation, Bedienung, alle Lernsituationen mit Aufgaben und Musterlösungen sowie der
@@ -34,15 +34,16 @@ Die Oberfläche ist auf Deutsch.
 - **Klare Menüführung (seit 0.18.0):** Links steht die offene Lernsituation, darunter, was man dazu beobachten kann –
   **Signale** (Timing-Diagramm), **Pins**, **Timer** –, mit einem Hinweis, was das Programm gerade benutzt. „Dazu
   ansehen“ springt direkt hin, „‹ Zurück“ wieder zurück. Der **Prozessor** (Assembler, Codespeicher, Stack, Pipeline)
-  steht unter „Für Fortgeschrittene“. **Nebeneinander** zeigt z. B. Ampel und Timer gleichzeitig. Die Timer-Seite hat
+  steht unter „Für Fortgeschrittene“. Die **geteilte Ansicht** zeigt z. B. Ampel und Timer gleichzeitig; mit
+  „⇄ Seiten tauschen“ wechseln die Hälften die Seite. Die Timer-Seite hat
   einen Rechner für `setPrescaleFactor()` und `setOverflow()`.
 - **MQTT-Protokollanalyse:** In der Wetterstation spricht der Controller über ein WLAN-Modul mit einem
   simulierten Broker. Ablauf, Pakete, Broker-Zustand und AT-Befehle lassen sich Byte für Byte nachverfolgen.
 
-**Nebeneinander:** die Lernsituation und ihre Signale gleichzeitig – hier die I2C-Ampel mit SCL/SDA und den
+**Geteilte Ansicht:** die Lernsituation und ihre Signale gleichzeitig – hier die I2C-Ampel mit SCL/SDA und den
 entschlüsselten Bytes (Adresse, Daten, ACK/NACK).
 
-![Nebeneinander: I2C-Ampel und ihre Signale mit Bytes-Anzeige](docs/bilder/nebeneinander.png)
+![Geteilte Ansicht: I2C-Ampel und ihre Signale mit Bytes-Anzeige](docs/bilder/geteilte-ansicht.png)
 
 ![Lernsituation Wetterstation mit MQTT](docs/bilder/wetterstation.png)
 
@@ -69,7 +70,9 @@ Im Versuchsaufbau steckt man eigene Schaltungen am NUCLEO-C031C6 zusammen – an
 und an den Arduino-Buchsen. Bauteile: Widerstand, LED, RGB-LED, Taster, Schalter, Poti, Verteiler, Steckbrett,
 Lichtsensor (LDR), TMP36, Reedkontakt, Summer, Servo SG90, Relais-Modul, 7-Segment-Anzeige, LED-Balken, 74HC595,
 PCF8574 und LCD 1602 (I2C). ELAM zeichnet den Aufbau, rechnet die Schaltung vereinfacht (Netze, Pegel, LED-Strom,
-Spannung am ADC) und färbt im Lauf die Leitungen nach ihrem Pegel, mit den Kürzeln H, L, PWM und ~ an der Platine.
+Spannung am ADC) und färbt im Lauf die Leitungen nach ihrem Pegel (gestrichelt bei PWM); beim Überfahren einer Leitung
+nennt ein Hinweis Pegel, Spannung und Strom, ⚡ markiert einen Kurzschluss. Alle Stifte der Platine sind beschriftet,
+auch die inneren Reihen der Morpho-Leisten. Unter **Signale** sieht man auch hier jedes I2C-Byte.
 Die **Prüfung des Aufbaus** meldet Kurzschluss, LED ohne Vorwiderstand, offene Eingänge und fehlende Pull-Widerstände,
 sagt, was zu tun ist, und springt mit „Zeigen“ zum Bauteil; bei Warnungen steht ein gelbes Dreieck in der Menüleiste.
 Auf Wunsch zeigt ELAM den Stromfluss.
@@ -79,7 +82,7 @@ Auf Wunsch zeigt ELAM den Stromfluss.
   eine kleine Leiste (Eigenschaften …, Beschreibung, Drehen, Bezeichnung, Löschen), an einer angeklickten Leitung
   ebenso (Farbe …, Knicke weg, Löschen) – ein Klick auf eine Leitung im Lauf beginnt das Bearbeiten; Bezeichnungen frei
   verschiebbar; alle Anschlüsse rasten auf das Raster ein; Zoom mit Strg + Mausrad; Bibliothek einklappbar.
-- **Bauteilbeschreibungen** für alle 19 Bauteile in einem eigenen Fenster: Anschlüsse, Daten, Funktionsweise und ein
+- **Bauteilbeschreibungen** für alle 19 Bauteile als Blatt im ELAM-Fenster (auf Wunsch in einem eigenen Fenster): Anschlüsse, Daten, Funktionsweise und ein
   kurzes STM32duino-Beispiel, das man in den Editor übernehmen kann (dieselben Texte im Handbuch, Anhang E).
 - **Speichern:** Jeder Versuchsaufbau ist eine Textdatei `*.elam`. Ist ein PlatformIO-Projekt geöffnet, speichert ELAM jede
   Änderung sofort im Projektordner. Ohne Projekt bleibt der Aufbau im Speicher („● nicht gespeichert“), bis man
@@ -105,11 +108,11 @@ für den Unterricht erhalten.
 
 Voraussetzung: Visual Studio Code. Gebaut wird wahlweise mit **PlatformIO** oder mit der **Arduino IDE**.
 
-1. Die Datei `elam-X.Y.Z.vsix` unter [**Releases**](https://codeberg.org/puter/elam/releases/latest) herunterladen (aktuell [elam-0.18.1.vsix](https://codeberg.org/puter/elam/releases/download/v0.18.1/elam-0.18.1.vsix)).
+1. Die Datei `elam-X.Y.Z.vsix` unter [**Releases**](https://codeberg.org/puter/elam/releases/latest) herunterladen (aktuell [elam-0.18.2.vsix](https://codeberg.org/puter/elam/releases/download/v0.18.2/elam-0.18.2.vsix)).
 2. In VS Code links **Erweiterungen** öffnen, oben auf **⋯** klicken und **Aus VSIX installieren …** wählen.
 3. Programm bauen und den Ordner in VS Code öffnen, dann im Explorer **Doppelklick auf `aufbau.elam`** (liegt in beiden
-   Vorlagen) – oder Befehlspalette → **ELAM: Simulator öffnen**. ELAM findet die Firmware selbst und lädt sie nach jedem
-   neuen Bauen automatisch neu:
+   Vorlagen) und **Im ELAM-Fenster öffnen** – oder Befehlspalette → **ELAM: Simulator öffnen**. ELAM findet die Firmware
+   selbst und lädt sie nach jedem neuen Bauen automatisch neu; gestartet wird mit **▶** (Start):
 
 | | PlatformIO (Erweiterung **PlatformIO IDE** in VS Code) | Arduino IDE 2 |
 |---|---|---|
@@ -171,7 +174,9 @@ Lizenzen (u. a. LGPL 2.1). Einzelheiten stehen in
 [`packages/vscode-extension/THIRD-PARTY-NOTICES.md`](packages/vscode-extension/THIRD-PARTY-NOTICES.md).
 
 STM32, STM32duino und NUCLEO sind Marken bzw. Projekte von STMicroelectronics; Arm und Cortex sind Marken von
-Arm Limited. ELAM ist ein unabhängiges Projekt und steht in keiner Verbindung zu diesen Unternehmen.
+Arm Limited. ELAM ist kein Produkt von STMicroelectronics und steht in keiner Verbindung zu ST. ELAM ist ein
+unabhängiges Projekt und steht auch in keiner Verbindung zu Arm. Die Platine ist vereinfacht nachgezeichnet, ohne
+Hersteller-Logos.
 Referenzhandbuch und Datenblätter sind nicht Teil dieses Repositorys (siehe Links oben).
 
 ELAM wurde mit Unterstützung durch KI (Claude, Anthropic) entwickelt.

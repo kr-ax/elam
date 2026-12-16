@@ -2,6 +2,36 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es unter **Releases** als `elam-<Version>.vsix`.
 
+## 0.18.2 – 2026-12-16
+
+- **Fehler behoben: I2C im Versuchsaufbau.** Bei LCD 1602 und PCF8574 zeigte „Signale“ je Übertragung nur den START,
+  danach blieben SCL/SDA LOW. Ursache: Der Versuchsaufbau nahm den Pull-up der Leitung weg, solange der Controller sie
+  LOW zog; ließ der Open-Drain-Ausgang los, kam keine Flanke und damit keine Neuberechnung. Jetzt erscheinen alle Bits
+  und Bytes (Adresse, Daten, ACK/NACK) wie in der Lernsituation I2C-Ampel. I2C-Leitungen gelten nicht mehr als PWM.
+  Neuer Test `test/aufbau-i2c.test.ts`.
+- **Kopfleiste nach den Apple Human Interface Guidelines, eine Zeile:** ▶ ❚❚ ⟲ als Symbole (mit Tooltip) und das
+  **Tempo** als Pop-up in derselben Gruppe; das Programm hat eine eigene Taste **Eigenes Programm ▾** (Datei und
+  Herkunft im Tooltip, Menü „Anderes Programm laden …“ und „Automatisch suchen“); das Kästchen **Musterlösung**
+  bleibt daneben (angehakt: Programm-Taste ausgegraut). Das Menü „Tempo ▾“ entfällt.
+- **Nach dem Bauen nicht mehr automatisch starten:** Neue Firmware (PlatformIO/Arduino IDE) und die Musterlösung werden
+  nur geladen; die Plakette zeigt „Neu geladen · ▶ Start drücken“.
+- **Geteilte Ansicht** (bisher „Nebeneinander“): Knopf „⇆ Geteilte Ansicht“, neu **„⇄ Seiten tauschen“** (wird
+  gemerkt); **„✕ Geteilte Ansicht beenden“ behält jetzt die linke Hälfte** (bisher die rechte).
+- **Bauteilbeschreibung als Blatt im ELAM-Fenster** (✕ oder Esc schließt, „↗ In eigenem Fenster“ wie bisher). Das
+  zweite VS-Code-Fenster verdeckte in der geteilten Ansicht die rechte Hälfte, und der Versuchsaufbau ließ sich nicht
+  mehr scrollen.
+- **Doppelklick auf `.elam`:** nur noch die Abfrage im Tab („Wie möchtest du den Versuchsaufbau öffnen?“); ELAM öffnet
+  sich erst mit **Im ELAM-Fenster öffnen**, danach schließt sich der Tab (bisher zwei Fenster auf einmal).
+- **`.elam`-Dateien nur mit ASCII-Zeichen (Format 2):** Schlüssel `draehte`, Farben `gruen`, `weiss`, `tuerkis`; Umlaute
+  in Titel, Aufgabe und Beschriftungen als `\u00e4` usw. Ältere Dateien (`"drähte"`, `"grün"`) werden weiter gelesen und
+  beim nächsten Speichern umgeschrieben. Vorlagen und Beispiele umgestellt.
+- **Platine im Versuchsaufbau:** Innenreihen von CN7/CN10 vollständig beschriftet (Port-Pin bzw. GND/5V/NC …).
+  Das nachgebildete „ST“-Logo ist entfernt, der Kreis „STM32“ ist neutral grau. Markenhinweis ergänzt: ELAM ist kein
+  Produkt von STMicroelectronics und steht in keiner Verbindung zu ST.
+- **Pegel-Kürzel H/L/PWM/~ an den Stiften entfernt** (Leitungsfarbe und Strichelung zeigen den Pegel); ⚡ bei
+  Kurzschluss bleibt. Neu: Tooltip an jeder Leitung mit Pegel, Pin, Spannung und Strom.
+- README, Handbuch, Vorlagen-LIESMICH und Bilder angepasst; UI-Checks `nav18.py`, `split.py`, `aufbau.py` erweitert.
+
 ## 0.18.1 – 2026-12-15
 
 - **Doppelklick auf eine `.elam`-Datei öffnet ELAM** mit diesem Versuchsaufbau (ELAM ist in VS Code das Standard-Programm

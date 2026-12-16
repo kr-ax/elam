@@ -6,13 +6,15 @@ Zeigt ein virtuelles NUCLEO-C031C6 (LED LD4 an PA5) und führt die Firmware aus 
 (`firmware.elf`) oder aus der Arduino IDE (`<Sketch>.ino.elf`, „Kompilierte Binärdatei exportieren“) im Cortex-M0+-Emulator aus.
 
 ## Ansichten
-Seit 0.18.0: Oben eine Zeile mit **Lernsituation / Versuchsaufbau**, Start/Pause/Reset, Zustand („● Läuft · 0,73 s“),
-**Musterlösung** (nur wenn vorhanden) und dem Menü **Tempo ▾** (Tempo, „Programm laden …“). Links die Leiste
+Seit 0.18.0: Oben eine Zeile mit **Lernsituation / Versuchsaufbau**, ▶ ❚❚ ⟲ (Start/Pause/Reset) mit dem **Tempo** (seit
+0.18.2 im selben Segment), Zustand („● Läuft · 0,73 s“), der Taste **Eigenes Programm ▾** („Anderes Programm laden …“,
+„Automatisch suchen“) und **Musterlösung** (nur wenn vorhanden). Nach dem Bauen lädt ELAM das Programm, startet es aber
+nicht („Neu geladen · ▶ Start drücken“). Links die Leiste
 (einklappbar): **Start** · die offene **Lernsituation** mit Namen · **Beobachten**: **Signale** (Timing-Diagramm),
 **Pins**, **Timer**, **MQTT** (nur Wetterstation) · **Für Fortgeschrittene**: **Prozessor** (Assembler, Codespeicher,
 Stack, Pipeline). Ein grüner Punkt mit Text zeigt, was das Programm benutzt; „Dazu ansehen“ über der Lernsituation
-springt hin, „‹ Zurück“ zurück; mit „⇆ Neben die Lernsituation“ stehen Lernsituation und Ansicht nebeneinander
-(Trennleiste ziehbar). Gemerkt werden der Unterpunkt im Prozessor und die eingeklappte Leiste; beim Öffnen
+springt hin, „‹ Zurück“ zurück; mit „⇆ Geteilte Ansicht“ stehen Lernsituation und Ansicht nebeneinander
+(Trennleiste ziehbar, „⇄ Seiten tauschen“; „✕ Geteilte Ansicht beenden“ behält die linke Hälfte). Gemerkt werden der Unterpunkt im Prozessor und die eingeklappte Leiste; beim Öffnen
 erscheint immer die Startseite. Die Abschnitte unten nennen teils noch die früheren Namen (Sketch = Lernsituation,
 Timing = Signale, Prozessor → Pinout = Pins, Prozessor → Timer = Timer).
 
@@ -138,7 +140,8 @@ npm run build
 code .          # dann F5 → „Erweiterung starten"
 ```
 Im neuen VS-Code-Fenster (Extension Development Host) euer PlatformIO-Projekt öffnen,
-bauen, dann `Strg+Umschalt+P` → **ELAM: Simulator öffnen** → **Start** (oder Doppelklick auf eine `.elam`-Datei).
+bauen, dann `Strg+Umschalt+P` → **ELAM: Simulator öffnen** → **▶** (oder Doppelklick auf eine `.elam`-Datei und
+„Im ELAM-Fenster öffnen“).
 
 ## Installieren (VSIX)
 ```powershell
@@ -148,3 +151,8 @@ code --install-extension elam-0.13.12.vsix
 
 ## Einstellungen
 `m0plus.elfPath`, `m0plus.clockHz` (48 MHz), `m0plus.autoReload` (neu laden nach Build).
+
+## Marken
+
+STM32, STM32duino und NUCLEO sind Marken bzw. Projekte von STMicroelectronics; Arm und Cortex sind Marken von Arm Limited.
+ELAM ist kein Produkt von STMicroelectronics und steht in keiner Verbindung zu ST.
