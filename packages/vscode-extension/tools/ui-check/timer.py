@@ -60,7 +60,9 @@ with sync_playwright() as p:
           svg.querySelectorAll('text').forEach(t => { const b = t.getBBox(); const r = rects.find(r => b.x >= r.x - 1 && b.x <= r.x + r.width && b.y >= r.y - 1 && b.y <= r.y + r.height);
             if (r && b.x + b.width > r.x + r.width + 0.5) out.push(t.textContent); }); return out; }''')
         check(not clip, f'{tag} Text passt in seinen Block: {clip}')
-        # Rechner
+        # Rechner (seit 0.20.0 eingeklappt)
+        check(pg.is_hidden('#tc-t'), f'{tag} Rechner anfangs eingeklappt')
+        pg.click('.tmfb[data-info="tm-c1"]'); pg.click('.tmfb[data-info="tm-c2"]')
         pg.fill('#tc-t', '1'); pg.select_option('#tc-tu', '1')
         out1 = pg.inner_text('#tc-out1')
         # seit 0.14.1: Werte für STM32duino (Vorteiler = PSC + 1, Überlauf = ARR + 1)

@@ -21,6 +21,9 @@ with sync_playwright() as p:
         for s in snaps:
             pg.evaluate('s => window.postMessage({type:"state", snapshot:s, file:"ampel.elf", speedValue:"20"}, "*")', s)
         pg.wait_for_timeout(300)
+        # seit 0.20.0 öffnet sich die Konsole nicht mehr selbst
+        check(pg.get_attribute('#con-tog', 'aria-expanded') == 'false' and pg.is_hidden('#con-out'), f'[{theme}] Konsole bleibt eingeklappt')
+        pg.click('#con-tog'); pg.wait_for_timeout(50)
         t = pg.inner_text('#con-out')
         check('Ampel: Rot (Ruhezustand)' in t and 'Auto erkannt' in t and 'Gruen' in t and 'Zyklus beendet' in t, f'[{theme}] Text vollständig')
         check(t.count('\n') >= 7, f'[{theme}] Zeilenumbrüche erhalten ({t.count(chr(10))})')

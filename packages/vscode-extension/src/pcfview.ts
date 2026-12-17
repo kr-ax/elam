@@ -45,17 +45,17 @@ export const PCF_JS = String.raw`
     // ================= PCF8574
     el('rect', { x: 250, y: 30, width: 330, height: 470, rx: 8, fill: '#121927', stroke: '#33405a', 'stroke-dasharray': '6 4' }, g);
     text(g, 262, 48, 'Portexpander PCF8574, Adresse ' + hx(P.address), 12.5, C_DIM, 700, 'start');
-    const tagS = [[P.sda, P.sdaArduino + ' · SDA', 100], [P.scl, P.sclArduino + ' · SCL', 160]].map((t) => {
+    const tagS = [[P.sda, 'SDA', 100], [P.scl, 'SCL', 160]].map((t) => {
       const r = el('rect', { x: 262, y: t[2] - 22, width: 100, height: 44, rx: 7, fill: '#10151f', stroke: '#c9d3e3', 'stroke-width': 1.5 }, g);
       text(g, 312, t[2] - 3, t[0], 14, C_TXT, 700);
       text(g, 312, t[2] + 13, t[1], 9.5, C_DIM);
       el('path', { d: 'M362 ' + t[2] + ' H400', stroke: C_LINE, 'stroke-width': 2 }, g);
       return r;
     });
-    text(g, 312, 200, 'Pull-ups auf dem Modul', 9.5, C_DIM, 600);
+    xn(text(g, 312, 200, 'Pull-ups auf dem Modul', 9.5, C_DIM, 600));
     el('rect', { x: 400, y: 70, width: 165, height: 330, rx: 6, fill: '#1d2533', stroke: '#c9d3e3', 'stroke-width': 1.5 }, g);
     text(g, 482, 88, 'PCF8574', 12, C_TXT, 800);
-    text(g, 482, 104, 'A2 A1 A0 = GND', 10, C_DIM, 600);
+    xn(text(g, 482, 104, 'A2 A1 A0 = GND', 10, C_DIM, 600));
     text(g, 412, 124, 'Pin', 10, C_DIM, 700, 'start'); text(g, 440, 124, 'Bit', 10, C_DIM, 700, 'start'); text(g, 464, 124, 'Pegel', 10, C_DIM, 700, 'start'); text(g, 512, 124, 'an', 10, C_DIM, 700, 'start');
     const MEAN = ['LED rot', 'LED gelb', 'LED grün', '–', '–', '–', '–', 'Taster'];
     const prow = [];
@@ -81,9 +81,9 @@ export const PCF_JS = String.raw`
     const mon = [260, 282, 304, 326].map((y) => text(g, 602, y, '', 12, C_TXT, 600, 'start'));
     text(g, 602, 356, 'Letzte Telegramme:', 11.5, C_DIM, 700, 'start');
     const hist = [376, 394, 412, 430].map((y) => text(g, 602, y, '', 11, C_DIM, 600, 'start'));
-    text(g, 602, 454, 'Grün = ACK (SDA im 9. Takt LOW), rot = NACK. Beim Lesen bestätigt der', 10.5, C_DIM, 400, 'start');
-    text(g, 602, 470, 'Controller jedes Byte selbst – das letzte mit NACK, danach STOP.', 10.5, C_DIM, 400, 'start');
-    text(g, 602, 486, 'Daten wechseln nur, wenn SCL LOW ist; START/STOP: SDA ändert sich bei SCL HIGH.', 10.5, C_DIM, 400, 'start');
+    xn(text(g, 602, 454, 'Grün = ACK (SDA im 9. Takt LOW), rot = NACK. Beim Lesen bestätigt der', 10.5, C_DIM, 400, 'start'));
+    xn(text(g, 602, 470, 'Controller jedes Byte selbst – das letzte mit NACK, danach STOP.', 10.5, C_DIM, 400, 'start'));
+    xn(text(g, 602, 486, 'Daten wechseln nur, wenn SCL LOW ist; START/STOP: SDA ändert sich bei SCL HIGH.', 10.5, C_DIM, 400, 'start'));
 
     // Bedienleiste
     const ui = $('scene-ui');

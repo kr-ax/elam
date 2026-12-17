@@ -30,6 +30,7 @@ export const TIMING_CSS = String.raw`
   svg.timing .tw { fill: none; stroke-width: 2.4; stroke-linejoin: miter; stroke-linecap: butt; }
   svg.timing .tnow { stroke: var(--vscode-focusBorder, #4aa3ff); stroke-width: 1.4; stroke-dasharray: 5 4; }
   svg.timing .tcur { stroke: var(--vscode-foreground); stroke-opacity: .7; stroke-width: 1; }
+  svg.timing .tcurt { fill: var(--vscode-foreground); font-size: 11px; opacity: .85; font-variant-numeric: tabular-nums; pointer-events: none; }
   svg.timing .tax { stroke: var(--vscode-foreground); stroke-opacity: .5; stroke-width: 1; }
   svg.timing .tdb { fill: var(--vscode-foreground); fill-opacity: .05; stroke: var(--vscode-foreground); stroke-opacity: .45; stroke-width: 1; }
   svg.timing .tdk { fill: var(--vscode-focusBorder, #4aa3ff); fill-opacity: .14; }
@@ -55,7 +56,7 @@ export const TIMING_CSS = String.raw`
   svg.timing text.tmkt { fill: var(--vscode-focusBorder, #4aa3ff); font-size: 11px; font-weight: 700; }
   .tnote { opacity: .7; font-size: .92em; margin: 6px 0 0; }
   .thint { opacity: .7; font-size: .92em; margin: 8px 0 0; max-width: 820px; }
-  .tinforow { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .tinforow { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; } .tinforow[hidden] { display: none; }
   .tinforow .tinfo { margin-bottom: 0; }
   .ibox.tbox { margin: 8px 0 0; max-width: 820px; }
 `;
@@ -100,7 +101,7 @@ export const TIMING_HTML = String.raw`
       <input type="range" id="t-pos" min="0" max="0" value="0" step="any" disabled aria-label="Zeitfenster verschieben">
     </label>
   </div>
-  <div class="tinforow"><div class="tinfo" id="t-info" aria-live="off"></div><button type="button" class="ibtn" data-info="timing" title="Erklärung ein-/ausblenden" aria-expanded="false">i</button></div>
+  <div class="tinforow" hidden><div class="tinfo" id="t-info" aria-live="off"></div><button type="button" class="ibtn" data-info="timing" title="Erklärung ein-/ausblenden" aria-expanded="false">i</button></div>
   <div class="twrap"><svg id="timing" class="timing" viewBox="0 0 760 120" role="img" aria-label="Timing-Diagramm der verwendeten Pins"></svg></div>
   <p class="tnote" id="t-note" hidden></p>
   <div class="ibox tbox" data-ibox="timing" hidden><button type="button" class="ix" data-info="timing" title="Ausblenden" aria-label="Erklärung ausblenden">✕</button><p class="thint">Zeit = Zyklen ÷ Takt (48 MHz). Gezeigt werden alle Pins, die der Code konfiguriert hat. Sehr kurze Nadeln sind echt: <code>digitalWrite()</code> schaltet die Pins nacheinander. Mit der Maus über das Diagramm fahren, um Pegel zu einem Zeitpunkt abzulesen. Pin-Namen anklicken macht die Zeile <b>aktiv</b> (blau, nochmal klicken = aus): „Letzte Flanke“ sowie ◀ und ▶ suchen dann nur auf dieser Zeile, ohne aktive Zeile sucht „Letzte Flanke“ auf allen Pins. Ein Klick ins Diagramm setzt den orangen <b>Cursor</b> und macht die Zeile aktiv: „Letzte Flanke“ springt dann zur letzten Flanke <b>vor</b> dem Cursor, ◀ und ▶ gehen von dort aus. Klick auf den Cursor oder „Live“ löscht ihn. Bussignale mit „Letzte Flanke“ suchen, dann passendes Zeitfenster: SPI (1 MHz) 10–50 µs, I2C 100–500 µs, UART (9600 Baud) 2 ms für ein Byte, 20 ms für ein ganzes Telegramm.</p></div>
@@ -441,7 +442,9 @@ export const TIMING_JS = String.raw`
         else timingDecodeRow(svg, name, kinds[i], top + T_LANE, X, t0, t1, clk);
       }
       const l1 = el('text', { class: name === act ? 'tl tlact' : 'tl', x: 10, y: top + 18 }, svg); l1.textContent = timingLabel(name);
-      const l2 = el('text', { class: 'tm', x: 10, y: top + 32 }, svg); l2.textContent = timingMode(name);
+      // seit 0.20.0 ohne zweite Zeile „Ausgang/Eingang“: steht im Tooltip des Pin-Namens
+      const lg = el('g', {}, svg); lg.appendChild(l1);
+      const l1t = el('title', {}, lg); l1t.textContent = timingLabel(name) + ' · ' + timingMode(name);
       const h = el('text', { class: 't01', x: T_LBL - 6, y: yHi + 3, 'text-anchor': 'end' }, svg); h.textContent = '1';
       const l = el('text', { class: 't01', x: T_LBL - 6, y: yLo + 3, 'text-anchor': 'end' }, svg); l.textContent = '0';
       el('line', { class: 'tg', x1: T_LBL, x2: T_LBL + pw, y1: yHi, y2: yHi }, svg);
@@ -463,7 +466,10 @@ export const TIMING_JS = String.raw`
       if (name === act && T.mark !== null && T.mark >= t0 && T.mark <= tEnd) {
         const xm = X(T.mark);
         el('line', { class: 'tmk', x1: xm, x2: xm, y1: top + 2, y2: top + T_LANE - 4 }, svg);
-        const mt = el('text', { class: 'tmkt', x: xm + 4, y: top + 11 }, svg); mt.textContent = T.markUp ? '↑' : '↓';
+        // seit 0.20.0 mit der genauen Zeit der Flanke (stand vorher in der grauen Infozeile)
+        const right = xm > T_LBL + pw - 110;
+        const mt = el('text', { class: 'tmkt', x: right ? xm - 4 : xm + 4, y: top + 11, 'text-anchor': right ? 'end' : 'start' }, svg);
+        mt.textContent = (T.markUp ? '↑ ' : '↓ ') + fmtT(T.mark, 0.000001);
       }
     });
 
@@ -481,15 +487,12 @@ export const TIMING_JS = String.raw`
     if (T.hoverX !== null && T.hoverX >= T_LBL && T.hoverX <= T_LBL + pw) {
       cursorT = t0 + ((T.hoverX - T_LBL) / pw) * win;
       el('line', { class: 'tcur', x1: T.hoverX, x2: T.hoverX, y1: T_TOP, y2: bottom }, svg);
+      // seit 0.20.0 statt der grauen Infozeile: Zeit direkt am Mauszeiger
+      const ht = el('text', { class: 'tcurt', x: T.hoverX + (T.hoverX > T_LBL + pw - 90 ? -4 : 4), y: T_TOP + 10, 'text-anchor': T.hoverX > T_LBL + pw - 90 ? 'end' : 'start' }, svg);
+      ht.textContent = fmtT(cursorT, T.win < 0.1 ? 0.000001 : 0.001);
     }
     timingInfo(cursorT, w);
-    const note = $('t-note');
-    const usart2 = T.hidden.filter((h) => h.indexOf('USART2') >= 0).length > 0;
-    let ns = '';
-    if (usart2) ns += 'Konsole (Serial = USART2 an PA2/PA3): im Simulator ohne Pinsignal – die Zeichen stehen im Reiter „Konsole“. ';
-    const other = T.hidden.filter((h) => h.indexOf('USART2') < 0);
-    if (other.length) ns += 'Ohne Pegelwechsel ausgeblendet: ' + other.join(', ') + '.';
-    note.textContent = ns; note.hidden = !ns;
+    // seit 0.20.0 kein Hinweis mehr unter dem Diagramm (USART2/Konsole, ausgeblendete Pins) – steht im Handbuch
   }
 
   function timingInfo(cursorT, w) {

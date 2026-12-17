@@ -12,7 +12,7 @@ def check(cond, msg):
     if not cond: fails.append(msg)
 
 OVER = '''() => { const svg = document.querySelector('#stage svg'); const out = []; const s = svg.getBoundingClientRect();
-  svg.querySelectorAll('text').forEach(t => { if (!t.textContent) return; const r = t.getBoundingClientRect();
+  svg.querySelectorAll('text').forEach(t => { if (!t.textContent || t.closest('.xn')) return; const r = t.getBoundingClientRect();
     if (r.width && (r.left < s.left - 1 || r.right > s.right + 1 || r.top < s.top - 1 || r.bottom > s.bottom + 1)) out.push(t.textContent); }); return out; }'''
 
 with sync_playwright() as p:

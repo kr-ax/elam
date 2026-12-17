@@ -75,6 +75,7 @@ with sync_playwright() as p:
           const rects = Array.from(svg.querySelectorAll('rect')).filter(r => r.getAttribute('rx') === '12' && Number(r.getAttribute('width')) === 446);
           const sc = rects[0] ? rects[0].getBBox() : null; const gt = svg.firstChild;
           svg.querySelectorAll('text').forEach(t => {
+            if (t.closest('.xn')) return;   // seit 0.20.0 ausgeblendete Erklärtexte
             const b = t.getBBox(); const tr = t.getCTM(); const m = svg.getCTM();
             const x0 = b.x, x1 = b.x + b.width, y0 = b.y, y1 = b.y + b.height;
             const gb = svg.getBoundingClientRect(); const r = t.getBoundingClientRect();

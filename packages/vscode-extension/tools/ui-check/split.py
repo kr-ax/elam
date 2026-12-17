@@ -24,11 +24,11 @@ with sync_playwright() as p:
         posted = lambda cmd: pg.evaluate('c => (window.__posted || []).filter(m => m.cmd === c).map(m => m.value)', cmd)
         feed = lambda s: (pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"x.elf", speedValue:"1"}, "*")', s), pg.wait_for_timeout(80))
         def split_to(a): pg.click('#split-btn'); pg.click(f'#split-menu [data-split="{a}"]')
-        def split_end(): pg.click('#split-btn'); pg.click('#split-end')
+        def split_end(): pg.click('#split-close')   # seit 0.20.0: ✕ in der Leiste der zweiten Hälfte
         pg.select_option('#scenario', 'bahnuebergang'); feed(C['real'])
         # Menü ohne Teilung: Bereiche ohne Häkchen, kein „Beenden“, MQTT nur bei der Wetterstation; Esc schließt
         pg.click('#split-btn')
-        check(pg.is_visible('#split-menu') and pg.get_attribute('#split-btn', 'aria-expanded') == 'true' and pg.is_hidden('#split-end') and pg.is_hidden('#split-mqtt')
+        check(pg.is_visible('#split-menu') and pg.get_attribute('#split-btn', 'aria-expanded') == 'true' and pg.locator('#split-end').count() == 0 and pg.is_hidden('#split-mqtt') and pg.is_hidden('#split-head')
               and pg.locator('#split-menu [aria-checked="true"]').count() == 0, f'{tag} Menü ohne Teilung')
         check(pg.locator('#split-menu .mh').count() == 0, f'{tag} Menü ohne zusätzliche Überschrift')
         pg.keyboard.press('Escape'); check(pg.is_hidden('#split-menu'), f'{tag} Esc schließt das Menü')
@@ -71,7 +71,8 @@ with sync_playwright() as p:
         pg.evaluate('() => window.scrollTo(0, 0)')
         check(pg.is_hidden('#crumb') and pg.is_visible('#swap-btn') and pg.inner_text('#swap-btn') == '⇄' and 'on' in pg.get_attribute('#split-btn', 'class').split(), f'{tag} keine Titelzeile, ◫ an, ⇄ sichtbar')
         pg.click('#split-btn')
-        check(pg.get_attribute('#split-menu [data-split="pins"]', 'aria-checked') == 'true' and pg.locator('#split-menu [aria-checked="true"]').count() == 1 and pg.is_visible('#split-end'), f'{tag} Menü: ✓ an Pins, „Beenden“ da')
+        check(pg.get_attribute('#split-menu [data-split="pins"]', 'aria-checked') == 'true' and pg.locator('#split-menu [aria-checked="true"]').count() == 1 and pg.locator('#split-end').count() == 0, f'{tag} Menü: ✓ an Pins, kein „Beenden“')
+        check(pg.is_visible('#split-close') and pg.inner_text('#split-name') == 'Pins', f'{tag} Leiste der zweiten Hälfte: „Pins“ und ✕')
         pg.click('#split-menu [data-split="timing"]'); feed(C['real'])
         check(pg.is_visible('#view-timing') and pg.is_visible('#view-parts') and 'active' in pg.get_attribute('#nav-timing', 'class'), f'{tag} Menü wechselt die zweite Hälfte (Signale)')
         split_to('pins'); feed(C['real'])
@@ -84,9 +85,12 @@ with sync_playwright() as p:
             pg.screenshot(path=os.path.join(OUT, f'split_swap_{theme}.png'))
         else:
             check(rp['y'] + rp['height'] <= lp['y'] + 5, f'{tag} schmal getauscht: Pins oben, Lernsituation unten')
-        # Beenden behält die linke Hälfte (getauscht: Pins)
+        if width > 1000:
+            hb = pg.locator('#split-head').bounding_box()
+            check(abs(hb['x'] - rp['x']) < 4 and hb['y'] < rp['y'] + 50, f'{tag} Leiste mit ✕ über der getauschten zweiten Hälfte')
+        # ✕ schließt die zweite Hälfte, auch getauscht bleibt die Lernsituation (seit 0.20.0)
         split_end(); feed(C['real'])
-        check('split' not in (pg.get_attribute('#main', 'class') or '') and pg.is_visible('#view-chip') and pg.is_hidden('#view-parts'), f'{tag} Beenden (getauscht) behält Pins links')
+        check('split' not in (pg.get_attribute('#main', 'class') or '') and pg.is_hidden('#view-chip') and pg.is_visible('#view-parts'), f'{tag} ✕ (getauscht) behält die Lernsituation')
         split_to('pins'); feed(C['real'])
         pg.click('#swap-btn'); feed(C['real'])
         check('swap' not in (pg.get_attribute('#main', 'class') or '').split(), f'{tag} zurückgetauscht')

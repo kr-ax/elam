@@ -48,7 +48,7 @@ with sync_playwright() as p:
             check(pg.locator('#tab-start .stfold').count() == 1, 'nicht ein Klappkasten (Tipps)')
             check(not pg.evaluate('() => document.querySelector("[data-ifold=st-tips]").classList.contains("open")'), 'Tipps anfangs offen')
             check(pg.locator('#start-groups, .stmap, #start-go, .tl-note').count() == 0, 'Strukturkarte, Chips, Hinweis oder „Los geht’s“ noch da')
-            check(not pg.is_visible('#file'), 'Firmware-Zeile auf der Startseite sichtbar')
+            check(not pg.is_visible('#sim-det'), '„Details“ auf der Startseite sichtbar')
             check(pg.inner_text('#tab-start .sub') == 'Dein Programm läuft hier auf einem simulierten NUCLEO-C031C6 – ohne echte Platine.', 'Untertitel: ' + pg.inner_text('#tab-start .sub'))
             check(pg.locator('ol.tl-pio > li').count() == 3 and pg.locator('ol.tl-ard > li').count() == 3, 'nicht je drei Schritte')
             check(not pg.is_visible('ol.sttips'), 'Tipps sichtbar, obwohl eingeklappt')
@@ -73,7 +73,7 @@ with sync_playwright() as p:
             # Herkunfts-Etikett in der Firmware-Zeile
             for f, lab in [('C:\\p\\.pio\\build\\nucleo_c031c6\\firmware.elf', 'PlatformIO'), ('/home/s/Ampel/build/STMicroelectronics.stm32.Nucleo_64/Ampel.ino.elf', 'Arduino IDE'), ('Musterlösung: Ampel (eingebaut)', 'Musterlösung'), ('D:\\x\\test.elf', 'Eigene Datei')]:
                 pg.evaluate("m => window.postMessage(m, '*')", {'type': 'state', 'snapshot': snaps['blink'], 'file': f, 'speedValue': '1'}); pg.wait_for_timeout(60)
-                check(pg.text_content('#file .fwsrc') == lab, 'Etikett für %s: %r' % (f, pg.inner_text('#file .fwsrc')))
+                check(pg.text_content('#file .fwsrc') == lab, 'Etikett für %s: %r' % (f, pg.text_content('#file .fwsrc')))
             check('Musterlösung: ' not in pg.text_content('#file'), 'Musterlösung doppelt in der Firmware-Zeile')
             pg.click('[data-info="st-tips"]'); pg.wait_for_timeout(60)
             check(pg.is_visible('ol.sttips'), 'Tipps klappen nicht auf')
@@ -90,9 +90,9 @@ with sync_playwright() as p:
             pg.screenshot(path=os.path.join(OUT, f'start_{theme}_{w}.png'), full_page=True)
             # Weiter zur Lernsituation über die Leiste; dort ist die Firmware-Zeile wieder da
             pg.click('#nav-sketch'); pg.wait_for_timeout(100)
-            check(pg.is_visible('#view-parts') and not pg.is_visible('#tab-start') and pg.is_visible('#file'), 'Leiste öffnet die Lernsituation nicht (mit Firmware-Zeile)')
+            check(pg.is_visible('#view-parts') and not pg.is_visible('#tab-start') and pg.is_visible('#sim-det > summary'), 'Leiste öffnet die Lernsituation nicht (mit „Details“)')
             pg.click('#nav-start'); pg.wait_for_timeout(80)
-            check(pg.is_visible('#tab-start') and not pg.is_visible('#file'), 'Bereich Start geht nicht')
+            check(pg.is_visible('#tab-start') and not pg.is_visible('#sim-det'), 'Bereich Start geht nicht')
             pg.close()
     # Zustand gemerkt: Seite mit gespeichertem Zustand öffnen → Übersicht offen, Tipps zu
     html = open(os.path.join(OUT, 'page_start_dark.html'), encoding='utf-8').read()

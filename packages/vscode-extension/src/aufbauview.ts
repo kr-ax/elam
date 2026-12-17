@@ -17,13 +17,13 @@
  * Das Skript darf weder Backticks noch Dollar-Klammer-Ausdrücke enthalten (Template-String in webview.ts).
  */
 export const AUFBAU_CSS = String.raw`
-  .stage.aufbau { max-width: 1500px; padding: 6px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "tb tb" "lib st"; gap: 6px 8px; align-items: start; }
+  /* seit 0.20.0 randlos: kein Rahmen, kein Schatten, keine Einrückung (wirkte schwebend) */
+  .stage.aufbau { max-width: 1500px; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "tb tb" "lib st"; gap: 6px 8px; align-items: start; }
   .stage.aufbau svg { max-height: none; max-width: none; margin: 0; }
   .stage.aufbau #stage { grid-area: st; min-width: 0; overflow: auto; height: calc(100vh - 160px); min-height: 360px; border-radius: 8px; background: var(--ae-bg); }
   /* Zeichenfläche folgt dem Theme (seit 0.18.0): dunkel wie bisher, hell mit dunkler Schrift; Hochkontrast mit kräftigen Linien */
   .stage.aufbau { --ae-bg: #0f1522; --ae-dot: #2c3850; --ae-lab: #cbd5e1; --ae-valt: #fde68a; --ae-lib: #111827; --ae-libb: #2b3446; --ae-tile: #1a2130; --ae-tileb: #303a4c; --ae-tilet: #d5dbe5; --ae-libt: #cbd5e1; }
   body.vscode-light .stage.aufbau, body.vscode-high-contrast-light .stage.aufbau { --ae-bg: #f4f5f7; --ae-dot: #c3c9d2; --ae-lab: #1f2937; --ae-valt: #92400e; --ae-lib: #ffffff; --ae-libb: #d6d9de; --ae-tile: #f3f4f6; --ae-tileb: #d1d5db; --ae-tilet: #1f2937; --ae-libt: #374151; }
-  body.vscode-light .stage.aufbau.ae-edit, body.vscode-light .stage.aufbau { background: var(--vscode-editor-background, #fff); border-color: #d6d9de; }
   .stage.aufbau .ae-bgr { fill: var(--ae-bg); } .stage.aufbau .ae-dot { fill: var(--ae-dot); }
   .stage.aufbau text.ae-lab { fill: var(--ae-lab); } .stage.aufbau text.ae-valt { fill: var(--ae-valt); }
   body.vscode-light .stage.aufbau text.ae-o, body.vscode-high-contrast-light .stage.aufbau text.ae-o { fill: #1f2937; }
@@ -43,14 +43,13 @@ export const AUFBAU_CSS = String.raw`
   #ae-tb button.ae-main:hover { background: var(--vscode-button-hoverBackground, #1177bb); }
   #ae-tb button:disabled { opacity: .55; cursor: default; }
   #ae-tb button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  #ae-tb .ae-delbtn svg .x { stroke: #e5534b; }
   #ae-tb .ae-zoom { min-width: 54px; font-size: 12px; font-variant-numeric: tabular-nums; }
   #ae-tb button[data-tip]:hover::after { content: attr(data-tip); position: absolute; top: calc(100% + 7px); left: 50%; transform: translateX(-50%); z-index: 30; white-space: nowrap; pointer-events: none; padding: 4px 8px; border-radius: 5px; font-size: 12px; line-height: 1.3; background: var(--vscode-editorHoverWidget-background, #252a36); color: var(--vscode-editorHoverWidget-foreground, #e5e7eb); border: 1px solid var(--vscode-editorHoverWidget-border, #454c5c); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
   body:has(#ae-ctx) #ae-tb button[data-tip]:hover::after { display: none; }
   #ae-tb button.tip-r[data-tip]:hover::after { left: auto; right: 0; transform: none; }
   #ae-tb .ae-unsaved { margin-left: auto; padding: 1px 8px; border-radius: 10px; font-size: 12px; color: #9fe3b6; border: 1px solid #22603c; }
   #ae-tb .ae-unsaved.dirty { color: #fdba74; border-color: #9a5b13; }
-  #ae-tb .ae-unsaved + .ae-status { margin-left: 0; }
-  #ae-tb .ae-status { margin-left: auto; padding: 0 8px; font-size: 12px; color: var(--vscode-descriptionForeground, #9aa7bd); }
   #ae-lib { grid-area: lib; width: 252px; max-height: calc(100vh - 150px); overflow-y: auto; background: var(--ae-lib); border: 1px solid var(--ae-libb); border-radius: 8px; padding: 8px; box-sizing: border-box; }
   #ae-lib .ae-libhead { display: flex; align-items: center; justify-content: space-between; color: var(--ae-libt); font-weight: 600; font-size: .88em; margin: 0 0 6px; }
   #ae-lib .ae-libhead button { background: transparent; border: 0; color: var(--ae-libt); cursor: pointer; font-size: 15px; padding: 0 4px; }
@@ -58,7 +57,6 @@ export const AUFBAU_CSS = String.raw`
     .stage.aufbau { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tb" "lib" "st"; }
     #ae-lib { width: auto; max-height: 230px; }
     #ae-lib .ae-tiles { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
-    #ae-tb .ae-status { display: none; }
   }
   .ae-h { fill: #fff; stroke: #2563eb; stroke-width: 2; cursor: move; }
   .ae-h-mid { fill: #4ea1f3; stroke: #fff; stroke-width: 1.5; }
@@ -89,8 +87,6 @@ export const AUFBAU_CSS = String.raw`
   #ae-ctx .ae-ci.ae-danger { color: #f87171; }
   #ae-ctx .ae-cn { padding: 3px 12px; opacity: .85; }
   #info details + details { margin-top: 8px; }
-  #info ul.ae-helplist { margin: 4px 0 8px; padding-left: 20px; line-height: 1.5; }
-  #info ul.ae-helplist kbd { border: 1px solid var(--vscode-panel-border, #555); border-radius: 3px; padding: 0 4px; font-family: inherit; font-size: .9em; }
   #ae-lib h4 { margin: 8px 0 4px; font-size: .8em; letter-spacing: .5px; opacity: .85; color: var(--ae-libt); }
   #ae-lib .ae-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
   #ae-lib .ae-tile { background: var(--ae-tile); border: 1px solid var(--ae-tileb); border-radius: 6px; padding: 2px 2px 4px; text-align: center; cursor: grab; user-select: none; color: var(--ae-tilet); font-size: 10.5px; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
@@ -208,6 +204,8 @@ export const AUFBAU_JS = String.raw`
     saveas: '<path d="M5 3.5h11l3.5 3.5V20.5H5z"/><path d="M8 3.5v5h7v-5M8.5 20.5v-6h7v6"/><path d="M17 13.5l3.5 3.5-3.5 3.5"/>',
     tag: '<path d="M3.5 12.5V3.5h9l8.5 8.5-8.5 8.5z"/><circle cx="8.5" cy="8.5" r="1.6"/>',
     pins: '<path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14 3v5h5M9 12.5h6M9 16h6"/>',
+    // seit 0.20.0: Versuchsaufbau löschen (Dokument mit rotem ✕; nicht der Papierkorb – der löscht nur ein Bauteil)
+    delaufbau: '<path d="M6 2.5h8l4 4V21.5H6z"/><path d="M14 2.5v4h4"/><path class="x" d="M9.5 11.5l5 5m0-5-5 5"/>',
   };
   function aeStageInit() {
     if (AE.stageInit) return;
@@ -248,6 +246,7 @@ export const AUFBAU_JS = String.raw`
   }
   function aeApplyZoom() {
     const st = $('stage'), s = st && st.querySelector('svg');
+    if (AE.fitPending && st && AE.dims && st.clientWidth > 50 && st.clientHeight > 50) { AE.fitPending = false; AE.zoom = aeFitZoom(); st.scrollLeft = 0; st.scrollTop = 0; AE.scroll = [0, 0]; }
     if (!AE.zoom) AE.zoom = aeFitZoom();
     const k = AE.zoom;
     if (s && AE.dims && st) {
@@ -290,7 +289,8 @@ export const AUFBAU_JS = String.raw`
     const oldCtx = $('ae-ctx'); if (oldCtx) oldCtx.remove();
     { const o = $('ae-ftb'); if (o) o.remove(); }
     if (AE.raf) { cancelAnimationFrame(AE.raf); AE.raf = 0; }
-    if (AE.key !== part.key) { AE.key = part.key; AE.sel = null; AE.tool = 'select'; AE.ctx = null; AE.scroll = [0, 0]; }
+    // seit 0.20.0: beim Öffnen eines Versuchsaufbaus wie „Ganzen Aufbau einpassen“
+    if (AE.key !== part.key) { AE.key = part.key; AE.sel = null; AE.tool = 'select'; AE.ctx = null; AE.scroll = [0, 0]; AE.fitPending = true; }
     aeStageInit();
     const keepScroll = AE.scroll.slice();
     if (!A || !A.render) {
@@ -446,7 +446,7 @@ export const AUFBAU_JS = String.raw`
       if (cls) b.className = cls;
       b.onclick = fn; tb.appendChild(b); return b;
     };
-    const docBtn = tbBtn('tag', 'Versuchsaufbau: Name, Aufgabe, löschen …', () => { const r = docBtn.getBoundingClientRect(); AE.ctx = { kind: 'aufbau', ref: part.key, x: r.left, y: r.bottom + 4 }; openCtx(); }, 'ae-docbtn');
+    const docBtn = tbBtn('tag', 'Name und Aufgabe', () => { const r = docBtn.getBoundingClientRect(); AE.ctx = { kind: 'aufbau', ref: part.key, x: r.left, y: r.bottom + 4 }; openCtx(); }, 'ae-docbtn');
     const editBtn = tbBtn(editing() ? 'done' : 'edit', editing() ? 'Bearbeiten beenden' : 'Versuchsaufbau bearbeiten (hält die Simulation an)', () => {
       if (!editing() && running) post('pause');
       AE.edit = !editing(); AE.sel = null; AE.tool = 'select'; AE.ctx = null;
@@ -457,6 +457,8 @@ export const AUFBAU_JS = String.raw`
     const openBtn = tbBtn('open', 'Versuchsaufbau öffnen … (z. B. eine Vorlage)', () => post('aufbauOpen'), 'ae-openbtn');
     tb.insertBefore(openBtn, docBtn.nextSibling);
     tb.insertBefore(saveAsBtn, openBtn.nextSibling);
+    const delAufbauBtn = tbBtn('delaufbau', A.mem ? 'Versuchsaufbau schließen …' : 'Versuchsaufbau löschen …', () => post('aufbauDelete', { key: part.key }), 'ae-delbtn');
+    tb.insertBefore(delAufbauBtn, saveAsBtn.nextSibling);
     let selBtn = null, wireBtn = null, textBtn = null, rotBtn = null, delBtn = null, undoBtn = null, libBtn = null;
     if (editing()) {
       sep();
@@ -465,7 +467,7 @@ export const AUFBAU_JS = String.raw`
       textBtn = tbBtn('text', 'Beschriftung setzen (T)', () => setTool(AE.tool === 'text' ? 'select' : 'text'));
       sep();
       rotBtn = tbBtn('rotate', 'Drehen um 90° (R)', () => rotateSel());
-      delBtn = tbBtn('del', 'Löschen (Entf)', () => deleteSel());
+      // seit 0.20.0 kein Papierkorb mehr in der Menüleiste: Löschen über die Leiste am Bauteil, das Kontextmenü oder Entf
       undoBtn = tbBtn('undo', 'Rückgängig (Strg+Z)', () => undo());
       sep();
       libBtn = tbBtn('lib', 'Bauteilbibliothek ein-/ausblenden (B)', () => toggleLib());
@@ -480,13 +482,14 @@ export const AUFBAU_JS = String.raw`
     const flowBtn = tbBtn('flow', 'Stromfluss zeigen (gelbe Punkte)', () => { AE.flow = !AE.flow; flowBtn.classList.toggle('on', AE.flow); saveState({ aeFlow: AE.flow }); if (lastS) update(lastOut, lastS); }, 'ae-flowbtn');
     flowBtn.classList.toggle('on', AE.flow);
     tbBtn('pins', 'Pins in Sketch übernehmen (Konstanten in src/main.cpp bzw. Sketch.ino)', () => post('aufbauPins', { key: part.key }), 'tip-r ae-pinsbtn');
-    const status = document.createElement('span'); status.className = 'ae-status'; tb.appendChild(status);
+    // seit 0.20.0 ohne Hinweistext rechts in der Menüleiste (Bedienung steht im Handbuch); das Element bleibt unsichtbar
+    const status = document.createElement('span'); status.className = 'ae-status';
     // ohne Projekt bzw. außerhalb des Projekts: nur im Speicher, gespeichert wird mit „Speichern unter …“ (seit 0.17.6)
     if (A.mem) {
       const un = document.createElement('span'); un.className = 'ae-unsaved' + (A.dirty ? ' dirty' : '');
       un.textContent = A.dirty ? '● nicht gespeichert' : '✓ gespeichert' + (A.saved ? ' in ' + A.saved : '');
       un.title = 'Dieser Versuchsaufbau liegt nicht im geöffneten Projekt. Gespeichert wird nur mit „Speichern unter …“.';
-      tb.insertBefore(un, status);
+      tb.appendChild(un);
       saveAsBtn.classList.toggle('on', !!A.dirty);
       saveAsBtn.setAttribute('data-tip', 'Speichern unter … (nicht im Projekt: nur so wird gespeichert)');
     }
@@ -499,7 +502,7 @@ export const AUFBAU_JS = String.raw`
     const bar = document.createElement('details'); bar.className = 'ae-pk ae-bar'; bar.open = !!detOpen.pk; ui.appendChild(bar);
     bar.addEventListener('toggle', () => { detOpen.pk = bar.open; saveState({ aeDet: Object.assign({}, detOpen) }); });
     const warnBtn = document.createElement('button'); warnBtn.type = 'button'; warnBtn.className = 'ae-warn tip-r'; warnBtn.hidden = true;
-    tb.insertBefore(warnBtn, status);
+    tb.appendChild(warnBtn);
     const openPk = () => { bar.open = true; detOpen.pk = true; saveState({ aeDet: Object.assign({}, detOpen) }); bar.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
     warnBtn.onclick = openPk;
     const mkDet = (key, title) => {
@@ -509,22 +512,7 @@ export const AUFBAU_JS = String.raw`
       info.appendChild(d); return d;
     };
     const pinsBox = mkDet('pins', 'Pins live: Pegel, Werte und Ströme');
-    const helpDet = mkDet('help', 'Bedienung: Bauteile setzen, verdrahten, zoomen');
-    const ul = document.createElement('ul'); ul.className = 'ae-helplist'; helpDet.appendChild(ul);
-    [
-      'Bearbeiten startet mit dem Stift ganz links in der Menüleiste (die Simulation hält dabei an); der Haken beendet das Bearbeiten. Start beendet es ebenfalls.',
-      'Bauteil aus der Bibliothek auf die Fläche ziehen. Bauteile, deren Beine auf Löchern des Steckbretts liegen, stecken dort.',
-      'Klicken = auswählen, ziehen = verschieben. Über dem ausgewählten Bauteil erscheint eine kleine Leiste: Beschreibung, Drehen, Bezeichnung, Löschen. Rechtsklick auf ein Bauteil, einen Draht oder eine Beschriftung öffnet das Kontextmenü mit den Eigenschaften.',
-      'Bezeichnung eines Bauteils verschieben: mit der Maus ziehen (oder „Bezeichnung“ in der Leiste). „Bezeichnung zurücksetzen“ im Kontextmenü stellt sie wieder über das Bauteil.',
-      'Beschreibung eines Bauteils (Anschlüsse, Daten, Beispielcode): „Beschreibung“ in der Leiste über dem Bauteil oder im Kontextmenü. Im Lauf erscheint sie beim Überfahren des Bauteils.',
-      'Prüfung des Aufbaus: Der Kasten unter der Zeichnung sagt, was fehlt und was zu tun ist; „Zeigen“ springt zum Bauteil. Bei Warnungen oder Fehlern steht ein gelbes Dreieck in der Menüleiste.',
-      'Verdrahten (W): Pin anklicken, mit Klicks Knickpunkte setzen, Ziel-Pin anklicken. Esc bricht ab.',
-      'Draht ändern: Draht anklicken. Weiße Quadrate (Knickpunkte) ziehen, Doppelklick entfernt einen Knickpunkt. Blaue Punkte in der Mitte ziehen: neuer Knick bzw. Teilstück verschieben. Gelbe Enden auf einen anderen Pin ziehen.',
-      'Name, Aufgabe und Löschen: Etikett-Symbol in der Menüleiste oder Rechtsklick auf eine freie Stelle der Fläche.',
-      'Speichern: Ist ein PlatformIO-Projekt geöffnet, speichert ELAM jede Änderung sofort in die .elam-Datei im Projektordner. Ohne Projekt bleibt der Versuchsaufbau im Speicher („● nicht gespeichert“) – dann speichert nur „Speichern unter …“. Speichern unter fragt immer nach dem Ort, z. B. für eine Vorlage. Öffnen: Ordner-Symbol in der Menüleiste.',
-      'Tasten: R drehen · Entf löschen · Strg+Z rückgängig · T Beschriftung · B Bibliothek.',
-      'Zoomen: Strg + Mausrad oder Lupen in der Menüleiste. Ansicht verschieben: Bildlaufleisten, mittlere Maustaste ziehen oder im Lauf auf leerer Fläche ziehen.',
-    ].forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+    // seit 0.20.0: „Bedienung“ steht nur noch im Handbuch (Kapitel 5)
     let lastBar = '', lastPins = '';
     const AE_TRI = '<svg class="tri" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 21h21z" fill="#f2b705" stroke="#8a5a00" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 9v5.5" stroke="#3b2a00" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.3" fill="#3b2a00"/></svg>';
     const LV = { fehler: ['✖ Fehler', 'Fehler'], warnung: ['! Warnung', 'Warnung'], hinweis: ['i Hinweis', 'Hinweis'] };
@@ -546,7 +534,7 @@ export const AUFBAU_JS = String.raw`
         if (n.hinweis) parts.push(n.hinweis + (n.hinweis === 1 ? ' Hinweis' : ' Hinweise'));
         sum.innerHTML = bad ? AE_TRI : '<span aria-hidden="true">ⓘ</span>';
         sum.appendChild(document.createTextNode('Prüfung des Aufbaus: ' + parts.join(', ')));
-        const ch = document.createElement('span'); ch.className = 'ch'; ch.textContent = 'ein-/ausklappen'; sum.appendChild(ch);
+        const ch = document.createElement('span'); ch.className = 'ch'; ch.textContent = ''; sum.title = 'ein-/ausklappen';   // seit 0.20.0 ohne Text
       }
       bar.appendChild(sum);
       probs.forEach((p) => {
@@ -921,12 +909,10 @@ export const AUFBAU_JS = String.raw`
         nm.className = 'ae-name'; nm.maxLength = 60;
         nm.onchange = () => { const v = nm.value.trim(); if (!v) { nm.value = A.config.titel || ''; return; } const cfg = aeClone(A.config); cfg.titel = v; commit(cfg); };
         const au = document.createElement('textarea'); au.className = 'ae-aufgabe'; au.rows = 3; au.value = A.config.aufgabe || '';
-        const al = document.createElement('label'); al.className = 'ae-col'; al.appendChild(document.createTextNode('Aufgabe (steht über dem Aufbau)')); al.appendChild(au); m.appendChild(al);
+        const al = document.createElement('label'); al.className = 'ae-col'; al.appendChild(document.createTextNode('Aufgabe')); al.appendChild(au); m.appendChild(al);
         au.onchange = () => { const cfg = aeClone(A.config); cfg.aufgabe = au.value.trim(); commit(cfg); };
         if (running && !editing()) { nm.disabled = true; au.disabled = true; const n = document.createElement('div'); n.className = 'ae-cn'; n.textContent = 'Zum Ändern die Simulation anhalten.'; m.appendChild(n); }
-        ctxSep(m);
-        ctxItem(m, 'Speichern unter … (Kopie / Vorlage)', '', () => { aeCloseCtx(); post('aufbauSaveAs', { key: part.key }); });
-        ctxItem(m, A.mem ? 'Versuchsaufbau schließen …' : 'Versuchsaufbau löschen …', '', () => { aeCloseCtx(); post('aufbauDelete', { key: part.key }); }).classList.add('ae-danger');
+        // seit 0.20.0: Speichern unter und Löschen nur noch über die eigenen Symbole in der Menüleiste
       } else if (c.kind === 'part') {
         const p = cfgPart(c.ref); if (!p) { AE.ctx = null; return; }
         const lib = (aeLibEntry(p.typ) || {}).name || p.typ;

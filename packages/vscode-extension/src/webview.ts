@@ -66,6 +66,7 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
     background: radial-gradient(120% 90% at 50% 0%, var(--card2), var(--card)); border: 1px solid #33405a;
     box-shadow: 0 6px 22px rgba(0,0,0,.28); }
   .stage svg { display: block; margin: 0 auto; width: 100%; height: auto; max-height: 380px; }
+  .stage .xn { display: none; }
   .stage text { font-family: var(--vscode-font-family), system-ui, sans-serif; }
   .car { cursor: grab; touch-action: none; }
   .pbtn { cursor: pointer; touch-action: none; }
@@ -105,7 +106,7 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
   #more-btn:disabled { opacity: .45; }
   .moremenu button.mi[hidden] { display: none; }
   /* Fokus-/Beamermodus (seit 0.19.0): nur die Lernsituation bzw. der Versuchsaufbau, kleine Leiste oben rechts */
-  body.focus .hx, body.focus #side, body.focus #crumb, body.focus #con-wrap, body.focus .stats, body.focus #file, body.focus #view-parts details { display: none !important; }
+  body.focus .hx, body.focus #side, body.focus #crumb, body.focus #con-wrap, body.focus #sim-det, body.focus #split-head, body.focus #view-parts details { display: none !important; }
   body.focus .stage { max-width: none; }
   #fbar { position: fixed; top: 10px; right: 14px; z-index: 70; display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 10px;
     background: var(--vscode-editorWidget-background, #252526); border: 1px solid var(--vscode-editorWidget-border, #454545); box-shadow: 0 4px 16px rgba(0,0,0,.3); transition: opacity .3s; }
@@ -161,38 +162,52 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
   .hx .sv .moremenu .mi { align-items: center; white-space: nowrap; }
   .hx .sv .moremenu .mi .ic { width: 16px; opacity: .8; text-align: center; flex: none; }
   #main.split > #crumb { display: none !important; }
+  /* seit 0.20.0: schmale Leiste über der zweiten Hälfte mit Bereichsname und ✕ (schließt die Teilung, die Lernsituation bleibt) */
+  #split-head { display: none; }
+  #main.split > #split-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; grid-column: 3; grid-row: 1 / span 40; align-self: start; position: relative; z-index: 2;
+    min-height: 30px; padding: 0 2px 0 6px; margin-bottom: 8px; border-bottom: 1px solid var(--vscode-panel-border, #444); }
+  #split-head b { font-weight: 600; font-size: .92em; opacity: .85; }
+  #split-close { background: transparent; color: inherit; border: 0; border-radius: 5px; width: 28px; height: 26px; padding: 0; font-size: 15px; line-height: 1; }
+  #split-close:hover { background: var(--vscode-toolbar-hoverBackground, rgba(128,128,128,.25)); }
   /* Seiten getauscht (seit 0.18.2): die Lernsituation steht rechts */
-  #main.split.swap #view-parts, #main.split.swap #con-wrap, #main.split.swap .stats { grid-column: 3; }
+  #main.split.swap #view-parts, #main.split.swap #con-wrap { grid-column: 3; }
+  #main.split.swap > #split-head { grid-column: 1; }
   #main.split.swap #view-timing, #main.split.swap > #tab-dbg, #main.split.swap > #tab-mqtt { grid-column: 1; }
   #main.split.swapping #view-parts, #main.split.swapping #view-timing, #main.split.swapping > #tab-dbg, #main.split.swapping > #tab-mqtt { animation: swapin .22s ease-out; }
   @keyframes swapin { from { opacity: .25; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { #main.split.swapping * { animation: none !important; } }
   #main.split { display: grid; grid-template-columns: minmax(0, var(--sl, 46%)) 12px minmax(0, 1fr); align-items: start; }
   #main.split > #tab-hw { display: contents !important; }
-  #main.split #view-parts, #main.split #con-wrap, #main.split .stats { grid-column: 1; min-width: 0; }
-  #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt { grid-column: 3; grid-row: 1 / span 40; min-width: 0; }
+  #main.split #view-parts, #main.split #con-wrap { grid-column: 1; min-width: 0; }
+  #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt { grid-column: 3; grid-row: 1 / span 40; min-width: 0; padding-top: 40px; }
   #main.split > #split-bar { display: block; grid-column: 2; grid-row: 1 / span 40; align-self: stretch; min-height: 300px; cursor: col-resize; position: relative; }
   #main.split > #split-bar::before { content: ''; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px; border-radius: 1px; background: var(--vscode-panel-border, #444); }
   #main.split > #split-bar:hover::before, #main.split > #split-bar:focus-visible::before { background: var(--vscode-focusBorder, #4aa3ff); width: 3px; }
-  #main.split > #file { grid-column: 1 / -1; }
+  #main.split > #sim-det { grid-column: 1 / -1; }
   #main.split .stage { max-width: none; }
   #main.split .tmgrid { grid-template-columns: minmax(0, 1fr); }
   #main.split svg.tmd { min-width: 560px; }
   #main.split .chipcard { grid-template-columns: minmax(0, 1fr); }
   #main.split .chipcard .pdet { border-left: 0; border-top: 1px solid var(--cc-line); }
   @media (max-width: 1000px) {
-    #main.split { display: block; } #main.split > #split-bar { display: none; }
-    #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt { border-top: 1px solid var(--vscode-panel-border, #444); padding-top: 10px; margin-top: 10px; }
-    /* seit 0.19.1: ⇄ tauscht im schmalen Fenster oben und unten */
-    #main.split.swap { display: flex; flex-direction: column; }
-    #main.split.swap #view-timing, #main.split.swap > #tab-dbg, #main.split.swap > #tab-mqtt { order: -1; border-top: 0; padding-top: 0; margin-top: 0; }
+    /* seit 0.19.1: ⇄ tauscht im schmalen Fenster oben und unten; seit 0.20.0 steht die Leiste mit ✕ über der zweiten Ansicht */
+    #main.split { display: flex; flex-direction: column; } #main.split > #split-bar { display: none; }
+    #main.split > #split-head { order: 1; margin-top: 10px; } #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt { order: 2; padding-top: 0; }
+    #main.split > #sim-det { order: 3; }
+    #main.split.swap > #split-head { order: -2; margin-top: 0; } #main.split.swap #view-timing, #main.split.swap > #tab-dbg, #main.split.swap > #tab-mqtt { order: -1; }
     #main.split.swap #view-parts { border-top: 1px solid var(--vscode-panel-border, #444); padding-top: 10px; margin-top: 10px; }
   }
     background: transparent; border: 1px solid var(--vscode-panel-border, #555); }
   .pintag { cursor: pointer; }
   .pintag:hover rect { stroke-width: 2.5; }
-  #main.on-start > #file { display: none; }
-  #file { opacity: .65; font-size: .88em; margin-top: 10px; word-break: break-all; }
+  #main.on-start > #sim-det { display: none; }
+  #file { opacity: .65; font-size: .88em; margin-top: 8px; word-break: break-all; }
+  /* seit 0.20.0: Zustand, Zeit, Zyklen, PC, Geschwindigkeit und Datei eingeklappt unter „Details“ */
+  #sim-det { margin-top: 12px; }
+  #sim-det > summary { cursor: pointer; font-size: .88em; opacity: .7; width: max-content; list-style: none; }
+  #sim-det > summary::-webkit-details-marker { display: none; }
+  #sim-det > summary::before { content: '▸ '; } #sim-det[open] > summary::before { content: '▾ '; }
+  #sim-det .stats { margin-top: 6px; }
   .tabs { display: flex; gap: 2px; margin: 4px 0 12px; border-bottom: 1px solid var(--vscode-panel-border, #444); }
   .tab { background: transparent; color: var(--vscode-foreground); border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 14px; opacity: .7; }
   .tab:hover { background: var(--vscode-toolbar-hoverBackground, rgba(128,128,128,.15)); }
@@ -218,8 +233,6 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
   nav.side .lbl { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
   nav.side .lbl small { font-size: .8em; opacity: .72; font-weight: 400; margin-top: 1px; }
   nav.side .lbl small:empty { display: none; }
-  nav.side .lbl small.use::before { content: '● '; }
-  nav.side .lbl small.use { opacity: 1; color: #1f9d55; } body.vscode-dark nav.side .lbl small.use, body.vscode-high-contrast nav.side .lbl small.use { color: #5ee08f; }
   nav.side .grp { font-size: .78em; font-weight: 600; opacity: .65; margin: 12px 8px 2px; }
   nav.side button.adv:not(.active) { opacity: .72; }
   #nav-ls-name { overflow-wrap: anywhere; }
@@ -462,8 +475,6 @@ ${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}
       <button class="mi" role="menuitemradio" aria-checked="false" data-split="timer"><span class="ck"></span><span class="ic" aria-hidden="true">◷</span>Timer</button>
       <button class="mi" role="menuitemradio" aria-checked="false" data-split="mqtt" id="split-mqtt" hidden><span class="ck"></span><span class="ic" aria-hidden="true">⇄</span>MQTT</button>
       <button class="mi" role="menuitemradio" aria-checked="false" data-split="cpu"><span class="ck"></span><span class="ic" aria-hidden="true">▦</span>Prozessor</button>
-      <div class="msep" id="split-end-sep" hidden></div>
-      <button class="mi" role="menuitem" id="split-end" hidden><span class="ck"></span><span class="ic" aria-hidden="true">✕</span>Geteilte Ansicht beenden</button>
     </div>
   </div>
   </div>
@@ -497,9 +508,9 @@ ${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}
   <div class="grp" id="grp-ls">Lernsituation</div>
   <button class="nav" id="nav-sketch" data-area="sketch" title="Lernsituation ansehen und bedienen"><span class="ic">▣</span><span class="lbl"><span id="nav-ls-name">Lernsituation</span></span></button>
   <div class="grp">Beobachten</div>
-  <button class="nav" id="nav-timing" data-area="timing" title="Signale: Pegel der Pins über der Zeit (Timing-Diagramm)"><span class="ic">∿</span><span class="lbl">Signale<small id="use-timing"></small></span></button>
-  <button class="nav" id="nav-pins" data-area="pins" title="Pins: wie jeder Anschluss des Controllers eingestellt ist"><span class="ic">⌗</span><span class="lbl">Pins<small id="use-pins"></small></span></button>
-  <button class="nav" id="nav-timer" data-area="timer" title="Timer: Zähler, Takt, PWM und Interrupts"><span class="ic">◷</span><span class="lbl">Timer<small id="use-timer"></small></span></button>
+  <button class="nav" id="nav-timing" data-area="timing" title="Signale: Pegel der Pins über der Zeit (Timing-Diagramm)"><span class="ic">∿</span><span class="lbl">Signale</span></button>
+  <button class="nav" id="nav-pins" data-area="pins" title="Pins: wie jeder Anschluss des Controllers eingestellt ist"><span class="ic">⌗</span><span class="lbl">Pins</span></button>
+  <button class="nav" id="nav-timer" data-area="timer" title="Timer: Zähler, Takt, PWM und Interrupts"><span class="ic">◷</span><span class="lbl">Timer</span></button>
   <button class="nav" id="nav-mqtt" data-area="mqtt" title="MQTT: Ablauf, Pakete, Broker, AT-Befehle" hidden><span class="ic">⇄</span><span class="lbl">MQTT</span></button>
   <div class="grp">Für Fortgeschrittene</div>
   <button class="nav adv" id="nav-cpu" data-area="cpu" title="Prozessor: Assembler, Codespeicher, Stack, Pipeline – Schritt für Schritt"><span class="ic">▦</span><span class="lbl">Prozessor</span></button>
@@ -508,18 +519,12 @@ ${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}
 <div class="main" id="main">
 <div id="crumb" hidden><button type="button" id="crumb-back" title="Zurück zur Lernsituation">‹ Lernsituation</button><span class="path"><b id="crumb-here"></b></span></div>
 <div id="split-bar" hidden role="separator" aria-orientation="vertical" aria-label="Breite der beiden Hälften ändern" tabindex="0" title="Ziehen: Breite ändern · Doppelklick: halbe-halbe"></div>
+<div id="split-head" hidden><b id="split-name"></b><button type="button" id="split-close" title="Geteilte Ansicht schließen" aria-label="Geteilte Ansicht schließen">✕</button></div>
 ${START_HTML}
 <section id="tab-hw" hidden>
 <div id="view-parts"><p id="desc"></p><div class="stage" id="stage-box"><div id="stage"></div></div>${CROSSING_HTML}</div>
 <div id="view-timing" hidden>${TIMING_HTML}</div>
 ${CONSOLE_HTML}
-<dl class="stats">
-  <dt>Zustand</dt><dd id="s-state">–</dd>
-  <dt>Simulierte Zeit</dt><dd id="s-time">–</dd>
-  <dt>Zyklen</dt><dd id="s-cycles">–</dd>
-  <dt>PC</dt><dd id="s-pc">–</dd>
-  <dt>Geschwindigkeit</dt><dd id="s-factor">–</dd>
-</dl>
 </section>
 <section id="tab-dbg" hidden>
   <div class="dbgbar">
@@ -646,7 +651,16 @@ ${CONSOLE_HTML}
 </section>
 </section>
 ${MQTT_HTML}
+<details id="sim-det"><summary>Details</summary>
+<dl class="stats">
+  <dt>Zustand</dt><dd id="s-state">–</dd>
+  <dt>Simulierte Zeit</dt><dd id="s-time">–</dd>
+  <dt>Zyklen</dt><dd id="s-cycles">–</dd>
+  <dt>PC</dt><dd id="s-pc">–</dd>
+  <dt>Geschwindigkeit</dt><dd id="s-factor">–</dd>
+</dl>
 <div id="file">Keine Firmware geladen.</div>
+</details>
 </div>
 </div>
 <script nonce="${nonce}">
@@ -668,11 +682,14 @@ ${MQTT_HTML}
     t.textContent = str;
     return t;
   }
+  // seit 0.20.0: Erklärtexte und Zusatzangaben in den Zeichnungen ausgeblendet (stehen im Handbuch)
+  function xn(t) { t.classList.add('xn'); return t; }
+  // Pin-Schild: seit 0.20.0 nur der Pin-Name (z. B. PA11), ohne „Port A · rot“; Größe bleibt, damit die Leitungen passen
   function pinTag(parent, cx, y, title, sub, fill) {
     const w = 112, h = sub ? 46 : 32;
     el('rect', { x: cx - w / 2, y, width: w, height: h, rx: 8, fill: '#10151f', stroke: fill, 'stroke-width': 1.6 }, parent);
-    text(parent, cx, y + (sub ? 20 : 21), title, 16, fill, 700);
-    if (sub) text(parent, cx, y + 37, sub, 11.5, '#9aa7bd');
+    text(parent, cx, y + h / 2 + 6, title, 16, fill, 700);
+    if (sub) xn(text(parent, cx, y + 37, sub, 11.5, '#9aa7bd'));
   }
   /** Gibt { update(outputs) } zurück. Jede Bauteilart legt sich in ein <g>. */
   function drawLed(g, part, id) {
@@ -784,14 +801,14 @@ ${MQTT_HTML}
         const tx = 132 + i * 58;
         el('rect', { x: tx - 27, y: 60, width: 54, height: 44, rx: 7, fill: '#10151f', stroke: seg.color, 'stroke-width': 1.5 }, top);
         text(top, tx, 79, seg.signal, 13, seg.color, 700);
-        text(top, tx, 96, 'Seg. ' + seg.label.slice(-1), 11, '#9aa7bd');
+        xn(text(top, tx, 96, 'Seg. ' + seg.label.slice(-1), 11, '#9aa7bd'));
       });
       // Sammelleitung: je Segment eine Leitung von der Anzeige zum Pin-Schild (unter den Schildern zusammengefasst)
       const busY = 116, lastX = 132 + (disp.segments.length - 1) * 58;
       let bus = 'M' + (dx0 + 78) + ' ' + busY + ' H' + lastX;
       disp.segments.forEach(function (seg, i) { bus += ' M' + (132 + i * 58) + ' ' + busY + ' V103'; });
       el('path', { d: bus, stroke: '#c9ced8', 'stroke-width': 3, 'stroke-linecap': 'round', fill: 'none' }, top);
-      text(top, 330, 52, disp.label + ' (gemeinsame Kathode: Segment leuchtet bei HIGH)', 12, '#9aa7bd');
+      text(top, 330, 52, disp.label, 12, '#9aa7bd');
     }
 
     g = el('g', { transform: 'translate(0,' + dy + ')' }, top);
@@ -841,7 +858,7 @@ ${MQTT_HTML}
     el('path', { d: 'M' + (lp.x + lp.w / 2) + ' ' + (lp.y + lp.h) + ' V264', stroke: '#c9ced8', 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' }, g);
     pinTag(g, lp.x + lp.w / 2, 262, loop.signal, loop.pinNote + ' · Eingang', '#ffcf5a');
     const stateTxt = text(g, 150, 100, 'Schleife frei', 14, '#9aa7bd', 700);
-    text(g, 150, 82, 'Auto mit der Maus ziehen (bleibt in seiner Spur)', 12, '#9aa7bd');
+    xn(text(g, 150, 82, 'Auto mit der Maus ziehen (bleibt in seiner Spur)', 12, '#9aa7bd'));
 
     // Auto (von oben, fährt nach rechts) – bleibt in der rechten Spur
     const CW = 88, CH = 40;
@@ -1017,7 +1034,7 @@ ${MQTT_HTML}
       b.grp.addEventListener('keyup', function (ev) { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); byKey = false; applyPress(b, sig, false); } });
       b.grp.addEventListener('blur', function () { if (byKey) { byKey = false; applyPress(b, sig, false); } });
     });
-    text(g, 400, 112, 'Maus gedrückt halten oder Leertaste', 11, '#9aa7bd');
+    xn(text(g, 400, 112, 'Maus gedrückt halten oder Leertaste', 11, '#9aa7bd'));
 
     // ---- 7-Segment-Anzeige (rechts)
     const dx0 = 618, dy0 = 40;
@@ -1036,12 +1053,12 @@ ${MQTT_HTML}
       segUps.push(function (out) { const on = !!out[seg.signal]; segOn[i] = on ? 1 : 0; lit.setAttribute('opacity', on ? 1 : 0); dim.setAttribute('opacity', on ? 0 : 0.12); });
       const ty = dy0 + 6 + i * 30;
       el('rect', { x: 788, y: ty, width: 104, height: 26, rx: 6, fill: '#10151f', stroke: seg.color, 'stroke-width': 1.4 }, g);
-      text(g, 840, ty + 18, seg.signal + ' · Seg. ' + seg.label.slice(-1), 12.5, seg.color, 700);
+      text(g, 840, ty + 18, seg.signal, 12.5, seg.color, 700);
       el('path', { d: 'M' + (dx0 + 140) + ' ' + (ty + 13) + ' H788', stroke: '#c9ced8', 'stroke-opacity': 0.55, 'stroke-width': 1.5, fill: 'none' }, g);
     });
     const DIGITS = { 63: '0', 6: '1', 91: '2', 79: '3', 102: '4', 109: '5', 125: '6', 7: '7', 127: '8', 111: '9', 64: '–', 0: '(aus)' };
     const digitTxt = text(g, dx0 + 70, 274, 'Anzeige: –', 13, '#e8edf5', 700);
-    text(g, dx0 + 70, 290, 'gemeinsame Kathode: Segment an bei HIGH', 10.5, '#9aa7bd');
+    xn(text(g, dx0 + 70, 290, 'gemeinsame Kathode: Segment an bei HIGH', 10.5, '#9aa7bd'));
 
     // ---- Verdrahtung (unten links): Taster gegen Masse
     const wire = el('g', {}, g);
@@ -1061,7 +1078,7 @@ ${MQTT_HTML}
         const lv = text(wire, 80, y + 64, '', 11.5, '#9aa7bd', 700);
         levelTxt[sg.signal] = lv;
       });
-      text(wire, 190, 482, 'Pull-up im Controller: pinMode(…, INPUT_PULLUP)', 11, '#9aa7bd');
+      xn(text(wire, 190, 482, 'Pull-up im Controller: pinMode(…, INPUT_PULLUP)', 11, '#9aa7bd'));
     }
     drawWire();
 
@@ -1072,7 +1089,7 @@ ${MQTT_HTML}
     const px0 = SX + 44, px1 = SX + SW - 26, py0 = SY + 118, py1 = SY + 156;
     const scope = el('g', {}, g);
     const info1 = text(g, SX + 14, SY + 76, '', 12, '#ffcf5a', 700); info1.setAttribute('text-anchor', 'start');
-    const info2 = text(g, SX + 14, SY + 92, '', 11, '#9aa7bd'); info2.setAttribute('text-anchor', 'start');
+    const info2 = xn(text(g, SX + 14, SY + 92, '', 11, '#9aa7bd')); info2.setAttribute('text-anchor', 'start');
     // Bedienung: Prellen an/aus und Dauer
     const ctl = el('g', {}, g);
     function drawCtl() {
@@ -1204,8 +1221,10 @@ ${CONSOLE_JS}
   let lastStateSnap = null;
   function render(scenario) {
     current = scenario;
-    $('desc').textContent = scenario.description || '';
-    $('desc').hidden = !scenario.description;
+    // seit 0.20.0: im Versuchsaufbau steht die Aufgabe nicht mehr über der Fläche, sondern unter „Beschreibung“
+    const isAufbau = scenario.parts.some((p) => p.type === 'aufbau');
+    $('desc').textContent = isAufbau ? '' : scenario.description || '';
+    $('desc').hidden = isAufbau || !scenario.description;
     const stage = $('stage');
     stage.textContent = '';
     updaters = [];
@@ -1313,7 +1332,7 @@ ${CONSOLE_JS}
     const mq = (s.parts || []).some((x) => x.type === 'weather');
     $('nav-mqtt').hidden = !mq; $('split-mqtt').hidden = !mq;
     if (!mq && $('nav-mqtt').classList.contains('active')) showArea('sketch');
-    setTimeout(() => { markPinTags(); navUseKey = ''; navUse(lastSnap); }, 0);
+    setTimeout(() => { markPinTags(); }, 0);
   }
   // Pinschilder der Lernsituation (z. B. „PA11 · A4“): Klick öffnet „Pins“ mit diesem Pin
   function markPinTags() {
@@ -1424,7 +1443,7 @@ ${CONSOLE_JS}
     $('main').classList.toggle('swap', split && SPLIT.swap);
     $('swap-btn').hidden = !split;
     $('split-btn').classList.toggle('on', split);
-    $('split-end').hidden = !split; $('split-end-sep').hidden = !split;
+    $('split-head').hidden = !split; if (split) $('split-name').textContent = AREA_NAME[area];
     document.querySelectorAll('#split-menu [data-split]').forEach((b) => {
       const on = split && b.dataset.split === area;
       b.setAttribute('aria-checked', on ? 'true' : 'false'); b.querySelector('.ck').textContent = on ? '✓' : '';
@@ -1451,7 +1470,8 @@ ${CONSOLE_JS}
   const splitMenu = (open) => { $('split-menu').hidden = !open; $('split-btn').setAttribute('aria-expanded', open ? 'true' : 'false'); };
   $('split-btn').onclick = (e) => { e.stopPropagation(); splitMenu($('split-menu').hidden); if (!$('split-menu').hidden) { const f = $('split-menu').querySelector('[aria-checked="true"]') || $('split-menu').querySelector('.mi:not([hidden])'); if (f) f.focus(); } };
   document.querySelectorAll('#split-menu [data-split]').forEach((b) => { b.onclick = () => { splitMenu(false); SPLIT.on = true; saveState({ split: true }); showArea(b.dataset.split); }; });
-  $('split-end').onclick = () => { splitMenu(false); splitSet(false); };
+  // seit 0.20.0: ✕ in der Leiste der zweiten Hälfte schließt sie; die Lernsituation bleibt (auch wenn sie rechts steht)
+  $('split-close').onclick = () => { SPLIT.on = false; saveState({ split: false }); showArea('sketch'); };
   document.addEventListener('pointerdown', (e) => { if (!$('split-menu').hidden && !$('sv').contains(e.target)) splitMenu(false); });
   $('split-menu').addEventListener('keydown', (e) => {
     const items = [].filter.call($('split-menu').querySelectorAll('.mi'), (x) => !x.hidden);
@@ -1481,29 +1501,6 @@ ${CONSOLE_JS}
   document.querySelectorAll('nav.side button[data-area]').forEach((b) => { b.onclick = () => showArea(b.dataset.area); });
   document.querySelectorAll('.tab[data-sub]').forEach((b) => { b.onclick = () => showArea(b.dataset.sub === 'chip' ? 'pins' : b.dataset.sub === 'timer' ? 'timer' : 'cpu', b.dataset.sub); });
   $('crumb-back').onclick = () => showArea('sketch');
-  // „Dazu ansehen“ und Untertitel der Leiste: was das Programm gerade benutzt (aus dem Zustand)
-  let navUseKey = '';
-  function navUse(s) {
-    // Pins im Einsatz (nicht analog, ohne Programmieranschluss PA13/PA14); die Pins der Lernsituation zuerst
-    const usedHere = {};
-    { // alle „signal“-Angaben der gewählten Lernsituation (Lampen, Taster, Schleifen, Segmente …)
-      const walk = (o, d) => { if (!o || typeof o !== 'object' || d > 6) return; if (typeof o.signal === 'string') usedHere[o.signal] = true; Object.keys(o).forEach((k) => walk(o[k], d + 1)); };
-      const sc = DATA.scenarios.find((x) => x.id === curScenario); if (sc) walk(sc.parts, 0);
-    }
-    const pins = (s && s.pins || []).filter((p) => p.mode !== 'analog' && p.name !== 'PA13' && p.name !== 'PA14').map((p) => p.name)
-      .sort((x, y) => (usedHere[y] ? 1 : 0) - (usedHere[x] ? 1 : 0));
-    const tims = (s && s.timersOn) || [];
-    const mq = !$('nav-mqtt').hidden;
-    const key = pins.join() + '|' + tims.join() + '|' + mq;
-    if (key === navUseKey) return;
-    navUseKey = key;
-    const set = (id, on, txt, off) => { const e = $(id); e.textContent = on ? txt : off; e.classList.toggle('use', !!on); };
-    const list = pins.slice(0, 3).join(', ') + (pins.length > 3 ? ' +' + (pins.length - 3) : '');
-    // seit 0.19.0 nur, was gerade benutzt wird (sonst leer); „Dazu ansehen“ über der Lernsituation entfällt
-    set('use-timing', pins.length, list, '');
-    set('use-pins', pins.length, pins.length + (pins.length === 1 ? ' Pin im Einsatz' : ' Pins im Einsatz'), '');
-    set('use-timer', tims.length, tims.join(', ') + ' aktiv', '');
-  }
   function navMini(on) {
     $('shell').classList.toggle('mini', on);
     $('nav-fold').querySelector('.ic').textContent = on ? '»' : '«';
@@ -2537,7 +2534,6 @@ ${CONSOLE_JS}
       $('st-word').textContent = { empty: 'Kein Programm', ready: 'Bereit', running: 'Läuft', paused: 'Angehalten', halted: 'Angehalten', error: 'Fehler' }[s.state] || s.state;
       $('st-time').textContent = s.state === 'empty' ? '' : '· ' + s.simSeconds.toFixed(2).replace('.', ',') + ' s';
     }
-    navUse(s);
     const running = s.state === 'running';
     $('start').disabled = !(s.state === 'ready' || s.state === 'paused');
     $('pause').disabled = !running;

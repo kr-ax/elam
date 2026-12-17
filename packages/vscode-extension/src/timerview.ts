@@ -17,6 +17,9 @@
 export const TIMER_CSS = String.raw`
   .tmbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 8px; }
   .tmbar label { display: inline-flex; align-items: center; gap: 6px; opacity: .9; }
+  /* seit 0.20.0: ohne „Details“ nur Überschriften und Werte; Erklärklappen erst mit „Details“, Rechner eingeklappt */
+  #sub-timer:not(.tmdet) svg.tmd text.s:not(.keep), #sub-timer:not(.tmdet) svg.tmd text.w { display: none; }
+  #sub-timer:not(.tmdet) .tmfold:not(.tmcalc) { display: none; }
   .tmwrap { overflow-x: auto; border: 1px solid var(--vscode-panel-border, #444); border-radius: 6px; background: var(--vscode-editor-background); }
   svg.tmd { display: block; width: 100%; min-width: 820px; height: auto; }
   svg.tmd text { font-family: var(--vscode-font-family), system-ui, sans-serif; font-size: 13px; fill: var(--vscode-foreground); }
@@ -76,8 +79,6 @@ export const TIMER_CSS = String.raw`
   .tmfb:focus-visible { outline: 1px solid #4aa3ff; outline-offset: 2px; }
   .tmfb::before { content: '▸'; color: #4aa3ff; }
   .tmfold.open .tmfb::before { content: '▾'; }
-  .tmfb::after { content: 'einblenden'; margin-left: auto; font-weight: 400; font-size: .8em; opacity: .6; }
-  .tmfold.open .tmfb::after { content: 'ausblenden'; }
   table.tmcc { border-collapse: collapse; font-size: .95em; margin-top: 4px; }
   table.tmcc th, table.tmcc td { padding: 2px 8px; border-bottom: 1px solid var(--vscode-panel-border, #444); text-align: left; }
 `;
@@ -94,10 +95,9 @@ export const TIMER_HTML = String.raw`
       <option value="0.00001">0,00001×</option>
     </select>
   </label>
-  <button type="button" class="ibtn" data-info="timer" title="Erklärung ein-/ausblenden" aria-expanded="false">i</button>
+  <label class="tmdetl" title="Zusatzangaben im Blockschaltbild und Erklärungen einblenden"><input type="checkbox" id="tm-det"> Details</label>
   <span class="hint" id="tm-state"></span>
 </div>
-<div class="ibox" data-ibox="timer" hidden><button type="button" class="ix" data-info="timer" title="Ausblenden" aria-label="Erklärung ausblenden">✕</button><p class="hint">Hardware-Timer als Blockschaltbild: Die Werte kommen live aus der Simulation. Mit der <b>Zeitlupe</b> sieht man, wie der Vorteiler und der Zähler hochzählen. Im Debug-Modus zeigt jeder Einzelschritt den genauen Stand.</p></div>
 <div class="tmwrap">
 <svg class="tmd" id="tm-svg" viewBox="0 0 1000 470" role="img" aria-label="Blockschaltbild des Hardware-Timers">
   <defs><marker id="tm-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker></defs>
@@ -141,21 +141,21 @@ export const TIMER_HTML = String.raw`
   <line class="sw" id="tm-sw-uie" x1="438" y1="203" x2="380" y2="180"/>
   <text class="h" x="346" y="140">Interrupt-Freigabe</text>
   <text class="s" x="350" y="170">UIE (DIER Bit 0)</text>
-  <text class="s" x="372" y="232" id="tm-uie">aus</text>
+  <text class="s keep" x="372" y="232" id="tm-uie">aus</text>
   <path class="wire" id="tm-w-irq" d="M378,203 L342,203" marker-end="url(#tm-ah)"/>
 
   <!-- NVIC -->
   <rect class="blk" id="tm-b-nvic" x="190" y="152" width="150" height="102" rx="6"/>
   <text class="h" x="202" y="172" id="tm-nvic-h">NVIC · IRQ –</text>
-  <circle class="led" id="tm-l-en" cx="208" cy="194" r="6"/><text class="s" x="220" y="198">freigegeben (ISER)</text>
-  <circle class="led" id="tm-l-pend" cx="208" cy="216" r="6"/><text class="s" x="220" y="220">anstehend</text>
-  <circle class="led" id="tm-l-act" cx="208" cy="238" r="6"/><text class="s" x="220" y="242">Handler läuft</text>
+  <circle class="led" id="tm-l-en" cx="208" cy="194" r="6"/><text class="s keep" x="220" y="198">freigegeben (ISER)</text>
+  <circle class="led" id="tm-l-pend" cx="208" cy="216" r="6"/><text class="s keep" x="220" y="220">anstehend</text>
+  <circle class="led" id="tm-l-act" cx="208" cy="238" r="6"/><text class="s keep" x="220" y="242">Handler läuft</text>
   <path class="wire" id="tm-w-isr" d="M190,203 L162,203" marker-end="url(#tm-ah)"/>
 
   <!-- Interrupt-Handler -->
   <rect class="blk" id="tm-b-isr" x="14" y="152" width="146" height="102" rx="6"/>
   <text class="h" x="24" y="172">Interrupt-Handler</text>
-  <text class="s" x="24" y="190" id="tm-isr-n">–</text>
+  <text class="s keep" x="24" y="190" id="tm-isr-n">–</text>
   <text class="v" x="24" y="216" id="tm-isr-c">0 Aufrufe</text>
   <text class="s" x="24" y="236">ruft deine ISR auf,</text>
   <text class="s" x="24" y="250">löscht UIF</text>
@@ -190,12 +190,12 @@ export const TIMER_HTML = String.raw`
   <!-- Zähltakt -->
   <path class="wire" id="tm-w-cnt" d="M490,352 L556,352" marker-end="url(#tm-ah)"/>
   <text class="w" x="494" y="344">Zähltakt</text>
-  <text class="s" x="494" y="372" id="tm-fcnt"></text>
+  <text class="s keep" x="494" y="372" id="tm-fcnt"></text>
 
   <!-- Counter -->
   <rect class="blk" id="tm-b-cnt" x="556" y="288" width="210" height="138" rx="6"/>
   <text class="h" x="568" y="308">Zähler CNT</text>
-  <text class="s" x="662" y="308" id="tm-dir">aufwärts ↑</text>
+  <text class="s keep" x="662" y="308" id="tm-dir">aufwärts ↑</text>
   <text class="big" x="568" y="344" id="tm-cnt">–</text>
   <rect class="trk" x="568" y="356" width="186" height="12" rx="3"/>
   <rect class="bar" id="tm-cnt-bar" x="568" y="356" width="0" height="12" rx="3"/>
@@ -232,8 +232,8 @@ export const TIMER_HTML = String.raw`
 </div>
 
 <div class="tmgrid">
-  <div class="tmcard">
-    <h3>Rechner: Periodendauer → Vorteiler und Überlauf</h3>
+  <div class="tmcard tmfold tmcalc" data-ifold="tm-c1">
+    <h3><button type="button" class="tmfb" data-info="tm-c1" aria-expanded="false">Rechner: Periodendauer → Vorteiler und Überlauf</button></h3>
     <div class="tmin">
       <label>Timertakt <input type="number" id="tc-clk1" value="48" min="0.001" step="any"> MHz</label>
       <label>Periodendauer T <input type="number" id="tc-t" value="1" min="0" step="any"></label>
@@ -241,8 +241,8 @@ export const TIMER_HTML = String.raw`
     </div>
     <div id="tc-out1"></div>
   </div>
-  <div class="tmcard">
-    <h3>Rechner: Frequenz → Vorteiler und Überlauf</h3>
+  <div class="tmcard tmfold tmcalc" data-ifold="tm-c2">
+    <h3><button type="button" class="tmfb" data-info="tm-c2" aria-expanded="false">Rechner: Frequenz → Vorteiler und Überlauf</button></h3>
     <div class="tmin">
       <label>Timertakt <input type="number" id="tc-clk2" value="48" min="0.001" step="any"> MHz</label>
       <label>Frequenz f <input type="number" id="tc-f" value="1" min="0" step="any"></label>
@@ -269,6 +269,10 @@ export const TIMER_HTML = String.raw`
 
 export const TIMER_JS = String.raw`
   // ---------- Timer-Seite ----------
+  // seit 0.20.0: Kästchen „Details“ blendet Zusatzangaben und Erklärklappen ein (Zustand bleibt gemerkt)
+  { const box = $('tm-det'); box.checked = !!(vscode.getState() || {}).tmDet;
+    const apply = () => { $('sub-timer').classList.toggle('tmdet', box.checked); };
+    box.onchange = () => { apply(); saveState({ tmDet: box.checked }); }; apply(); }
   let tmName = (vscode.getState() || {}).tmName || '';
   let tmPrevUpd = -1, tmPrevName = '', tmHotUntil = 0;
   const tmFmt = (n, d) => Number(n).toLocaleString('de-DE', { maximumFractionDigits: d == null ? 0 : d });

@@ -14,7 +14,7 @@ export const CROSSING_CSS = String.raw`
   #scene-ui { max-width: 980px; margin-top: 10px; }
   .xbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 8px; }
   .xbar label { display: inline-flex; gap: 6px; align-items: center; }
-  .xbar .xhint { opacity: .7; font-size: 12px; }
+  .xbar .xhint { display: none; }   /* seit 0.20.0: Bedienhinweise nur im Handbuch bzw. im Tooltip */
   .xnext { opacity: .8; font-variant-numeric: tabular-nums; }
   .xsum { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
   .xsum b { font-weight: 600; }
@@ -101,7 +101,7 @@ export const CROSSING_JS = String.raw`
     el('path', { d: 'M' + XL + ' ' + (TY - 8) + ' H' + XR + ' M' + XL + ' ' + (TY + 8) + ' H' + XR, stroke: '#c9ced8', 'stroke-width': 2.6, fill: 'none' }, g);
     // Autos: über dem Gleis, unter dem Zug
     const carLayer = el('g', {}, g);
-    text(g, XL + 2, TY + 30, 'Zug fährt nach rechts →', 11, '#9aa7bd', 400, 'start');
+    xn(text(g, XL + 2, TY + 30, 'Zug fährt nach rechts →', 11, '#9aa7bd', 400, 'start'));
 
     // Gleiskontakte E und A mit Pin-Schildern
     function contact(sM, letter, sig, up) {
@@ -135,7 +135,7 @@ export const CROSSING_JS = String.raw`
         const dim = el('circle', { cx: cx + dx, cy: cy + 37, r: 7, fill: '#ff4040', opacity: 0.18 }, g);
         const lit = el('circle', { cx: cx + dx, cy: cy + 37, r: 7, fill: '#ff6a6a', opacity: 0 }, g);
         lampEls[i].push({ glow, dim, lit });
-        text(g, cx + dx, cy + 60, part.lamps[i].signal, 9.5, '#9aa7bd', 600);
+        xn(text(g, cx + dx, cy + 60, part.lamps[i].signal, 9.5, '#9aa7bd', 600));
       });
     }
     crossbuck(roadL - 44, 96);
@@ -200,7 +200,7 @@ export const CROSSING_JS = String.raw`
     el('title', {}, warn).textContent = 'Beinahe-Unfall!';
     el('path', { d: 'M' + roadC + ' ' + (TY - 84) + ' l17 30 h-34 z', fill: '#ffcf5a', stroke: '#10151f', 'stroke-width': 2 }, warn);
     text(warn, roadC, TY - 59, '!', 20, '#10151f', 800);
-    const hint = text(g, XL, 428, '', 12, '#9aa7bd', 400, 'start');
+    const hint = xn(text(g, XL, 428, '', 12, '#9aa7bd', 400, 'start'));
 
     // ---- Bedienleiste, Zusammenfassung, Ergebniskarten (HTML unter der Zeichnung)
     const ui = $('scene-ui');
@@ -216,7 +216,7 @@ export const CROSSING_JS = String.raw`
     sel.value = String(interval);
     sel.onchange = () => { interval = Number(sel.value); saveState({ sceneInterval: interval }); post('scene', { id: SCENE, intervalS: interval }); };
     lab.appendChild(sel);
-    const nxt = document.createElement('span'); nxt.className = 'xnext'; nxt.id = 'x-next';
+    const nxt = document.createElement('span'); nxt.className = 'xnext xhint';   // seit 0.20.0 ausgeblendet: steht schon in der Statuszeile der Zeichnung nxt.id = 'x-next';
     bar.appendChild(bNow); bar.appendChild(lab); bar.appendChild(nxt);
     // Seit 0.9.0 keine Ergebniskarten und keine Punkte mehr (Wunsch des Nutzers); das Modell rechnet die
     // Auswertung weiter (Tests), die Oberfläche zeigt sie nicht.
@@ -308,8 +308,9 @@ export const CROSSING_JS = String.raw`
     const box = $('info');
     box.textContent = '';
     const inf = scenario.info;
-    box.hidden = !inf;
-    if (!inf) return;
+    const aufg = scenario.parts.some((p) => p.type === 'aufbau') ? (scenario.description || '') : '';   // seit 0.20.0
+    box.hidden = !inf && !aufg;
+    if (!inf && !aufg) return;
     const d = document.createElement('details'); d.id = 'info-d';
     d.open = !!(vscode.getState() || {}).infoOpen;
     d.addEventListener('toggle', () => saveState({ infoOpen: d.open }));
@@ -327,6 +328,8 @@ export const CROSSING_JS = String.raw`
       });
       d.appendChild(t);
     };
+    if (aufg) { h('Aufgabe'); const pa = document.createElement('p'); pa.className = 'xaufg'; pa.textContent = aufg; d.appendChild(pa); }
+    if (!inf) { box.appendChild(d); return; }
     h('Ein- und Ausgänge (aus Sicht des Mikrocontrollers)');
     table(['Pin', 'Arduino', 'Richtung', 'Bedeutung', 'Pegel'], inf.io.map((r) => [r.pin, r.arduino, r.dir === 'in' ? 'Eingang' : 'Ausgang', r.meaning, r.level]), 0);
     h('Zeitverhalten');

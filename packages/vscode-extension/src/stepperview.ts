@@ -21,9 +21,9 @@ export const STEPPER_JS = String.raw`
     });
     // Treiber-Rahmen
     el('rect', { x: 188, y: 28, width: 420, height: 482, rx: 10, fill: '#121927', stroke: '#33405a', 'stroke-width': 1.4, 'stroke-dasharray': '6 4' }, g);
-    text(g, 200, 46, 'Treiber (wie L298N-Modul): zwei H-Brücken', 12.5, C_DIM, 700, 'start');
+    text(g, 200, 46, 'Treiber: zwei H-Brücken', 12.5, C_DIM, 700, 'start');
     el('circle', { cx: 486, cy: 42, r: 3.6, fill: '#121927', stroke: '#9aa7bd', 'stroke-width': 1.5 }, g);
-    text(g, 494, 46, '= invertierter Eingang', 10.5, C_DIM, 600, 'start');
+    xn(text(g, 494, 46, '= invertierter Eingang', 10.5, C_DIM, 600, 'start'));
 
     const XL = 275, XR = 545, XM = (XL + XR) / 2;
     const bridges = [];
@@ -123,8 +123,8 @@ export const STEPPER_JS = String.raw`
       text(g, 930, y + 10.5, r[2], 11, C_DIM, 600, 'start');
       return bg;
     });
-    text(g, 1080, 46, 'Modell: 4 Schritte je Umdrehung', 10.5, C_DIM, 400, 'end');
-    text(g, 1080, 61, 'echte Motoren: 200 Schritte (1,8°)', 10.5, C_DIM, 400, 'end');
+    xn(text(g, 1080, 46, 'Modell: 4 Schritte je Umdrehung', 10.5, C_DIM, 400, 'end'));
+    xn(text(g, 1080, 61, 'echte Motoren: 200 Schritte (1,8°)', 10.5, C_DIM, 400, 'end'));
 
     // Bedienleiste (seit 0.12.1): „Nächster Schritt“ läuft bis zur nächsten Änderung der Spulenströme und hält
     // kurz danach an (Rotor steht), damit sich Stromwege und Transistoren in Ruhe ansehen lassen.

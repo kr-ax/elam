@@ -34,7 +34,7 @@ export const CONSOLE_JS = String.raw`
   const CON = { epoch: -1, seq: 0, text: '', last: 0, dec: [null, null, null], chars: 0, user: false };
   function conOpen(on) { $('con-wrap').classList.toggle('closed', !on); $('con-tog').setAttribute('aria-expanded', on ? 'true' : 'false'); }
   $('con-tog').onclick = () => { CON.user = true; conOpen($('con-wrap').classList.contains('closed')); };
-  conOpen(false); $('con-info').textContent = 'noch keine Ausgabe';
+  conOpen(false);   // seit 0.20.0: bleibt eingeklappt, bis man sie öffnet (öffnet sich nicht mehr bei der ersten Ausgabe)
   function conDecoder(n) {
     if (!CON.dec[n]) CON.dec[n] = new TextDecoder('utf-8');
     return CON.dec[n];
@@ -45,7 +45,7 @@ export const CONSOLE_JS = String.raw`
     if (c.epoch !== CON.epoch) {
       CON.epoch = c.epoch; CON.seq = 0; CON.text = ''; CON.last = 0; CON.dec = [null, null, null];
       $('con-out').textContent = '';
-      if (!CON.user) { conOpen(false); $('con-info').textContent = 'noch keine Ausgabe'; }
+      $('con-info').textContent = '';
     }
     let add = '';
     let i = 0;
@@ -71,7 +71,6 @@ export const CONSOLE_JS = String.raw`
     CON.text += add;
     if (CON.text.length > 60000) CON.text = CON.text.slice(CON.text.length - 40000);
     out.textContent = CON.text;
-    if (!CON.user && $('con-wrap').classList.contains('closed')) conOpen(true);
     if (atEnd) out.scrollTop = out.scrollHeight;
     $('con-info').textContent = (c.dropped ? c.dropped + ' Zeichen verloren · ' : '') + c.last + ' Zeichen';
   }

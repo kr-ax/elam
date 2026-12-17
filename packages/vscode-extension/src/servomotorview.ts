@@ -110,8 +110,8 @@ export const SERVOMOTOR_JS = String.raw`
     text(g, M2, 112, 'Zwischenrad', 11, C_DIM, 600);
     text(g, M3, 244, 'Abtriebsrad', 11, C_DIM, 600);
     text(g, PX, 236, 'Potentiometer', 11, C_DIM, 600);
-    text(g, PX, 250, '(gleiche Achse)', 10, C_DIM, 400);
-    text(g, 410, 274, 'Getriebe 1 : ' + SM.ratio + ' (vereinfacht): Motor dreht ' + SM.ratio + '-mal so weit wie der Hebel', 11, C_DIM, 600, 'start');
+    xn(text(g, PX, 250, '(gleiche Achse)', 10, C_DIM, 400));
+    xn(text(g, 410, 274, 'Getriebe 1 : ' + SM.ratio + ' (vereinfacht): Motor dreht ' + SM.ratio + '-mal so weit wie der Hebel', 11, C_DIM, 600, 'start'));
     const potTxt = text(g, PX, 112, '', 12, C_IST, 700);
     // Leitungen: Motor ← Elektronik (2 Adern), Poti → Elektronik, Signal → Elektronik
     const wA = el('path', { d: 'M' + (M1 - 30) + ' ' + (GY - 7) + ' H392 V318 H790', stroke: '#6c7890', 'stroke-width': 2, fill: 'none' }, g);
@@ -139,8 +139,8 @@ export const SERVOMOTOR_JS = String.raw`
     el('rect', { x: EX + 12, y: 264, width: EW - 24, height: 12, rx: 4, fill: '#10151f', stroke: '#4a566c' }, g);
     const eBar = el('rect', { x: EX + 12, y: 264, width: 0, height: 12, rx: 4, fill: '#3ddc6a' }, g);
     const eSpd = text(g, EX + EW - 12, 256, '', 11.5, C_TXT, 600, 'end');
-    text(g, EX + 12, 300, 'große Abweichung → schnell,', 10.5, C_DIM, 400, 'start');
-    text(g, EX + 12, 315, 'kleine → langsam, null → Motor steht', 10.5, C_DIM, 400, 'start');
+    xn(text(g, EX + 12, 300, 'große Abweichung → schnell,', 10.5, C_DIM, 400, 'start'));
+    xn(text(g, EX + 12, 315, 'kleine → langsam, null → Motor steht', 10.5, C_DIM, 400, 'start'));
 
     // ================= Funktionsweise
     panel(10, 350, 1080, 262, 'Funktionsweise');
@@ -185,7 +185,7 @@ export const SERVOMOTOR_JS = String.raw`
       text(g, TBX + 224, y, Math.round((ms - SM.minMs) / (SM.maxMs - SM.minMs) * 180) + '°', 12.5, C_SOLL, 700, 'start');
       text(g, TBX + 314, y, String(Math.round(duty * 65535)), 12.5, C_TXT, 600, 'start');
     });
-    text(g, TBX, TBY + 26 + 5 * RH + 14, 'Periode 20 ms (50 Hz) · Tastgrad = Pulsbreite / Periode · analogWrite-Wert = Tastgrad · 65 535', 10.5, C_DIM, 400, 'start');
+    xn(text(g, TBX, TBY + 26 + 5 * RH + 14, 'Periode 20 ms (50 Hz) · Tastgrad = Pulsbreite / Periode · analogWrite-Wert = Tastgrad · 65 535', 10.5, C_DIM, 400, 'start'));
 
     const ui = $('scene-ui');
     ui.textContent = '';

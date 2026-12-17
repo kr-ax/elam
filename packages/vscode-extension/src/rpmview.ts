@@ -64,20 +64,20 @@ export const RPM_JS = String.raw`
     // Lichtstrahl (bis zur Scheibe bzw. durch das Loch)
     const sbeam = el('path', { d: '', stroke: '#ff6b6f', 'stroke-width': 2.5, 'stroke-dasharray': '4 3' }, g);
     // Anschlüsse am Sockel
-    text(g, FX + 70, FY + 120, '+5 V · GND · OUT (offener Kollektor)', 10.5, C_DIM, 600);
+    xn(text(g, FX + 70, FY + 120, '+5 V · GND · OUT (offener Kollektor)', 10.5, C_DIM, 600));
     // Erklärung des Zustands
     const sTxt1 = text(g, 520, 520, '', 13, C_TXT, 700, 'start');
     const sTxt2 = text(g, 520, 542, '', 12, C_DIM, 600, 'start');
-    text(g, 520, 572, 'Betriebsart Dunkel-EIN: Strahl unterbrochen → Ausgangstransistor leitet → LOW.', 11.5, C_DIM, 400, 'start');
-    text(g, 520, 590, 'Licht trifft den Empfänger (Loch) → Transistor sperrt → Pull-up zieht auf HIGH.', 11.5, C_DIM, 400, 'start');
+    xn(text(g, 520, 572, 'Betriebsart Dunkel-EIN: Strahl unterbrochen → Ausgangstransistor leitet → LOW.', 11.5, C_DIM, 400, 'start'));
+    xn(text(g, 520, 590, 'Licht trifft den Empfänger (Loch) → Transistor sperrt → Pull-up zieht auf HIGH.', 11.5, C_DIM, 400, 'start'));
 
     // ================= Signal + TIM3
     el('rect', { x: 470, y: 30, width: 620, height: 420, rx: 8, fill: '#121927', stroke: '#33405a', 'stroke-dasharray': '6 4' }, g);
     text(g, 482, 48, 'TIM3 – Capture-Compare Kanal 1', 12.5, C_DIM, 700, 'start');
     // Pin-Schild
     el('rect', { x: 352, y: 178, width: 110, height: 44, rx: 7, fill: '#10151f', stroke: '#c9d3e3', 'stroke-width': 1.5 }, g);
-    text(g, 407, 197, R.pin, 15, C_TXT, 700);
-    text(g, 407, 213, R.arduino + ' · ' + R.channel, 10.5, C_DIM);
+    text(g, 407, 205, R.pin, 15, C_TXT, 700);
+    xn(text(g, 407, 213, R.arduino + ' · ' + R.channel, 10.5, C_DIM));
     // Signalverlauf
     const SX0 = 530, SX1 = 1070, SY = 110, SH = 40;
     text(g, 482, 72, 'Signal an PB4 (letzte Umdrehungen)', 11.5, C_DIM, 700, 'start');
@@ -96,7 +96,7 @@ export const RPM_JS = String.raw`
 
     // Zählerbalken
     const BX0 = 530, BX1 = 1070, BYB = 236;
-    text(g, 482, 214, 'Zähler CNT (0 … ARR), steigt mit 1 Schritt je Zähltakt', 11.5, C_DIM, 700, 'start');
+    text(g, 482, 214, 'Zähler CNT', 11.5, C_DIM, 700, 'start');
     el('rect', { x: BX0, y: BYB, width: BX1 - BX0, height: 18, rx: 3, fill: '#1d2533', stroke: '#4a566c' }, g);
     const cntFill = el('rect', { x: BX0, y: BYB, width: 0, height: 18, rx: 3, fill: '#2f5d8a' }, g);
     const cntTxt = text(g, BX0, BYB + 34, '', 11, C_TXT, 700, 'start');
@@ -107,7 +107,7 @@ export const RPM_JS = String.raw`
 
     // Rechnung
     const L = [300, 322, 344, 366, 388, 410].map((y) => text(g, 482, y, '', 13, C_TXT, 600, 'start'));
-    const hint = text(g, 482, 438, '', 11.5, C_DIM, 400, 'start');
+    const hint = xn(text(g, 482, 438, '', 11.5, C_DIM, 400, 'start'));
 
     // Bedienleiste
     const ui = $('scene-ui');

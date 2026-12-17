@@ -40,7 +40,7 @@ with sync_playwright() as p:
         check(posted('solution')[n0:] == ['bahnuebergang'], f'{tag} sendet solution bahnuebergang {posted("solution")[n0:]}')
         state('bahnuebergang', 1, 'Musterlösung: Bahnübergang mit Zug (Timer + GPIO) (eingebaut)')
         check(pg.inner_text('#prog-name') == 'Musterlösung', f'{tag} Taste zeigt „Musterlösung“')
-        check(box() == [True, False] and 'Bahnübergang' in pg.text_content('#file') and pg.inner_text('#file .fwsrc') == 'Musterlösung', f'{tag} Zustand: angekreuzt, Dateizeile mit Etikett „Musterlösung“ (seit 0.17.8)')
+        check(box() == [True, False] and 'Bahnübergang' in pg.text_content('#file') and pg.text_content('#file .fwsrc') == 'Musterlösung', f'{tag} Zustand: angekreuzt, Dateizeile mit Etikett „Musterlösung“ (seit 0.17.8)')
         # Szenario wechseln → aus, solution null
         pg.select_option('#scenario', 'besucherzaehler')
         check(box() == [False, False] and posted('solution')[-1] is None, f'{tag} Wechsel: aus und solution null')

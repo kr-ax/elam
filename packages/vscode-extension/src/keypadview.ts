@@ -23,8 +23,8 @@ export const KEYPAD_JS = String.raw`
 
     function tag(cx, y, w, title, sub) {
       const r = el('rect', { x: cx - w / 2, y: y, width: w, height: 44, rx: 7, fill: '#10151f', stroke: '#c9d3e3', 'stroke-width': 1.5 }, g);
-      const t = text(g, cx, y + 19, title, 15, C_TXT, 700);
-      text(g, cx, y + 35, sub, 10.5, C_DIM);
+      const t = text(g, cx, y + 27, title, 15, C_TXT, 700);   // seit 0.20.0 nur der Pin
+      xn(text(g, cx, y + 35, sub, 10.5, C_DIM));
       return { r: r, t: t };
     }
     function hot(tg, on, dim) {
@@ -43,7 +43,7 @@ export const KEYPAD_JS = String.raw`
 
     // ================= Matrix
     el('rect', { x: 150, y: 30, width: 500, height: 392, rx: 8, fill: '#121927', stroke: '#33405a', 'stroke-dasharray': '6 4' }, g);
-    text(g, 162, 48, 'Tastenmatrix 4×4 (Folientastatur, ohne Dioden)', 12.5, C_DIM, 700, 'start');
+    text(g, 162, 48, 'Tastenmatrix 4×4', 12.5, C_DIM, 700, 'start');
     const rowLine = [], rowHot = [], rowLv = [], rowTag = [];
     RY.forEach((y, r) => {
       rowTag.push(tag(70, y - 22, 120, K.rows[r], K.rowsArduino[r] + ' · R' + (r + 1)));
@@ -134,6 +134,7 @@ export const KEYPAD_JS = String.raw`
     cb.onchange = () => { bounce = cb.checked; saveState({ keypadBounce: bounce }); post('sceneParam', { name: 'bounce', value: bounce ? 1 : 0 }); };
     const hint = document.createElement('span'); hint.className = 'xhint';
     hint.textContent = 'Tasten mit der Maus drücken – gedrückt halten = Taste gedrückt';
+    lab.title = hint.textContent;
     bar.appendChild(lab); bar.appendChild(hint);
     ui.appendChild(bar);
 

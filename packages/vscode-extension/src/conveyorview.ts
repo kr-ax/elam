@@ -27,7 +27,7 @@ export const CONVEYOR_JS = String.raw`
 
     // ---- Bedienpult mit vier Tastern (gegen GND, gedrückt = LOW)
     el('rect', { x: 14, y: 58, width: 330, height: 128, rx: 12, fill: '#1b2230', stroke: '#6c7890', 'stroke-width': 2 }, g);
-    text(g, 179, 76, 'Bedienpult (Maus gedrückt halten oder Leertaste)', 10.5, '#9aa7bd');
+    text(g, 179, 76, 'Bedienpult', 10.5, '#9aa7bd');
     const pressed = {};
     function cvButton(cx, sig, caption, color, sym) {
       const grp = el('g', { tabindex: 0, role: 'button', 'aria-label': caption + ' (gedrückt halten, auch Leertaste)', class: 'pbtn', 'data-sig': sig.signal }, g);
@@ -36,7 +36,7 @@ export const CONVEYOR_JS = String.raw`
       const body = el('circle', { cx: cx, cy: 108, r: 22, fill: color, stroke: '#10151f', 'stroke-width': 2 }, cap);
       text(cap, cx, 114, sym, 16, '#10151f', 800);
       text(grp, cx, 150, caption, 11.5, '#e8edf5', 700);
-      text(grp, cx, 166, sig.signal + ' · ' + sig.pinNote.replace('Arduino ', ''), 10, '#9aa7bd', 600);
+      text(grp, cx, 166, sig.signal, 10, '#9aa7bd', 600);
       const set = (on) => {
         if (!!pressed[sig.signal] === on) return;
         pressed[sig.signal] = on;
@@ -86,7 +86,7 @@ export const CONVEYOR_JS = String.raw`
     });
     text(g, CV_X0, CV_TOP + 44, '0 m', 10.5, '#9aa7bd');
     text(g, CV_X1 - 34, CV_TOP + 44, cvf(CV.bandM, 1) + ' m', 10.5, '#9aa7bd');
-    text(g, (CV_X0 + CV_X1) / 2, CV_TOP + 44, 'Band fährt nach rechts →', 11, '#9aa7bd');
+    xn(text(g, (CV_X0 + CV_X1) / 2, CV_TOP + 44, 'Band fährt nach rechts →', 11, '#9aa7bd'));
     const bottleLayer = el('g', {}, g);
 
     // ---- Ausgang (Kiste) mit Zählern

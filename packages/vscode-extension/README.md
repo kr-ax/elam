@@ -13,11 +13,14 @@ laden …“, „Automatisch suchen“) und **⤢ Fokus** (Beamermodus, auch Tas
 das Programm, startet es aber nicht („Neu geladen · ▶ Start drücken“). Links die Leiste
 (einklappbar «): **Start** · die offene **Lernsituation** mit Namen · **Beobachten**: **Signale** (Timing-Diagramm),
 **Pins**, **Timer**, **MQTT** (nur Wetterstation) · **Für Fortgeschrittene**: **Prozessor** (Assembler, Codespeicher,
-Stack, Pipeline). Ein grüner Punkt mit Text zeigt, was das Programm benutzt. Oben in jedem Bereich führt „‹ <Lernsituation>“
+Stack, Pipeline). Oben in jedem Bereich führt „‹ <Lernsituation>“
 zurück. Seit 0.19.1 lädt die Taste **◫ ▾** in der Kopfleiste (eigenes Segment hinter dem Tempo) eine zweite Ansicht neben die
 Lernsituation (geteilte Ansicht; Menü: Signale, Pins, Timer, MQTT nur bei der Wetterstation, Prozessor – Häkchen an der
-offenen Ansicht – und „Geteilte Ansicht beenden“, das die linke Hälfte behält). **⇄** daneben erscheint nur bei offener
-Teilung und tauscht die Seiten (im schmalen Fenster oben und unten); Trennleiste ziehbar, keine Titelzeile in der Teilung. Die Konsole ist eingeklappt, bis die Firmware etwas ausgibt. Gemerkt
+offenen Ansicht). Seit 0.20.0 trägt die zweite Hälfte oben eine schmale Leiste mit ihrem Namen und **✕** (schließt sie).
+**⇄** daneben erscheint nur bei offener Teilung und tauscht die Seiten (im schmalen Fenster oben und unten); Trennleiste
+ziehbar. Die Konsole bleibt eingeklappt, bis man sie öffnet; Zustand, Zeit, Zyklen, PC und Datei stehen eingeklappt unter
+„Details“. Seit 0.20.0 zeigt die Oberfläche möglichst wenig Text (Pin-Schilder nur mit dem Pin, keine Erklärtexte in den
+Zeichnungen, Timer-Zusatzangaben über das Kästchen „Details“); Erklärungen stehen im Handbuch. Gemerkt
 werden der Unterpunkt im Prozessor und die eingeklappte Leiste; beim Öffnen erscheint immer die Startseite. Die Abschnitte unten nennen teils noch die früheren Namen (Sketch = Lernsituation,
 Timing = Signale, Prozessor → Pinout = Pins, Prozessor → Timer = Timer).
 

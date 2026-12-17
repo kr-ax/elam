@@ -46,7 +46,7 @@ export const RFID_JS = String.raw`
     const wire = el('path', { d: 'M300 420 H354', stroke: C_LINE, 'stroke-width': 2 }, g);
     text(g, 212, 244, 'TX des Lesers', 10, C_DIM, 600, 'start');
     // Karten
-    text(g, 22, 412, 'Karte vor den Leser halten (anklicken):', 11.5, C_DIM, 700, 'start');
+    text(g, 22, 412, 'Karten', 11.5, C_DIM, 700, 'start');
     const cards = R.cards.map((c, i) => {
       const cg = el('g', {}, g);
       const r = el('rect', { x: 22 + i * 102, y: 424, width: 94, height: 58, rx: 7, fill: i === 2 ? '#3a2f4d' : '#24405e', stroke: '#c9d3e3', 'stroke-width': 1.4 }, cg);
@@ -61,18 +61,18 @@ export const RFID_JS = String.raw`
     // Pin-Schilder der Ausgänge
     outs.forEach((x) => {
       x.r = el('rect', { x: 352, y: x.o.y - 22, width: 110, height: 44, rx: 7, fill: '#10151f', stroke: '#c9d3e3', 'stroke-width': 1.5 }, g);
-      text(g, 407, x.o.y - 3, x.o.pin, 15, C_TXT, 700);
-      text(g, 407, x.o.y + 13, x.o.sub, 10.5, C_DIM);
+      text(g, 407, x.o.y + 5, x.o.pin, 15, C_TXT, 700);
+      xn(text(g, 407, x.o.y + 13, x.o.sub, 10.5, C_DIM));
     });
     // Pin-Schild
     el('rect', { x: 352, y: 398, width: 110, height: 44, rx: 7, fill: '#10151f', stroke: '#c9d3e3', 'stroke-width': 1.5 }, g);
-    text(g, 407, 417, R.rx, 15, C_TXT, 700);
-    text(g, 407, 433, R.rxArduino + ' · USART1_RX', 10.5, C_DIM);
+    text(g, 407, 425, R.rx, 15, C_TXT, 700);
+    xn(text(g, 407, 433, R.rxArduino + ' · USART1_RX', 10.5, C_DIM));
 
     // ================= Busmonitor
     el('rect', { x: 470, y: 30, width: 620, height: 520, rx: 8, fill: '#121927', stroke: '#33405a', 'stroke-dasharray': '6 4' }, g);
-    text(g, 482, 48, 'Busmonitor: Leitung RX (PB7), ' + R.baud + ' Baud, 8 Datenbits, kein Paritätsbit, 1 Stoppbit', 12, C_DIM, 700, 'start');
-    text(g, 482, 74, 'Rahmen des Lesers (Byte anklicken = Lupe):', 11.5, C_DIM, 700, 'start');
+    text(g, 482, 48, 'Busmonitor: Leitung RX (' + R.rx + '), ' + R.baud + ' Baud', 12, C_DIM, 700, 'start');
+    text(g, 482, 74, 'Rahmen des Lesers', 11.5, C_DIM, 700, 'start');
     const BX = 482, BW = 37;
     const boxes = [];
     for (let i = 0; i < 16; i++) {
@@ -86,7 +86,7 @@ export const RFID_JS = String.raw`
     }
     const frameTxt = text(g, 482, 150, '', 11, C_DIM, 600, 'start');
     // Lupe
-    text(g, 482, 182, 'Lupe auf ein Byte (Zeit läuft nach rechts):', 11.5, C_DIM, 700, 'start');
+    text(g, 482, 182, 'Lupe', 11.5, C_DIM, 700, 'start');
     const LX0 = 520, LBW = 52, LY = 210, LH = 50;
     el('path', { d: 'M' + LX0 + ' ' + (LY + LH + 8) + ' h' + (11 * LBW), stroke: '#33405a' }, g);
     text(g, LX0 - 10, LY + 4, '1', 11, C_DIM, 700, 'end');
@@ -100,7 +100,7 @@ export const RFID_JS = String.raw`
       bitVal.push(text(g, LX0 + k * LBW + LBW / 2, LY + LH / 2 + 5, '', 14, C_TXT, 800));
     }
     const ex = [320, 344, 368, 392, 416].map((y) => text(g, 482, y, '', 12.5, C_TXT, 600, 'start'));
-    const note = text(g, 482, 530, 'Abgetastet wird in der Mitte jedes Bits. Das niederwertigste Bit (D0) kommt zuerst.', 11, C_DIM, 400, 'start');
+    const note = xn(text(g, 482, 530, 'Abgetastet wird in der Mitte jedes Bits. Das niederwertigste Bit (D0) kommt zuerst.', 11, C_DIM, 400, 'start'));
 
     // Bedienleiste
     const ui = $('scene-ui');

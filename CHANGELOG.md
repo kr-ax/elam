@@ -2,6 +2,28 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.20.0 – 2026-12-17
+
+So wenig Text wie möglich auf der Oberfläche – Erklärungen und Bedienhinweise stehen im Handbuch.
+
+- **Geteilte Ansicht:** Die zweite Hälfte hat oben eine schmale Leiste mit ihrem Namen und **✕**; das ✕ schließt sie,
+  die Lernsituation bzw. der Versuchsaufbau bleibt. „Geteilte Ansicht beenden“ im Menü ◫ ▾ entfällt.
+- **Versuchsaufbau:** Die Arbeitsfläche ist randlos (ohne Rahmen und Schatten). Beim Öffnen wird der ganze Aufbau
+  eingepasst. Die Aufgabe steht nicht mehr über der Fläche, sondern unter **▸ Beschreibung**. In der Menüleiste
+  entfallen der Hinweistext rechts und der Papierkorb (Löschen über die Leiste am Bauteil, das Kontextmenü oder Entf);
+  neu ist die Taste **Versuchsaufbau löschen …** hinter 💾. Das Etikett-Menü enthält nur noch Name und Aufgabe.
+  Die Liste „Bedienung“ steht nur noch im Handbuch.
+- **Leiste:** Die Unterzeilen (benutzte Pins, „n Pins im Einsatz“, „TIMx aktiv“) entfallen.
+- **Lernsituationen:** Pin-Schilder zeigen nur den Pin (z. B. **PA11** statt „PA11 · Port A · rot“). Erklärtexte und
+  Bedienhinweise in den Zeichnungen entfallen; Messwerte und Statuszeilen bleiben. In der Wetterstation stehen
+  UART-Protokoll, Client-IDs, Abonnements und Retain-Nachrichten nur noch im Bereich **MQTT**.
+- **Signale:** Die graue Infozeile, das ⓘ, der Hinweis zu Serial/USART2 und „Ausgang/Eingang“ unter den Pin-Namen
+  entfallen (Tooltip am Pin-Namen); beim Überfahren steht die Zeit am Mauszeiger.
+- **Konsole** bleibt eingeklappt, bis man sie öffnet. **Zustand, Zeit, Zyklen, PC, Geschwindigkeit und Datei** stehen
+  eingeklappt unter **▸ Details**.
+- **Timer:** Das Blockschaltbild zeigt nur Überschriften und Werte. Das Kästchen **Details** blendet Zusatzangaben und
+  die Erklärklappen ein; beide Rechner sind eingeklappt.
+
 ## 0.19.1 – 2026-12-17
 
 - **Geteilte Ansicht über die Kopfleiste:** Die Taste **◫ ▾** (eigenes Segment hinter ▶ ❚❚ ⟲ und dem Tempo) öffnet ein

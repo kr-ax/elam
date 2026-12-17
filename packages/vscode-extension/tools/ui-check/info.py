@@ -13,7 +13,7 @@ def check(cond, msg):
     print(('ok   ' if cond else 'FAIL ') + msg)
     if not cond: fails.append(msg)
 
-KEYS = ['dbg', 'mem', 'memcol', 'stack', 'pipe', 'pcol', 'timer', 'timing']
+KEYS = ['dbg', 'mem', 'memcol', 'stack', 'pipe', 'pcol']   # seit 0.20.0: Timer hat „Details“, Signale kein i mehr
 FOLD = ['tm-calc', 'tm-run', 'tm-form']
 
 with sync_playwright() as p:
@@ -90,10 +90,16 @@ with sync_playwright() as p:
     check(not pg.is_visible('text=Hardware-Timer als Blockschaltbild'), 'Timer: Einleitung verborgen')
     check(pg.is_visible('#tm-state'), 'Timer: Zustandsmeldung sichtbar')
     check(not pg.is_visible('#tm-meas') and not pg.is_visible('.tmexpl'), 'Timer: Karteninhalte verborgen')
-    check(pg.is_visible('#tc-clk1'), 'Timer: Rechner sichtbar')
-    check(pg.is_visible('text=STM32duino zieht selbst 1 ab'), 'Timer: STM32duino-Hinweis bleibt sichtbar')
+    # seit 0.20.0: Rechner eingeklappt, Erklärklappen erst mit „Details“, Zusatztexte im Schaltbild ausgeblendet
+    check(not pg.is_visible('#tc-clk1') and pg.is_visible('.tmfb[data-info="tm-c1"]'), 'Timer: Rechner eingeklappt')
+    check(not pg.is_visible('.tmfb[data-info="tm-calc"]') and not pg.is_visible('text=TIMx_SR Bit 0'), 'Timer: ohne Details keine Erklärklappen/Zusatztexte')
+    check(pg.is_visible('#tm-isr-n') and pg.is_visible('text=freigegeben (ISER)'), 'Timer: Live-Angaben bleiben')
+    pg.click('.tmfb[data-info="tm-c1"]')
+    check(pg.is_visible('#tc-clk1') and pg.is_visible('text=STM32duino zieht selbst 1 ab'), 'Timer: Rechner aufgeklappt mit STM32duino-Hinweis')
     pg.set_viewport_size({'width': 1280, 'height': 1800}); pg.wait_for_timeout(100)
     shot(pg, 'info_6_timer_zu', True)
+    pg.check('#tm-det'); pg.wait_for_timeout(50)
+    check(pg.is_visible('text=TIMx_SR Bit 0') and pg.is_visible('.tmfb[data-info="tm-calc"]'), 'Timer: Details blendet Zusatztexte und Klappen ein')
     pg.click('.tmfb[data-info="tm-calc"]'); pg.click('.tmfb[data-info="tm-form"]')
     check(opened(pg, 'tm-calc') and pg.is_visible('#tm-meas') and pg.is_visible('.tmform.tmgap .tmexpl'), 'Timer: Karten aufgeklappt')
     check(not opened(pg, 'tm-run'), 'Timer: andere Karte bleibt zu')
@@ -102,7 +108,7 @@ with sync_playwright() as p:
 
     # gemerkt
     info = (pg.evaluate('window.__st') or {}).get('info') or {}
-    check(set(info) == {'mem', 'pipe', 'pcol', 'tm-calc', 'tm-form'}, 'Zustand gemerkt: ' + ','.join(sorted(info)))
+    check(set(info) == {'mem', 'pipe', 'pcol', 'tm-c1', 'tm-calc', 'tm-form'}, 'Zustand gemerkt: ' + ','.join(sorted(info)))
 
     # Timing
     pg.set_viewport_size({'width': 1280, 'height': 900})
@@ -115,10 +121,8 @@ with sync_playwright() as p:
     rows = pg.evaluate('() => { const r = document.querySelector(".tbar").getBoundingClientRect(); return r.height; }')
     check(rows < 45, f'Timing: Leiste bleibt einzeilig ({rows:.0f} px)')
     shot(pg, 'info_8_timing_zu')
-    pg.click('.ibtn[data-info="timing"]')
-    check(pg.is_visible('.thint'), 'Timing: i blendet ein')
-    shot(pg, 'info_9_timing_offen')
-    pg.click('.ibtn[data-info="timing"]')
+    # seit 0.20.0: keine Infozeile und kein i mehr in Signale
+    check(pg.locator('.ibtn[data-info="timing"]:visible').count() == 0 and pg.is_hidden('#t-info'), 'Timing: ohne Infozeile und i')
 
     # schmal (520 px): i-Knöpfe brechen mit um und machen nichts breiter. Hex-Ansicht/Pipeline sind schon in 0.14.1
     # breiter als 520 px (Codespeicher 256 px, Pipeline 306 px Überstand) – darum nur die Timing-Leiste prüfen.

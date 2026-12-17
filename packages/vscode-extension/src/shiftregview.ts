@@ -33,19 +33,19 @@ export const SHIFTREG_JS = String.raw`
       const bg = el('g', {}, g);
       const r = el('rect', { x: x, y: 432, width: 100, height: 46, rx: 8, fill: i === 0 ? '#5a1f22' : '#1f3a5a', stroke: '#c9d3e3', 'stroke-width': 1.4 }, bg);
       text(bg, x + 50, 452, b[1], 11, C_TXT, 700);
-      text(bg, x + 50, 468, b[2] + ' · Taster', 9.5, C_DIM, 600);
+      text(bg, x + 50, 468, b[2], 9.5, C_DIM, 600);
       bg.setAttribute('class', 'kp-key');
       bg.addEventListener('pointerdown', (e) => { e.preventDefault(); try { bg.setPointerCapture(e.pointerId); } catch (x) {} post('sceneParam', { name: b[0], value: 1 }); });
       const up = () => post('sceneParam', { name: b[0], value: 0 });
       bg.addEventListener('pointerup', up); bg.addEventListener('pointercancel', up);
       return r;
     });
-    text(g, 135, 500, 'Taster gedrückt = LOW (Pull-up)', 10, C_DIM, 600);
+    xn(text(g, 135, 500, 'Taster gedrückt = LOW (Pull-up)', 10, C_DIM, 600));
 
     // ================= 74HC595
     el('rect', { x: 270, y: 30, width: 330, height: 480, rx: 8, fill: '#121927', stroke: '#33405a', 'stroke-dasharray': '6 4' }, g);
     text(g, 282, 48, 'Schieberegister 74HC595', 12.5, C_DIM, 700, 'start');
-    const tags = [[S.ser, S.serArduino + ' · SER', 110], [S.sck, S.sckArduino + ' · SRCLK', 190], [S.rclk, S.rclkArduino + ' · RCLK', 330]].map((t) => {
+    const tags = [[S.ser, 'SER', 110], [S.sck, 'SRCLK', 190], [S.rclk, 'RCLK', 330]].map((t) => {
       const r = el('rect', { x: 282, y: t[2] - 22, width: 100, height: 44, rx: 7, fill: '#10151f', stroke: '#c9d3e3', 'stroke-width': 1.5 }, g);
       text(g, 332, t[2] - 3, t[0], 14, C_TXT, 700);
       text(g, 332, t[2] + 13, t[1], 9.5, C_DIM);
@@ -64,14 +64,14 @@ export const SHIFTREG_JS = String.raw`
       cellO.push({ r: el('rect', { x: x, y: 306, width: 19, height: 26, rx: 3, fill: '#10151f', stroke: '#4a566c' }, g), t: text(g, x + 9.5, 324, '0', 12, C_TXT, 800) });
       text(g, x + 9.5, 346, 'Q' + String.fromCharCode(65 + i), 9, C_DIM, 600);
     }
-    text(g, 498, 160, 'SER → QA → QB → … → QH', 10.5, C_DIM, 600);
-    text(g, 498, 176, '(jede steigende SRCLK-Flanke)', 10, C_DIM, 400);
+    xn(text(g, 498, 160, 'SER → QA → QB → … → QH', 10.5, C_DIM, 600));
+    xn(text(g, 498, 176, '(jede steigende SRCLK-Flanke)', 10, C_DIM, 400));
     el('path', { d: 'M498 190 V280', stroke: C_DIM, 'stroke-width': 1.6, 'stroke-dasharray': '4 3' }, g);
     el('path', { d: 'M492 272 L498 284 L504 272', stroke: C_DIM, 'stroke-width': 1.6, fill: 'none' }, g);
-    text(g, 490, 240, 'steigende Flanke', 10, C_DIM, 600, 'end');
-    text(g, 490, 253, 'an RCLK', 10, C_DIM, 600, 'end');
+    xn(text(g, 490, 240, 'steigende Flanke', 10, C_DIM, 600, 'end'));
+    xn(text(g, 490, 253, 'an RCLK', 10, C_DIM, 600, 'end'));
     const pend = text(g, 498, 372, '', 11, C_TXT, 700);
-    text(g, 498, 392, 'Ausgänge QA … QH → H1 … H8', 10, C_DIM, 600);
+    xn(text(g, 498, 392, 'Ausgänge QA … QH → H1 … H8', 10, C_DIM, 600));
     const info = [430, 450, 470, 490].map((y) => text(g, 282, y, '', 11.5, C_TXT, 600, 'start'));
 
     // ================= Busmonitor
@@ -86,8 +86,8 @@ export const SHIFTREG_JS = String.raw`
     const bitTxt = [];
     for (let i = 0; i < 9; i++) bitTxt.push(text(g, 0, 275, '', 12, C_HOT, 800));
     const mon = [310, 332, 354, 376, 398].map((y) => text(g, 622, y, '', 12, C_TXT, 600, 'start'));
-    text(g, 622, 470, 'SPI Modus 0: Daten liegen an, bevor SCK steigt; der 74HC595 schiebt', 10.5, C_DIM, 400, 'start');
-    text(g, 622, 486, 'bei der steigenden Flanke. Das höchstwertige Bit (Bit 7) kommt zuerst.', 10.5, C_DIM, 400, 'start');
+    xn(text(g, 622, 470, 'SPI Modus 0: Daten liegen an, bevor SCK steigt; der 74HC595 schiebt', 10.5, C_DIM, 400, 'start'));
+    xn(text(g, 622, 486, 'bei der steigenden Flanke. Das höchstwertige Bit (Bit 7) kommt zuerst.', 10.5, C_DIM, 400, 'start'));
 
     // Bedienleiste
     const ui = $('scene-ui');

@@ -8,7 +8,7 @@ und sehen in ELAM, was der Mikrocontroller und die angeschlossene Hardware damit
 ELAM ist für den Unterricht am Technischen Gymnasium und an Berufsschulen entwickelt worden.
 Die Oberfläche ist auf Deutsch.
 
-> ⬇️ **Download:** [**elam-0.19.1.vsix**](https://github.com/kr-ax/elam/raw/main/download/elam-0.19.1.vsix) (aktuelle Version) –
+> ⬇️ **Download:** [**elam-0.20.0.vsix**](https://github.com/kr-ax/elam/raw/main/download/elam-0.20.0.vsix) (aktuelle Version) –
 > alle Dateien im Ordner [**download**](download). Installieren: in VS Code
 > **Erweiterungen → ⋯ → Aus VSIX installieren …** ([Anleitung](#installation)). Vorlagen zum direkten Herunterladen:
 > [PlatformIO](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-blinkly.zip) · [Arduino IDE](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-arduino.zip) ·
@@ -33,11 +33,12 @@ Die Oberfläche ist auf Deutsch.
 - **Musterlösungen:** Zu fast jeder Lernsituation gibt es eine eingebaute Musterlösung (im Menü **Eigenes Programm ▾ → Musterlösung**).
   Für die Lernsituation „Markise mit Windwächter“ ist keine Musterlösung veröffentlicht.
 - **Klare Menüführung (seit 0.18.0):** Links steht die offene Lernsituation, darunter, was man dazu beobachten kann –
-  **Signale** (Timing-Diagramm), **Pins**, **Timer** –; ein grüner Punkt zeigt, was das Programm gerade benutzt,
-  „‹ <Lernsituation>“ führt zurück. Der **Prozessor** (Assembler, Codespeicher, Stack, Pipeline)
+  **Signale** (Timing-Diagramm), **Pins**, **Timer** –; „‹ <Lernsituation>“ führt zurück. Der **Prozessor** (Assembler, Codespeicher, Stack, Pipeline)
   steht unter „Für Fortgeschrittene“. Die **geteilte Ansicht** (◫ ▾ in der Kopfleiste) zeigt z. B. Ampel und Timer
-  gleichzeitig; ⇄ daneben tauscht die Hälften. Die Timer-Seite hat
+  gleichzeitig; ⇄ daneben tauscht die Hälften, ✕ über der zweiten Hälfte schließt sie. Die Timer-Seite hat
   einen Rechner für `setPrescaleFactor()` und `setOverflow()`.
+- **Wenig Text auf der Oberfläche (seit 0.20.0):** Pin-Schilder zeigen nur den Pin, Erklärungen und Bedienhinweise
+  stehen im Handbuch; Zusatzangaben lassen sich bei Bedarf einblenden („Details“).
 - **MQTT-Protokollanalyse:** In der Wetterstation spricht der Controller über ein WLAN-Modul mit einem
   simulierten Broker. Ablauf, Pakete, Broker-Zustand und AT-Befehle lassen sich Byte für Byte nachverfolgen.
 
@@ -112,7 +113,7 @@ für den Unterricht erhalten.
 
 Voraussetzung: Visual Studio Code. Gebaut wird wahlweise mit **PlatformIO** oder mit der **Arduino IDE**.
 
-1. Die Datei [elam-0.19.1.vsix](https://github.com/kr-ax/elam/raw/main/download/elam-0.19.1.vsix) aus dem Ordner [`download`](download) herunterladen
+1. Die Datei [elam-0.20.0.vsix](https://github.com/kr-ax/elam/raw/main/download/elam-0.20.0.vsix) aus dem Ordner [`download`](download) herunterladen
    (frühere Versionen: Tags `vX.Y.Z` im Repository).
 2. In VS Code links **Erweiterungen** öffnen, oben auf **⋯** klicken und **Aus VSIX installieren …** wählen.
 3. Programm bauen und den Ordner in VS Code öffnen, dann im Explorer **Doppelklick auf `aufbau.elam`** (liegt in beiden

@@ -18,7 +18,7 @@ export const ADC_JS = String.raw`
     const W = 450, H = 400;
     el('rect', { x: X, y: Y, width: W, height: H, rx: 10, fill: '#121927', stroke: '#5fd4e0', 'stroke-width': 1.5 }, g);
     text(g, X + 14, Y + 24, 'ADC-Lupe: letzte Wandlung', 15, '#8fe6ef', 700, 'start');
-    text(g, X + 14, Y + 42, sensor.signal + ' · ' + sensor.pinNote.replace('Arduino ', '') + ' · ' + sensor.channel, 11.5, '#9aa7bd', 600, 'start');
+    text(g, X + 14, Y + 42, sensor.signal + ' · ' + sensor.channel, 11.5, '#9aa7bd', 600, 'start');
     // Skala 0 … U_VCC mit Zeiger U_e
     const SX = X + 24, SW = W - 48, SY = Y + 78;
     el('rect', { x: SX, y: SY, width: SW, height: 10, rx: 4, fill: '#10151f', stroke: '#4a566c' }, g);

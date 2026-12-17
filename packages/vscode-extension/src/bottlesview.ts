@@ -21,8 +21,8 @@ export const BOTTLES_JS = String.raw`
     let rpm = B.rpmChoices.indexOf(st0.btRpm) >= 0 ? st0.btRpm : B.rpm;
     function tag(cx, y, w, title, sub, color) {
       el('rect', { x: cx - w / 2, y: y, width: w, height: 44, rx: 7, fill: '#10151f', stroke: color, 'stroke-width': 1.5 }, g);
-      text(g, cx, y + 19, title, 15, color, 700);
-      text(g, cx, y + 35, sub, 10.5, C_DIM);
+      text(g, cx, y + 27, title, 15, color, 700);   // seit 0.20.0 nur der Pin
+      xn(text(g, cx, y + 35, sub, 10.5, C_DIM));
     }
     const wire = (d, color) => el('path', { d: d, stroke: color || C_LINE, 'stroke-width': 1.8, fill: 'none', 'stroke-dasharray': '4 3' }, g);
     text(g, 550, 18, part.label, 18, C_TXT, 600);
@@ -35,7 +35,7 @@ export const BOTTLES_JS = String.raw`
     const btnC = el('circle', { cx: 72, cy: 124, r: 26, fill: '#2fbf5b', stroke: '#1d7a3a', 'stroke-width': 2 }, btn);
     text(btn, 72, 130, 'I', 17, '#0b2a14', 800);
     text(g, 72, 168, 'START', 12, C_TXT, 700);
-    text(g, 72, 183, 'gedrückt halten', 10, C_DIM);
+    xn(text(g, 72, 183, 'gedrückt halten', 10, C_DIM));
     tag(225, 102, 130, B.start.pin, B.start.arduino + ' · START', C_HOT);
     wire('M98 124 H160', C_HOT);
     let pressed = false;
@@ -45,7 +45,7 @@ export const BOTTLES_JS = String.raw`
     btn.addEventListener('pointercancel', () => press(false));
     btn.addEventListener('lostpointercapture', () => press(false));
 
-    text(g, 160, 214, 'SOLLMENGE · DIP-Schalter gegen 3,3 V', 11, C_DIM, 600);
+    text(g, 160, 214, 'SOLLMENGE', 11, C_DIM, 600);
     el('rect', { x: 40, y: 224, width: 240, height: 64, rx: 4, fill: '#b8322a', stroke: '#7a1f19' }, g);
     const knobs = [];
     for (let j = 0; j < 4; j++) {
@@ -77,7 +77,7 @@ export const BOTTLES_JS = String.raw`
 
     // ================= 7-Segment-Anzeige (gemeinsame Kathode)
     el('rect', { x: 700, y: 56, width: 80, height: 112, rx: 6, fill: '#0b0e14', stroke: '#3b4659' }, g);
-    text(g, 740, 186, 'Anzeige (gem. Kathode)', 11, C_DIM, 600);
+    text(g, 740, 186, 'Anzeige', 11, C_DIM, 600);
     const SEGR = [[716, 66, 48, 8], [762, 74, 8, 36], [762, 114, 8, 36], [716, 150, 48, 8], [710, 114, 8, 36], [710, 74, 8, 36], [716, 108, 48, 8]];
     const segs = SEGR.map((r) => el('rect', { x: r[0], y: r[1], width: r[2], height: r[3], rx: 3, fill: '#3a1414' }, g));
     tag(880, 90, 150, 'PB0 … PB6', 'Port B · Segmente a … g', C_SEG);
@@ -93,7 +93,7 @@ export const BOTTLES_JS = String.raw`
     el('rect', { x: 340, y: BY, width: 560, height: 20, rx: 10, fill: '#2a3244', stroke: '#5c6880', 'stroke-width': 2 }, g);
     const dash = el('path', { d: 'M' + X0 + ' 310 H' + X1, stroke: '#8893a8', 'stroke-width': 1.4, 'stroke-dasharray': '6 12', fill: 'none' }, g);
     el('circle', { cx: X0, cy: 310, r: 9, fill: '#8893a8' }, g);
-    const dirTxt = text(g, 620, 338, 'Band fährt nach rechts →', 11, C_DIM, 600);
+    const dirTxt = xn(text(g, 620, 338, 'Band fährt nach rechts →', 11, C_DIM, 600));
     const pool = [];
     for (let i = 0; i < 10; i++) {
       const b = el('g', { visibility: 'hidden' }, g);

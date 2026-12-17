@@ -18,8 +18,8 @@ export const WEATHER_JS = String.raw`
     if ([0, 6, 30].indexOf(P.rain) < 0) P.rain = 0;
     function tag(cx, y, w, title, sub, color) {
       el('rect', { x: cx - w / 2, y: y, width: w, height: 44, rx: 7, fill: '#10151f', stroke: color, 'stroke-width': 1.5 }, g);
-      text(g, cx, y + 19, title, 15, color, 700);
-      text(g, cx, y + 35, sub, 10.5, C_DIM);
+      text(g, cx, y + 27, title, 15, color, 700);   // seit 0.20.0 nur der Pin
+      xn(text(g, cx, y + 35, sub, 10.5, C_DIM));
     }
     const wire = (d, color) => el('path', { d: d, stroke: color || C_LINE, 'stroke-width': 1.8, fill: 'none', 'stroke-dasharray': '4 3' }, g);
     const box = (x, y, w, h, title) => { el('rect', { x: x, y: y, width: w, height: h, rx: 8, fill: '#121927', stroke: '#33405a' }, g); if (title) text(g, x + w / 2, y + 18, title, 11.5, C_DIM, 700); };
@@ -85,9 +85,9 @@ export const WEATHER_JS = String.raw`
     // Pin-Panels mit Messwert (3. Zeile)
     function tag3(cy, w, title, sub, color) {
       el('rect', { x: 276 - w / 2, y: cy - 29, width: w, height: 58, rx: 7, fill: '#10151f', stroke: color, 'stroke-width': 1.5 }, g);
-      text(g, 276, cy - 10, title, 15, color, 700);
-      text(g, 276, cy + 5, sub, 10.5, C_DIM);
-      return text(g, 276, cy + 21, '', 9.8, C_TXT, 600);
+      text(g, 276, cy - 5, title, 15, color, 700);   // seit 0.20.0: Pin und Messwert, ohne Arduino-Name/Funktion
+      xn(text(g, 276, cy + 5, sub, 10.5, C_DIM));
+      return text(g, 276, cy + 15, '', 9.8, C_TXT, 600);
     }
     const lightV = tag3(112, 120, W.light.pin, W.light.arduino + ' · Lichtsensor', C_SIG);
     wire('M' + (MX + 9) + ' 114 H216', C_SIG);
@@ -97,9 +97,9 @@ export const WEATHER_JS = String.raw`
     wire('M' + RX1 + ' ' + RY + ' H216', C_HOT);
     const tempV = tag3(356, 120, W.temp.pin, W.temp.arduino + ' · TMP36', C_SIG);
     wire('M' + HX1 + ' 356 H216', C_SIG);
-    text(g, 276, 420, 'Anemometer und Regenwippe:', 9.5, C_DIM, 600);
-    text(g, 276, 434, 'Reedkontakt gegen GND', 9.5, C_DIM, 600);
-    text(g, 276, 452, 'TMP36, Lichtsensor: analog', 9.5, C_DIM, 600);
+    xn(text(g, 276, 420, 'Anemometer und Regenwippe:', 9.5, C_DIM, 600));
+    xn(text(g, 276, 434, 'Reedkontakt gegen GND', 9.5, C_DIM, 600));
+    xn(text(g, 276, 452, 'TMP36, Lichtsensor: analog', 9.5, C_DIM, 600));
 
     // ================= WLAN-Modul an USART1
     box(352, 56, 236, 490, 'WLAN-Modul an UART');
@@ -111,17 +111,17 @@ export const WEATHER_JS = String.raw`
     text(g, MOX + 33, MOY + 41, 'ESP', 11, '#9aa7bd', 700);
     el('path', { d: 'M' + (MOX + 74) + ' ' + (MOY + 14) + ' h52 v10 h-44 v10 h44 v10 h-44 v10 h44', stroke: '#d4b25c', 'stroke-width': 2, fill: 'none' }, g);
     const modLed = el('circle', { cx: MOX + 128, cy: MOY + 74, r: 4, fill: '#3a4a5e' }, g);
-    text(g, MOX + 70, MOY + 106, W.module, 10.5, C_DIM, 600);
-    text(g, MOX + 70, MOY + 120, W.baud + ' Baud · 8N1', 10, C_DIM);
+    xn(text(g, MOX + 70, MOY + 106, W.module, 10.5, C_DIM, 600));
+    xn(text(g, MOX + 70, MOY + 120, W.baud + ' Baud · 8N1', 10, C_DIM));
     wire('M410 120 V' + MOY, C_BLUE); text(g, 404, 150, 'RX', 9, C_BLUE, 700, 'end');
     wire('M530 120 V' + MOY, C_ORA); text(g, 536, 150, 'TX', 9, C_ORA, 700, 'start');
     // letzte AT-Zeilen
-    el('rect', { x: 364, y: 316, width: 212, height: 108, rx: 6, fill: '#0b0e14', stroke: '#3b4659' }, g);
-    text(g, 372, 332, 'UART zuletzt', 10, C_DIM, 700, 'start');
-    const atL = [0, 1, 2, 3].map((i) => text(g, 372, 352 + i * 19, '', 10, C_TXT, 500, 'start'));
+    xn(el('rect', { x: 364, y: 316, width: 212, height: 108, rx: 6, fill: '#0b0e14', stroke: '#3b4659' }, g));
+    xn(text(g, 372, 332, 'UART zuletzt', 10, C_DIM, 700, 'start'));
+    const atL = [0, 1, 2, 3].map((i) => xn(text(g, 372, 352 + i * 19, '', 10, C_TXT, 500, 'start')));   // seit 0.20.0: steht im Bereich MQTT → AT
     atL.forEach((t) => t.setAttribute('font-family', 'Consolas, monospace'));
-    const modState = text(g, 470, 448, '', 11.5, C_TXT, 700);
-    const modSub = text(g, 470, 466, '', 10, C_DIM, 600);
+    const modState = text(g, 470, 330, '', 11.5, C_TXT, 700);
+    const modSub = xn(text(g, 470, 348, '', 10, C_DIM, 600));
     // WLAN-Wellen zum Broker
     const waves = el('g', {}, g);
     for (let i = 0; i < 3; i++) el('path', { d: 'M' + (MOX + 150 + i * 9) + ' ' + (MOY + 26 - i * 7) + ' q8 ' + (17 + i * 7) + ' 0 ' + (34 + i * 14), stroke: C_GRN, 'stroke-width': 2, fill: 'none' }, waves);
@@ -132,22 +132,22 @@ export const WEATHER_JS = String.raw`
     el('rect', { x: BX - 56, y: BY, width: 112, height: 86, rx: 6, fill: '#2a3242', stroke: '#6b768c', 'stroke-width': 1.5 }, g);
     for (let i = 0; i < 3; i++) el('rect', { x: BX - 46, y: BY + 12 + i * 22, width: 92, height: 14, rx: 2, fill: '#1b2230', stroke: '#3b4659' }, g);
     const bLeds = [0, 1, 2].map((i) => el('circle', { cx: BX + 36, cy: BY + 19 + i * 22, r: 3, fill: C_GRN }, g));
-    text(g, BX, BY + 106, W.broker.name, 10.5, C_DIM, 600);
-    text(g, BX, BY + 120, W.broker.ip + ' : ' + W.broker.port, 10, C_DIM);
+    xn(text(g, BX, BY + 106, W.broker.name, 10.5, C_DIM, 600));
+    xn(text(g, BX, BY + 120, W.broker.ip + ' : ' + W.broker.port, 10, C_DIM));
     const bClients = text(g, BX, 330, '', 11.5, C_TXT, 600);
-    const bSubs = text(g, BX, 350, '', 10.5, C_DIM, 600);
-    const bRet = text(g, BX, 368, '', 10.5, C_DIM, 600);
-    text(g, BX, 410, 'Bereich „MQTT“:', 10.5, C_DIM, 600);
-    text(g, BX, 426, 'Ablauf · Pakete · Broker · AT', 10.5, C_BLUE, 600);
+    const bSubs = xn(text(g, BX, 350, '', 10.5, C_DIM, 600));
+    const bRet = xn(text(g, BX, 368, '', 10.5, C_DIM, 600));
+    xn(text(g, BX, 410, 'Bereich „MQTT“:', 10.5, C_DIM, 600));
+    xn(text(g, BX, 426, 'Ablauf · Pakete · Broker · AT', 10.5, C_BLUE, 600));
     el('path', { d: 'M560 213 H' + (BX - 56), stroke: C_GRN, 'stroke-width': 1.5, 'stroke-dasharray': '2 5', fill: 'none' }, g);
-    text(g, BX, 450, 'zuletzt:', 10, C_DIM, 600);
-    const lnkS = text(g, BX, 466, '', 10, C_GRN, 600);
+    xn(text(g, BX, 450, 'zuletzt:', 10, C_DIM, 600));
+    const lnkS = xn(text(g, BX, 466, '', 10, C_GRN, 600));
     // ================= Clients
     box(812, 56, 280, 490, 'Clients (weitere MQTT-Teilnehmer)');
     // Anzeige im Haus
     el('rect', { x: 836, y: 86, width: 232, height: 172, rx: 8, fill: '#0b0e14', stroke: '#6b768c', 'stroke-width': 2 }, g);
     text(g, 952, 104, 'Client 1 · Anzeige im Haus', 11.5, C_TXT, 700);
-    text(g, 952, 274, 'Client-ID „anzeige“ · abonniert wetter/#', 9.5, C_DIM, 600);
+    xn(text(g, 952, 274, 'Client-ID „anzeige“ · abonniert wetter/#', 9.5, C_DIM, 600));
     const dStat = text(g, 952, 122, '', 10.5, C_GRN, 700);
     const dV = [0, 1, 2, 3].map((i) => text(g, 852, 148 + i * 25, '', 13, C_SIG, 700, 'start'));
     dV.forEach((t) => t.setAttribute('font-family', 'Consolas, monospace'));
@@ -162,7 +162,7 @@ export const WEATHER_JS = String.raw`
     el('rect', { x: 910, y: 456, width: 84, height: 26, rx: 5, fill: '#2a64b8' }, g);
     const aIv = text(g, 952, 474, '', 10, '#fff', 700);
     el('path', { d: 'M' + (BX + 56) + ' 200 C790 200 800 150 836 150', stroke: C_GRN, 'stroke-width': 1.5, 'stroke-dasharray': '2 5', fill: 'none' }, g);
-    text(g, 952, 532, 'Client-ID „app“ · abonniert wetter/#', 9.5, C_DIM, 600);
+    xn(text(g, 952, 532, 'Client-ID „app“ · abonniert wetter/#', 9.5, C_DIM, 600));
     el('path', { d: 'M' + (BX + 56) + ' 230 C800 230 820 400 892 400', stroke: C_GRN, 'stroke-width': 1.5, 'stroke-dasharray': '2 5', fill: 'none' }, g);
 
     // ================= Bedienleiste

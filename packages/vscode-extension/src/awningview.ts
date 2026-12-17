@@ -22,8 +22,8 @@ export const AWNING_JS = String.raw`
     let storm = st0.awStorm === true;
     function tag(cx, y, w, title, sub, color) {
       el('rect', { x: cx - w / 2, y: y, width: w, height: 44, rx: 7, fill: '#10151f', stroke: color, 'stroke-width': 1.5 }, g);
-      text(g, cx, y + 19, title, 15, color, 700);
-      text(g, cx, y + 35, sub, 10.5, C_DIM);
+      text(g, cx, y + 27, title, 15, color, 700);   // seit 0.20.0 nur der Pin (Details im Handbuch)
+      xn(text(g, cx, y + 35, sub, 10.5, C_DIM));
     }
     const wire = (d, color) => el('path', { d: d, stroke: color || C_LINE, 'stroke-width': 1.8, fill: 'none', 'stroke-dasharray': '4 3' }, g);
     text(g, 550, 18, part.label, 18, C_TXT, 600);
@@ -51,7 +51,7 @@ export const AWNING_JS = String.raw`
     const btnC = el('circle', { cx: 67, cy: 322, r: 24, fill: '#3d7be0', stroke: '#24508f', 'stroke-width': 2 }, btn);
     text(btn, 67, 327, '▲▼', 13, '#0b1a33', 800);
     text(g, 67, 362, 'TASTER', 11.5, C_TXT, 700);
-    text(g, 67, 376, 'gedrückt halten', 9.5, C_DIM);
+    xn(text(g, 67, 376, 'gedrückt halten', 9.5, C_DIM));
     tag(225, 300, 130, A.taster.pin, A.taster.arduino + ' · TASTER', C_HOT);
     wire('M91 322 H160', C_HOT);
     let pressed = false;
@@ -61,7 +61,7 @@ export const AWNING_JS = String.raw`
     btn.addEventListener('pointercancel', () => press(false));
     btn.addEventListener('lostpointercapture', () => press(false));
     // DIP-Schalter gegen GND
-    text(g, 160, 400, 'GRENZSTUFE · DIP-Schalter gegen GND', 11, C_DIM, 600);
+    text(g, 160, 400, 'GRENZSTUFE', 11, C_DIM, 600);
     el('rect', { x: 40, y: 408, width: 240, height: 58, rx: 4, fill: '#2a64b8', stroke: '#1b427a' }, g);
     text(g, 50, 420, 'ON', 9, '#dfe9fb', 700, 'start');
     const knobs = [];

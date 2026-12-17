@@ -100,7 +100,7 @@ with sync_playwright() as P:
     shot(pg, 'abb02_lernsituation', [
         (bb(pg, '.seg'), 1, 'b'), (bb(pg, '#scenario'), 2, 'b'), (bb(pg, '#st-pill'), 3, 'b'), (bb(pg, '#more-btn'), 4, 'b'), (bb(pg, '#focus-btn'), 5, 'b'),
         (bb(pg, '#side'), 6, 'in'), (bb(pg, '#stage-box'), 7, 'in'), (bb(pg, '#scene-ui'), 8, 'r'),
-        (bb(pg, '#info'), 9, 'l'), (bb(pg, '#con-wrap'), 10, 'r')], clip={'x': 0, 'y': 0, 'width': 1150, 'height': 800})
+        (bb(pg, '#info'), 9, 'l'), (union(bb(pg, '#con-wrap'), bb(pg, '#sim-det')), 10, 'r')], clip={'x': 0, 'y': 0, 'width': 1150, 'height': 800})   # seit 0.20.0: Konsole + Details
     # Programm-Menü offen (seit 0.18.2; bis 0.18.1 Menü „Tempo ▾“)
     pg.click('#more-btn'); pg.wait_for_timeout(150)
     m = bb(pg, '#more-menu')
@@ -116,7 +116,13 @@ with sync_playwright() as P:
     b6 = bb(pg, 'svg.timing text.tl', 1); pg.mouse.click(b6['x'] + 10, b6['y'] + b6['height'] / 2); pg.click('#t-last'); pg.wait_for_timeout(200)
     shot(pg, 'abb03_signale', [
         (bb(pg, '#t-win'), 1, 'b'), (bb(pg, '#t-last'), 2, 'b'), (bb(pg, '#t-live'), 3, 'b'), (bb(pg, 'label:has(#t-dec)') or bb(pg, '#t-dec'), 4, 'b'),
-        (bb(pg, 'svg.timing text.tl', 1), 5, 'l'), (bb(pg, 'svg.timing'), 6, 'in'), (bb(pg, '#t-info'), 7, 'b')],
+        (bb(pg, 'svg.timing text.tl', 1), 5, 'l'), (bb(pg, 'svg.timing'), 6, 'in')],   # seit 0.20.0 ohne Infozeile
+        clip={'x': 0, 'y': 0, 'width': 950, 'height': bb(pg, 'svg.timing')['y'] + bb(pg, 'svg.timing')['height'] + 50})
+    # Abb. 5: Cursor (seit 0.20.0 neu: Zeiten stehen im Diagramm statt in der Infozeile)
+    sv = bb(pg, 'svg.timing'); pg.mouse.click(sv['x'] + sv['width'] * 0.78, b6['y'] + b6['height'] / 2 + 4); pg.wait_for_timeout(150)
+    pg.click('#t-last'); pg.wait_for_timeout(200)
+    shot(pg, 'abb04_cursor', [(bb(pg, 'svg.timing path.tzmf'), 1, 'r'), (bb(pg, 'svg.timing text.tzmt'), 2, 'b'),
+        (bb(pg, 'svg.timing text.tmkt'), 3, 'r'), (union(bb(pg, '#t-prev'), bb(pg, '#t-next')), 4, 'b')],
         clip={'x': 0, 'y': 0, 'width': 950, 'height': bb(pg, 'svg.timing')['y'] + bb(pg, 'svg.timing')['height'] + 50})
 
     # Abb. 5: Pins (Blinkly)
@@ -167,7 +173,7 @@ with sync_playwright() as P:
     pg.click('#split-btn'); pg.click('#split-menu [data-split="timing"]')   # seit 0.19.1: ◫ ▾ in der Kopfleiste
     for s in TS[-5:]: state(pg, s, 'ampel.elf', '20')
     pg.wait_for_timeout(300)
-    shot(pg, 'neu_nebeneinander', [(bb(pg, '#split-btn'), 1, 'b'), (bb(pg, '#split-bar'), 2, 'u'), (bb(pg, '#swap-btn'), 3, 'r')],
+    shot(pg, 'neu_nebeneinander', [(bb(pg, '#split-btn'), 1, 'b'), (bb(pg, '#split-bar'), 2, 'u'), (bb(pg, '#swap-btn'), 3, 'r'), (bb(pg, '#split-close'), 4, 'b')],   # 4 seit 0.20.0
          clip={'x': 0, 'y': 0, 'width': 1400, 'height': 760})
 
     # ---------------------------------------------------------------- Versuchsaufbau
@@ -208,10 +214,9 @@ with sync_playwright() as P:
         num = {'Stromfluss': 13, 'Pins in Sketch': 14}.get(t.split(' ')[0] if not t.startswith('Pins') else 'Pins in Sketch', None)
         if t.startswith('Stromfluss'): num = 13
         elif t.startswith('Pins in Sketch'): num = 14
-        elif 'Probleme' in t or 'Problem' in t: num = 16
+        elif 'Probleme' in t or 'Problem' in t: num = 15   # seit 0.20.0 ohne Statuszeile
         else: num = n; n += 1
         mk.append((pbx(pg, btn.nth(i)), num, 'a'))
-    mk.append((bb(pg, '#ae-tb .ae-status'), 15, 'l'))
     tb = bb(pg, '#ae-tb')
     shot(pg, 'abb55_menueleiste', mk, clip={'x': tb['x'] - 6, 'y': tb['y'] - 42, 'width': tb['width'] + 12, 'height': tb['height'] + 50})
     print('   Leiste:', [t for t in tips])
@@ -228,7 +233,7 @@ with sync_playwright() as P:
     pg.evaluate("() => { const h = document.querySelectorAll('#stage polyline[data-w]')[3]; h.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })); }")
     pg.mouse.move(5, 5); pg.wait_for_timeout(200)
     shot(pg, 'abb56_bearbeiten', [(bb(pg, '#ae-lib'), 1, 'in'), (bb(pg, '#ae-tb'), 2, 'tr'), (bb(pg, '#stage [data-pin="CN10-28"]'), 3, 'l'),
-        (bb(pg, '#ae-ftb'), 4, 'r'), (bb(pg, '#ae-tb .ae-status'), 5, 'b'), (bb(pg, '#scene-ui details.ae-pk'), 6, 'l')],
+        (bb(pg, '#ae-ftb'), 4, 'r'), (bb(pg, '#scene-ui details.ae-pk'), 5, 'l')],   # seit 0.20.0 ohne Statuszeile
         clip=clipu(pg, '#ae-tb', '#stage-box', '#scene-ui', extra=40))
 
     # Werkzeugleiste am Bauteil + Eigenschaften

@@ -34,7 +34,7 @@ export const SERVO_JS = String.raw`
     pinTag(g, TX, TY, part.servo.signal, part.servo.pinNote.replace('Arduino ', '') + ' · Servo (PWM)', '#7fd0ff');
     // Winkelanzeige links neben der Leitung (nicht darauf)
     const angTxt = text(g, TX - 14, TY + 90, '', 16, '#e8edf5', 700, 'end');
-    const hint = text(g, 20, 66, '', 12, '#9aa7bd', 400, 'start');
+    const hint = xn(text(g, 20, 66, '', 12, '#9aa7bd', 400, 'start'));
     const ui = $('scene-ui');
     ui.textContent = '';
     ui.hidden = true;

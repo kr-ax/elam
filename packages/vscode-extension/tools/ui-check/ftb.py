@@ -54,7 +54,7 @@ with sync_playwright() as p:
         led = pg.locator('#stage .ae-part[data-id="LED1"]').bounding_box()
         pg.mouse.click(led['x'] + led['width'] / 2, led['y'] + led['height'] / 2); pg.wait_for_timeout(120)
         pg.locator('#ae-ftb button', has_text='Bezeichnung').click(); pg.wait_for_timeout(60)
-        check('Bezeichnung von LED1' in pg.inner_text('#ae-tb .ae-status'), f'{tag} Hinweis zum Verschieben der Bezeichnung')
+        check(pg.locator('#ae-tb .ae-status').count() == 0, f'{tag} kein Hinweistext in der Menüleiste (seit 0.20.0)')
         lab = pg.locator('#stage text.ae-lab[data-id="LED1"]').bounding_box()
         pg.mouse.move(lab['x'] + lab['width'] / 2, lab['y'] + lab['height'] / 2); pg.mouse.down()
         pg.mouse.move(lab['x'] + lab['width'] / 2 + 60, lab['y'] + lab['height'] / 2 + 30, steps=5); pg.mouse.up(); pg.wait_for_timeout(60)
