@@ -83,25 +83,36 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
   .hx .brand h2 { margin: 0; font-size: 1.05em; font-weight: 700; letter-spacing: .02em; }
   .hx .brand svg { width: 22px; height: 22px; }
   .hx .pick { display: flex; flex-direction: column; align-items: stretch; gap: 1px; }
-  .hx .pick label { font-size: .78em; opacity: .7; }
   .hx #scenario { font-size: 1.05em; font-weight: 600; padding: 4px 8px; min-width: 260px; max-width: 460px; }
-  .hx .seg { display: inline-flex; border: 1px solid var(--vscode-dropdown-border, #555); border-radius: 7px; overflow: hidden; }
-  .hx .seg button { border-radius: 0; border: 0; border-right: 1px solid var(--vscode-dropdown-border, #555); padding: 6px 14px; }
-  .hx .seg button:last-child { border-right: 0; }
-  .hx .seg button:disabled { opacity: .45; }
-  .pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 14px; border: 1.5px solid currentColor; font-size: .92em; white-space: nowrap; }
+  /* seit 0.19.0: Ablauf ohne Rahmen, nur ▶ Start hervorgehoben (einzige Hauptaktion) */
+  .hx .hmid { display: flex; align-items: center; margin: 0 auto; flex: none; }
+  .hx .seg { display: inline-flex; align-items: center; gap: 2px; }
+  .hx .seg button.secondary, .hx .seg select, .hicon { background: transparent; border: 0; color: var(--vscode-foreground); border-radius: 6px; }
+  .hx .seg button.secondary:hover:not(:disabled), .hx .seg select:hover, .hicon:hover { background: var(--vscode-toolbar-hoverBackground, rgba(128,128,128,.18)); }
+  .hx .seg #start { border-radius: 6px; padding: 6px 16px; }
+  .hx .seg button:disabled { opacity: .4; }
+  .hicon { font-size: 17px; line-height: 1; padding: 5px 8px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px; font-size: .92em; white-space: nowrap; }
   .pill b { font-weight: 600; } .pill #st-time { opacity: .8; font-variant-numeric: tabular-nums; }
   .pill.s-running { color: #1f9d55; } body.vscode-dark .pill.s-running, body.vscode-high-contrast .pill.s-running { color: #5ee08f; }
   .pill.s-paused, .pill.s-halted, .pill.s-ready, .pill.s-empty { color: var(--vscode-descriptionForeground, #8b97ab); }
   .pill.s-error { color: var(--vscode-errorForeground, #f14c4c); }
-  .hsp { flex: 1 1 0; }
-  .hx .solbox { display: flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
   .hx { flex-wrap: nowrap; } .hx .pick { min-width: 0; flex: 0 1 auto; } .hx #scenario { min-width: 180px; max-width: 440px; width: 100%; }
-  .hx .seg { flex: none; } .hx .seg button { padding: 6px 12px; font-size: 14px; line-height: 1; }
-  .hx .seg select { border: 0; border-radius: 0; padding: 5px 4px 5px 8px; font-weight: 600; min-width: 0; width: 4.4em; }
+  .hx .seg { flex: none; } .hx .seg button { padding: 6px 11px; font-size: 14px; line-height: 1; }
+  .hx .seg select { padding: 5px 4px 5px 8px; font-weight: 600; min-width: 0; width: 4.4em; }
   .hx .pill { flex: none; } .hx .pgrp { display: flex; align-items: center; gap: 12px; flex: none; margin-left: auto; }
   .prog { position: relative; }
   #more-btn:disabled { opacity: .45; }
+  .moremenu button.mi[hidden] { display: none; }
+  /* Fokus-/Beamermodus (seit 0.19.0): nur die Lernsituation bzw. der Versuchsaufbau, kleine Leiste oben rechts */
+  body.focus .hx, body.focus #side, body.focus #crumb, body.focus #con-wrap, body.focus .stats, body.focus #file, body.focus #view-parts details { display: none !important; }
+  body.focus .stage { max-width: none; }
+  #fbar { position: fixed; top: 10px; right: 14px; z-index: 70; display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 10px;
+    background: var(--vscode-editorWidget-background, #252526); border: 1px solid var(--vscode-editorWidget-border, #454545); box-shadow: 0 4px 16px rgba(0,0,0,.3); transition: opacity .3s; }
+  #fbar[hidden] { display: none; }
+  #fbar.dim:not(:hover):not(:focus-within) { opacity: .35; }
+  #fbar #f-state { opacity: .75; font-size: .92em; padding: 0 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #fbar button { padding: 5px 11px; }
   .moremenu .mh { font-size: .82em; opacity: .65; padding: 0 8px; }
   .moremenu .mi { display: flex; align-items: flex-start; gap: 6px; text-align: left; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; }
   .moremenu button.mi:hover, .moremenu button.mi:focus-visible { background: var(--vscode-list-activeSelectionBackground, #0a64d6); color: var(--vscode-list-activeSelectionForeground, #fff); }
@@ -135,14 +146,13 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
   #msg.error { color: var(--vscode-errorForeground); border-left: 3px solid var(--vscode-errorForeground); padding: 4px 10px; background: rgba(241,76,76,.08); }
   /* Rückweg und Querverweise (seit 0.18.0) */
   #crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 12px; }
-  #crumb .path { opacity: .75; } #crumb .path b { opacity: 1; }
-  #crumb-back { color: var(--vscode-textLink-foreground, #3794ff); background: transparent; border: 1px solid currentColor; border-radius: 7px; padding: 3px 12px; font-weight: 600; }
+  #crumb .path { opacity: .75; } #crumb .path b { opacity: 1; font-size: 1.2em; }
+  #crumb-back { color: var(--vscode-textLink-foreground, #3794ff); background: transparent; border: 0; border-radius: 6px; padding: 3px 4px; font-weight: 600; }
   #crumb-back:hover { background: rgba(55,148,255,.1); }
   /* Geteilte Ansicht (seit 0.18.0, bis 0.18.1 „Nebeneinander“): links die Lernsituation, rechts Signale/Pins/Timer/MQTT/Prozessor;
      Breite ziehbar, Seiten tauschbar (0.18.2). Unter 1000 px untereinander, beide Teile scrollbar. */
-  #crumb-split { margin-left: auto; color: var(--vscode-textLink-foreground, #3794ff); background: transparent; border: 1px solid currentColor; border-radius: 7px; padding: 3px 12px; font-weight: 600; }
-  #crumb-split:hover, #crumb-swap:hover { background: rgba(55,148,255,.1); }
-  #crumb-swap { margin-left: auto; color: var(--vscode-textLink-foreground, #3794ff); background: transparent; border: 1px solid currentColor; border-radius: 7px; padding: 3px 12px; font-weight: 600; }
+  #crumb-split { margin-left: auto; }
+  #crumb-swap { margin-left: auto; }
   #crumb-swap:not([hidden]) + #crumb-split { margin-left: 0; }
   /* Seiten getauscht (seit 0.18.2): die Lernsituation steht rechts */
   #main.split.swap #view-parts, #main.split.swap #con-wrap, #main.split.swap .stats { grid-column: 3; }
@@ -168,15 +178,7 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
     #main.split { display: block; } #main.split > #split-bar { display: none; }
     #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt { border-top: 1px solid var(--vscode-panel-border, #444); padding-top: 10px; margin-top: 10px; }
   }
-  #cx { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: -2px 0 10px; }
-  #cx .t { opacity: .7; font-size: .92em; }
-  #cx button { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 14px; color: var(--vscode-foreground);
     background: transparent; border: 1px solid var(--vscode-panel-border, #555); }
-  #cx button:hover { border-color: var(--vscode-focusBorder, #4aa3ff); background: rgba(74,163,255,.08); }
-  #cx button span { opacity: .75; }
-  #cx .cxg { display: inline-flex; }
-  #cx .cxg > button:first-child { border-radius: 14px 0 0 14px; }
-  #cx .cxg > button.cxs { border-radius: 0 14px 14px 0; border-left: 0; padding: 3px 9px; }
   .pintag { cursor: pointer; }
   .pintag:hover rect { stroke-width: 2.5; }
   #file { opacity: .65; font-size: .88em; margin-top: 10px; word-break: break-all; }
@@ -204,6 +206,7 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
   nav.side .ic { width: 18px; text-align: center; font-size: 1.1em; opacity: .85; flex: 0 0 18px; align-self: flex-start; }
   nav.side .lbl { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
   nav.side .lbl small { font-size: .8em; opacity: .72; font-weight: 400; margin-top: 1px; }
+  nav.side .lbl small:empty { display: none; }
   nav.side .lbl small.use::before { content: '● '; }
   nav.side .lbl small.use { opacity: 1; color: #1f9d55; } body.vscode-dark nav.side .lbl small.use, body.vscode-high-contrast nav.side .lbl small.use { color: #5ee08f; }
   nav.side .grp { font-size: .78em; font-weight: 600; opacity: .65; margin: 12px 8px 2px; }
@@ -421,9 +424,10 @@ ${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}
 <header class="hx" id="hx">
   <div class="brand" title="ELAM – Educational Lab for Automation and Microcontrollers">${ELAM_ICON}<h2>ELAM</h2></div>
   <div class="pick">
-    <label for="scenario">Lernsituation / Versuchsaufbau</label>
-    <select id="scenario"></select>
+    <select id="scenario" aria-label="Lernsituation oder Versuchsaufbau" title="Lernsituation oder Versuchsaufbau wählen"></select>
   </div>
+  <!-- seit 0.19.0 (Apple HIG: höchstens drei Gruppen): links Lernsituation | Mitte Ablauf | rechts Zustand, Programm, Fokus -->
+  <div class="hmid">
   <!-- seit 0.18.2: ▶ ❚❚ ⟲ als Symbole und das Tempo (Pop-up) in einer Gruppe; Programm eigene Taste (Apple HIG: Pop-up für Werte, Pull-down für Befehle) -->
   <div class="seg" role="group" aria-label="Simulation">
     <button id="start" title="Start – Simulation starten" aria-label="Start">▶</button><button id="pause" class="secondary" title="Pause – Simulation anhalten" aria-label="Pause">❚❚</button><button id="reset" class="secondary" title="Reset – Controller neu starten (wie der Reset-Taster)" aria-label="Reset">⟲</button><select id="speed" aria-label="Tempo" title="Tempo der Simulation (1× = Echtzeit)">
@@ -439,23 +443,25 @@ ${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}
       <option value="max">max</option>
     </select>
   </div>
-  <span class="pill" id="st-pill" role="status" aria-live="polite"><span class="pd" aria-hidden="true">○</span><b id="st-word">Kein Programm</b><span id="st-time"></span></span>
-  <span class="hsp"></span>
+  </div>
   <button type="button" class="hwarn" id="hx-warn" hidden></button>
   <div class="pgrp">
+  <span class="pill" id="st-pill" role="status" aria-live="polite"><span class="pd" aria-hidden="true">○</span><b id="st-word">Kein Programm</b><span id="st-time"></span></span>
   <div class="prog" id="hx-more">
     <button type="button" class="secondary" id="more-btn" aria-haspopup="true" aria-expanded="false" title="Programm"><span aria-hidden="true">▤</span> <span id="prog-name">Eigenes Programm</span> ▾</button>
     <div class="moremenu" id="more-menu" role="menu" hidden>
       <div class="mh">Programm</div>
-      <div class="mi cur" id="prog-own"><span class="ck">✓</span><span>Eigenes Programm<small id="more-file"></small></span></div>
+      <button class="mi cur" id="prog-own" role="menuitemradio" aria-checked="true" title="Das eigene Programm verwenden (firmware.elf bzw. .ino.elf)"><span class="ck">✓</span><span>Eigenes Programm<small id="more-file"></small></span></button>
+      <button class="mi" id="solution" role="menuitemradio" aria-checked="false" hidden title="Musterlösung dieser Lernsituation laden (danach ▶ Start drücken; die eigene firmware.elf bleibt unverändert)"><span class="ck"></span><span>Musterlösung</span></button>
       <div class="msep"></div>
       <button id="load" class="mi" role="menuitem" title="Eine andere .elf-Datei laden (sonst findet ELAM firmware.elf bzw. .ino.elf selbst)"><span class="ck"></span>Anderes Programm laden …</button>
       <button id="auto" class="mi" role="menuitem" title="Wieder automatisch die zuletzt gebaute firmware.elf bzw. .ino.elf im Projekt verwenden"><span class="ck"></span>Automatisch suchen</button>
     </div>
   </div>
-  <label class="solbox" id="sol-label" hidden><input type="checkbox" id="solution"> Musterlösung</label>
+  <button type="button" class="hicon" id="focus-btn" title="Fokus: nur die Lernsituation zeigen, z. B. am Beamer (Taste F, zurück mit Esc)" aria-label="Fokus">⤢</button>
   </div>
 </header>
+<div id="fbar" role="toolbar" aria-label="Fokus" hidden><button type="button" id="f-start" title="Start" aria-label="Start">▶</button><button type="button" class="secondary hicon" id="f-pause" title="Pause" aria-label="Pause">❚❚</button><span id="f-state"></span><button type="button" class="secondary" id="f-exit" title="Fokus beenden (Esc)">✕ Fokus beenden</button></div>
 <div id="msg"></div>
 <!-- Bauteil-Beschreibung als Blatt im ELAM-Fenster (seit 0.18.2; vorher eigenes VS-Code-Fenster daneben) -->
 <aside id="psheet" class="psheet" role="dialog" aria-modal="false" aria-labelledby="ps-title" hidden>
@@ -466,22 +472,22 @@ ${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}
 <nav class="side" id="side" aria-label="Bereiche">
   <button class="nav" id="nav-start" data-area="start" title="Start"><span class="ic">⌂</span><span class="lbl">Start</span></button>
   <div class="grp" id="grp-ls">Lernsituation</div>
-  <button class="nav" id="nav-sketch" data-area="sketch" title="Lernsituation ansehen und bedienen"><span class="ic">▣</span><span class="lbl"><span id="nav-ls-name">Lernsituation</span><small>ansehen und bedienen</small></span></button>
+  <button class="nav" id="nav-sketch" data-area="sketch" title="Lernsituation ansehen und bedienen"><span class="ic">▣</span><span class="lbl"><span id="nav-ls-name">Lernsituation</span></span></button>
   <div class="grp">Beobachten</div>
-  <button class="nav" id="nav-timing" data-area="timing" title="Signale: Pegel der Pins über der Zeit (Timing-Diagramm)"><span class="ic">∿</span><span class="lbl">Signale<small id="use-timing">Pegel über der Zeit</small></span></button>
-  <button class="nav" id="nav-pins" data-area="pins" title="Pins: wie jeder Anschluss des Controllers eingestellt ist"><span class="ic">⌗</span><span class="lbl">Pins<small id="use-pins">alle 48 Anschlüsse</small></span></button>
-  <button class="nav" id="nav-timer" data-area="timer" title="Timer: Zähler, Takt, PWM und Interrupts"><span class="ic">◷</span><span class="lbl">Timer<small id="use-timer">kein Timer aktiv</small></span></button>
-  <button class="nav" id="nav-mqtt" data-area="mqtt" title="MQTT: Ablauf, Pakete, Broker, AT-Befehle" hidden><span class="ic">⇄</span><span class="lbl">MQTT<small>Pakete und Broker</small></span></button>
+  <button class="nav" id="nav-timing" data-area="timing" title="Signale: Pegel der Pins über der Zeit (Timing-Diagramm)"><span class="ic">∿</span><span class="lbl">Signale<small id="use-timing"></small></span></button>
+  <button class="nav" id="nav-pins" data-area="pins" title="Pins: wie jeder Anschluss des Controllers eingestellt ist"><span class="ic">⌗</span><span class="lbl">Pins<small id="use-pins"></small></span></button>
+  <button class="nav" id="nav-timer" data-area="timer" title="Timer: Zähler, Takt, PWM und Interrupts"><span class="ic">◷</span><span class="lbl">Timer<small id="use-timer"></small></span></button>
+  <button class="nav" id="nav-mqtt" data-area="mqtt" title="MQTT: Ablauf, Pakete, Broker, AT-Befehle" hidden><span class="ic">⇄</span><span class="lbl">MQTT</span></button>
   <div class="grp">Für Fortgeschrittene</div>
-  <button class="nav adv" id="nav-cpu" data-area="cpu" title="Prozessor: Assembler, Codespeicher, Stack, Pipeline – Schritt für Schritt"><span class="ic">▦</span><span class="lbl">Prozessor<small>Assembler, Speicher, Stack, Pipeline</small></span></button>
-  <button class="fold" id="nav-fold" title="Leiste ein- oder ausklappen"><span class="ic">«</span><span class="lbl">Leiste einklappen</span></button>
+  <button class="nav adv" id="nav-cpu" data-area="cpu" title="Prozessor: Assembler, Codespeicher, Stack, Pipeline – Schritt für Schritt"><span class="ic">▦</span><span class="lbl">Prozessor</span></button>
+  <button class="fold" id="nav-fold" title="Leiste einklappen" aria-label="Leiste einklappen" aria-expanded="true"><span class="ic">«</span></button>
 </nav>
 <div class="main" id="main">
-<div id="crumb" hidden><button type="button" id="crumb-back">‹ Zurück zur Lernsituation</button><span class="path"><span id="crumb-ls"></span> <span id="crumb-sep">›</span> <b id="crumb-here"></b></span><button type="button" id="crumb-swap" hidden title="Linke und rechte Hälfte tauschen" aria-label="Seiten tauschen">⇄ Seiten tauschen</button><button type="button" id="crumb-split" title="Geteilte Ansicht: diese Ansicht rechts neben der Lernsituation zeigen – beide laufen gleichzeitig">⇆ Geteilte Ansicht</button></div>
+<div id="crumb" hidden><button type="button" id="crumb-back" title="Zurück zur Lernsituation">‹ Lernsituation</button><span class="path"><span id="crumb-ls" hidden></span> <span id="crumb-sep" hidden></span> <b id="crumb-here"></b></span><button type="button" class="hicon" id="crumb-swap" hidden title="Seiten tauschen: linke und rechte Hälfte tauschen" aria-label="Seiten tauschen">⇄</button><button type="button" class="hicon" id="crumb-split" title="Geteilte Ansicht: diese Ansicht rechts neben der Lernsituation zeigen – beide laufen gleichzeitig" aria-label="Geteilte Ansicht">⇆</button></div>
 <div id="split-bar" hidden role="separator" aria-orientation="vertical" aria-label="Breite der beiden Hälften ändern" tabindex="0" title="Ziehen: Breite ändern · Doppelklick: halbe-halbe"></div>
 ${START_HTML}
 <section id="tab-hw" hidden>
-<div id="view-parts"><p id="desc"></p><div id="cx" hidden></div><div class="stage" id="stage-box"><div id="stage"></div></div>${CROSSING_HTML}</div>
+<div id="view-parts"><p id="desc"></p><div class="stage" id="stage-box"><div id="stage"></div></div>${CROSSING_HTML}</div>
 <div id="view-timing" hidden>${TIMING_HTML}</div>
 ${CONSOLE_HTML}
 <dl class="stats">
@@ -1245,21 +1251,25 @@ ${CONSOLE_JS}
   });
   // Musterlösung (seit 0.12.0): gilt nur für das gewählte Szenario; beim Wechsel aus (die Erweiterung stoppt sie
   // und lädt die eigene Firmware, ohne zu starten). Die Erweiterung meldet solutions/solution/solutionSeq im Zustand.
-  const solBox = $('solution');
+  // Seit 0.19.0 Menüpunkt mit Häkchen im Programm-Menü (vorher Kästchen in der Kopfleiste)
+  let solOn = false;
   let solutions = [];
   let solSeq = -1;
   let curScenario = null;
   function solSync() {
     const ok = solutions.indexOf(curScenario) >= 0;
-    solBox.disabled = !ok;
-    $('sol-label').hidden = !ok;   // seit 0.18.0 nur sichtbar, wenn es zu dieser Lernsituation eine Musterlösung gibt
-    $('sol-label').classList.toggle('off', !ok);
-    $('sol-label').title = ok ? 'Musterlösung dieses Szenarios laden (danach ▶ Start drücken; die eigene firmware.elf bleibt unverändert)' : 'Für dieses Szenario gibt es keine Musterlösung.';
+    $('solution').hidden = !ok;   // nur, wenn es zu dieser Lernsituation eine Musterlösung gibt
+    const sol = solOn && ok;
+    $('solution').classList.toggle('cur', sol); $('solution').setAttribute('aria-checked', sol ? 'true' : 'false'); $('solution').querySelector('.ck').textContent = sol ? '✓' : '';
+    $('prog-own').classList.toggle('cur', !sol); $('prog-own').setAttribute('aria-checked', sol ? 'false' : 'true'); $('prog-own').querySelector('.ck').textContent = sol ? '' : '✓';
+    $('prog-name').textContent = sol ? 'Musterlösung' : ownName;
   }
-  solBox.onchange = () => post('solution', solBox.checked ? curScenario : null);
+  let ownName = 'Kein Programm';
+  $('solution').onclick = () => { closeProg(); if (!solOn) { solOn = true; solSync(); post('solution', curScenario); } };
+  $('prog-own').onclick = () => { closeProg(); if (solOn) { solOn = false; solSync(); post('solution', null); } };
   function choose(id) {
     const s = DATA.scenarios.find((x) => x.id === id) || DATA.scenarios.find((x) => x.id === DATA.fallback);
-    if (solBox.checked && s.id !== curScenario) { solBox.checked = false; post('solution', null); }
+    if (solOn && s.id !== curScenario) { solOn = false; post('solution', null); }
     curScenario = s.id;
     sel.value = s.id;
     solSync();
@@ -1272,8 +1282,11 @@ ${CONSOLE_JS}
     const ae = s.id.indexOf('aufbau:') === 0;
     $('grp-ls').textContent = ae ? 'Versuchsaufbau' : 'Lernsituation';
     $('nav-ls-name').textContent = ae ? s.title.replace(/^Versuchsaufbau: /, '') : s.title;
-    $('crumb-back').textContent = ae ? '‹ Zurück zum Versuchsaufbau' : '‹ Zurück zur Lernsituation';
-    $('crumb-ls').textContent = $('nav-ls-name').textContent;
+    // seit 0.19.0: Ort nur einmal – Rückweg trägt den kurzen Namen (wie die Zurück-Taste in iOS), der Bereich ist der Titel
+    const short = $('nav-ls-name').textContent.replace(/ *\\([^)]*\\) *$/, '');
+    $('crumb-back').textContent = '‹ ' + short;
+    $('crumb-back').title = ae ? 'Zurück zum Versuchsaufbau' : 'Zurück zur Lernsituation';
+    $('crumb-ls').textContent = short;
     if (!ae) $('hx-warn').hidden = true;   // Warndreieck gibt es nur im Versuchsaufbau
     const mq = (s.parts || []).some((x) => x.type === 'weather');
     $('nav-mqtt').hidden = !mq;
@@ -1395,9 +1408,11 @@ ${CONSOLE_JS}
       $('nav-sketch').classList.add('active');
     }
     $('crumb-back').hidden = split;
-    $('crumb-sep').textContent = split ? (SPLIT.swap ? '| links:' : '| rechts:') : '›';
-    $('crumb-split').textContent = split ? '✕ Geteilte Ansicht beenden' : '⇆ Geteilte Ansicht';
-    $('crumb-split').title = split ? 'Nur noch die linke Hälfte zeigen' : 'Geteilte Ansicht: diese Ansicht rechts neben der Lernsituation zeigen – beide laufen gleichzeitig';
+    $('crumb-ls').hidden = !split; $('crumb-sep').hidden = !split;
+    $('crumb-sep').textContent = split ? (SPLIT.swap ? '| links:' : '| rechts:') : '';
+    $('crumb-split').textContent = split ? '✕' : '⇆';
+    $('crumb-split').title = split ? 'Geteilte Ansicht beenden – nur noch die linke Hälfte zeigen' : 'Geteilte Ansicht: diese Ansicht rechts neben der Lernsituation zeigen – beide laufen gleichzeitig';
+    $('crumb-split').setAttribute('aria-label', split ? 'Geteilte Ansicht beenden' : 'Geteilte Ansicht');
     saveState({ area: curArea, sub: cpuSub });
   }
   const SPLIT = { on: !!(vscode.getState() || {}).split, left: Number((vscode.getState() || {}).splitL) || 46, swap: !!(vscode.getState() || {}).splitSwap };
@@ -1449,39 +1464,43 @@ ${CONSOLE_JS}
     navUseKey = key;
     const set = (id, on, txt, off) => { const e = $(id); e.textContent = on ? txt : off; e.classList.toggle('use', !!on); };
     const list = pins.slice(0, 3).join(', ') + (pins.length > 3 ? ' +' + (pins.length - 3) : '');
-    set('use-timing', pins.length, list, 'Pegel über der Zeit');
-    set('use-pins', pins.length, pins.length + (pins.length === 1 ? ' Pin im Einsatz' : ' Pins im Einsatz'), 'alle 48 Anschlüsse');
-    set('use-timer', tims.length, tims.join(', ') + ' aktiv', 'kein Timer aktiv');
-    const cx = $('cx'); cx.textContent = '';
-    const chips = [];
-    if (tims.length) chips.push(['◷', 'Timer', tims.join(', '), () => { showArea('timer'); const ts = $('tm-sel'); if (ts && [].some.call(ts.options, (o) => o.value === tims[0])) { ts.value = tims[0]; ts.dispatchEvent(new Event('change')); } }]);
-    if (pins.length) chips.push(['∿', 'Signale', list, () => showArea('timing')]);
-    if (pins.length) chips.push(['⌗', 'Pins', pins.length + ' im Einsatz', () => { showArea('pins'); if (typeof chipSelect === 'function') chipSelect(pins[0]); }]);
-    if (mq) chips.push(['⇄', 'MQTT', 'Pakete und Broker', () => showArea('mqtt')]);
-    cx.hidden = !chips.length;
-    if (!chips.length) return;
-    const t = document.createElement('span'); t.className = 't'; t.textContent = 'Dazu ansehen:'; cx.appendChild(t);
-    chips.forEach((c) => {
-      const grp = document.createElement('span'); grp.className = 'cxg';
-      const b = document.createElement('button'); b.type = 'button';
-      const i = document.createElement('span'); i.textContent = c[0];
-      const n = document.createElement('b'); n.textContent = c[1];
-      const d = document.createElement('span'); d.textContent = c[2];
-      b.append(i, n, d, document.createTextNode(' ›')); b.title = c[1] + ' öffnen'; b.onclick = c[3];
-      const sb = document.createElement('button'); sb.type = 'button'; sb.className = 'cxs'; sb.textContent = '⇆';
-      sb.title = c[1] + ' in der geteilten Ansicht neben der Lernsituation zeigen'; sb.setAttribute('aria-label', sb.title);
-      sb.onclick = () => { SPLIT.on = true; saveState({ split: true }); c[3](); };
-      grp.append(b, sb); cx.appendChild(grp);
-    });
+    // seit 0.19.0 nur, was gerade benutzt wird (sonst leer); „Dazu ansehen“ über der Lernsituation entfällt
+    set('use-timing', pins.length, list, '');
+    set('use-pins', pins.length, pins.length + (pins.length === 1 ? ' Pin im Einsatz' : ' Pins im Einsatz'), '');
+    set('use-timer', tims.length, tims.join(', ') + ' aktiv', '');
   }
   function navMini(on) {
     $('shell').classList.toggle('mini', on);
     $('nav-fold').querySelector('.ic').textContent = on ? '»' : '«';
-    $('nav-fold').querySelector('.lbl').textContent = on ? 'Leiste ausklappen' : 'Leiste einklappen';
+    $('nav-fold').title = on ? 'Leiste ausklappen' : 'Leiste einklappen'; $('nav-fold').setAttribute('aria-label', $('nav-fold').title);
     $('nav-fold').setAttribute('aria-expanded', on ? 'false' : 'true');
     saveState({ navMini: on });
   }
   $('nav-fold').onclick = () => navMini(!$('shell').classList.contains('mini'));
+  // Fokus-/Beamermodus (seit 0.19.0): Kopfleiste, Leiste, Konsole und Details weg; kleine Leiste oben rechts mit ▶ ❚❚ und
+  // Zustand; zurück mit Esc oder „✕ Fokus beenden“, Taste F schaltet um. Die Leiste wird nach 3 s ohne Mausbewegung blass.
+  const FOCUS = { on: false, back: null, dim: 0 };
+  function focusSet(on) {
+    if (on === FOCUS.on) return;
+    FOCUS.on = on;
+    if (on) { FOCUS.back = curArea; if (curArea !== 'sketch' && !(SPLIT.on && AREA_NAME[curArea])) showArea('sketch'); }
+    document.body.classList.toggle('focus', on);
+    $('fbar').hidden = !on;
+    if (on) { focusWake(); $('f-exit').focus(); }
+    else { if (FOCUS.back && FOCUS.back !== curArea) showArea(FOCUS.back); $('focus-btn').focus(); }
+    window.dispatchEvent(new Event('resize'));
+  }
+  function focusWake() { $('fbar').classList.remove('dim'); clearTimeout(FOCUS.dim); FOCUS.dim = setTimeout(() => $('fbar').classList.add('dim'), 3000); }
+  $('focus-btn').onclick = () => focusSet(true);
+  $('f-exit').onclick = () => focusSet(false);
+  $('f-start').onclick = () => $('start').click();
+  $('f-pause').onclick = () => $('pause').click();
+  window.addEventListener('pointermove', () => { if (FOCUS.on) focusWake(); });
+  window.addEventListener('keydown', (e) => {
+    const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+    if (e.key === 'Escape' && FOCUS.on && $('psheet').hidden && $('more-menu').hidden) { e.preventDefault(); focusSet(false); }
+    else if ((e.key === 'f' || e.key === 'F') && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) focusSet(!FOCUS.on);
+  });
   // ---------- Startseite (seit 0.13.3) ----------
   {
     const box = $('start-groups');
@@ -2480,7 +2499,7 @@ ${CONSOLE_JS}
       const src = !f ? null : f.startsWith('Musterlösung') ? ['sol', 'Musterlösung'] : f.toLowerCase().endsWith('.ino.elf') ? ['ard', 'Arduino IDE'] : f.includes('.pio') ? ['pio', 'PlatformIO'] : ['own', 'Eigene Datei'];
       if (src) { const b = document.createElement('span'); b.className = 'fwsrc ' + src[0]; b.textContent = src[1]; el.prepend(b); } }
     if (Array.isArray(m.solutions)) { solutions = m.solutions; solSync(); }
-    if (typeof m.solutionSeq === 'number' && m.solutionSeq !== solSeq) { solSeq = m.solutionSeq; solBox.checked = !!m.solution && m.solution === curScenario; }
+    if (typeof m.solutionSeq === 'number' && m.solutionSeq !== solSeq) { solSeq = m.solutionSeq; solOn = !!m.solution && m.solution === curScenario; solSync(); }
     $('s-state').textContent = names[s.state] || s.state;
     $('s-time').textContent = s.simSeconds.toFixed(3) + ' s';
     $('s-cycles').textContent = s.cycles.toLocaleString('de-DE');
@@ -2499,18 +2518,19 @@ ${CONSOLE_JS}
     const running = s.state === 'running';
     $('start').disabled = !(s.state === 'ready' || s.state === 'paused');
     $('pause').disabled = !running;
+    $('f-start').disabled = $('start').disabled; $('f-pause').disabled = $('pause').disabled;
     $('reset').disabled = s.state === 'empty';
-    { // Programm-Taste (seit 0.18.2): „Eigenes Programm“, Datei und Herkunft im Tooltip und im Menü; bei Musterlösung ausgegraut
+    { // Programm-Taste (seit 0.18.2): „Eigenes Programm“, Datei und Herkunft im Tooltip und im Menü; seit 0.19.0 mit Menüpunkt Musterlösung
       const own = m.ownFile || '';
       const org = !own ? '' : own.toLowerCase().endsWith('.ino.elf') ? 'Arduino IDE' : own.indexOf('.pio') >= 0 ? 'PlatformIO' : 'selbst gewählt';
       const base = own.split(/[\\/]/).pop();
-      $('prog-name').textContent = own ? 'Eigenes Programm' : 'Kein Programm';
+      ownName = own ? 'Eigenes Programm' : 'Kein Programm';
+      $('prog-name').textContent = solOn ? 'Musterlösung' : ownName;
       $('more-file').textContent = own ? base + ' · ' + org + (m.ownAuto ? ' (automatisch gefunden)' : '') : 'noch keins gefunden – in PlatformIO bauen oder laden';
-      $('more-btn').title = own ? 'Eigenes Programm: ' + own + ' (' + org + ')' : 'Kein eigenes Programm geladen';
-      $('more-btn').disabled = !!m.solution;
-      if (m.solution) closeProg();
+      $('more-btn').title = solOn ? 'Musterlösung dieser Lernsituation (Programm wechseln im Menü)' : own ? 'Eigenes Programm: ' + own + ' (' + org + ')' : 'Kein eigenes Programm geladen';
     }
     if (m.fresh && s.state === 'ready') { $('st-word').textContent = 'Neu geladen'; $('st-time').textContent = '· ▶ Start drücken'; $('st-pill').title = 'Neues Programm geladen – ▶ Start drücken'; }
+    $('f-state').textContent = $('st-word').textContent + ' ' + $('st-time').textContent;
     if (m.speedValue && [].some.call($('speed').options, (o) => o.value === m.speedValue)) { $('speed').value = m.speedValue; const tsl = $('tm-slow'); if ([].some.call(tsl.options, (o) => o.value === m.speedValue)) tsl.value = m.speedValue; }
     updateDebug(s);
     updatePipeline(s);

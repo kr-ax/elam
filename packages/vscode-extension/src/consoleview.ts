@@ -15,18 +15,26 @@ export const CONSOLE_CSS = String.raw`
   .con { margin: 0; padding: 8px 10px; height: 190px; overflow: auto; white-space: pre-wrap; word-break: break-all;
     font-family: var(--vscode-editor-font-family, monospace); font-size: 12.5px; line-height: 1.45;
     background: #0e121a; color: #d7e0ee; border: 1px solid #33405a; border-radius: 8px; }
+  /* seit 0.19.0: eingeklappt, bis die Firmware etwas ausgibt (öffnet sich dann selbst); Klick auf den Titel klappt um */
+  .con-head h3 button { background: transparent; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+  .con-head h3 button .tw { display: inline-block; width: 1em; transition: transform .12s; }
+  .con-wrap:not(.closed) .con-head h3 button .tw { transform: rotate(90deg); }
+  .con-wrap.closed .con, .con-wrap.closed #con-clear { display: none; }
   .con:empty::before { content: 'Noch keine Ausgabe. Serial.print(...) der Firmware erscheint hier.'; opacity: .5; }
 `;
 
 export const CONSOLE_HTML = `
-<div class="con-wrap" id="con-wrap">
-  <div class="con-head"><h3>Konsole (Serial)</h3><span class="con-info" id="con-info"></span><button id="con-clear" type="button">Leeren</button></div>
+<div class="con-wrap closed" id="con-wrap">
+  <div class="con-head"><h3><button type="button" id="con-tog" aria-expanded="false" aria-controls="con-out" title="Konsole ein- oder ausklappen"><span class="tw" aria-hidden="true">▸</span>Konsole (Serial)</button></h3><span class="con-info" id="con-info"></span><button id="con-clear" type="button">Leeren</button></div>
   <pre class="con" id="con-out" tabindex="0" aria-live="off" aria-label="Konsole: Textausgabe der Firmware"></pre>
 </div>`;
 
 export const CONSOLE_JS = String.raw`
   // ---------- Konsole (Serial-Ausgabe der Firmware) ----------
-  const CON = { epoch: -1, seq: 0, text: '', last: 0, dec: [null, null, null], chars: 0 };
+  const CON = { epoch: -1, seq: 0, text: '', last: 0, dec: [null, null, null], chars: 0, user: false };
+  function conOpen(on) { $('con-wrap').classList.toggle('closed', !on); $('con-tog').setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  $('con-tog').onclick = () => { CON.user = true; conOpen($('con-wrap').classList.contains('closed')); };
+  conOpen(false); $('con-info').textContent = 'noch keine Ausgabe';
   function conDecoder(n) {
     if (!CON.dec[n]) CON.dec[n] = new TextDecoder('utf-8');
     return CON.dec[n];
@@ -37,6 +45,7 @@ export const CONSOLE_JS = String.raw`
     if (c.epoch !== CON.epoch) {
       CON.epoch = c.epoch; CON.seq = 0; CON.text = ''; CON.last = 0; CON.dec = [null, null, null];
       $('con-out').textContent = '';
+      if (!CON.user) { conOpen(false); $('con-info').textContent = 'noch keine Ausgabe'; }
     }
     let add = '';
     let i = 0;
@@ -62,6 +71,7 @@ export const CONSOLE_JS = String.raw`
     CON.text += add;
     if (CON.text.length > 60000) CON.text = CON.text.slice(CON.text.length - 40000);
     out.textContent = CON.text;
+    if (!CON.user && $('con-wrap').classList.contains('closed')) conOpen(true);
     if (atEnd) out.scrollTop = out.scrollHeight;
     $('con-info').textContent = (c.dropped ? c.dropped + ' Zeichen verloren · ' : '') + c.last + ' Zeichen';
   }

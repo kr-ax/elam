@@ -313,7 +313,7 @@ export const CROSSING_JS = String.raw`
     const d = document.createElement('details'); d.id = 'info-d';
     d.open = !!(vscode.getState() || {}).infoOpen;
     d.addEventListener('toggle', () => saveState({ infoOpen: d.open }));
-    const sm = document.createElement('summary'); sm.textContent = 'Beschreibung: Ein-/Ausgänge und Zeitverhalten'; d.appendChild(sm);
+    const sm = document.createElement('summary'); sm.textContent = 'Beschreibung'; sm.title = 'Ein- und Ausgänge, Zeitverhalten'; d.appendChild(sm);
     const h = (t) => { const e = document.createElement('h4'); e.textContent = t; d.appendChild(e); };
     const table = (head, rows, pinCol) => {
       const t = document.createElement('table'); t.className = 'xinfo';

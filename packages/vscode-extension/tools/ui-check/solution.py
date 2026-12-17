@@ -1,4 +1,4 @@
-# Checkbox „Musterlösung“ (seit 0.12.0): gesperrt ohne Lösung, sendet die Szenario-ID, beim Wechsel des Szenarios
+# Musterlösung (seit 0.12.0; seit 0.19.0 Menüpunkt mit Häkchen im Programm-Menü statt Kästchen): fehlt ohne Lösung, sendet die Szenario-ID, beim Wechsel des Szenarios
 # aus + 'solution' null, folgt dem Zustand der Erweiterung (solutionSeq). Hell/dunkel/640 px, keine CSP-Fehler.
 # Vorher: node tools/ui-check/gen.ts
 import json, os, tempfile
@@ -25,17 +25,21 @@ with sync_playwright() as p:
         def state(sol, seq, file='firmware.elf'):
             pg.evaluate('a => window.postMessage(a, "*")', {'type': 'state', 'snapshot': base, 'file': file, 'solutions': ['bahnuebergang', 'besucherzaehler'], 'solution': sol, 'solutionSeq': seq})
             pg.wait_for_timeout(100)
-        box = lambda: pg.evaluate('() => { const b = document.getElementById("solution"); return [b.checked, b.disabled]; }')
+        # [angehakt, nicht angeboten] wie früher [checked, disabled]
+        box = lambda: pg.evaluate('() => { const b = document.getElementById("solution"); return [b.getAttribute("aria-checked") === "true", b.hidden]; }')
+        def tick():
+            pg.click('#more-btn'); pg.click('#solution')
         pg.select_option('#scenario', 'blinkly')
         state(None, 0)
         check(box() == [False, True], f'{tag} Blinkly ohne Lösung: Checkbox gesperrt {box()}')
-        check('keine Musterlösung' in pg.get_attribute('#sol-label', 'title'), f'{tag} Hinweis im Tooltip')
+        pg.click('#more-btn'); check(pg.is_hidden('#solution') and pg.is_visible('#prog-own'), f'{tag} Menü ohne Punkt Musterlösung'); pg.keyboard.press('Escape')
         pg.select_option('#scenario', 'bahnuebergang')
         check(box() == [False, False], f'{tag} Bahnübergang: Checkbox frei {box()}')
         n0 = len(posted('solution'))
-        pg.check('#solution')
+        tick()
         check(posted('solution')[n0:] == ['bahnuebergang'], f'{tag} sendet solution bahnuebergang {posted("solution")[n0:]}')
         state('bahnuebergang', 1, 'Musterlösung: Bahnübergang mit Zug (Timer + GPIO) (eingebaut)')
+        check(pg.inner_text('#prog-name') == 'Musterlösung', f'{tag} Taste zeigt „Musterlösung“')
         check(box() == [True, False] and 'Bahnübergang' in pg.text_content('#file') and pg.inner_text('#file .fwsrc') == 'Musterlösung', f'{tag} Zustand: angekreuzt, Dateizeile mit Etikett „Musterlösung“ (seit 0.17.8)')
         # Szenario wechseln → aus, solution null
         pg.select_option('#scenario', 'besucherzaehler')
@@ -43,15 +47,15 @@ with sync_playwright() as p:
         state(None, 2)
         check(box() == [False, False], f'{tag} Zustand nach Wechsel aus')
         # eigene Firmware neu gebaut während Lösung aktiv → Erweiterung meldet solution null
-        pg.check('#solution'); state('besucherzaehler', 3)
+        tick(); state('besucherzaehler', 3)
         check(box() == [True, False], f'{tag} Besucherzähler angekreuzt')
         state(None, 4)
         check(box() == [False, False], f'{tag} Erweiterung beendet Lösung → Checkbox folgt')
         # alter Zustand ohne neue seq ändert nichts
-        pg.check('#solution'); state(None, 4)
+        tick(); state(None, 4)
         check(box()[0] is True, f'{tag} gleicher Zähler: Checkbox bleibt (keine Rückwirkung)')
-        lab = pg.locator('#sol-label').bounding_box(); sel = pg.locator('#scenario').bounding_box()
-        check(lab['width'] > 60 and lab['height'] < 40, f'{tag} Beschriftung einzeilig {lab}')
+        pg.click('#more-btn'); pg.click('#prog-own')
+        check(posted('solution')[-1] is None and pg.inner_text('#prog-name') != 'Musterlösung', f'{tag} „Eigenes Programm“ beendet die Musterlösung')
         if theme == 'dark' and width > 800: pg.locator('#hx').screenshot(path=os.path.join(OUT, f'solution_bar_{theme}.png'))
         if width < 800: pg.screenshot(path=os.path.join(OUT, f'solution_narrow_{theme}.png'))
         pg.close()

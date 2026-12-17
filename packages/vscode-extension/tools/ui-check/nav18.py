@@ -1,6 +1,8 @@
 # Menüführung seit 0.18.0: Leiste mit Namen der Lernsituation, „Beobachten“ (Signale, Pins, Timer, MQTT nur bei MQTT),
 # „Für Fortgeschrittene“ (Prozessor); Hinweis, was benutzt wird; „Dazu ansehen“ mit Vorauswahl; Rückweg; Pinschilder;
 # Kopfleiste mit Zustandsplakette, Tempo-Pop-up und Programm-Taste (seit 0.18.2); Einzelschritt ohne Debug-Kästchen.
+# Seit 0.19.0: drei Gruppen, Musterlösung als Menüpunkt, keine „Dazu ansehen“-Chips, Rückweg mit kurzem Namen,
+# Konsole eingeklappt bis zur ersten Ausgabe, Fokus-/Beamermodus.
 # Vorher: node tools/ui-check/gen.ts && node tools/ui-check/gen-crossing.ts
 import json, os, tempfile
 from playwright.sync_api import sync_playwright
@@ -31,6 +33,13 @@ with sync_playwright() as p:
         check(pg.inner_text('#msg') == '', f'{tag} keine Meldungszeile ohne Fehler')
         # Kopfleiste seit 0.18.2: ▶ ❚❚ ⟲ als Symbole, Tempo als Pop-up im selben Segment, Programm-Taste + Musterlösung
         check(pg.is_visible('#speed') and pg.is_hidden('#load'), f'{tag} Tempo sichtbar im Segment, „Anderes Programm laden …“ im Menü')
+        check(pg.locator('.hx > *:visible').count() <= 5 and pg.locator('.hx label').count() == 0, f'{tag} Kopfleiste: Marke, Lernsituation, Ablauf, rechte Gruppe (kein Label)')
+        bg = pg.evaluate('() => [getComputedStyle(document.getElementById("start")).backgroundColor, getComputedStyle(document.getElementById("pause")).backgroundColor]')
+        check(bg[0] != bg[1] and bg[1] in ('rgba(0, 0, 0, 0)', 'transparent'), f'{tag} nur ▶ Start hervorgehoben: {bg}')
+        check(pg.is_hidden('#con-out') and 'keine Ausgabe' in pg.inner_text('#con-info') and pg.get_attribute('#con-tog', 'aria-expanded') == 'false', f'{tag} Konsole eingeklappt ohne Ausgabe')
+        pg.click('#con-tog'); check(pg.is_visible('#con-out'), f'{tag} Konsole aufklappbar'); pg.click('#con-tog')
+        check(pg.inner_text('#nav-fold').strip() == '«' and pg.get_attribute('#nav-fold', 'aria-label') == 'Leiste einklappen', f'{tag} Leiste einklappen nur als Symbol')
+        check(pg.locator('#nav-sketch small, #nav-cpu small').count() == 0, f'{tag} Leiste ohne feste Untertitel')
         check(pg.get_attribute('#start', 'aria-label') == 'Start' and pg.inner_text('#start').strip() == '▶', f'{tag} Start als Symbol mit aria-label')
         pg.select_option('#speed', '0.1'); check(posted('speed')[-1] == '0.1', f'{tag} Tempo gewählt')
         hx = pg.locator('#hx').bounding_box()
@@ -44,21 +53,23 @@ with sync_playwright() as p:
         pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"firmware.elf", ownFile:"/p/.pio/build/x/firmware.elf", ownAuto:true, fresh:true, speedValue:"1"}, "*")', rd); pg.wait_for_timeout(100)
         check(pg.inner_text('#st-word') == 'Neu geladen' and 'Start' in pg.inner_text('#st-time'), f'{tag} Plakette nach dem Bauen: {pg.inner_text("#st-pill")}')
         check('PlatformIO' in (pg.get_attribute('#more-btn', 'title') or ''), f'{tag} Tooltip nennt die Herkunft')
-        pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"x", ownFile:"/p/f.elf", solution:"blinkly", speedValue:"1"}, "*")', rd); pg.wait_for_timeout(100)
-        check(pg.is_disabled('#more-btn'), f'{tag} Musterlösung: Programm-Taste ausgegraut')
+        pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"x", ownFile:"/p/f.elf", solution:"blinkly", solutions:["blinkly"], solutionSeq:7, speedValue:"1"}, "*")', rd); pg.wait_for_timeout(100)
+        check(pg.inner_text('#prog-name') == 'Musterlösung' and not pg.is_disabled('#more-btn'), f'{tag} Musterlösung: Taste zeigt „Musterlösung“')
+        pg.click('#more-btn'); check(pg.inner_text('#solution .ck') == '✓' and pg.inner_text('#prog-own .ck') == '', f'{tag} Menü: Häkchen bei Musterlösung')
+        pg.click('#prog-own'); check(posted('solution')[-1] is None and pg.inner_text('#prog-name') != 'Musterlösung', f'{tag} zurück zum eigenen Programm')
+        pg.click('#more-btn'); pg.click('#solution'); check(posted('solution')[-1] == 'blinkly' and pg.is_hidden('#more-menu'), f'{tag} Menüpunkt Musterlösung sendet solution')
         feed(S['blink'], 'firmware.elf')
         # Bahnübergang: TIM3 aktiv, Dazu ansehen, Rückweg
         pg.select_option('#scenario', 'bahnuebergang'); feed(C['real'])
         check(C['real'].get('timersOn') == ['TIM3'], 'Snapshot meldet TIM3 als laufend: %r' % C['real'].get('timersOn'))
         check(pg.inner_text('#use-timer') == 'TIM3 aktiv' and 'use' in pg.get_attribute('#use-timer', 'class'), f'{tag} Leiste: Timer · {pg.inner_text("#use-timer")}')
         check('Pins im Einsatz' in pg.inner_text('#use-pins'), f'{tag} Leiste: Pins · {pg.inner_text("#use-pins")}')
-        chips = pg.locator('#cx .cxg > button:first-child').all_inner_texts()
-        check(pg.locator('#cx .cxg > button.cxs').count() == 3, f'{tag} je Chip ein „⇆ daneben“')
-        check(len(chips) == 3 and chips[0].startswith('◷') and 'TIM3' in chips[0] and 'Signale' in chips[1] and 'Pins' in chips[2], f'{tag} Dazu ansehen: {chips}')
+        check(pg.locator('#cx').count() == 0, f'{tag} keine „Dazu ansehen“-Chips mehr')
         if width > 800: pg.screenshot(path=os.path.join(OUT, f'nav18_lernsituation_{theme}.png'))
-        pg.click('#cx button:has-text("Timer")'); feed(C['real'])
-        check('active' in pg.get_attribute('#nav-timer', 'class') and pg.is_visible('#sub-timer') and posted('tmview')[-1] is True, f'{tag} Chip Timer öffnet den Timer')
-        check(pg.is_visible('#crumb-back') and pg.inner_text('#crumb-here') == 'Timer' and 'Bahnübergang' in pg.inner_text('#crumb-ls'), f'{tag} Pfad: {pg.inner_text("#crumb")}')
+        pg.click('#nav-timer'); feed(C['real'])
+        check('active' in pg.get_attribute('#nav-timer', 'class') and pg.is_visible('#sub-timer') and posted('tmview')[-1] is True, f'{tag} Leiste öffnet den Timer')
+        check(pg.inner_text('#crumb-back') == '‹ Bahnübergang mit Zug' and pg.inner_text('#crumb-here') == 'Timer' and pg.is_hidden('#crumb-ls'), f'{tag} Ort einmal: {pg.inner_text("#crumb")!r}')
+        check(pg.inner_text('#crumb-split') == '⇆' and pg.get_attribute('#crumb-split', 'aria-label') == 'Geteilte Ansicht', f'{tag} Geteilte Ansicht als Symbol')
         check(pg.is_hidden('#dbg-on') and pg.is_hidden('#tab-dbg .subtabs'), f'{tag} Timer ohne Debug-Leiste und Prozessor-Reiter')
         if width > 800: pg.screenshot(path=os.path.join(OUT, f'nav18_timer_{theme}.png'))
         pg.click('#crumb-back')
@@ -80,6 +91,16 @@ with sync_playwright() as p:
         check(pg.is_visible('#nav-mqtt'), f'{tag} Wetterstation: MQTT in der Leiste')
         pg.select_option('#scenario', 'blinkly'); pg.wait_for_timeout(80)
         check(pg.is_hidden('#nav-mqtt'), f'{tag} zurück bei Blinkly: MQTT wieder weg')
+        # Fokus-/Beamermodus
+        pg.select_option('#scenario', 'bahnuebergang'); feed(C['real']); pg.click('#nav-pins'); feed(C['real'])
+        pg.click('#focus-btn'); pg.wait_for_timeout(80)
+        check(pg.is_hidden('#hx') and pg.is_hidden('#side') and pg.is_hidden('#con-wrap') and pg.is_visible('#fbar') and pg.is_visible('#stage'), f'{tag} Fokus: nur Lernsituation + kleine Leiste')
+        check('active' in pg.get_attribute('#nav-sketch', 'class') and pg.inner_text('#f-state').startswith(pg.inner_text('#st-word')), f'{tag} Fokus zeigt die Lernsituation und den Zustand: {pg.inner_text("#f-state")}')
+        pg.click('#f-pause') if not pg.is_disabled('#f-pause') else pg.click('#f-start')
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(60)
+        check(pg.is_visible('#hx') and pg.is_hidden('#fbar') and 'active' in pg.get_attribute('#nav-pins', 'class'), f'{tag} Esc beendet Fokus, zurück bei Pins')
+        pg.locator('body').press('f'); check(pg.is_visible('#fbar'), f'{tag} Taste F startet Fokus')
+        pg.click('#f-exit'); check(pg.is_hidden('#fbar') and pg.is_visible('#hx'), f'{tag} „✕ Fokus beenden“')
         sx = pg.evaluate('() => document.documentElement.scrollWidth - document.documentElement.clientWidth')
         check(sx <= 1, f'{tag} kein waagrechter Überlauf ({sx})')
         pg.close()

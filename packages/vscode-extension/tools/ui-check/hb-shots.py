@@ -98,13 +98,13 @@ with sync_playwright() as P:
     for s in HB['tank']: state(pg, s)
     pg.wait_for_timeout(300)
     shot(pg, 'abb02_lernsituation', [
-        (bb(pg, '.seg'), 1, 'b'), (bb(pg, '#scenario'), 2, 'b'), (bb(pg, '#st-pill'), 3, 'b'), (bb(pg, '#sol-label'), 4, 'b'), (bb(pg, '#more-btn'), 5, 'b'),
-        (bb(pg, '#side'), 6, 'in'), (bb(pg, '#cx'), 7, 'r'), (bb(pg, '#stage-box'), 8, 'in'), (bb(pg, '#scene-ui'), 9, 'r'),
-        (bb(pg, '#info'), 10, 'l'), (bb(pg, '#con-wrap'), 11, 'r')], clip={'x': 0, 'y': 0, 'width': 1150, 'height': 800})
+        (bb(pg, '.seg'), 1, 'b'), (bb(pg, '#scenario'), 2, 'b'), (bb(pg, '#st-pill'), 3, 'b'), (bb(pg, '#more-btn'), 4, 'b'), (bb(pg, '#focus-btn'), 5, 'b'),
+        (bb(pg, '#side'), 6, 'in'), (bb(pg, '#stage-box'), 7, 'in'), (bb(pg, '#scene-ui'), 8, 'r'),
+        (bb(pg, '#info'), 9, 'l'), (bb(pg, '#con-wrap'), 10, 'r')], clip={'x': 0, 'y': 0, 'width': 1150, 'height': 800})
     # Programm-Menü offen (seit 0.18.2; bis 0.18.1 Menü „Tempo ▾“)
     pg.click('#more-btn'); pg.wait_for_timeout(150)
     m = bb(pg, '#more-menu')
-    u = union(bb(pg, '#hx-more'), bb(pg, '#sol-label'), m); shot(pg, 'abb02b_mehr', [], clip={'x': u['x'] - 12, 'y': u['y'] - 12, 'width': u['width'] + 24, 'height': u['height'] + 24}, move=False)
+    u = union(bb(pg, '#hx-more'), m); shot(pg, 'abb02b_mehr', [], clip={'x': u['x'] - 12, 'y': u['y'] - 12, 'width': u['width'] + 24, 'height': u['height'] + 24}, move=False)
     pg.keyboard.press('Escape')
 
     # Abb. 3: Signale Ampel
@@ -164,12 +164,11 @@ with sync_playwright() as P:
     pg = new(w=1400, h=860)
     pg.select_option('#scenario', 'ampel')
     for s in TS: state(pg, s, 'ampel.elf', '20')
-    pg.click('#nav-sketch'); pg.wait_for_timeout(150)
-    split = pg.locator('#cx .cxs').first
-    if split.count(): split.click()
+    pg.click('#nav-timing'); pg.wait_for_timeout(150)
+    pg.click('#crumb-split')   # seit 0.19.0: ⇆ in der Titelzeile (Chips „Dazu ansehen“ entfallen)
     for s in TS[-5:]: state(pg, s, 'ampel.elf', '20')
     pg.wait_for_timeout(300)
-    shot(pg, 'neu_nebeneinander', [(bb(pg, '#cx'), 1, 'b'), (bb(pg, '#split-bar'), 2, 't'), (bb(pg, '#crumb-split') or bb(pg, '#crumb'), 3, 't'), (bb(pg, '#crumb-swap'), 4, 't')],
+    shot(pg, 'neu_nebeneinander', [(bb(pg, '#crumb-split'), 1, 'b'), (bb(pg, '#split-bar'), 2, 't'), (bb(pg, '#crumb-swap'), 3, 'l')],
          clip={'x': 0, 'y': 0, 'width': 1400, 'height': 760})
 
     # ---------------------------------------------------------------- Versuchsaufbau

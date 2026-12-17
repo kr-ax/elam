@@ -168,8 +168,8 @@ export const START_HTML = `<section id="tab-start" hidden>
       <div><b>∿ Signale</b>Wann welcher Pin HIGH oder LOW ist – auch UART, SPI und I2C.</div>
       <div><b>⌗ Pins</b>Wie jeder Anschluss des Controllers eingestellt ist.</div>
       <div><b>◷ Timer</b>Zähler, Takt, PWM und Interrupts der Timer.</div>
-      <p class="small">Ein grüner Punkt in der Leiste zeigt, was deine Lernsituation gerade benutzt. „Dazu ansehen“ über der
-        Lernsituation führt direkt hin, „‹ Zurück“ wieder zurück. <b>Prozessor</b> (Assembler, Codespeicher, Stack, Pipeline)
+      <p class="small">Ein grüner Punkt in der Leiste zeigt, was deine Lernsituation gerade benutzt. Ein Klick darauf führt hin,
+        „‹“ mit dem Namen der Lernsituation wieder zurück. Mit <b>⤢</b> (oder Taste F) zeigst du nur die Lernsituation – gut für den Beamer. <b>Prozessor</b> (Assembler, Codespeicher, Stack, Pipeline)
         ist für Fortgeschrittene, <b>MQTT</b> erscheint bei der Wetterstation.</p>
     </div>
     <div class="tmcard tmfold stfold" data-ifold="st-tips">

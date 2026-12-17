@@ -1,6 +1,25 @@
 # Änderungen an ELAM
 
-Kurzfassung je Version. Die Erweiterung gibt es unter **Releases** als `elam-<Version>.vsix`.
+Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
+
+## 0.19.0 – 2026-12-17
+
+Oberfläche entlastet nach den Apple Human Interface Guidelines – weniger Text und Knöpfe, gleiche Funktionen.
+
+- **Kopfleiste in drei Gruppen:** links die Lernsituation (ohne Überschrift darüber), in der Mitte ▶ ❚❚ ⟲ und das
+  Tempo ohne Rahmen – nur **▶ Start** ist hervorgehoben –, rechts Zustand, **Eigenes Programm ▾** und **⤢ Fokus**.
+- **Musterlösung im Programm-Menü:** „Eigenes Programm“ und „Musterlösung“ stehen als Menüpunkte mit Häkchen
+  untereinander (das Kästchen entfällt); die Taste zeigt, welches gerade geladen ist.
+- **Ort nur einmal:** In Signale, Pins, Timer, MQTT und Prozessor steht oben „‹ <Lernsituation>“ als Rückweg und der
+  Bereich als Titel (statt Rückweg-Knopf plus Pfadzeile). Geteilte Ansicht mit Symbolen: ⇆ öffnen, ⇄ tauschen, ✕ beenden.
+- **Hinweise nur bei Bedarf:** Die Chips „Dazu ansehen“ entfallen (die Leiste zeigt mit grünem Punkt, was benutzt wird);
+  feste Untertitel in der Leiste entfallen; die **Konsole** ist eingeklappt, bis die Firmware etwas ausgibt, und öffnet
+  sich dann selbst.
+- **Kürzere Texte:** „Beschreibung“ statt „Beschreibung: Ein-/Ausgänge und Zeitverhalten“, „«“ statt „Leiste einklappen“;
+  Erklärungen in den Tooltips.
+- **Neu: Fokus-/Beamermodus** (⤢ oder Taste F): nur die Lernsituation bzw. der Versuchsaufbau; oben rechts eine kleine
+  Leiste mit ▶ ❚❚, Zustand und „✕ Fokus beenden“ (auch Esc), die nach 3 s ohne Mausbewegung blass wird.
+- Das Projekt liegt jetzt auf **GitHub** (`kr-ax/elam`); Downloads im Ordner `download/`.
 
 ## 0.18.2 – 2026-12-16
 

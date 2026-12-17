@@ -8,10 +8,11 @@ und sehen in ELAM, was der Mikrocontroller und die angeschlossene Hardware damit
 ELAM ist für den Unterricht am Technischen Gymnasium und an Berufsschulen entwickelt worden.
 Die Oberfläche ist auf Deutsch.
 
-> ⬇️ **Download:** [**elam-0.18.2.vsix**](https://codeberg.org/puter/elam/releases/download/v0.18.2/elam-0.18.2.vsix) (aktuelle Version) –
-> alle Dateien und frühere Versionen unter [**Releases**](https://codeberg.org/puter/elam/releases/latest). Installieren: in VS Code
+> ⬇️ **Download:** [**elam-0.19.0.vsix**](https://github.com/kr-ax/elam/raw/main/download/elam-0.19.0.vsix) (aktuelle Version) –
+> alle Dateien im Ordner [**download**](download). Installieren: in VS Code
 > **Erweiterungen → ⋯ → Aus VSIX installieren …** ([Anleitung](#installation)). Vorlagen zum direkten Herunterladen:
-> [PlatformIO](https://codeberg.org/puter/elam/releases/download/v0.18.2/elam-vorlage-blinkly.zip) · [Arduino IDE](https://codeberg.org/puter/elam/releases/download/v0.18.2/elam-vorlage-arduino.zip)
+> [PlatformIO](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-blinkly.zip) · [Arduino IDE](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-arduino.zip) ·
+> [Versuchsaufbau mit LCD](https://github.com/kr-ax/elam/raw/main/download/elam-aufbau-lcd.zip)
 >
 > 📖 **Handbuch:** [PDF](docs/ELAM-Handbuch.pdf) zum Lesen und Drucken, [OpenDocument](docs/ELAM-Handbuch.odt) zum Bearbeiten
 > (LibreOffice/Word) – Installation, Bedienung, alle Lernsituationen mit Aufgaben und Musterlösungen sowie der
@@ -29,7 +30,7 @@ Die Oberfläche ist auf Deutsch.
 - **Lernsituationen mit anschaulicher Hardware:** Ampel, Bahnübergang, Förderband, Wetterstation und weitere
   Aufbauten reagieren auf das Programm. Eingänge wie Taster, Sensoren und Schalter lassen sich bedienen, bei
   Tastern auf Wunsch mit Prellen.
-- **Musterlösungen:** Zu fast jeder Lernsituation gibt es eine eingebaute Musterlösung (Haken „Musterlösung“).
+- **Musterlösungen:** Zu fast jeder Lernsituation gibt es eine eingebaute Musterlösung (im Menü **Eigenes Programm ▾ → Musterlösung**).
   Für die Lernsituation „Markise mit Windwächter“ ist keine Musterlösung veröffentlicht.
 - **Klare Menüführung (seit 0.18.0):** Links steht die offene Lernsituation, darunter, was man dazu beobachten kann –
   **Signale** (Timing-Diagramm), **Pins**, **Timer** –, mit einem Hinweis, was das Programm gerade benutzt. „Dazu
@@ -44,6 +45,9 @@ Die Oberfläche ist auf Deutsch.
 entschlüsselten Bytes (Adresse, Daten, ACK/NACK).
 
 ![Geteilte Ansicht: I2C-Ampel und ihre Signale mit Bytes-Anzeige](docs/bilder/geteilte-ansicht.png)
+
+**Fokus für den Beamer:** Mit ⤢ (oder Taste F) zeigt ELAM nur die Lernsituation bzw. den Versuchsaufbau –
+ohne Kopfleiste, Leiste und Konsole; Esc führt zurück.
 
 ![Lernsituation Wetterstation mit MQTT](docs/bilder/wetterstation.png)
 
@@ -108,7 +112,8 @@ für den Unterricht erhalten.
 
 Voraussetzung: Visual Studio Code. Gebaut wird wahlweise mit **PlatformIO** oder mit der **Arduino IDE**.
 
-1. Die Datei `elam-X.Y.Z.vsix` unter [**Releases**](https://codeberg.org/puter/elam/releases/latest) herunterladen (aktuell [elam-0.18.2.vsix](https://codeberg.org/puter/elam/releases/download/v0.18.2/elam-0.18.2.vsix)).
+1. Die Datei [elam-0.19.0.vsix](https://github.com/kr-ax/elam/raw/main/download/elam-0.19.0.vsix) aus dem Ordner [`download`](download) herunterladen
+   (frühere Versionen: Tags `vX.Y.Z` im Repository).
 2. In VS Code links **Erweiterungen** öffnen, oben auf **⋯** klicken und **Aus VSIX installieren …** wählen.
 3. Programm bauen und den Ordner in VS Code öffnen, dann im Explorer **Doppelklick auf `aufbau.elam`** (liegt in beiden
    Vorlagen) und **Im ELAM-Fenster öffnen** – oder Befehlspalette → **ELAM: Simulator öffnen**. ELAM findet die Firmware

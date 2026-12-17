@@ -1,6 +1,6 @@
 # Geteilte Ansicht (seit 0.18.0, bis 0.18.1 „Nebeneinander“): Lernsituation links, Signale/Pins/Timer rechts, gleichzeitig
 # sichtbar und bestellt; Trennleiste ziehbar; „⇄ Seiten tauschen“ (0.18.2); „✕ Geteilte Ansicht beenden“ behält die linke
-# Hälfte (0.18.2); Chip „⇆“ in „Dazu ansehen“. Schmales Fenster: untereinander.
+# Hälfte (0.18.2); seit 0.19.0 ⇆ / ⇄ / ✕ als Symbole in der Titelzeile (Chips „Dazu ansehen“ entfallen). Schmales Fenster: untereinander.
 # Vorher: node tools/ui-check/gen.ts && node tools/ui-check/gen-crossing.ts && node tools/ui-check/gen-timer.ts
 import json, os, tempfile
 from playwright.sync_api import sync_playwright
@@ -23,8 +23,8 @@ with sync_playwright() as p:
         posted = lambda cmd: pg.evaluate('c => (window.__posted || []).filter(m => m.cmd === c).map(m => m.value)', cmd)
         feed = lambda s: (pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"x.elf", speedValue:"1"}, "*")', s), pg.wait_for_timeout(80))
         pg.select_option('#scenario', 'bahnuebergang'); feed(C['real'])
-        # Chip ⇆ Timer
-        pg.click('#cx .cxg:has-text("Timer") .cxs')
+        # seit 0.19.0 ohne Chips: Timer in der Leiste öffnen, dann ⇆ in der Titelzeile
+        pg.click('#nav-timer'); feed(C['real']); pg.click('#crumb-split')
         for s in T['live'][:3]: feed(s)
         feed(C['real'])
         check('split' in (pg.get_attribute('#main', 'class') or ''), f'{tag} geteilte Ansicht an')
@@ -60,7 +60,7 @@ with sync_playwright() as p:
         pg.evaluate('() => window.postMessage({type:"partInfo", typ:"led", title:"LED", html:"<p>x</p>"}, "*")'); pg.wait_for_timeout(150)
         pg.click('#ps-win'); check(posted('partInfo')[-1] == {'typ': 'led', 'window': True} and pg.is_hidden('#psheet'), f'{tag} „↗ In eigenem Fenster“')
         pg.evaluate('() => window.scrollTo(0, 0)')
-        check(pg.inner_text('#crumb-split') == '✕ Geteilte Ansicht beenden' and pg.is_visible('#crumb-swap'), f'{tag} Knöpfe: {pg.inner_text("#crumb-swap")} / {pg.inner_text("#crumb-split")}')
+        check(pg.inner_text('#crumb-split') == '✕' and pg.get_attribute('#crumb-split', 'aria-label') == 'Geteilte Ansicht beenden' and pg.inner_text('#crumb-swap') == '⇄' and pg.is_visible('#crumb-swap'), f'{tag} Knöpfe: {pg.inner_text("#crumb-swap")} / {pg.inner_text("#crumb-split")}')
         # Seiten tauschen: Pins links, Lernsituation rechts
         pg.click('#crumb-swap'); feed(C['real']); pg.wait_for_timeout(350)
         lp = pg.locator('#view-parts').bounding_box(); rp = pg.locator('#tab-dbg').bounding_box()

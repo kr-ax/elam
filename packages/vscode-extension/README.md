@@ -6,16 +6,17 @@ Zeigt ein virtuelles NUCLEO-C031C6 (LED LD4 an PA5) und führt die Firmware aus 
 (`firmware.elf`) oder aus der Arduino IDE (`<Sketch>.ino.elf`, „Kompilierte Binärdatei exportieren“) im Cortex-M0+-Emulator aus.
 
 ## Ansichten
-Seit 0.18.0: Oben eine Zeile mit **Lernsituation / Versuchsaufbau**, ▶ ❚❚ ⟲ (Start/Pause/Reset) mit dem **Tempo** (seit
-0.18.2 im selben Segment), Zustand („● Läuft · 0,73 s“), der Taste **Eigenes Programm ▾** („Anderes Programm laden …“,
-„Automatisch suchen“) und **Musterlösung** (nur wenn vorhanden). Nach dem Bauen lädt ELAM das Programm, startet es aber
-nicht („Neu geladen · ▶ Start drücken“). Links die Leiste
-(einklappbar): **Start** · die offene **Lernsituation** mit Namen · **Beobachten**: **Signale** (Timing-Diagramm),
+Seit 0.19.0 (Apple HIG, drei Gruppen): oben links die **Lernsituation / Versuchsaufbau**, in der Mitte ▶ ❚❚ ⟲
+(Start/Pause/Reset, nur ▶ hervorgehoben) mit dem **Tempo**, rechts der Zustand („● Läuft · 0,73 s“), die Taste
+**Eigenes Programm ▾** (Menü: Eigenes Programm, **Musterlösung** mit Häkchen – nur wenn vorhanden –, „Anderes Programm
+laden …“, „Automatisch suchen“) und **⤢ Fokus** (Beamermodus, auch Taste F, zurück mit Esc). Nach dem Bauen lädt ELAM
+das Programm, startet es aber nicht („Neu geladen · ▶ Start drücken“). Links die Leiste
+(einklappbar «): **Start** · die offene **Lernsituation** mit Namen · **Beobachten**: **Signale** (Timing-Diagramm),
 **Pins**, **Timer**, **MQTT** (nur Wetterstation) · **Für Fortgeschrittene**: **Prozessor** (Assembler, Codespeicher,
-Stack, Pipeline). Ein grüner Punkt mit Text zeigt, was das Programm benutzt; „Dazu ansehen“ über der Lernsituation
-springt hin, „‹ Zurück“ zurück; mit „⇆ Geteilte Ansicht“ stehen Lernsituation und Ansicht nebeneinander
-(Trennleiste ziehbar, „⇄ Seiten tauschen“; „✕ Geteilte Ansicht beenden“ behält die linke Hälfte). Gemerkt werden der Unterpunkt im Prozessor und die eingeklappte Leiste; beim Öffnen
-erscheint immer die Startseite. Die Abschnitte unten nennen teils noch die früheren Namen (Sketch = Lernsituation,
+Stack, Pipeline). Ein grüner Punkt mit Text zeigt, was das Programm benutzt. Oben in jedem Bereich führt „‹ <Lernsituation>“
+zurück; mit ⇆ stehen Lernsituation und Ansicht nebeneinander (geteilte Ansicht, Trennleiste ziehbar, ⇄ tauscht die
+Seiten, ✕ beendet und behält die linke Hälfte). Die Konsole ist eingeklappt, bis die Firmware etwas ausgibt. Gemerkt
+werden der Unterpunkt im Prozessor und die eingeklappte Leiste; beim Öffnen erscheint immer die Startseite. Die Abschnitte unten nennen teils noch die früheren Namen (Sketch = Lernsituation,
 Timing = Signale, Prozessor → Pinout = Pins, Prozessor → Timer = Timer).
 
 - **Start**: erscheint bei jedem Öffnen. Maskottchen **Elam** erklärt kurz den Ablauf (ELF bauen → laden →
@@ -70,10 +71,10 @@ Timing = Signale, Prozessor → Pinout = Pins, Prozessor → Timer = Timer).
     Omron EE-SX672 an PB4 (D5, TIM3_CH1). Drehzahl per Schieber; Vorder- und Seitenansicht der Lichtschranke,
     Signal mit Erfassungen, Zählerbalken CNT mit CCR1 alt/neu, Rechnung Δ → T → n. `HardwareTimer::setMode(…,
     TIMER_INPUT_CAPTURE_RISING, PB4)` und `getCaptureCompare()` funktionieren.
-  - **Musterlösung** (seit 0.12.0): Checkbox neben der Szenario-Auswahl. Angekreuzt lädt und startet die Erweiterung
-    die eingebaute Lösung des Szenarios (`loesungen/<Szenario-ID>.elf`, Quellen `sketches/loesungen/loesung_*.cpp`) –
-    ohne eigene firmware.elf, mit allen Debug-Bereichen. Szenariowechsel oder Haken weg: Lösung stoppt, die eigene
-    Firmware wird geladen (nicht gestartet). Eigene Firmware neu gebaut: Lösung endet, eigene Firmware startet.
+  - **Musterlösung** (seit 0.12.0; seit 0.19.0 Menüpunkt mit Häkchen unter **Eigenes Programm ▾**): lädt die
+    eingebaute Lösung des Szenarios (`loesungen/<Szenario-ID>.elf`, Quellen `sketches/loesungen/loesung_*.cpp`) –
+    ohne eigene firmware.elf, mit allen Debug-Bereichen; gestartet wird mit ▶. Szenariowechsel oder „Eigenes Programm“:
+    Lösung stoppt, die eigene Firmware wird geladen (nicht gestartet). Eigene Firmware neu gebaut: Lösung endet.
   - Menügruppe **PWM** (seit 0.11.0): Servomotor, Schranke mit Servo, Förderband.
   - **Servomotor (PWM)** (seit 0.11.0): Modellbau-Servo an PC7 (D9, TIM3_CH2), 0,5 ms = 0°, 1,5 ms = 90°, 2,5 ms = 180°.
     Außenansicht (Hebel, Skala, Soll/Ist), Innenansicht (Motor, Getriebe 1 : 12 vereinfacht, Potentiometer,
