@@ -2,6 +2,17 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.19.1 – 2026-12-17
+
+- **Geteilte Ansicht über die Kopfleiste:** Die Taste **◫ ▾** (eigenes Segment hinter ▶ ❚❚ ⟲ und dem Tempo) öffnet ein
+  Menü, welche Ansicht in die zweite Hälfte kommt – Signale, Pins, Timer, MQTT (nur Wetterstation) oder Prozessor;
+  die offene trägt ein Häkchen, darunter „Geteilte Ansicht beenden“ (behält die linke Hälfte). **⇄ Seiten tauschen**
+  steht direkt daneben und erscheint nur bei offener Teilung; im schmalen Fenster tauscht es oben und unten. Vorher
+  sahen ⇆ (öffnen) und ⇄ (tauschen) in der Titelzeile fast gleich aus. In der geteilten Ansicht entfällt die Titelzeile.
+- **Startseite entlastet:** Die Karte „So ist ELAM aufgebaut“ mit den Gruppen-Knöpfen, der Hinweisabsatz, der Knopf
+  „Los geht’s →“ und die Zeile „Keine Firmware geladen.“ entfallen. „So geht’s“ hat je Werkzeug drei kurze Schritte, der
+  Untertitel ist kürzer, die Tipps heißen „Tipps für den Simulator“ und bleiben eingeklappt.
+
 ## 0.19.0 – 2026-12-17
 
 Oberfläche entlastet nach den Apple Human Interface Guidelines – weniger Text und Knöpfe, gleiche Funktionen.

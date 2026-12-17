@@ -42,7 +42,7 @@ with sync_playwright() as P:
     pg = new(w=1600, h=860); pg.select_option('#scenario', 'i2c-ampel')
     for s in I2C: state(pg, s)
     pg.click('#nav-sketch'); pg.wait_for_timeout(200)
-    pg.click('#nav-timing'); pg.wait_for_timeout(100); pg.click('#crumb-split'); pg.wait_for_timeout(100)   # seit 0.19.0 ohne Chips
+    pg.click('#split-btn'); pg.click('#split-menu [data-split="timing"]'); pg.wait_for_timeout(100)   # seit 0.19.1: ◫ ▾ in der Kopfleiste
     for s in I2C[-3:]: state(pg, s)
     pg.wait_for_timeout(300); pg.check('#t-dec'); pg.select_option('#t-win', '0.0005'); pg.wait_for_timeout(150)
     lb = pg.locator('svg.timing text.tl').nth(1).bounding_box(); pg.mouse.click(lb['x'] + 10, lb['y'] + lb['height'] / 2)

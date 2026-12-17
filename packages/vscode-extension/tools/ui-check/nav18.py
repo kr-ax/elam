@@ -68,8 +68,11 @@ with sync_playwright() as p:
         if width > 800: pg.screenshot(path=os.path.join(OUT, f'nav18_lernsituation_{theme}.png'))
         pg.click('#nav-timer'); feed(C['real'])
         check('active' in pg.get_attribute('#nav-timer', 'class') and pg.is_visible('#sub-timer') and posted('tmview')[-1] is True, f'{tag} Leiste öffnet den Timer')
-        check(pg.inner_text('#crumb-back') == '‹ Bahnübergang mit Zug' and pg.inner_text('#crumb-here') == 'Timer' and pg.is_hidden('#crumb-ls'), f'{tag} Ort einmal: {pg.inner_text("#crumb")!r}')
-        check(pg.inner_text('#crumb-split') == '⇆' and pg.get_attribute('#crumb-split', 'aria-label') == 'Geteilte Ansicht', f'{tag} Geteilte Ansicht als Symbol')
+        check(pg.inner_text('#crumb-back') == '‹ Bahnübergang mit Zug' and pg.inner_text('#crumb-here') == 'Timer' and pg.locator('#crumb button').count() == 1, f'{tag} Ort einmal: {pg.inner_text("#crumb")!r}')
+        # seit 0.19.1: ◫ ▾ in der Kopfleiste (eigenes Segment hinter dem Ablauf), ⇄ nur bei offener Teilung
+        check(pg.is_visible('#split-btn svg') and pg.inner_text('#split-btn').strip() == '▾' and pg.get_attribute('#split-btn', 'aria-label') == 'Geteilte Ansicht' and pg.is_hidden('#swap-btn'), f'{tag} Geteilte Ansicht als Symbol in der Kopfleiste')
+        sb = pg.locator('#split-btn').bounding_box(); rb = pg.locator('#speed').bounding_box()
+        check(sb['x'] > rb['x'] and abs((sb['y'] + sb['height'] / 2) - (rb['y'] + rb['height'] / 2)) < 6, f'{tag} ◫ rechts neben dem Tempo')
         check(pg.is_hidden('#dbg-on') and pg.is_hidden('#tab-dbg .subtabs'), f'{tag} Timer ohne Debug-Leiste und Prozessor-Reiter')
         if width > 800: pg.screenshot(path=os.path.join(OUT, f'nav18_timer_{theme}.png'))
         pg.click('#crumb-back')

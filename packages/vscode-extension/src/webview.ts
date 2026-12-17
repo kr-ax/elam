@@ -151,9 +151,16 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
   #crumb-back:hover { background: rgba(55,148,255,.1); }
   /* Geteilte Ansicht (seit 0.18.0, bis 0.18.1 „Nebeneinander“): links die Lernsituation, rechts Signale/Pins/Timer/MQTT/Prozessor;
      Breite ziehbar, Seiten tauschbar (0.18.2). Unter 1000 px untereinander, beide Teile scrollbar. */
-  #crumb-split { margin-left: auto; }
-  #crumb-swap { margin-left: auto; }
-  #crumb-swap:not([hidden]) + #crumb-split { margin-left: 0; }
+  /* seit 0.19.1: Taste ◫ ▾ in der Kopfleiste (eigenes Segment hinter dem Ablauf), ⇄ nur bei offener Teilung; keine Titelzeile in der Teilung */
+  .hx .sv { display: inline-flex; align-items: center; gap: 2px; position: relative; margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--vscode-panel-border, #555); }
+  .hx .sv .hicon { display: inline-flex; align-items: center; gap: 3px; }
+  .hx .sv svg { width: 17px; height: 17px; }
+  .hx .sv .car { font-size: 10px; opacity: .75; }
+  .hx .sv #split-btn.on { background: var(--vscode-toolbar-activeBackground, rgba(128,128,128,.28)); }
+  .hx .sv .moremenu { left: 0; right: auto; min-width: 220px; }
+  .hx .sv .moremenu .mi { align-items: center; white-space: nowrap; }
+  .hx .sv .moremenu .mi .ic { width: 16px; opacity: .8; text-align: center; flex: none; }
+  #main.split > #crumb { display: none !important; }
   /* Seiten getauscht (seit 0.18.2): die Lernsituation steht rechts */
   #main.split.swap #view-parts, #main.split.swap #con-wrap, #main.split.swap .stats { grid-column: 3; }
   #main.split.swap #view-timing, #main.split.swap > #tab-dbg, #main.split.swap > #tab-mqtt { grid-column: 1; }
@@ -161,11 +168,10 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
   @keyframes swapin { from { opacity: .25; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { #main.split.swapping * { animation: none !important; } }
   #main.split { display: grid; grid-template-columns: minmax(0, var(--sl, 46%)) 12px minmax(0, 1fr); align-items: start; }
-  #main.split > #crumb { grid-column: 1 / -1; }
   #main.split > #tab-hw { display: contents !important; }
   #main.split #view-parts, #main.split #con-wrap, #main.split .stats { grid-column: 1; min-width: 0; }
-  #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt { grid-column: 3; grid-row: 2 / span 40; min-width: 0; }
-  #main.split > #split-bar { display: block; grid-column: 2; grid-row: 2 / span 40; align-self: stretch; min-height: 300px; cursor: col-resize; position: relative; }
+  #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt { grid-column: 3; grid-row: 1 / span 40; min-width: 0; }
+  #main.split > #split-bar { display: block; grid-column: 2; grid-row: 1 / span 40; align-self: stretch; min-height: 300px; cursor: col-resize; position: relative; }
   #main.split > #split-bar::before { content: ''; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px; border-radius: 1px; background: var(--vscode-panel-border, #444); }
   #main.split > #split-bar:hover::before, #main.split > #split-bar:focus-visible::before { background: var(--vscode-focusBorder, #4aa3ff); width: 3px; }
   #main.split > #file { grid-column: 1 / -1; }
@@ -177,10 +183,15 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
   @media (max-width: 1000px) {
     #main.split { display: block; } #main.split > #split-bar { display: none; }
     #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt { border-top: 1px solid var(--vscode-panel-border, #444); padding-top: 10px; margin-top: 10px; }
+    /* seit 0.19.1: ⇄ tauscht im schmalen Fenster oben und unten */
+    #main.split.swap { display: flex; flex-direction: column; }
+    #main.split.swap #view-timing, #main.split.swap > #tab-dbg, #main.split.swap > #tab-mqtt { order: -1; border-top: 0; padding-top: 0; margin-top: 0; }
+    #main.split.swap #view-parts { border-top: 1px solid var(--vscode-panel-border, #444); padding-top: 10px; margin-top: 10px; }
   }
     background: transparent; border: 1px solid var(--vscode-panel-border, #555); }
   .pintag { cursor: pointer; }
   .pintag:hover rect { stroke-width: 2.5; }
+  #main.on-start > #file { display: none; }
   #file { opacity: .65; font-size: .88em; margin-top: 10px; word-break: break-all; }
   .tabs { display: flex; gap: 2px; margin: 4px 0 12px; border-bottom: 1px solid var(--vscode-panel-border, #444); }
   .tab { background: transparent; color: var(--vscode-foreground); border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 14px; opacity: .7; }
@@ -443,6 +454,18 @@ ${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}
       <option value="max">max</option>
     </select>
   </div>
+  <div class="sv" id="sv" role="group" aria-label="Geteilte Ansicht">
+    <button type="button" class="hicon" id="split-btn" aria-haspopup="true" aria-expanded="false" title="Geteilte Ansicht: eine zweite Ansicht neben die Lernsituation laden – beide laufen gleichzeitig" aria-label="Geteilte Ansicht"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="3.2" width="5.8" height="9.6" rx="1.2" fill="currentColor" opacity=".45"/><line x1="8" y1="3" x2="8" y2="13" stroke="currentColor" stroke-width="1.3"/></svg><span class="car" aria-hidden="true">▾</span></button><button type="button" class="hicon" id="swap-btn" hidden title="Seiten tauschen: die beiden Hälften tauschen" aria-label="Seiten tauschen">⇄</button>
+    <div class="moremenu" id="split-menu" role="menu" aria-label="In die zweite Hälfte laden" hidden>
+      <button class="mi" role="menuitemradio" aria-checked="false" data-split="timing"><span class="ck"></span><span class="ic" aria-hidden="true">∿</span>Signale</button>
+      <button class="mi" role="menuitemradio" aria-checked="false" data-split="pins"><span class="ck"></span><span class="ic" aria-hidden="true">⌗</span>Pins</button>
+      <button class="mi" role="menuitemradio" aria-checked="false" data-split="timer"><span class="ck"></span><span class="ic" aria-hidden="true">◷</span>Timer</button>
+      <button class="mi" role="menuitemradio" aria-checked="false" data-split="mqtt" id="split-mqtt" hidden><span class="ck"></span><span class="ic" aria-hidden="true">⇄</span>MQTT</button>
+      <button class="mi" role="menuitemradio" aria-checked="false" data-split="cpu"><span class="ck"></span><span class="ic" aria-hidden="true">▦</span>Prozessor</button>
+      <div class="msep" id="split-end-sep" hidden></div>
+      <button class="mi" role="menuitem" id="split-end" hidden><span class="ck"></span><span class="ic" aria-hidden="true">✕</span>Geteilte Ansicht beenden</button>
+    </div>
+  </div>
   </div>
   <button type="button" class="hwarn" id="hx-warn" hidden></button>
   <div class="pgrp">
@@ -483,7 +506,7 @@ ${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}
   <button class="fold" id="nav-fold" title="Leiste einklappen" aria-label="Leiste einklappen" aria-expanded="true"><span class="ic">«</span></button>
 </nav>
 <div class="main" id="main">
-<div id="crumb" hidden><button type="button" id="crumb-back" title="Zurück zur Lernsituation">‹ Lernsituation</button><span class="path"><span id="crumb-ls" hidden></span> <span id="crumb-sep" hidden></span> <b id="crumb-here"></b></span><button type="button" class="hicon" id="crumb-swap" hidden title="Seiten tauschen: linke und rechte Hälfte tauschen" aria-label="Seiten tauschen">⇄</button><button type="button" class="hicon" id="crumb-split" title="Geteilte Ansicht: diese Ansicht rechts neben der Lernsituation zeigen – beide laufen gleichzeitig" aria-label="Geteilte Ansicht">⇆</button></div>
+<div id="crumb" hidden><button type="button" id="crumb-back" title="Zurück zur Lernsituation">‹ Lernsituation</button><span class="path"><b id="crumb-here"></b></span></div>
 <div id="split-bar" hidden role="separator" aria-orientation="vertical" aria-label="Breite der beiden Hälften ändern" tabindex="0" title="Ziehen: Breite ändern · Doppelklick: halbe-halbe"></div>
 ${START_HTML}
 <section id="tab-hw" hidden>
@@ -1286,10 +1309,9 @@ ${CONSOLE_JS}
     const short = $('nav-ls-name').textContent.replace(/ *\\([^)]*\\) *$/, '');
     $('crumb-back').textContent = '‹ ' + short;
     $('crumb-back').title = ae ? 'Zurück zum Versuchsaufbau' : 'Zurück zur Lernsituation';
-    $('crumb-ls').textContent = short;
     if (!ae) $('hx-warn').hidden = true;   // Warndreieck gibt es nur im Versuchsaufbau
     const mq = (s.parts || []).some((x) => x.type === 'weather');
-    $('nav-mqtt').hidden = !mq;
+    $('nav-mqtt').hidden = !mq; $('split-mqtt').hidden = !mq;
     if (!mq && $('nav-mqtt').classList.contains('active')) showArea('sketch');
     setTimeout(() => { markPinTags(); navUseKey = ''; navUse(lastSnap); }, 0);
   }
@@ -1391,6 +1413,7 @@ ${CONSOLE_JS}
     ['m-pins', 'm-timer', 'm-cpu'].forEach((c) => dbgTab.classList.toggle(c, c === 'm-' + area));
     showTab(dsub ? 'dbg' : area === 'start' ? 'start' : area === 'mqtt' ? 'mqtt' : 'hw', dsub);
     if (area === 'mqtt' && typeof mqShow === 'function') mqShow(MQ.sub);
+    $('main').classList.toggle('on-start', area === 'start');   // seit 0.19.1: „Keine Firmware geladen.“ nicht auf der Startseite (steht in der Plakette)
     const cr = $('crumb');
     cr.hidden = !AREA_NAME[area];
     if (AREA_NAME[area]) $('crumb-here').textContent = AREA_NAME[area];
@@ -1399,7 +1422,13 @@ ${CONSOLE_JS}
     const split = SPLIT.on && !!AREA_NAME[area];
     $('main').classList.toggle('split', split);
     $('main').classList.toggle('swap', split && SPLIT.swap);
-    $('crumb-swap').hidden = !split;
+    $('swap-btn').hidden = !split;
+    $('split-btn').classList.toggle('on', split);
+    $('split-end').hidden = !split; $('split-end-sep').hidden = !split;
+    document.querySelectorAll('#split-menu [data-split]').forEach((b) => {
+      const on = split && b.dataset.split === area;
+      b.setAttribute('aria-checked', on ? 'true' : 'false'); b.querySelector('.ck').textContent = on ? '✓' : '';
+    });
     $('split-bar').hidden = !split;
     if (split) {
       $('tab-hw').hidden = false; $('view-parts').hidden = false;
@@ -1407,12 +1436,6 @@ ${CONSOLE_JS}
       timingHw(true);
       $('nav-sketch').classList.add('active');
     }
-    $('crumb-back').hidden = split;
-    $('crumb-ls').hidden = !split; $('crumb-sep').hidden = !split;
-    $('crumb-sep').textContent = split ? (SPLIT.swap ? '| links:' : '| rechts:') : '';
-    $('crumb-split').textContent = split ? '✕' : '⇆';
-    $('crumb-split').title = split ? 'Geteilte Ansicht beenden – nur noch die linke Hälfte zeigen' : 'Geteilte Ansicht: diese Ansicht rechts neben der Lernsituation zeigen – beide laufen gleichzeitig';
-    $('crumb-split').setAttribute('aria-label', split ? 'Geteilte Ansicht beenden' : 'Geteilte Ansicht');
     saveState({ area: curArea, sub: cpuSub });
   }
   const SPLIT = { on: !!(vscode.getState() || {}).split, left: Number((vscode.getState() || {}).splitL) || 46, swap: !!(vscode.getState() || {}).splitSwap };
@@ -1424,8 +1447,20 @@ ${CONSOLE_JS}
     if (on) showArea(curArea === 'sketch' || curArea === 'start' ? 'timer' : curArea);
     else showArea(keepOther ? curArea : 'sketch');
   }
-  $('crumb-split').onclick = () => splitSet(!SPLIT.on);
-  $('crumb-swap').onclick = () => {
+  // seit 0.19.1: ◫ ▾ öffnet ein Menü, welche Ansicht in die zweite Hälfte kommt; ⇄ tauscht die Seiten
+  const splitMenu = (open) => { $('split-menu').hidden = !open; $('split-btn').setAttribute('aria-expanded', open ? 'true' : 'false'); };
+  $('split-btn').onclick = (e) => { e.stopPropagation(); splitMenu($('split-menu').hidden); if (!$('split-menu').hidden) { const f = $('split-menu').querySelector('[aria-checked="true"]') || $('split-menu').querySelector('.mi:not([hidden])'); if (f) f.focus(); } };
+  document.querySelectorAll('#split-menu [data-split]').forEach((b) => { b.onclick = () => { splitMenu(false); SPLIT.on = true; saveState({ split: true }); showArea(b.dataset.split); }; });
+  $('split-end').onclick = () => { splitMenu(false); splitSet(false); };
+  document.addEventListener('pointerdown', (e) => { if (!$('split-menu').hidden && !$('sv').contains(e.target)) splitMenu(false); });
+  $('split-menu').addEventListener('keydown', (e) => {
+    const items = [].filter.call($('split-menu').querySelectorAll('.mi'), (x) => !x.hidden);
+    const i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+  });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('split-menu').hidden) { splitMenu(false); $('split-btn').focus(); } });
+  $('swap-btn').onclick = () => {
     SPLIT.swap = !SPLIT.swap; saveState({ splitSwap: SPLIT.swap });
     SPLIT.left = 100 - SPLIT.left; $('main').style.setProperty('--sl', SPLIT.left + '%'); saveState({ splitL: SPLIT.left });
     const m = $('main'); m.classList.remove('swapping'); void m.offsetWidth; m.classList.add('swapping'); setTimeout(() => m.classList.remove('swapping'), 300);
@@ -1498,22 +1533,10 @@ ${CONSOLE_JS}
   window.addEventListener('pointermove', () => { if (FOCUS.on) focusWake(); });
   window.addEventListener('keydown', (e) => {
     const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
-    if (e.key === 'Escape' && FOCUS.on && $('psheet').hidden && $('more-menu').hidden) { e.preventDefault(); focusSet(false); }
+    if (e.key === 'Escape' && FOCUS.on && $('psheet').hidden && $('more-menu').hidden && $('split-menu').hidden) { e.preventDefault(); focusSet(false); }
     else if ((e.key === 'f' || e.key === 'F') && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) focusSet(!FOCUS.on);
   });
-  // ---------- Startseite (seit 0.13.3) ----------
-  {
-    const box = $('start-groups');
-    const seen = [];
-    DATA.scenarios.forEach((s) => { if (seen.indexOf(s.group) < 0) seen.push(s.group); });
-    seen.forEach((g) => {
-      const b = document.createElement('button'); b.className = 'secondary'; b.textContent = g;
-      b.title = 'Erste Lernsituation der Gruppe ' + g + ' öffnen';
-      b.onclick = () => { const s = DATA.scenarios.find((x) => x.group === g); if (s) choose(s.id); showArea('sketch', 'parts'); };
-      box.appendChild(b);
-    });
-    $('start-go').onclick = () => showArea('sketch', 'parts');
-  }
+  // Startseite (seit 0.13.3; seit 0.19.1 ohne Struktur-Karte, Gruppen-Chips und „Los geht’s“ – reiner Text, keine Bedienelemente außer den Tipps)
 
   // ---------- Debug-Ansicht ----------
   let funcs = [], listing = null, follow = true, lastReq = 0, wantAddr = null;

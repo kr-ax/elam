@@ -88,9 +88,9 @@ with sync_playwright() as P:
     B = P.chromium.launch()
 
     # Abb. 1: Startseite
-    pg = new('page_start_light.html', 950, 1000)
+    pg = new('page_start_light.html', 1150, 700)   # seit 0.19.1: Kopfleiste einzeilig, Startseite kürzer
     state(pg, HB['tank'][-1])
-    shot(pg, 'abb01_start')
+    shot(pg, 'abb01_start', clip={'x': 0, 'y': 0, 'width': 1150, 'height': 520})
 
     # Abb. 2: Lernsituation Wassertank
     pg = new(w=1150, h=1000)
@@ -164,11 +164,10 @@ with sync_playwright() as P:
     pg = new(w=1400, h=860)
     pg.select_option('#scenario', 'ampel')
     for s in TS: state(pg, s, 'ampel.elf', '20')
-    pg.click('#nav-timing'); pg.wait_for_timeout(150)
-    pg.click('#crumb-split')   # seit 0.19.0: ⇆ in der Titelzeile (Chips „Dazu ansehen“ entfallen)
+    pg.click('#split-btn'); pg.click('#split-menu [data-split="timing"]')   # seit 0.19.1: ◫ ▾ in der Kopfleiste
     for s in TS[-5:]: state(pg, s, 'ampel.elf', '20')
     pg.wait_for_timeout(300)
-    shot(pg, 'neu_nebeneinander', [(bb(pg, '#crumb-split'), 1, 'b'), (bb(pg, '#split-bar'), 2, 't'), (bb(pg, '#crumb-swap'), 3, 'l')],
+    shot(pg, 'neu_nebeneinander', [(bb(pg, '#split-btn'), 1, 'b'), (bb(pg, '#split-bar'), 2, 'u'), (bb(pg, '#swap-btn'), 3, 'r')],
          clip={'x': 0, 'y': 0, 'width': 1400, 'height': 760})
 
     # ---------------------------------------------------------------- Versuchsaufbau

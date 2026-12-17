@@ -1,6 +1,8 @@
 # Prüft die Startseite mit Elam und den Bezeichner/Urheberhinweis (seit 0.13.3).
 # Seit 0.17.8: Umschalter PlatformIO | Arduino IDE unter „So geht’s“ und Herkunfts-Etikett in der Firmware-Zeile.
 # Seit 0.15.2: aufklappbarer Kasten „So läuft dein Sketch gut im Simulator“ (st-tips); seit 0.18.0 Strukturkarte (.stmap) statt „Was du hier findest“.
+# Seit 0.19.1: Startseite entlastet – keine Strukturkarte, keine Gruppen-Chips, kein „Los geht’s“, je drei Schritte, Tipps
+# „Tipps für den Simulator“, keine Firmware-Zeile auf der Startseite.
 # Aufruf: node tools/ui-check/gen.ts /tmp/m0-ui && M0_UI=/tmp/m0-ui python3 tools/ui-check/start.py
 import os, json, tempfile
 VER = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'package.json')))['version']
@@ -45,22 +47,24 @@ with sync_playwright() as p:
             # Seit 0.18.0: Karte der Struktur (immer sichtbar, gleiche Begriffe wie die Leiste) statt „Was du hier findest“
             check(pg.locator('#tab-start .stfold').count() == 1, 'nicht ein Klappkasten (Tipps)')
             check(not pg.evaluate('() => document.querySelector("[data-ifold=st-tips]").classList.contains("open")'), 'Tipps anfangs offen')
-            check(pg.is_visible('#start-groups') and pg.is_visible('.stmap'), 'Strukturkarte mit Themen-Knöpfen nicht sichtbar')
-            mp = pg.inner_text('.stmap')
-            for t in ['Lernsituation', 'Signale', 'Pins', 'Timer', 'Prozessor', 'Dazu ansehen']: check(t in mp, 'Strukturkarte ohne ' + t)
+            check(pg.locator('#start-groups, .stmap, #start-go, .tl-note').count() == 0, 'Strukturkarte, Chips, Hinweis oder „Los geht’s“ noch da')
+            check(not pg.is_visible('#file'), 'Firmware-Zeile auf der Startseite sichtbar')
+            check(pg.inner_text('#tab-start .sub') == 'Dein Programm läuft hier auf einem simulierten NUCLEO-C031C6 – ohne echte Platine.', 'Untertitel: ' + pg.inner_text('#tab-start .sub'))
+            check(pg.locator('ol.tl-pio > li').count() == 3 and pg.locator('ol.tl-ard > li').count() == 3, 'nicht je drei Schritte')
             check(not pg.is_visible('ol.sttips'), 'Tipps sichtbar, obwohl eingeklappt')
-            check(pg.is_visible('text=Hallo, ich bin Elam!') and pg.is_visible('#start-go'), 'Begrüßung oder Los geht’s nicht sichtbar')
-            order = pg.evaluate('() => [...document.querySelectorAll("#tab-start h4, #tab-start .stmap, #tab-start [data-ifold], #start-go")].map(e => e.dataset.ifold || e.id || e.className || e.textContent.trim())')
-            check(order == ['So geht’s', 'stmap', 'st-tips', 'start-go'], 'Reihenfolge: %r' % order)
+            check(pg.is_visible('text=Hallo, ich bin Elam!'), 'Begrüßung nicht sichtbar')
+            order = pg.evaluate('() => [...document.querySelectorAll("#tab-start h4, #tab-start [data-ifold]")].map(e => e.dataset.ifold || e.textContent.trim())')
+            check(order == ['So geht’s', 'st-tips'], 'Reihenfolge: %r' % order)
             heads = pg.locator('#tab-start .stfold .tmfb').all_inner_texts()
-            check(heads == ['So läuft dein Sketch gut im Simulator'], 'Überschriften: %r' % heads)
+            check(heads == ['Tipps für den Simulator'], 'Überschriften: %r' % heads)
             # Seit 0.17.8: Umschalter PlatformIO | Arduino IDE, anfangs PlatformIO, Auswahl gemerkt
             check(pg.is_checked('#st-tool-pio') and pg.is_visible('ol.tl-pio') and not pg.is_visible('ol.tl-ard'), f'{theme}/{w}: Start nicht mit PlatformIO')
-            check('firmware.elf' in pg.inner_text('ol.tl-pio'), 'PlatformIO-Schritte ohne firmware.elf')
+            check('Build' in pg.inner_text('ol.tl-pio') and 'Lernsituation' in pg.inner_text('ol.tl-pio'), 'PlatformIO-Schritte unvollständig')
             pg.click('label[for="st-tool-ard"]'); pg.wait_for_timeout(60)
             check(pg.is_visible('ol.tl-ard') and not pg.is_visible('ol.tl-pio'), f'{theme}/{w}: Umschalten auf Arduino IDE geht nicht')
             ard = pg.inner_text('ol.tl-ard')
-            for t in ['Nucleo-64', 'Nucleo C031C6', 'Kompilierte Binärdatei exportieren', '.ino.elf']: check(t in ard, 'Arduino-Schritt fehlt: ' + t)
+            for t in ['Nucleo-64 / Nucleo C031C6', 'Kompilierte Binärdatei exportieren', 'Lernsituation', 'Start']: check(t in ard, 'Arduino-Schritt fehlt: ' + t)
+            check(pg.locator('ol.tl-ard b[title="Strg+Alt+S"]').count() == 1, 'Tastenkürzel nicht als Tooltip')
             check(pg.evaluate('() => window.__st.tool') == 'ard', 'Auswahl Arduino IDE nicht gemerkt')
             sx2 = pg.evaluate('() => document.documentElement.scrollWidth - document.documentElement.clientWidth')
             check(sx2 <= 1, f'{theme}/{w}: Arduino-Schritte scrollen waagrecht ({sx2} px)')
@@ -69,8 +73,8 @@ with sync_playwright() as p:
             # Herkunfts-Etikett in der Firmware-Zeile
             for f, lab in [('C:\\p\\.pio\\build\\nucleo_c031c6\\firmware.elf', 'PlatformIO'), ('/home/s/Ampel/build/STMicroelectronics.stm32.Nucleo_64/Ampel.ino.elf', 'Arduino IDE'), ('Musterlösung: Ampel (eingebaut)', 'Musterlösung'), ('D:\\x\\test.elf', 'Eigene Datei')]:
                 pg.evaluate("m => window.postMessage(m, '*')", {'type': 'state', 'snapshot': snaps['blink'], 'file': f, 'speedValue': '1'}); pg.wait_for_timeout(60)
-                check(pg.inner_text('#file .fwsrc') == lab, 'Etikett für %s: %r' % (f, pg.inner_text('#file .fwsrc')))
-            check('Musterlösung: ' not in pg.inner_text('#file'), 'Musterlösung doppelt in der Firmware-Zeile')
+                check(pg.text_content('#file .fwsrc') == lab, 'Etikett für %s: %r' % (f, pg.inner_text('#file .fwsrc')))
+            check('Musterlösung: ' not in pg.text_content('#file'), 'Musterlösung doppelt in der Firmware-Zeile')
             pg.click('[data-info="st-tips"]'); pg.wait_for_timeout(60)
             check(pg.is_visible('ol.sttips'), 'Tipps klappen nicht auf')
             check(pg.locator('ol.sttips > li').count() == 7, 'nicht 7 Tipps')
@@ -83,22 +87,12 @@ with sync_playwright() as p:
             pg.screenshot(path=os.path.join(OUT, f'start_tips_{theme}_{w}.png'), full_page=True)
             pg.click('[data-info="st-tips"]'); pg.wait_for_timeout(60)
             check(not pg.is_visible('ol.sttips') and not pg.evaluate('() => !!(window.__st.info || {})["st-tips"]'), 'Tipps klappen nicht zu')
-            check(pg.is_visible('#start-groups'), 'Themen-Knöpfe nicht sichtbar')
-            # Themen-Knöpfe = Gruppen des Menüs
-            groups = pg.locator('#start-groups button').all_inner_texts()
-            check(groups == ['GPIOs', 'Timer', 'PWM', 'ADC', 'UART', 'MQTT', 'SPI', 'I2C'], 'Gruppen: %r' % groups)
             pg.screenshot(path=os.path.join(OUT, f'start_{theme}_{w}.png'), full_page=True)
-            # Klick auf „PWM“ öffnet die erste PWM-Lernsituation unter Sketch → Lernsituation
-            pg.click('#start-groups button:has-text("PWM")'); pg.wait_for_timeout(150)
-            check(pg.is_visible('#tab-hw') and pg.is_visible('#view-parts') and not pg.is_visible('#tab-start'), 'Klick PWM: kein Wechsel')
-            check('active' in pg.get_attribute('#nav-sketch', 'class'), 'Klick PWM: Bereich Lernsituation nicht aktiv')
-            check(pg.inner_text('#nav-ls-name') == pg.eval_on_selector('#scenario', 'e => e.selectedOptions[0].textContent'), 'Leiste trägt den Namen der Lernsituation')
-            check(pg.eval_on_selector('#scenario', 'e => e.value') == 'servomotor', 'Klick PWM: falsches Szenario')
-            # Zurück über die Leiste, dann „Los geht’s“
+            # Weiter zur Lernsituation über die Leiste; dort ist die Firmware-Zeile wieder da
+            pg.click('#nav-sketch'); pg.wait_for_timeout(100)
+            check(pg.is_visible('#view-parts') and not pg.is_visible('#tab-start') and pg.is_visible('#file'), 'Leiste öffnet die Lernsituation nicht (mit Firmware-Zeile)')
             pg.click('#nav-start'); pg.wait_for_timeout(80)
-            check(pg.is_visible('#tab-start'), 'Bereich Start geht nicht')
-            pg.click('#start-go'); pg.wait_for_timeout(80)
-            check(pg.is_visible('#view-parts'), 'Los geht’s öffnet Sketch nicht')
+            check(pg.is_visible('#tab-start') and not pg.is_visible('#file'), 'Bereich Start geht nicht')
             pg.close()
     # Zustand gemerkt: Seite mit gespeichertem Zustand öffnen → Übersicht offen, Tipps zu
     html = open(os.path.join(OUT, 'page_start_dark.html'), encoding='utf-8').read()
@@ -108,7 +102,6 @@ with sync_playwright() as p:
     pg.goto('file://' + os.path.join(OUT, 'start_state.html'))
     pg.evaluate("m => window.postMessage(m, '*')", {'type': 'state', 'snapshot': snaps['blink'], 'file': 'firmware.elf', 'speedValue': '1'})
     pg.wait_for_timeout(150)
-    check(pg.is_visible('#start-groups'), 'Strukturkarte nicht sichtbar')
     check(pg.is_visible('ol.sttips'), 'Gemerkt: Tipps nicht offen')
     pg.close()
     open(os.path.join(OUT, 'start_state2.html'), 'w', encoding='utf-8').write(html.replace('window.__st={};', 'window.__st={tool:"ard"};', 1))

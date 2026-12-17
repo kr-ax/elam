@@ -117,20 +117,13 @@ export const ELAM_CSS = `
   .toolsw .tico { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: 12px; font-weight: 700; }
   .toolsw .tico.pio { background: #f5822a; color: #fff; }
   .toolsw .tico.ard { background: #00979d; color: #fff; font-size: 14px; }
-  .toolsw > ol.tl, .toolsw > .tl-note { flex: 0 0 100%; box-sizing: border-box; min-width: 0; }
+  .toolsw > ol.tl { flex: 0 0 100%; box-sizing: border-box; min-width: 0; }
   .toolsw > ol.tl { margin-top: 8px; }
   .toolsw > .tl-ard, #st-tool-ard:checked ~ .tl-pio { display: none; }
   #st-tool-ard:checked ~ .tl-ard { display: block; }
   .startpage .nw { white-space: nowrap; }
   .kbd { font-family: var(--vscode-editor-font-family, monospace); font-size: .85em; padding: 0 5px; border-radius: 4px;
     border: 1px solid var(--vscode-panel-border, #444); opacity: .85; white-space: nowrap; }
-  .stmap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0 12px; }
-  .stmap > div { border: 1px solid var(--vscode-panel-border, #444); border-radius: 8px; padding: 8px 10px; font-size: .92em; line-height: 1.35; }
-  .stmap > div b { display: block; margin-bottom: 2px; }
-  .stmap > div.k { grid-column: 1 / -1; border-color: var(--vscode-focusBorder, #4aa3ff); background: rgba(74,163,255,.08); }
-  .stmap .chips { margin-top: 6px; }
-  .stmap > p { grid-column: 1 / -1; margin: 0; }
-  @media (max-width: 620px) { .stmap { grid-template-columns: 1fr; } }
   .fwsrc { display: inline-block; font-size: .85em; font-weight: 600; padding: 0 8px; border-radius: 9px; margin-right: 8px; color: #fff; opacity: 1; }
   .fwsrc.pio { background: #f5822a; } .fwsrc.ard { background: #00979d; } .fwsrc.sol { background: #6b5bd2; } .fwsrc.own { background: #6b7487; }
 `;
@@ -140,40 +133,24 @@ export const START_HTML = `<section id="tab-start" hidden>
   ${ELAM_SVG}
   <div class="menu">
     <h3>Hallo, ich bin Elam!</h3>
-    <p class="sub">ELAM ist dein Labor für Automatisierung und Mikrocontroller. Hier läuft dein Programm auf einem
-      simulierten NUCLEO-C031C6 – ganz ohne echte Platine.</p>
+    <p class="sub">Dein Programm läuft hier auf einem simulierten NUCLEO-C031C6 – ohne echte Platine.</p>
     <h4>So geht’s</h4>
     <div class="toolsw" role="radiogroup" aria-label="Womit baust du dein Programm?">
       <input type="radio" name="st-tool" id="st-tool-pio" checked><label for="st-tool-pio"><span class="tico pio">🐜</span>PlatformIO</label>
       <input type="radio" name="st-tool" id="st-tool-ard"><label for="st-tool-ard"><span class="tico ard">∞</span>Arduino IDE</label>
       <ol class="tl tl-pio">
-        <li>Arbeitsvorlage in VS Code öffnen und mit <b>✓ Build</b> bauen.</li>
-        <li>ELAM findet die <code>firmware.elf</code> selbst.</li>
+        <li>Arbeitsvorlage öffnen und mit <b>✓ Build</b> bauen.</li>
         <li>Oben eine <b>Lernsituation</b> wählen.</li>
-        <li><b>▶ Start</b> drücken und beobachten.</li>
+        <li><b>▶ Start</b> drücken.</li>
       </ol>
       <ol class="tl tl-ard">
-        <li>Sketch in der Arduino IDE schreiben. Board: <b>Nucleo-64</b>, Board part number: <b>Nucleo C031C6</b>.</li>
-        <li><b>Sketch → Kompilierte Binärdatei exportieren</b> <span class="kbd">Strg+Alt+S</span>.</li>
-        <li>Den Sketch-Ordner in VS Code öffnen. ELAM findet die <code>.ino.elf</code> im Ordner <code>build</code> selbst.</li>
-        <li>Oben eine <b>Lernsituation</b> wählen und <b>▶ Start</b> drücken.</li>
+        <li>Board <b>Nucleo-64 / Nucleo C031C6</b> wählen.</li>
+        <li><b title="Strg+Alt+S">Sketch → Kompilierte Binärdatei exportieren</b>, Ordner in VS Code öffnen.</li>
+        <li><b>Lernsituation</b> wählen, <b>▶ Start</b> drücken.</li>
       </ol>
-      <p class="small tl-note">Nach jedem neuen Bauen oder Exportieren lädt ELAM dein Programm automatisch neu – starten musst du es mit <b>▶ Start</b>.
-        Liegt die Datei woanders: <b class="nw">Eigenes Programm ▾</b> → <b class="nw">Anderes Programm laden …</b></p>
-    </div>
-    <!-- seit 0.18.0: Karte der Struktur, gleiche Begriffe wie die Leiste links -->
-    <div class="stmap" aria-label="So ist ELAM aufgebaut">
-      <div class="k"><b>Lernsituation</b>Oben wählen. Links steht dann ihr Name – dort siehst und bedienst du sie.
-        <div class="chips" id="start-groups"></div></div>
-      <div><b>∿ Signale</b>Wann welcher Pin HIGH oder LOW ist – auch UART, SPI und I2C.</div>
-      <div><b>⌗ Pins</b>Wie jeder Anschluss des Controllers eingestellt ist.</div>
-      <div><b>◷ Timer</b>Zähler, Takt, PWM und Interrupts der Timer.</div>
-      <p class="small">Ein grüner Punkt in der Leiste zeigt, was deine Lernsituation gerade benutzt. Ein Klick darauf führt hin,
-        „‹“ mit dem Namen der Lernsituation wieder zurück. Mit <b>⤢</b> (oder Taste F) zeigst du nur die Lernsituation – gut für den Beamer. <b>Prozessor</b> (Assembler, Codespeicher, Stack, Pipeline)
-        ist für Fortgeschrittene, <b>MQTT</b> erscheint bei der Wetterstation.</p>
     </div>
     <div class="tmcard tmfold stfold" data-ifold="st-tips">
-      <h3><button type="button" class="tmfb" data-info="st-tips" aria-expanded="false">So läuft dein Sketch gut im Simulator</button></h3>
+      <h3><button type="button" class="tmfb" data-info="st-tips" aria-expanded="false">Tipps für den Simulator</button></h3>
       <ol class="sttips">
         <li><b>Kurze Pause am Ende von loop().</b> Der Simulator springt über Pausen hinweg – ein Programm, das ohne
           Pause nur Taster abfragt oder misst, läuft bloß mit etwa einem Fünftel der echten Geschwindigkeit.
@@ -203,7 +180,6 @@ delay(20);</div></li>
           und lädt sie nach jedem neuen Bauen automatisch neu (danach ▶ Start drücken).</li>
       </ol>
     </div>
-    <button class="go" id="start-go">Los geht’s →</button>
   </div>
 </div>
 </section>`;

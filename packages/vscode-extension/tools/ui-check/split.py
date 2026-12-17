@@ -1,6 +1,7 @@
 # Geteilte Ansicht (seit 0.18.0, bis 0.18.1 „Nebeneinander“): Lernsituation links, Signale/Pins/Timer rechts, gleichzeitig
 # sichtbar und bestellt; Trennleiste ziehbar; „⇄ Seiten tauschen“ (0.18.2); „✕ Geteilte Ansicht beenden“ behält die linke
-# Hälfte (0.18.2); seit 0.19.0 ⇆ / ⇄ / ✕ als Symbole in der Titelzeile (Chips „Dazu ansehen“ entfallen). Schmales Fenster: untereinander.
+# Hälfte (0.18.2); seit 0.19.1 Taste ◫ ▾ in der Kopfleiste mit Menü (welche Ansicht in die zweite Hälfte, ✓, „Geteilte Ansicht
+# beenden“), ⇄ daneben nur bei offener Teilung, keine Titelzeile in der Teilung. Schmales Fenster: untereinander, ⇄ tauscht oben/unten.
 # Vorher: node tools/ui-check/gen.ts && node tools/ui-check/gen-crossing.ts && node tools/ui-check/gen-timer.ts
 import json, os, tempfile
 from playwright.sync_api import sync_playwright
@@ -22,9 +23,17 @@ with sync_playwright() as p:
         pg.goto('file://' + os.path.join(OUT, f'page_{theme}.html'))
         posted = lambda cmd: pg.evaluate('c => (window.__posted || []).filter(m => m.cmd === c).map(m => m.value)', cmd)
         feed = lambda s: (pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"x.elf", speedValue:"1"}, "*")', s), pg.wait_for_timeout(80))
+        def split_to(a): pg.click('#split-btn'); pg.click(f'#split-menu [data-split="{a}"]')
+        def split_end(): pg.click('#split-btn'); pg.click('#split-end')
         pg.select_option('#scenario', 'bahnuebergang'); feed(C['real'])
-        # seit 0.19.0 ohne Chips: Timer in der Leiste öffnen, dann ⇆ in der Titelzeile
-        pg.click('#nav-timer'); feed(C['real']); pg.click('#crumb-split')
+        # Menü ohne Teilung: Bereiche ohne Häkchen, kein „Beenden“, MQTT nur bei der Wetterstation; Esc schließt
+        pg.click('#split-btn')
+        check(pg.is_visible('#split-menu') and pg.get_attribute('#split-btn', 'aria-expanded') == 'true' and pg.is_hidden('#split-end') and pg.is_hidden('#split-mqtt')
+              and pg.locator('#split-menu [aria-checked="true"]').count() == 0, f'{tag} Menü ohne Teilung')
+        check(pg.locator('#split-menu .mh').count() == 0, f'{tag} Menü ohne zusätzliche Überschrift')
+        pg.keyboard.press('Escape'); check(pg.is_hidden('#split-menu'), f'{tag} Esc schließt das Menü')
+        # Timer in die zweite Hälfte laden (aus der Lernsituation heraus)
+        split_to('timer')
         for s in T['live'][:3]: feed(s)
         feed(C['real'])
         check('split' in (pg.get_attribute('#main', 'class') or ''), f'{tag} geteilte Ansicht an')
@@ -60,26 +69,32 @@ with sync_playwright() as p:
         pg.evaluate('() => window.postMessage({type:"partInfo", typ:"led", title:"LED", html:"<p>x</p>"}, "*")'); pg.wait_for_timeout(150)
         pg.click('#ps-win'); check(posted('partInfo')[-1] == {'typ': 'led', 'window': True} and pg.is_hidden('#psheet'), f'{tag} „↗ In eigenem Fenster“')
         pg.evaluate('() => window.scrollTo(0, 0)')
-        check(pg.inner_text('#crumb-split') == '✕' and pg.get_attribute('#crumb-split', 'aria-label') == 'Geteilte Ansicht beenden' and pg.inner_text('#crumb-swap') == '⇄' and pg.is_visible('#crumb-swap'), f'{tag} Knöpfe: {pg.inner_text("#crumb-swap")} / {pg.inner_text("#crumb-split")}')
+        check(pg.is_hidden('#crumb') and pg.is_visible('#swap-btn') and pg.inner_text('#swap-btn') == '⇄' and 'on' in pg.get_attribute('#split-btn', 'class').split(), f'{tag} keine Titelzeile, ◫ an, ⇄ sichtbar')
+        pg.click('#split-btn')
+        check(pg.get_attribute('#split-menu [data-split="pins"]', 'aria-checked') == 'true' and pg.locator('#split-menu [aria-checked="true"]').count() == 1 and pg.is_visible('#split-end'), f'{tag} Menü: ✓ an Pins, „Beenden“ da')
+        pg.click('#split-menu [data-split="timing"]'); feed(C['real'])
+        check(pg.is_visible('#view-timing') and pg.is_visible('#view-parts') and 'active' in pg.get_attribute('#nav-timing', 'class'), f'{tag} Menü wechselt die zweite Hälfte (Signale)')
+        split_to('pins'); feed(C['real'])
         # Seiten tauschen: Pins links, Lernsituation rechts
-        pg.click('#crumb-swap'); feed(C['real']); pg.wait_for_timeout(350)
+        pg.click('#swap-btn'); feed(C['real']); pg.wait_for_timeout(350)
         lp = pg.locator('#view-parts').bounding_box(); rp = pg.locator('#tab-dbg').bounding_box()
         check('swap' in (pg.get_attribute('#main', 'class') or '').split() and pg.evaluate('() => window.__st.splitSwap') is True, f'{tag} getauscht und gemerkt')
         if width > 1000:
             check(rp['x'] + rp['width'] <= lp['x'] + 1, f'{tag} Pins links, Lernsituation rechts ({rp["x"]:.0f} | {lp["x"]:.0f})')
-            check('links' in pg.inner_text('#crumb-sep'), f'{tag} Pfad: {pg.inner_text("#crumb")}')
             pg.screenshot(path=os.path.join(OUT, f'split_swap_{theme}.png'))
+        else:
+            check(rp['y'] + rp['height'] <= lp['y'] + 5, f'{tag} schmal getauscht: Pins oben, Lernsituation unten')
         # Beenden behält die linke Hälfte (getauscht: Pins)
-        pg.click('#crumb-split'); feed(C['real'])
+        split_end(); feed(C['real'])
         check('split' not in (pg.get_attribute('#main', 'class') or '') and pg.is_visible('#view-chip') and pg.is_hidden('#view-parts'), f'{tag} Beenden (getauscht) behält Pins links')
-        pg.click('#crumb-split'); feed(C['real'])
-        pg.click('#crumb-swap'); feed(C['real'])
+        split_to('pins'); feed(C['real'])
+        pg.click('#swap-btn'); feed(C['real'])
         check('swap' not in (pg.get_attribute('#main', 'class') or '').split(), f'{tag} zurückgetauscht')
-        pg.click('#crumb-split')
+        split_end()
         check('split' not in (pg.get_attribute('#main', 'class') or '') and pg.is_visible('#view-parts') and 'active' in pg.get_attribute('#nav-sketch', 'class') and pg.evaluate('() => window.__st.split') is False, f'{tag} Beenden behält die Lernsituation (links)')
         pg.click('#nav-pins'); feed(C['real'])
-        pg.click('#crumb-split'); feed(C['real'])
-        check('split' in (pg.get_attribute('#main', 'class') or ''), f'{tag} über den Knopf wieder an')
+        split_to('pins'); feed(C['real'])
+        check('split' in (pg.get_attribute('#main', 'class') or ''), f'{tag} über das Menü wieder an')
         pg.click('#nav-sketch')
         check('split' not in (pg.get_attribute('#main', 'class') or '') and pg.is_visible('#view-parts'), f'{tag} Lernsituation allein')
         sx = pg.evaluate('() => document.documentElement.scrollWidth - document.documentElement.clientWidth')
