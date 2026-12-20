@@ -36,7 +36,7 @@ with sync_playwright() as p:
         check(posted('sceneParam')[n0:] == [{'name': 'pause', 'value': 1}], f'{tag} Checkbox Anhalten')
         pg.click('#rfid-pause')
         st = svgtext()
-        for w in ['ID-12LA', 'PB7', 'D0 · USART1_RX', 'Busmonitor', 'Meister', 'Huber', 'Azubi', 'Lupe']:
+        for w in ['ID-12LA', 'PB7', 'RX', 'Busmonitor', 'Meister', 'Huber', 'Azubi', 'Lupe']:
             check(w in st, f'{tag} Text „{w}“')
         feed(S['idle'])
         check('Noch kein Rahmen' in svgtext(), f'{tag} Ruhe')

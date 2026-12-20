@@ -39,7 +39,7 @@ with sync_playwright() as p:
         check(posted('sceneParam')[n0:] == [{'name': 'bounce', 'value': 1}], f'{tag} Checkbox sendet bounce=1 {posted("sceneParam")[n0:]}')
         pg.click('#kp-bounce')
         st = svgtext()
-        for w in ['PC7', 'D9 · R1', 'D6 · R4', 'PB4', 'D5 · C1', 'D2 · C4', 'D10 · LED grün', 'D11 · LED rot', 'D12 · Türöffner', 'Tastenmatrix 4×4', 'Schaltschrank', 'Elektrofachkräfte', '3,3 V', '10 k']:
+        for w in ['PC7', 'R1', 'R4', 'PB4', 'C1', 'C4', 'Grün', 'Rot', 'Tür', 'Tastenmatrix 4×4', 'Schaltschrank', 'Elektrofachkräfte', '3,3 V', '10 k']:
             check(w in st, f'{tag} Text „{w}“')
         check(not any(w in st for w in ['Punkte', 'Auswertung', 'erledigt', 'richtig', 'falsch']), f'{tag} keine Auswertung')
         check(not any(w in st for w in ['Zeilen: Eingang', 'Abfrage Spalte', 'lesen 1']), f'{tag} keine Erklär-/Statuszeilen (seit 0.17.9)')

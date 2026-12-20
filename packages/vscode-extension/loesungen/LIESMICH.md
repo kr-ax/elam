@@ -52,3 +52,11 @@ geprüft mit `test/weather.test.ts`, `test/rfid.test.ts`, `test/stufen-elf.test.
 |---|---|
 | wetterstation-mqtt.elf | `loesung_wetterstation.cpp` (= `main_wetterstation.cpp` mit STUFE 5: MQTT über ESP-AT, QoS 0/1/2, Retain, Abo, Last Will) |
 | rfid-zutritt.elf | `loesung_rfid_zutritt.cpp` neu gebaut: `Uart Serial1(PB7, PB6);` statt `HardwareSerial` (neuer Kern) |
+
+Seit 0.21.0 (gebaut von Claude mit PlatformIO, framework-arduinoststm32 4.30100.0 = STM32duino 3.1.0, 20.12.2026;
+geprüft mit `test/awning.test.ts`, `test/loesungen.test.ts` und `test/fastforward-diff.test.ts`; Kopie auch in
+`packages/core/test/fixtures/markise.elf`):
+
+| Datei | Quelle |
+|---|---|
+| markise.elf | `loesung_markise.cpp` (= `main_markise.cpp` mit allen Aufgaben; Entprellen mit CHANGE und 30 ms Ruhe) |

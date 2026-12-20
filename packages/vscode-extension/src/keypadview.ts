@@ -23,8 +23,9 @@ export const KEYPAD_JS = String.raw`
 
     function tag(cx, y, w, title, sub) {
       const r = el('rect', { x: cx - w / 2, y: y, width: w, height: 44, rx: 7, fill: '#10151f', stroke: '#c9d3e3', 'stroke-width': 1.5 }, g);
-      const t = text(g, cx, y + 27, title, 15, C_TXT, 700);   // seit 0.20.0 nur der Pin
-      xn(text(g, cx, y + 35, sub, 10.5, C_DIM));
+      // seit 0.21.0: Pin und Funktionswort
+      const t = text(g, cx, sub ? y + 20 : y + 27, title, 15, C_TXT, 700);
+      if (sub) text(g, cx, y + 36, sub, 12, C_TXT, 600);
       return { r: r, t: t };
     }
     function hot(tg, on, dim) {
@@ -46,7 +47,7 @@ export const KEYPAD_JS = String.raw`
     text(g, 162, 48, 'Tastenmatrix 4×4', 12.5, C_DIM, 700, 'start');
     const rowLine = [], rowHot = [], rowLv = [], rowTag = [];
     RY.forEach((y, r) => {
-      rowTag.push(tag(70, y - 22, 120, K.rows[r], K.rowsArduino[r] + ' · R' + (r + 1)));
+      rowTag.push(tag(70, y - 22, 120, K.rows[r], 'R' + (r + 1)));
       rowLine.push(el('path', { d: 'M130 ' + y + ' H620', stroke: C_LINE, 'stroke-width': 2 }, g));
       rowHot.push(el('path', { d: '', stroke: C_HOT, 'stroke-width': 3.5 }, g));
       rowLv.push(text(g, 138, y - 7, '', 11.5, C_TXT, 700, 'start'));
@@ -63,7 +64,7 @@ export const KEYPAD_JS = String.raw`
     CX.forEach((x, c) => {
       el('path', { d: 'M' + x + ' 82 V' + BOT, stroke: C_LINE, 'stroke-width': 2 }, g);
       colHot.push(el('path', { d: '', stroke: C_HOT, 'stroke-width': 3.5 }, g));
-      colTag.push(tag(x, BOT, 84, K.cols[c], K.colsArduino[c] + ' · C' + (c + 1)));
+      colTag.push(tag(x, BOT, 84, K.cols[c], 'C' + (c + 1)));
       colLv.push(text(g, x + 6, 396, '', 11, C_DIM, 700, 'start'));
       colLv2.push(text(g, x + 6, 410, '', 10, C_DIM, 400, 'start'));
     });
@@ -111,9 +112,9 @@ export const KEYPAD_JS = String.raw`
     const doorTxt = text(g, 815, 454, '', 13.5, C_TXT, 700);
     // Ausgänge rechts
     const outs = [
-      { pin: K.green, sub: K.greenArduino + ' · LED grün', y: 96, path: 'M989 96 H' + (KX + 22) + ' V' + (KY - 25) },
-      { pin: K.red, sub: K.redArduino + ' · LED rot', y: 182, path: 'M989 182 H1000 M989 182 H' + (KX + 96) + ' V' + (KY - 17) },
-      { pin: K.door, sub: K.doorArduino + ' · Türöffner', y: 300, path: 'M989 300 H960 V252 H936' },
+      { pin: K.green, sub: 'Grün', y: 96, path: 'M989 96 H' + (KX + 22) + ' V' + (KY - 25) },
+      { pin: K.red, sub: 'Rot', y: 182, path: 'M989 182 H1000 M989 182 H' + (KX + 96) + ' V' + (KY - 17) },
+      { pin: K.door, sub: 'Tür', y: 300, path: 'M989 300 H960 V252 H936' },
     ].map((o) => {
       const w = el('path', { d: o.path, stroke: C_LINE, 'stroke-width': 2, fill: 'none' }, g);
       const t = tag(1045, o.y - 22, 110, o.pin, o.sub);

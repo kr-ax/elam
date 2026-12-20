@@ -686,10 +686,11 @@ ${MQTT_HTML}
   function xn(t) { t.classList.add('xn'); return t; }
   // Pin-Schild: seit 0.20.0 nur der Pin-Name (z. B. PA11), ohne „Port A · rot“; Größe bleibt, damit die Leitungen passen
   function pinTag(parent, cx, y, title, sub, fill) {
-    const w = 112, h = sub ? 46 : 32;
+    // seit 0.21.0: sub = Funktionswort (z. B. „Motor“), zweite Zeile in der Farbe des Schilds; leer bei GND
+    const w = 112, h = 46;
     el('rect', { x: cx - w / 2, y, width: w, height: h, rx: 8, fill: '#10151f', stroke: fill, 'stroke-width': 1.6 }, parent);
-    text(parent, cx, y + h / 2 + 6, title, 16, fill, 700);
-    if (sub) xn(text(parent, cx, y + 37, sub, 11.5, '#9aa7bd'));
+    text(parent, cx, sub ? y + 21 : y + h / 2 + 6, title, 16, fill, 700);
+    if (sub) text(parent, cx, y + 38, sub, 12, fill, 600);
   }
   /** Gibt { update(outputs) } zurück. Jede Bauteilart legt sich in ein <g>. */
   function drawLed(g, part, id) {
@@ -725,8 +726,8 @@ ${MQTT_HTML}
     el('path', { d: 'M-18 168 V132 M18 168 V120 H-4', stroke: '#333c4c', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round', opacity: 0.8 }, g);
 
     // Anschlüsse mit Pin-Beschriftung
-    pinTag(g, -60, 252, part.signal, part.pinNote + ' · +', '#ffcf5a');
-    pinTag(g, 60, 252, 'GND', 'Masse · −', '#8fa3c0');
+    pinTag(g, -60, 252, part.signal, 'LED', '#ffcf5a');
+    pinTag(g, 60, 252, 'GND', '', '#8fa3c0');
 
     const state = text(g, 0, 42, 'AUS', 14, '#9aa7bd', 700);
     return {
@@ -758,7 +759,7 @@ ${MQTT_HTML}
       const lit = el('circle', { cx: hx, cy: cy, r: 24, fill: lamp.color, opacity: 0 }, g);
       const shine = el('circle', { cx: hx - 7, cy: cy - 8, r: 6, fill: '#ffffff', opacity: 0 }, g);
       el('path', { d: 'M' + (hx + 62) + ' ' + cy + ' H' + (hx + 100), stroke: '#c9ced8', 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' }, g);
-      pinTag(g, hx + 156, cy - 23, lamp.signal, lamp.pinNote + ' · ' + lamp.label, lamp.color);
+      pinTag(g, hx + 156, cy - 23, lamp.signal, lamp.label.charAt(0).toUpperCase() + lamp.label.slice(1), lamp.color);
       ups.push(function (out) {
         const on = !!out[lamp.signal];
         glow.setAttribute('opacity', on ? 1 : 0);
@@ -767,7 +768,7 @@ ${MQTT_HTML}
         dim.setAttribute('opacity', on ? 0 : 0.16);
       });
     });
-    pinTag(g, hx, 250, 'GND', 'Masse · −', '#8fa3c0');
+    pinTag(g, hx, 250, 'GND', '', '#8fa3c0');
     return { update(out) { ups.forEach((u) => u(out)); } };
   }
   // ---------- Externe Eingänge (von der Oberfläche getrieben) ----------
@@ -800,8 +801,8 @@ ${MQTT_HTML}
         // kleines Pin-Schild: Pin und Segmentname
         const tx = 132 + i * 58;
         el('rect', { x: tx - 27, y: 60, width: 54, height: 44, rx: 7, fill: '#10151f', stroke: seg.color, 'stroke-width': 1.5 }, top);
-        text(top, tx, 79, seg.signal, 13, seg.color, 700);
-        xn(text(top, tx, 96, 'Seg. ' + seg.label.slice(-1), 11, '#9aa7bd'));
+        text(top, tx, 77, seg.signal, 13, seg.color, 700);
+        text(top, tx, 95, 'Seg. ' + seg.label.slice(-1), 11, seg.color, 600);
       });
       // Sammelleitung: je Segment eine Leitung von der Anzeige zum Pin-Schild (unter den Schildern zusammengefasst)
       const busY = 116, lastX = 132 + (disp.segments.length - 1) * 58;
@@ -832,7 +833,7 @@ ${MQTT_HTML}
       const lit = el('circle', { cx: hx, cy: cy, r: 24, fill: lamp.color, opacity: 0 }, g);
       const shine = el('circle', { cx: hx - 7, cy: cy - 8, r: 6, fill: '#ffffff', opacity: 0 }, g);
       el('path', { d: 'M' + (hx + 62) + ' ' + cy + ' H' + (hx + 100), stroke: '#c9ced8', 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' }, g);
-      pinTag(g, hx + 156, cy - 23, lamp.signal, lamp.pinNote + ' · ' + lamp.label, lamp.color);
+      pinTag(g, hx + 156, cy - 23, lamp.signal, lamp.label.charAt(0).toUpperCase() + lamp.label.slice(1), lamp.color);
       ups.push({ update: function (out) {
         const on = !!out[lamp.signal];
         glow.setAttribute('opacity', on ? 1 : 0);
@@ -841,7 +842,7 @@ ${MQTT_HTML}
         dim.setAttribute('opacity', on ? 0 : 0.16);
       } });
     });
-    pinTag(g, hx, 250, 'GND', 'Masse · −', '#8fa3c0');
+    pinTag(g, hx, 250, 'GND', '', '#8fa3c0');
 
     // Straße: Mittellinie teilt in zwei Fahrspuren, Haltelinie nur in der rechten (unteren) Spur
     el('rect', { x: road.x, y: road.y, width: road.w, height: road.h, fill: '#2b3242' }, g);
@@ -856,7 +857,7 @@ ${MQTT_HTML}
     el('path', { d: 'M' + (lp.x + 12) + ' ' + (lp.y + 12) + ' H' + (lp.x + lp.w - 12) + ' V' + (lp.y + lp.h / 2) + ' H' + (lp.x + 12) + ' V' + (lp.y + lp.h - 12) + ' H' + (lp.x + lp.w - 12), stroke: '#ffcf5a', 'stroke-opacity': 0.5, 'stroke-width': 2, fill: 'none' }, g);
     // Anschluss beginnt an der Schleife selbst (nicht am Fahrbahnrand) und endet im Pin-Schild
     el('path', { d: 'M' + (lp.x + lp.w / 2) + ' ' + (lp.y + lp.h) + ' V264', stroke: '#c9ced8', 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' }, g);
-    pinTag(g, lp.x + lp.w / 2, 262, loop.signal, loop.pinNote + ' · Eingang', '#ffcf5a');
+    pinTag(g, lp.x + lp.w / 2, 262, loop.signal, 'Schleife', '#ffcf5a');
     const stateTxt = text(g, 150, 100, 'Schleife frei', 14, '#9aa7bd', 700);
     xn(text(g, 150, 82, 'Auto mit der Maus ziehen (bleibt in seiner Spur)', 12, '#9aa7bd'));
 
@@ -1065,15 +1066,15 @@ ${MQTT_HTML}
     const levelTxt = {};
     function drawWire() {
       wire.textContent = '';
-      [[btn, 322, b1], [rst, 400, b2]].forEach(function (row) {
+      [[btn, 322, b1, 'Zählen'], [rst, 400, b2, 'Reset']].forEach(function (row) {
         const sg = row[0], y = row[1], isDown = !!pressed[sg.signal];
-        pinTag(wire, 62, y, sg.signal, sg.pinNote.split(' · ')[0].replace('Arduino ', '') + ' · Eingang', '#ffcf5a');
+        pinTag(wire, 62, y, sg.signal, row[3], '#ffcf5a');
         el('path', { d: 'M118 ' + (y + 23) + ' H196', stroke: '#c9ced8', 'stroke-width': 3, 'stroke-linecap': 'round', fill: 'none' }, wire);
         el('circle', { cx: 196, cy: y + 23, r: 4, fill: '#c9ced8' }, wire);
         el('path', { d: 'M196 ' + (y + 23) + (isDown ? ' L262 ' + (y + 23) : ' L258 ' + (y + 3)), stroke: isDown ? '#ffcf5a' : '#e8edf5', 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' }, wire);
         el('circle', { cx: 266, cy: y + 23, r: 4, fill: '#c9ced8' }, wire);
         el('path', { d: 'M266 ' + (y + 23) + ' H298', stroke: '#c9ced8', 'stroke-width': 3, 'stroke-linecap': 'round', fill: 'none' }, wire);
-        pinTag(wire, 354, y, 'GND', 'Masse', '#8fa3c0');
+        pinTag(wire, 354, y, 'GND', '', '#8fa3c0');
         text(wire, 231, y + 52, isDown ? 'Taster geschlossen' : 'Taster offen', 11.5, isDown ? '#ffcf5a' : '#9aa7bd', 600);
         const lv = text(wire, 80, y + 64, '', 11.5, '#9aa7bd', 700);
         levelTxt[sg.signal] = lv;
@@ -1312,6 +1313,8 @@ ${CONSOLE_JS}
   function choose(id) {
     const s = DATA.scenarios.find((x) => x.id === id) || DATA.scenarios.find((x) => x.id === DATA.fallback);
     if (solOn && s.id !== curScenario) { solOn = false; post('solution', null); }
+    // seit 0.21.0: Versuchsaufbau beim (erneuten) Öffnen immer eingepasst; erneutes Zeichnen desselben bleibt wie es ist
+    if (s.id !== curScenario && s.id.indexOf('aufbau:') === 0) AE.key = null;
     curScenario = s.id;
     sel.value = s.id;
     solSync();

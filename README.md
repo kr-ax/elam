@@ -8,7 +8,7 @@ und sehen in ELAM, was der Mikrocontroller und die angeschlossene Hardware damit
 ELAM ist für den Unterricht am Technischen Gymnasium und an Berufsschulen entwickelt worden.
 Die Oberfläche ist auf Deutsch.
 
-> ⬇️ **Download:** [**elam-0.20.0.vsix**](https://github.com/kr-ax/elam/raw/main/download/elam-0.20.0.vsix) (aktuelle Version) –
+> ⬇️ **Download:** [**elam-0.21.0.vsix**](https://github.com/kr-ax/elam/raw/main/download/elam-0.21.0.vsix) (aktuelle Version) –
 > alle Dateien im Ordner [**download**](download). Installieren: in VS Code
 > **Erweiterungen → ⋯ → Aus VSIX installieren …** ([Anleitung](#installation)). Vorlagen zum direkten Herunterladen:
 > [PlatformIO](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-blinkly.zip) · [Arduino IDE](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-arduino.zip) ·
@@ -30,14 +30,13 @@ Die Oberfläche ist auf Deutsch.
 - **Lernsituationen mit anschaulicher Hardware:** Ampel, Bahnübergang, Förderband, Wetterstation und weitere
   Aufbauten reagieren auf das Programm. Eingänge wie Taster, Sensoren und Schalter lassen sich bedienen, bei
   Tastern auf Wunsch mit Prellen.
-- **Musterlösungen:** Zu fast jeder Lernsituation gibt es eine eingebaute Musterlösung (im Menü **Eigenes Programm ▾ → Musterlösung**).
-  Für die Lernsituation „Markise mit Windwächter“ ist keine Musterlösung veröffentlicht.
+- **Musterlösungen:** Zu jeder Lernsituation gibt es eine eingebaute Musterlösung (im Menü **Eigenes Programm ▾ → Musterlösung**).
 - **Klare Menüführung (seit 0.18.0):** Links steht die offene Lernsituation, darunter, was man dazu beobachten kann –
   **Signale** (Timing-Diagramm), **Pins**, **Timer** –; „‹ <Lernsituation>“ führt zurück. Der **Prozessor** (Assembler, Codespeicher, Stack, Pipeline)
   steht unter „Für Fortgeschrittene“. Die **geteilte Ansicht** (◫ ▾ in der Kopfleiste) zeigt z. B. Ampel und Timer
   gleichzeitig; ⇄ daneben tauscht die Hälften, ✕ über der zweiten Hälfte schließt sie. Die Timer-Seite hat
   einen Rechner für `setPrescaleFactor()` und `setOverflow()`.
-- **Wenig Text auf der Oberfläche (seit 0.20.0):** Pin-Schilder zeigen nur den Pin, Erklärungen und Bedienhinweise
+- **Wenig Text auf der Oberfläche (seit 0.20.0):** Pin-Schilder zeigen den Pin und darunter ein Funktionswort (z. B. **PA9** / **Motor**), Erklärungen und Bedienhinweise
   stehen im Handbuch; Zusatzangaben lassen sich bei Bedarf einblenden („Details“).
 - **MQTT-Protokollanalyse:** In der Wetterstation spricht der Controller über ein WLAN-Modul mit einem
   simulierten Broker. Ablauf, Pakete, Broker-Zustand und AT-Befehle lassen sich Byte für Byte nachverfolgen.
@@ -79,7 +78,7 @@ Spannung am ADC) und färbt im Lauf die Leitungen nach ihrem Pegel (gestrichelt 
 nennt ein Hinweis Pegel, Spannung und Strom, ⚡ markiert einen Kurzschluss. Alle Stifte der Platine sind beschriftet,
 auch die inneren Reihen der Morpho-Leisten. Unter **Signale** sieht man auch hier jedes I2C-Byte.
 Die **Prüfung des Aufbaus** meldet Kurzschluss, LED ohne Vorwiderstand, offene Eingänge und fehlende Pull-Widerstände,
-sagt, was zu tun ist, und springt mit „Zeigen“ zum Bauteil; bei Warnungen steht ein gelbes Dreieck in der Menüleiste.
+sagt, was zu tun ist, und springt mit „Zeigen“ zum Bauteil; zugeklappt zeigt sie nur Symbole (✓, ✕, ⚠, ⓘ) mit Anzahl.
 Auf Wunsch zeigt ELAM den Stromfluss.
 
 - **Bearbeiten** über die Menüleiste mit Symbolen (Kurzbeschreibung beim Überfahren): Bauteile aus der Bibliothek ziehen,
@@ -103,8 +102,7 @@ Beispiele und Dateiformat: [`sketches/aufbau-beispiel`](sketches/aufbau-beispiel
 
 Das Handbuch ([PDF](docs/ELAM-Handbuch.pdf), [OpenDocument-Text](docs/ELAM-Handbuch.odt); Ausgabe mit Musterlösungen) erklärt
 Installation, Oberfläche, alle Lernsituationen mit Aufgaben, Startgerüsten und Musterlösungen sowie den Versuchsaufbau mit
-Bauteilbibliothek, Prüfung des Aufbaus und Stromfluss; Anhang E beschreibt alle Bauteile mit Beispielprogrammen. Die Musterlösung zur Lernsituation „Markise mit Windwächter“ wird Ende Dezember 2026
-ergänzt.
+Bauteilbibliothek, Prüfung des Aufbaus und Stromfluss; Anhang E beschreibt alle Bauteile mit Beispielprogrammen.
 
 Die ältere [Schülerfassung ohne Musterlösungen](docs/ELAM-Handbuch-Schuelerfassung.pdf) (Stand ELAM 0.16) bleibt
 für den Unterricht erhalten.
@@ -113,7 +111,7 @@ für den Unterricht erhalten.
 
 Voraussetzung: Visual Studio Code. Gebaut wird wahlweise mit **PlatformIO** oder mit der **Arduino IDE**.
 
-1. Die Datei [elam-0.20.0.vsix](https://github.com/kr-ax/elam/raw/main/download/elam-0.20.0.vsix) aus dem Ordner [`download`](download) herunterladen
+1. Die Datei [elam-0.21.0.vsix](https://github.com/kr-ax/elam/raw/main/download/elam-0.21.0.vsix) aus dem Ordner [`download`](download) herunterladen
    (frühere Versionen: Tags `vX.Y.Z` im Repository).
 2. In VS Code links **Erweiterungen** öffnen, oben auf **⋯** klicken und **Aus VSIX installieren …** wählen.
 3. Programm bauen und den Ordner in VS Code öffnen, dann im Explorer **Doppelklick auf `aufbau.elam`** (liegt in beiden
@@ -156,8 +154,6 @@ cd packages/vscode-extension && npm test  # Erweiterung, dauert lange (über 50 
 ```
 
 Die Musterlösungen (`.elf`) werden mit PlatformIO gebaut, siehe [`sketches/nachbauen`](sketches/nachbauen).
-Einige Tests brauchen die Musterlösung der Lernsituation „Markise“ (`markise.elf`), die nicht veröffentlicht ist;
-diese Tests schlagen deshalb fehl.
 
 ## Handbücher und Datenblätter
 

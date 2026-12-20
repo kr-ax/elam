@@ -76,8 +76,8 @@ export const RPM_JS = String.raw`
     text(g, 482, 48, 'TIM3 – Capture-Compare Kanal 1', 12.5, C_DIM, 700, 'start');
     // Pin-Schild
     el('rect', { x: 352, y: 178, width: 110, height: 44, rx: 7, fill: '#10151f', stroke: '#c9d3e3', 'stroke-width': 1.5 }, g);
-    text(g, 407, 205, R.pin, 15, C_TXT, 700);
-    xn(text(g, 407, 213, R.arduino + ' · ' + R.channel, 10.5, C_DIM));
+    text(g, 407, 198, R.pin, 15, C_TXT, 700);   // seit 0.21.0: Pin und Funktionswort
+    text(g, 407, 214, 'Sensor', 12, C_TXT, 600);
     // Signalverlauf
     const SX0 = 530, SX1 = 1070, SY = 110, SH = 40;
     text(g, 482, 72, 'Signal an PB4 (letzte Umdrehungen)', 11.5, C_DIM, 700, 'start');

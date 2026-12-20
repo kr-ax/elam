@@ -167,7 +167,7 @@ export const ADC_JS = String.raw`
     const RX = TX + TW - 26;
     el('rect', { x: RX - 4, y: TTOP - 26, width: 8, height: TH + 22, rx: 3, fill: '#8a93a6', stroke: '#10151f', 'stroke-width': 1 }, g);
     el('rect', { x: RX - 12, y: TTOP - 40, width: 24, height: 16, rx: 3, fill: '#5fd4e0', stroke: '#10151f', 'stroke-width': 1 }, g);
-    pinTag(g, RX + 108, 112, part.sensor.signal, part.sensor.pinNote.replace('Arduino ', '') + ' · Sensor', '#5fd4e0');
+    pinTag(g, RX + 108, 112, part.sensor.signal, 'Füllstand', '#5fd4e0');
     el('path', { d: 'M' + (RX + 12) + ' ' + (TTOP - 32) + ' H' + (RX + 108) + ' V112', stroke: '#5fd4e0', 'stroke-width': 1.4, 'stroke-dasharray': '4 3', fill: 'none' }, g);
     const ueTxt = text(g, RX + 108, 178, '', 13, '#5fd4e0', 700);
     // Pumpe links unten mit Steigrohr in den Tank
@@ -179,7 +179,7 @@ export const ADC_JS = String.raw`
     text(g, PX + 32, PY + 4, 'Pumpe', 11.5, '#9aa7bd', 600, 'start');
     // Leitung Pumpe → Pin-Schild (vor dem Schild gezeichnet, endet darin)
     el('path', { d: 'M' + PX + ' ' + (PY + 25) + ' V382', stroke: '#4aa3ff', 'stroke-width': 1.4, 'stroke-dasharray': '4 3', fill: 'none' }, g);
-    pinTag(g, PX, 380, part.pump.signal, part.pump.pinNote.replace('Arduino ', '') + ' · Pumpe', '#4aa3ff');
+    pinTag(g, PX, 380, part.pump.signal, 'Pumpe', '#4aa3ff');
     // Abfluss unten rechts mit Schieber
     const AY = TB - 14;
     el('path', { d: 'M' + (TX + TW) + ' ' + AY + ' H' + (TX + TW + 150) + ' V' + (AY + 40), stroke: '#8a93a6', 'stroke-width': 8, fill: 'none', 'stroke-linejoin': 'round' }, g);
@@ -258,7 +258,7 @@ export const ADC_JS = String.raw`
     el('path', { d: 'M' + LX + ' ' + LTOP + ' q0 -18 30 -18 h14', stroke: '#6c7890', 'stroke-width': 6, fill: 'none' }, g);
     el('rect', { x: LX + 30, y: LTOP - 4, width: 30, height: 12, rx: 3, fill: '#4a566c' }, g);
     const bulb = el('ellipse', { cx: LX + 45, cy: LTOP + 12, rx: 12, ry: 6, fill: '#3a4358' }, g);
-    pinTag(g, LX + 100, 340, part.lamp.signal, part.lamp.pinNote.replace('Arduino ', '') + ' · Lampe', '#ffd23f');
+    pinTag(g, LX + 100, 340, part.lamp.signal, 'Lampe', '#ffd23f');
     // Leitung zum Fuß des Laternenmasts (wie beim Sensor)
     el('path', { d: 'M' + (LX + 100) + ' 340 V320 H' + LX + ' V' + (SY + SH - 4), stroke: '#ffd23f', 'stroke-width': 1.4, 'stroke-dasharray': '4 3', fill: 'none' }, g);
     // Lichtsensor an einem kleinen Mast
@@ -267,7 +267,7 @@ export const ADC_JS = String.raw`
     el('rect', { x: DX - 16, y: 184, width: 32, height: 20, rx: 4, fill: '#10151f', stroke: '#5fd4e0', 'stroke-width': 1.5 }, g);
     el('path', { d: 'M' + (DX - 9) + ' 194 c3 -6 6 6 9 0 s6 6 9 0', stroke: '#ff8a5a', 'stroke-width': 1.5, fill: 'none' }, g);
     text(g, DX, 178, 'Lichtsensor (LDR)', 11, '#e8edf5', 600);
-    pinTag(g, DX - 100, 340, part.sensor.signal, part.sensor.pinNote.replace('Arduino ', '') + ' · Sensor', '#5fd4e0');
+    pinTag(g, DX - 100, 340, part.sensor.signal, 'Licht', '#5fd4e0');
     el('path', { d: 'M' + (DX - 100) + ' 340 V320 H' + DX + ' V' + (SY + SH - 4), stroke: '#5fd4e0', 'stroke-width': 1.4, 'stroke-dasharray': '4 3', fill: 'none' }, g);
     const ueTxt = text(g, DX + 30, 232, '', 13, '#5fd4e0', 700, 'start');
     const hTxt = text(g, 20, 66, '', 12, '#9aa7bd', 400, 'start');

@@ -18,8 +18,9 @@ export const WEATHER_JS = String.raw`
     if ([0, 6, 30].indexOf(P.rain) < 0) P.rain = 0;
     function tag(cx, y, w, title, sub, color) {
       el('rect', { x: cx - w / 2, y: y, width: w, height: 44, rx: 7, fill: '#10151f', stroke: color, 'stroke-width': 1.5 }, g);
-      text(g, cx, y + 27, title, 15, color, 700);   // seit 0.20.0 nur der Pin
-      xn(text(g, cx, y + 35, sub, 10.5, C_DIM));
+      // seit 0.21.0: Pin und Funktionswort (z. B. „PA9“ / „Motor“)
+      text(g, cx, sub ? y + 20 : y + 27, title, 15, color, 700);
+      if (sub) text(g, cx, y + 36, sub, 12, color, 600);
     }
     const wire = (d, color) => el('path', { d: d, stroke: color || C_LINE, 'stroke-width': 1.8, fill: 'none', 'stroke-dasharray': '4 3' }, g);
     const box = (x, y, w, h, title) => { el('rect', { x: x, y: y, width: w, height: h, rx: 8, fill: '#121927', stroke: '#33405a' }, g); if (title) text(g, x + w / 2, y + 18, title, 11.5, C_DIM, 700); };
@@ -85,17 +86,18 @@ export const WEATHER_JS = String.raw`
     // Pin-Panels mit Messwert (3. Zeile)
     function tag3(cy, w, title, sub, color) {
       el('rect', { x: 276 - w / 2, y: cy - 29, width: w, height: 58, rx: 7, fill: '#10151f', stroke: color, 'stroke-width': 1.5 }, g);
-      text(g, 276, cy - 5, title, 15, color, 700);   // seit 0.20.0: Pin und Messwert, ohne Arduino-Name/Funktion
-      xn(text(g, 276, cy + 5, sub, 10.5, C_DIM));
-      return text(g, 276, cy + 15, '', 9.8, C_TXT, 600);
+      // seit 0.21.0: Pin, Funktionswort, Messwert
+      text(g, 276, cy - 8, title, 15, color, 700);
+      text(g, 276, cy + 7, sub, 12, color, 600);
+      return text(g, 276, cy + 21, '', 9.8, C_TXT, 600);
     }
-    const lightV = tag3(112, 120, W.light.pin, W.light.arduino + ' · Lichtsensor', C_SIG);
+    const lightV = tag3(112, 120, W.light.pin, 'Licht', C_SIG);
     wire('M' + (MX + 9) + ' 114 H216', C_SIG);
-    const windTxt = tag3(AY, 120, W.wind.pin, W.wind.arduino + ' · Anemometer', C_HOT);
+    const windTxt = tag3(AY, 120, W.wind.pin, 'Wind', C_HOT);
     wire('M' + (MX + 4) + ' ' + AY + ' H216', C_HOT);
-    const rainTxt = tag3(RY, 120, W.rain.pin, W.rain.arduino + ' · Regenwippe', C_HOT);
+    const rainTxt = tag3(RY, 120, W.rain.pin, 'Regen', C_HOT);
     wire('M' + RX1 + ' ' + RY + ' H216', C_HOT);
-    const tempV = tag3(356, 120, W.temp.pin, W.temp.arduino + ' · TMP36', C_SIG);
+    const tempV = tag3(356, 120, W.temp.pin, 'Temp.', C_SIG);
     wire('M' + HX1 + ' 356 H216', C_SIG);
     xn(text(g, 276, 420, 'Anemometer und Regenwippe:', 9.5, C_DIM, 600));
     xn(text(g, 276, 434, 'Reedkontakt gegen GND', 9.5, C_DIM, 600));
@@ -103,8 +105,8 @@ export const WEATHER_JS = String.raw`
 
     // ================= WLAN-Modul an USART1
     box(352, 56, 236, 490, 'WLAN-Modul an UART');
-    tag(410, 76, 104, W.tx.pin, W.tx.arduino + ' · ' + W.tx.fn, C_BLUE);
-    tag(530, 76, 104, W.rx.pin, W.rx.arduino + ' · ' + W.rx.fn, C_ORA);
+    tag(410, 76, 104, W.tx.pin, 'TX', C_BLUE);
+    tag(530, 76, 104, W.rx.pin, 'RX', C_ORA);
     const MOX = 400, MOY = 170;
     const modBody = el('rect', { x: MOX, y: MOY, width: 140, height: 86, rx: 4, fill: '#1e3a5f', stroke: '#4a6a95', 'stroke-width': 1.5 }, g);
     el('rect', { x: MOX + 10, y: MOY + 14, width: 46, height: 46, rx: 2, fill: '#0b0e14' }, g);
@@ -113,8 +115,8 @@ export const WEATHER_JS = String.raw`
     const modLed = el('circle', { cx: MOX + 128, cy: MOY + 74, r: 4, fill: '#3a4a5e' }, g);
     xn(text(g, MOX + 70, MOY + 106, W.module, 10.5, C_DIM, 600));
     xn(text(g, MOX + 70, MOY + 120, W.baud + ' Baud · 8N1', 10, C_DIM));
-    wire('M410 120 V' + MOY, C_BLUE); text(g, 404, 150, 'RX', 9, C_BLUE, 700, 'end');
-    wire('M530 120 V' + MOY, C_ORA); text(g, 536, 150, 'TX', 9, C_ORA, 700, 'start');
+    wire('M410 120 V' + MOY, C_BLUE);   // seit 0.21.0 ohne RX/TX am Modul (steht schon am Pin-Schild)
+    wire('M530 120 V' + MOY, C_ORA);
     // letzte AT-Zeilen
     xn(el('rect', { x: 364, y: 316, width: 212, height: 108, rx: 6, fill: '#0b0e14', stroke: '#3b4659' }, g));
     xn(text(g, 372, 332, 'UART zuletzt', 10, C_DIM, 700, 'start'));

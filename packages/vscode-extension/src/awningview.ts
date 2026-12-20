@@ -22,8 +22,9 @@ export const AWNING_JS = String.raw`
     let storm = st0.awStorm === true;
     function tag(cx, y, w, title, sub, color) {
       el('rect', { x: cx - w / 2, y: y, width: w, height: 44, rx: 7, fill: '#10151f', stroke: color, 'stroke-width': 1.5 }, g);
-      text(g, cx, y + 27, title, 15, color, 700);   // seit 0.20.0 nur der Pin (Details im Handbuch)
-      xn(text(g, cx, y + 35, sub, 10.5, C_DIM));
+      // seit 0.21.0: Pin und Funktionswort (z. B. „PA9“ / „Motor“)
+      text(g, cx, sub ? y + 20 : y + 27, title, 15, color, 700);
+      if (sub) text(g, cx, y + 36, sub, 12, color, 600);
     }
     const wire = (d, color) => el('path', { d: d, stroke: color || C_LINE, 'stroke-width': 1.8, fill: 'none', 'stroke-dasharray': '4 3' }, g);
     text(g, 550, 18, part.label, 18, C_TXT, 600);
@@ -37,14 +38,14 @@ export const AWNING_JS = String.raw`
     const SEGR = [[48, 94, 38, 7], [86, 100, 7, 32], [86, 136, 7, 32], [48, 166, 38, 7], [41, 136, 7, 32], [41, 100, 7, 32], [48, 130, 38, 7]];
     const segs = SEGR.map((r) => el('rect', { x: r[0], y: r[1], width: r[2], height: r[3], rx: 3, fill: '#3a1414' }, g));
     text(g, 67, 198, 'Windstufe', 10.5, C_DIM, 600);
-    tag(225, 112, 130, 'PB0 … PB6', 'Port B · Segmente a … g', C_SEG);
+    tag(225, 112, 130, 'PB0 … PB6', 'Segmente', C_SEG);
     wire('M100 134 H160', C_SEG);
     // Warnleuchte
     const glow = el('circle', { cx: 67, cy: 236, r: 30, fill: C_ORA, opacity: 0 }, g);
     const dome = el('path', { d: 'M53 252 V230 A14 14 0 0 1 81 230 V252 Z', fill: '#5a3b1f', stroke: '#ffcb8f', 'stroke-width': 1.2 }, g);
     el('rect', { x: 46, y: 252, width: 42, height: 8, rx: 2, fill: '#6b768c' }, g);
     text(g, 67, 278, 'Warnleuchte', 10.5, C_DIM, 600);
-    tag(225, 216, 130, A.warn.pin, A.warn.arduino + ' · Warnleuchte', C_ORA);
+    tag(225, 216, 130, A.warn.pin, 'Warnung', C_ORA);
     wire('M88 238 H160', C_ORA);
     // TASTER
     const btn = el('g', { class: 'btn', cursor: 'pointer', role: 'button', 'aria-label': 'TASTER' }, g);
@@ -52,7 +53,7 @@ export const AWNING_JS = String.raw`
     text(btn, 67, 327, '▲▼', 13, '#0b1a33', 800);
     text(g, 67, 362, 'TASTER', 11.5, C_TXT, 700);
     xn(text(g, 67, 376, 'gedrückt halten', 9.5, C_DIM));
-    tag(225, 300, 130, A.taster.pin, A.taster.arduino + ' · TASTER', C_HOT);
+    tag(225, 300, 130, A.taster.pin, 'Taster', C_HOT);
     wire('M91 322 H160', C_HOT);
     let pressed = false;
     const press = (on) => { if (on === pressed) return; pressed = on; btnC.setAttribute('fill', on ? '#2a5aa8' : '#3d7be0'); post('sceneParam', { name: 'taster', value: on ? 1 : 0 }); };
@@ -132,9 +133,9 @@ export const AWNING_JS = String.raw`
     const endsw = el('rect', { x: WX + 24, y: P0y - 12, width: 8, height: 12, rx: 2, fill: '#4a4f58', stroke: '#2b2f36' }, g);
     text(g, WX - 4, P0y + 30, 'Kassette', 9.5, C_DIM, 600, 'end');
     // Anschlüsse oben in einer Reihe
-    tag(560, 50, 120, A.in.pin, A.in.arduino + ' · EINFAHREN', C_BLUE);
-    tag(700, 50, 120, A.out.pin, A.out.arduino + ' · AUSFAHREN', C_BLUE);
-    tag(840, 50, 120, A.end.pin, A.end.arduino + ' · ENDSCHALTER', C_HOT);
+    tag(560, 50, 120, A.in.pin, 'Einfahren', C_BLUE);
+    tag(700, 50, 120, A.out.pin, 'Ausfahren', C_BLUE);
+    tag(840, 50, 120, A.end.pin, 'Endschalter', C_HOT);
     wire('M' + (WX + 6) + ' ' + (P0y - 16) + ' V100 H560 V94', C_BLUE);
     wire('M' + (WX + 16) + ' ' + (P0y - 16) + ' V106 H700 V94', C_BLUE);
     wire('M' + (WX + 28) + ' ' + (P0y - 12) + ' V112 H840 V94', C_HOT);
@@ -149,7 +150,7 @@ export const AWNING_JS = String.raw`
       el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 7, fill: '#e6ebf3', stroke: '#8893a8' }, star);
     }
     text(g, MX, MY - 26, 'Anemometer', 10.5, C_DIM, 600);
-    tag(1030, 300, 130, A.wind.pin, A.wind.arduino + ' · ' + A.wind.channel, C_HOT);
+    tag(1030, 300, 130, A.wind.pin, 'Wind', C_HOT);
     wire('M' + (MX + 3) + ' 322 H965', C_HOT);
     // Wind
     const windTxt = text(g, 1030, 386, '', 14, C_TXT, 700);

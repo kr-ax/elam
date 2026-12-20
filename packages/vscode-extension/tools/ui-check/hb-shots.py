@@ -210,11 +210,11 @@ with sync_playwright() as P:
         if t.startswith('Verkleinern'): z0 = i
         if t.startswith('Zoom') or t.startswith('Vergrößern') or t.startswith('Ganzen'): continue
         if t.startswith('Verkleinern'):
-            mk.append((union(pbx(pg, btn.nth(i)), pbx(pg, btn.nth(i + 3))), 12, 'a')); continue
-        num = {'Stromfluss': 13, 'Pins in Sketch': 14}.get(t.split(' ')[0] if not t.startswith('Pins') else 'Pins in Sketch', None)
-        if t.startswith('Stromfluss'): num = 13
-        elif t.startswith('Pins in Sketch'): num = 14
-        elif 'Probleme' in t or 'Problem' in t: num = 15   # seit 0.20.0 ohne Statuszeile
+            mk.append((union(pbx(pg, btn.nth(i)), pbx(pg, btn.nth(i + 3))), 11, 'a')); continue
+        num = {'Stromfluss': 12, 'Pins in Sketch': 13}.get(t.split(' ')[0] if not t.startswith('Pins') else 'Pins in Sketch', None)
+        if t.startswith('Stromfluss'): num = 12   # seit 0.21.0 ohne Taste Auswählen (eine Nummer weniger)
+        elif t.startswith('Pins in Sketch'): num = 13
+        elif 'Probleme' in t or 'Problem' in t: num = 14   # seit 0.20.0 ohne Statuszeile
         else: num = n; n += 1
         mk.append((pbx(pg, btn.nth(i)), num, 'a'))
     tb = bb(pg, '#ae-tb')
@@ -224,9 +224,9 @@ with sync_playwright() as P:
     # Prüfung des Aufbaus
     pg = aufbau(PK, 'fehler.elam', w=1100)
     pg.locator('#scene-ui details.ae-pk .ae-pr').nth(0).locator('button.ae-go').click(); pg.wait_for_timeout(250)
-    shot(pg, 'neu_pruefung', [(bb(pg, '#ae-tb .ae-warn'), 1, 'b'), (bb(pg, '#stage rect.ae-hl'), 2, 'r'), (bb(pg, '#scene-ui details.ae-pk > summary'), 3, 'l'),
-        (bb(pg, '#scene-ui details.ae-pk .ae-pr'), 4, 'l'), (bb(pg, '#scene-ui details.ae-pk .ae-pr button.ae-go'), 5, 'r')],
-        clip=clipu(pg, '#ae-tb', '#stage-box', '#scene-ui', extra=40))
+    shot(pg, 'neu_pruefung', [(bb(pg, '#stage rect.ae-hl'), 1, 'r'), (bb(pg, '#scene-ui details.ae-pk > summary'), 2, 'l'),
+        (bb(pg, '#scene-ui details.ae-pk .ae-pr'), 3, 'l'), (bb(pg, '#scene-ui details.ae-pk .ae-pr button.ae-go'), 4, 'r')],
+        clip=clipu(pg, '#ae-tb', '#stage-box', '#scene-ui', extra=40))   # seit 0.21.0 ohne Warndreieck oben
 
     # Bearbeiten: Bibliothek, Leitung ausgewählt (Leiste an der Leitung)
     pg = aufbau(AU, 'aufbau.elam', AU['snaps']['idle'], edit=True, w=1250)

@@ -2,6 +2,24 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.21.0 – 2026-12-20
+
+- **Pin-Schilder** in den Lernsituationen zeigen unter dem Pin ein Funktionswort, z. B. **PA9** / **Motor**,
+  **PA11** / **Rot**, **PC7** / **Wind** – kein Nachschlagen mehr. GND bleibt ohne Wort.
+- **Versuchsaufbau öffnet eingepasst:** Der ganze Aufbau füllt die Fläche, auch wenn VS Code das Fenster erst nach dem
+  Öffnen auf seine Größe bringt (vorher klein oben links). Das gilt auch beim erneuten Öffnen, bis man selbst zoomt,
+  scrollt oder klickt.
+- **Bauteile ziehen im Bearbeiten-Modus** geht jetzt in jedem Werkzeug, auch bei **Verdrahten** (ein Klick auf einen
+  Anschluss beginnt weiter einen Draht). Die Taste „Auswählen und verschieben“ entfällt; Verdrahten bzw. Text noch
+  einmal anklicken oder Esc schaltet zurück.
+- **Prüfung des Aufbaus** zeigt zugeklappt nur Symbole mit Anzahl: ✓ in Ordnung, ✕ Fehler, ⚠ Warnungen, ⓘ Hinweise
+  (Text im Tooltip). Aufgeklappt stehen die Meldungen wie bisher. Das Warndreieck in der Menüleiste und in der Kopfleiste
+  entfällt (stand doppelt); in der Zeichnung bleibt das kleine Dreieck am betroffenen Bauteil.
+- **Wetterstation:** RX/TX stehen nur noch an den Pin-Schildern, nicht zusätzlich am WLAN-Modul.
+- **Musterlösung „Markise mit Windwächter“** ist jetzt veröffentlicht: eingebaut (Menü Eigenes Programm ▾ → Musterlösung),
+  Quelltext `sketches/loesungen/loesung_markise.cpp`, im Handbuch Abschnitt „Musterlösung“ in 4.11 und Anhang D.11.
+  Damit laufen auch die Markise-Tests.
+
 ## 0.20.0 – 2026-12-17
 
 So wenig Text wie möglich auf der Oberfläche – Erklärungen und Bedienhinweise stehen im Handbuch.

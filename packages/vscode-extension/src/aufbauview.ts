@@ -114,6 +114,10 @@ export const AUFBAU_CSS = String.raw`
   .ae-pk.has-w > summary { background: rgba(210,153,34,.15); } .ae-pk.has-f > summary { background: rgba(229,83,75,.15); }
   .ae-pk.ok > summary { color: #1f9d55; } body.vscode-dark .ae-pk.ok > summary { color: #5ee08f; }
   .ae-pk .tri { width: 18px; height: 18px; flex: none; }
+  /* seit 0.21.0: zugeklappt nur Symbole mit Anzahl, schmal */
+  .ae-pk:not([open]) { display: inline-block; }
+  .ae-pk .pk-i { display: inline-flex; align-items: center; gap: 4px; }
+  .ae-okrow { padding: 8px 12px; border-top: 1px solid var(--vscode-panel-border, #444); font-size: .95em; }
   .ae-pr { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 4px 10px; padding: 8px 12px; border-top: 1px solid var(--vscode-panel-border, #444); align-items: start; font-size: .95em; }
   .ae-pr .lv { text-align: center; border-radius: 5px; font-weight: 700; font-size: .8em; color: #fff; padding: 2px 0; }
   .ae-pr .lv.fehler { background: #c53030; } .ae-pr .lv.warnung { background: #a8650c; } .ae-pr .lv.hinweis { background: #2b6cb0; }
@@ -143,7 +147,7 @@ export const AUFBAU_JS = String.raw`
   // ---------- Eigener Aufbau ----------
   let AUFBAU = {};
   let AE_LIB = [];
-  const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, stageInit: false, b1Held: false, b1Up: null };
+  const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, autoFit: false, stageInit: false, b1Held: false, b1Up: null };
   try { const st0 = vscode.getState() || {}; AE.flow = !!st0.aeFlow; if (st0.aeZoom2) AE.zoom = Math.max(0.2, Math.min(4, Number(st0.aeZoom2) || 0)); if (st0.aeLib === false) AE.libOpen = false; } catch (x) {}
   const AE_HI = '#f97316', AE_LO = '#3b82f6', AE_MID = '#a855f7', AE_OFF = '#6b7280', AE_SHORT = '#ef4444';
   const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', pcf8574: 'IC', lcd1602: 'LCD' };
@@ -218,6 +222,13 @@ export const AUFBAU_JS = String.raw`
       aeSetZoom(AE.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY);
     }, { passive: false });
     st.addEventListener('scroll', () => { if (active()) AE.scroll = [st.scrollLeft, st.scrollTop]; if (AE.ftbPlace && $('ae-ftb')) AE.ftbPlace(); });
+    // seit 0.21.0: Beim Öffnen bleibt der Aufbau eingepasst, auch wenn VS Code die Fläche erst danach auf ihre Größe bringt
+    // (vorher: einmal beim Öffnen gerechnet → klein oben links). Endet, sobald der Nutzer zoomt, scrollt oder klickt.
+    const userView = () => { AE.autoFit = false; };
+    st.addEventListener('wheel', userView, { passive: true });
+    st.addEventListener('pointerdown', userView, true);
+    st.addEventListener('keydown', userView, true);
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (active() && AE.autoFit) aeApplyZoom(); }).observe(st);
     // Verschieben der Ansicht: mittlere Maustaste, im Lauf auch linke Taste auf leerer Fläche
     st.addEventListener('pointerdown', (e) => {
       if (!active()) return;
@@ -246,7 +257,7 @@ export const AUFBAU_JS = String.raw`
   }
   function aeApplyZoom() {
     const st = $('stage'), s = st && st.querySelector('svg');
-    if (AE.fitPending && st && AE.dims && st.clientWidth > 50 && st.clientHeight > 50) { AE.fitPending = false; AE.zoom = aeFitZoom(); st.scrollLeft = 0; st.scrollTop = 0; AE.scroll = [0, 0]; }
+    if (AE.autoFit && st && AE.dims && st.clientWidth > 50 && st.clientHeight > 50) { AE.zoom = aeFitZoom(); st.scrollLeft = 0; st.scrollTop = 0; AE.scroll = [0, 0]; }
     if (!AE.zoom) AE.zoom = aeFitZoom();
     const k = AE.zoom;
     if (s && AE.dims && st) {
@@ -267,7 +278,7 @@ export const AUFBAU_JS = String.raw`
     const r = st.getBoundingClientRect();
     const fx = cx === undefined ? r.width / 2 : cx - r.left, fy = cy === undefined ? r.height / 2 : cy - r.top;
     const ux = (st.scrollLeft + fx) / old, uy = (st.scrollTop + fy) / old;
-    AE.zoom = z; aeApplyZoom();
+    AE.autoFit = false; AE.zoom = z; aeApplyZoom();
     st.scrollLeft = ux * z - fx; st.scrollTop = uy * z - fy;
     AE.scroll = [st.scrollLeft, st.scrollTop];
     saveState({ aeZoom2: z });
@@ -289,8 +300,8 @@ export const AUFBAU_JS = String.raw`
     const oldCtx = $('ae-ctx'); if (oldCtx) oldCtx.remove();
     { const o = $('ae-ftb'); if (o) o.remove(); }
     if (AE.raf) { cancelAnimationFrame(AE.raf); AE.raf = 0; }
-    // seit 0.20.0: beim Öffnen eines Versuchsaufbaus wie „Ganzen Aufbau einpassen“
-    if (AE.key !== part.key) { AE.key = part.key; AE.sel = null; AE.tool = 'select'; AE.ctx = null; AE.scroll = [0, 0]; AE.fitPending = true; }
+    // seit 0.20.0: beim Öffnen eines Versuchsaufbaus wie „Ganzen Aufbau einpassen“ (seit 0.21.0 AE.autoFit, siehe aeStageInit)
+    if (AE.key !== part.key) { AE.key = part.key; AE.sel = null; AE.tool = 'select'; AE.ctx = null; AE.scroll = [0, 0]; AE.autoFit = true; }
     aeStageInit();
     const keepScroll = AE.scroll.slice();
     if (!A || !A.render) {
@@ -462,9 +473,10 @@ export const AUFBAU_JS = String.raw`
     let selBtn = null, wireBtn = null, textBtn = null, rotBtn = null, delBtn = null, undoBtn = null, libBtn = null;
     if (editing()) {
       sep();
-      selBtn = tbBtn('select', 'Auswählen und verschieben (Esc)', () => setTool('select'));
-      wireBtn = tbBtn('wire', 'Verdrahten (W)', () => setTool(AE.tool === 'wire' ? 'select' : 'wire'));
-      textBtn = tbBtn('text', 'Beschriftung setzen (T)', () => setTool(AE.tool === 'text' ? 'select' : 'text'));
+      // seit 0.21.0 keine Taste „Auswählen und verschieben“ mehr: Auswählen ist der Grundzustand, Bauteile lassen sich in
+      // jedem Werkzeug ziehen; Verdrahten/Text noch einmal anklicken oder Esc schaltet zurück
+      wireBtn = tbBtn('wire', 'Verdrahten (W, Esc beendet)', () => setTool(AE.tool === 'wire' ? 'select' : 'wire'));
+      textBtn = tbBtn('text', 'Beschriftung setzen (T, Esc beendet)', () => setTool(AE.tool === 'text' ? 'select' : 'text'));
       sep();
       rotBtn = tbBtn('rotate', 'Drehen um 90° (R)', () => rotateSel());
       // seit 0.20.0 kein Papierkorb mehr in der Menüleiste: Löschen über die Leiste am Bauteil, das Kontextmenü oder Entf
@@ -501,10 +513,7 @@ export const AUFBAU_JS = String.raw`
     const detOpen = Object.assign({ pins: true, pk: true }, (vscode.getState() || {}).aeDet || {});
     const bar = document.createElement('details'); bar.className = 'ae-pk ae-bar'; bar.open = !!detOpen.pk; ui.appendChild(bar);
     bar.addEventListener('toggle', () => { detOpen.pk = bar.open; saveState({ aeDet: Object.assign({}, detOpen) }); });
-    const warnBtn = document.createElement('button'); warnBtn.type = 'button'; warnBtn.className = 'ae-warn tip-r'; warnBtn.hidden = true;
-    tb.appendChild(warnBtn);
-    const openPk = () => { bar.open = true; detOpen.pk = true; saveState({ aeDet: Object.assign({}, detOpen) }); bar.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
-    warnBtn.onclick = openPk;
+    // seit 0.21.0 kein Warndreieck mehr in Menü- und Kopfleiste (Nutzer: doppelt) – nur die Prüfung unter der Zeichnung
     const mkDet = (key, title) => {
       const d = document.createElement('details'); d.className = 'ae-det ae-det-' + key; d.open = !!detOpen[key];
       d.addEventListener('toggle', () => { detOpen[key] = d.open; saveState({ aeDet: Object.assign({}, detOpen) }); });
@@ -515,6 +524,9 @@ export const AUFBAU_JS = String.raw`
     // seit 0.20.0: „Bedienung“ steht nur noch im Handbuch (Kapitel 5)
     let lastBar = '', lastPins = '';
     const AE_TRI = '<svg class="tri" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 21h21z" fill="#f2b705" stroke="#8a5a00" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 9v5.5" stroke="#3b2a00" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.3" fill="#3b2a00"/></svg>';
+    const AE_OK = '<svg class="tri" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1f9d55"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const AE_ERR = '<svg class="tri" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#e5534b"/><path d="M8.5 8.5l7 7m0-7-7 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>';
+    const AE_INF = '<svg class="tri" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#3b82f6"/><path d="M12 11v6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.4" r="1.4" fill="#fff"/></svg>';
     const LV = { fehler: ['✖ Fehler', 'Fehler'], warnung: ['! Warnung', 'Warnung'], hinweis: ['i Hinweis', 'Hinweis'] };
     function showBar(probs) {
       const key = JSON.stringify(probs);
@@ -525,18 +537,21 @@ export const AUFBAU_JS = String.raw`
       probs.forEach((p) => { n[p.level] = (n[p.level] || 0) + 1; });
       const bad = n.fehler + n.warnung;
       bar.classList.toggle('has-f', n.fehler > 0); bar.classList.toggle('has-w', !n.fehler && n.warnung > 0); bar.classList.toggle('ok', !probs.length);
+      // seit 0.21.0: zugeklappt nur Symbole mit Anzahl (✓ bzw. ✕ Fehler, ⚠ Warnungen, ⓘ Hinweise); Text im Tooltip, Details aufgeklappt
       const sum = document.createElement('summary');
-      if (!probs.length) sum.textContent = '✓ Aufbau in Ordnung – kein Kurzschluss, LEDs mit Vorwiderstand, keine belegten Pins';
-      else {
-        const parts = [];
-        if (n.fehler) parts.push(n.fehler + ' Fehler');
-        if (n.warnung) parts.push(n.warnung + (n.warnung === 1 ? ' Warnung' : ' Warnungen'));
-        if (n.hinweis) parts.push(n.hinweis + (n.hinweis === 1 ? ' Hinweis' : ' Hinweise'));
-        sum.innerHTML = bad ? AE_TRI : '<span aria-hidden="true">ⓘ</span>';
-        sum.appendChild(document.createTextNode('Prüfung des Aufbaus: ' + parts.join(', ')));
-        const ch = document.createElement('span'); ch.className = 'ch'; ch.textContent = ''; sum.title = 'ein-/ausklappen';   // seit 0.20.0 ohne Text
-      }
+      const parts = [];
+      if (n.fehler) parts.push(n.fehler + ' Fehler');
+      if (n.warnung) parts.push(n.warnung + (n.warnung === 1 ? ' Warnung' : ' Warnungen'));
+      if (n.hinweis) parts.push(n.hinweis + (n.hinweis === 1 ? ' Hinweis' : ' Hinweise'));
+      const label = 'Prüfung des Aufbaus: ' + (probs.length ? parts.join(', ') : 'in Ordnung');
+      sum.title = label; sum.setAttribute('aria-label', label);
+      const ico = (svg, num, cls) => { const sp = document.createElement('span'); sp.className = 'pk-i ' + cls; sp.innerHTML = svg; if (num !== null) sp.appendChild(document.createTextNode(String(num))); sum.appendChild(sp); };
+      if (!probs.length) ico(AE_OK, null, 'ok');
+      if (n.fehler) ico(AE_ERR, n.fehler, 'f');
+      if (n.warnung) ico(AE_TRI, n.warnung, 'w');
+      if (n.hinweis) ico(AE_INF, n.hinweis, 'h');
       bar.appendChild(sum);
+      if (!probs.length) { const row = document.createElement('div'); row.className = 'ae-okrow'; row.textContent = 'Aufbau in Ordnung: kein Kurzschluss, LEDs mit Vorwiderstand, keine belegten Pins.'; bar.appendChild(row); }
       probs.forEach((p) => {
         const row = document.createElement('div'); row.className = 'ae-pr lv-' + p.level;
         const lv = document.createElement('span'); lv.className = 'lv ' + p.level; lv.textContent = (LV[p.level] || ['', ''])[0]; row.appendChild(lv);
@@ -547,11 +562,7 @@ export const AUFBAU_JS = String.raw`
         else row.appendChild(document.createElement('span'));
         bar.appendChild(row);
       });
-      // Warndreieck in der Menüleiste und in der Kopfleiste: nur bei Warnung oder Fehler (Entscheidung Nutzer 15.12.2026)
-      const tip = bad + (bad === 1 ? ' Problem' : ' Probleme') + ' im Aufbau – Klick zeigt die Liste unter der Zeichnung';
-      warnBtn.hidden = !bad; warnBtn.innerHTML = AE_TRI + bad; warnBtn.setAttribute('data-tip', tip); warnBtn.setAttribute('aria-label', tip);
-      const hw = $('hx-warn');
-      if (hw) { hw.hidden = !bad; hw.innerHTML = AE_TRI + bad; hw.title = tip; hw.setAttribute('aria-label', tip); hw.onclick = () => { if (typeof showArea === 'function') showArea('sketch'); openPk(); }; }
+      { const hw = $('hx-warn'); if (hw) hw.hidden = true; }
       // Dreieck an jedem betroffenen Bauteil
       markG.textContent = '';
       const seen = {};
@@ -1028,7 +1039,10 @@ export const AUFBAU_JS = String.raw`
     }
     // Bauteile und Texte verschieben, auswählen
     function dragStart(e, kind, id, i) {
-      if (!editing() || AE.tool === 'wire' || e.button !== 0) return false;
+      // seit 0.21.0: Bauteile lassen sich in jedem Werkzeug ziehen, auch bei „Verdrahten“ (nur nicht mitten in einem Draht;
+      // Anschlüsse liegen darüber und starten weiter einen Draht)
+      if (!editing() || e.button !== 0 || (AE.tool === 'wire' && (wiring || kind !== 'part'))) return false;
+      const wireTool = AE.tool === 'wire';
       e.preventDefault(); e.stopPropagation(); unfocus();
       const q0 = svgPt(e);
       let moved = false;
@@ -1038,9 +1052,9 @@ export const AUFBAU_JS = String.raw`
       const up = (ev) => {
         window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
         const q = svgPt(ev);
-        if (!moved) { AE.sel = kind === 'part' ? { kind: 'part', id: id } : { kind: 'text', i: i }; showSel(); return; }
+        if (!moved) { if (wireTool) return; AE.sel = kind === 'part' ? { kind: 'part', id: id } : { kind: 'text', i: i }; showSel(); return; }
         const cfg = aeClone(A.config);
-        if (kind === 'part') { const p = cfg.bauteile.find((x) => x.id === id); p.x = Math.round(p.x + q[0] - q0[0]); p.y = Math.round(p.y + q[1] - q0[1]); plug(cfg, p); AE.sel = { kind: 'part', id: id }; }
+        if (kind === 'part') { const p = cfg.bauteile.find((x) => x.id === id); p.x = Math.round(p.x + q[0] - q0[0]); p.y = Math.round(p.y + q[1] - q0[1]); plug(cfg, p); if (!wireTool) AE.sel = { kind: 'part', id: id }; }
         else { const t = cfg.texte[i]; t.x = Math.round(t.x + q[0] - q0[0]); t.y = Math.round(t.y + q[1] - q0[1]); AE.sel = { kind: 'text', i: i }; }
         commit(cfg);
       };

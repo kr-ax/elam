@@ -53,7 +53,7 @@ export const SERVOMOTOR_JS = String.raw`
     [['#8b5a2b', -6], ['#e5484d', 0], ['#ff9f2e', 6]].forEach((w) => {
       el('path', { d: 'M' + (HX + 30) + ' ' + (HY + 40 + w[1]) + ' H' + (TX - 56), stroke: w[0], 'stroke-width': 2.4, fill: 'none' }, g);
     });
-    pinTag(g, TX, TY, part.servo.signal, part.servo.pinNote.replace('Arduino ', '') + ' · Servo (PWM)', C_IST);
+    pinTag(g, TX, TY, part.servo.signal, 'Servo', C_IST);
     text(g, 20, 268, 'Kabel:', 11, C_DIM, 700, 'start');
     text(g, 20, 283, 'orange = Signal', 11, '#ff9f2e', 600, 'start');
     text(g, 20, 298, 'rot = +5 V', 11, '#ff7a7d', 600, 'start');

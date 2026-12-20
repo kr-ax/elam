@@ -30,9 +30,9 @@ export const RFID_JS = String.raw`
     text(g, 150, 270, 'ID-12LA', 11, C_TXT, 700);
     // Ausgänge (LED grün, LED rot, Türöffner): Leitungen vor LEDs und Riegel zeichnen, damit sie darin enden
     const outs = [
-      { pin: R.green, sub: R.greenArduino + ' · LED grün', y: 100, d: 'M354 100 H310 V140 H120 V183' },
-      { pin: R.red, sub: R.redArduino + ' · LED rot', y: 160, d: 'M354 160 H180 V183' },
-      { pin: R.door, sub: R.doorArduino + ' · Türöffner', y: 222, d: 'M354 222 H262' },
+      { pin: R.green, sub: 'Grün', y: 100, d: 'M354 100 H310 V140 H120 V183' },
+      { pin: R.red, sub: 'Rot', y: 160, d: 'M354 160 H180 V183' },
+      { pin: R.door, sub: 'Tür', y: 222, d: 'M354 222 H262' },
     ].map((o) => {
       const w = el('path', { d: o.d, stroke: C_LINE, 'stroke-width': 2, fill: 'none' }, g);
       return { o: o, w: w };
@@ -61,13 +61,13 @@ export const RFID_JS = String.raw`
     // Pin-Schilder der Ausgänge
     outs.forEach((x) => {
       x.r = el('rect', { x: 352, y: x.o.y - 22, width: 110, height: 44, rx: 7, fill: '#10151f', stroke: '#c9d3e3', 'stroke-width': 1.5 }, g);
-      text(g, 407, x.o.y + 5, x.o.pin, 15, C_TXT, 700);
-      xn(text(g, 407, x.o.y + 13, x.o.sub, 10.5, C_DIM));
+      text(g, 407, x.o.y - 2, x.o.pin, 15, C_TXT, 700);   // seit 0.21.0: Pin und Funktionswort
+      text(g, 407, x.o.y + 14, x.o.sub, 12, C_TXT, 600);
     });
     // Pin-Schild
     el('rect', { x: 352, y: 398, width: 110, height: 44, rx: 7, fill: '#10151f', stroke: '#c9d3e3', 'stroke-width': 1.5 }, g);
-    text(g, 407, 425, R.rx, 15, C_TXT, 700);
-    xn(text(g, 407, 433, R.rxArduino + ' · USART1_RX', 10.5, C_DIM));
+    text(g, 407, 418, R.rx, 15, C_TXT, 700);
+    text(g, 407, 434, 'RX', 12, C_TXT, 600);
 
     // ================= Busmonitor
     el('rect', { x: 470, y: 30, width: 620, height: 520, rx: 8, fill: '#121927', stroke: '#33405a', 'stroke-dasharray': '6 4' }, g);

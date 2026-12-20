@@ -21,8 +21,9 @@ export const BOTTLES_JS = String.raw`
     let rpm = B.rpmChoices.indexOf(st0.btRpm) >= 0 ? st0.btRpm : B.rpm;
     function tag(cx, y, w, title, sub, color) {
       el('rect', { x: cx - w / 2, y: y, width: w, height: 44, rx: 7, fill: '#10151f', stroke: color, 'stroke-width': 1.5 }, g);
-      text(g, cx, y + 27, title, 15, color, 700);   // seit 0.20.0 nur der Pin
-      xn(text(g, cx, y + 35, sub, 10.5, C_DIM));
+      // seit 0.21.0: Pin und Funktionswort (z. B. „PA9“ / „Motor“)
+      text(g, cx, sub ? y + 20 : y + 27, title, 15, color, 700);
+      if (sub) text(g, cx, y + 36, sub, 12, color, 600);
     }
     const wire = (d, color) => el('path', { d: d, stroke: color || C_LINE, 'stroke-width': 1.8, fill: 'none', 'stroke-dasharray': '4 3' }, g);
     text(g, 550, 18, part.label, 18, C_TXT, 600);
@@ -36,7 +37,7 @@ export const BOTTLES_JS = String.raw`
     text(btn, 72, 130, 'I', 17, '#0b2a14', 800);
     text(g, 72, 168, 'START', 12, C_TXT, 700);
     xn(text(g, 72, 183, 'gedrückt halten', 10, C_DIM));
-    tag(225, 102, 130, B.start.pin, B.start.arduino + ' · START', C_HOT);
+    tag(225, 102, 130, B.start.pin, 'Start', C_HOT);
     wire('M98 124 H160', C_HOT);
     let pressed = false;
     const press = (on) => { if (on === pressed) return; pressed = on; btnC.setAttribute('fill', on ? '#1f8a40' : '#2fbf5b'); post('sceneParam', { name: 'start', value: on ? 1 : 0 }); };
@@ -58,7 +59,7 @@ export const BOTTLES_JS = String.raw`
       text(g, x + 14, 318, String(1 << bit), 10.5, C_DIM);
     }
     const dipTxt = text(g, 160, 342, '', 12.5, C_TXT, 600);
-    tag(160, 362, 150, 'PD0 … PD3', 'CN7 (morpho) · SOLLMENGE', C_HOT);
+    tag(160, 362, 150, 'PD0 … PD3', 'Sollmenge', C_HOT);
     wire('M40 256 H24 V384 H85', C_HOT);
     function drawDip() {
       for (let bit = 0; bit < 4; bit++) knobs[bit].setAttribute('y', (dip >> bit) & 1 ? 236 : 256);
@@ -72,7 +73,7 @@ export const BOTTLES_JS = String.raw`
     const glow = el('circle', { cx: 470, cy: 112, r: 40, fill: C_ORA, opacity: 0 }, g);
     const dome = el('path', { d: 'M454 132 V106 A16 16 0 0 1 486 106 V132 Z', fill: '#5a3b1f', stroke: '#ffcb8f', 'stroke-width': 1.2 }, g);
     el('rect', { x: 446, y: 132, width: 48, height: 9, rx: 2, fill: '#6b768c' }, g);
-    tag(600, 96, 130, B.warn.pin, B.warn.arduino + ' · Warnleuchte', C_ORA);
+    tag(600, 96, 130, B.warn.pin, 'Warnung', C_ORA);
     wire('M494 118 H535', C_ORA);
 
     // ================= 7-Segment-Anzeige (gemeinsame Kathode)
@@ -80,7 +81,7 @@ export const BOTTLES_JS = String.raw`
     text(g, 740, 186, 'Anzeige', 11, C_DIM, 600);
     const SEGR = [[716, 66, 48, 8], [762, 74, 8, 36], [762, 114, 8, 36], [716, 150, 48, 8], [710, 114, 8, 36], [710, 74, 8, 36], [716, 108, 48, 8]];
     const segs = SEGR.map((r) => el('rect', { x: r[0], y: r[1], width: r[2], height: r[3], rx: 3, fill: '#3a1414' }, g));
-    tag(880, 90, 150, 'PB0 … PB6', 'Port B · Segmente a … g', C_SEG);
+    tag(880, 90, 150, 'PB0 … PB6', 'Segmente', C_SEG);
     wire('M780 112 H805', C_SEG);
 
     // ================= Band
@@ -108,7 +109,7 @@ export const BOTTLES_JS = String.raw`
     el('circle', { cx: X1, cy: 310, r: 20, fill: 'none', stroke: '#5c6880', 'stroke-width': 5, 'stroke-dasharray': (Math.PI * 40 / B.slots * B.highFrac).toFixed(2) + ' ' + (Math.PI * 40 / B.slots * (1 - B.highFrac)).toFixed(2) }, disk);
     el('circle', { cx: X1, cy: 310, r: 10, fill: '#8893a8', stroke: '#c4ccda', 'stroke-width': 2 }, g);
     el('rect', { x: 912, y: 274, width: 12, height: 18, rx: 2, fill: C_BLUE }, g);
-    tag(1030, 261, 130, B.enc.pin, B.enc.arduino + ' · ' + B.enc.channel, C_HOT);
+    tag(1030, 261, 130, B.enc.pin, 'Drehzahl', C_HOT);
     wire('M924 283 H965', C_HOT);
     // Lichtschranke kurz vor dem Bandende, an einem Haltewinkel von oben (Flaschen laufen dahinter durch)
     const LX = X0 + B.lsAt * PX;
@@ -116,12 +117,12 @@ export const BOTTLES_JS = String.raw`
     el('rect', { x: LX - 4, y: 196, width: 8, height: 62, fill: '#6b768c' }, g);
     el('rect', { x: LX - 9, y: 258, width: 18, height: 26, rx: 3, fill: C_HOT }, g);
     const beam = el('circle', { cx: LX, cy: 271, r: 5, fill: '#ff6b6f' }, g);
-    tag(1030, 184, 130, B.ls.pin, B.ls.arduino + ' · Lichtschranke', C_HOT);
+    tag(1030, 184, 130, B.ls.pin, 'Flasche', C_HOT);
     wire('M' + (LX + 4) + ' 206 H965', C_HOT);
     el('rect', { x: X1 - 3, y: 322, width: 6, height: 30, fill: '#c4ccda' }, g);
     const mot = el('circle', { cx: X1, cy: 370, r: 20, fill: '#2a4a6e' }, g);
     text(g, X1, 376, 'M', 15, '#fff', 700);
-    tag(1030, 348, 130, B.motor.pin, B.motor.arduino + ' · Motor (ein/aus)', C_BLUE);
+    tag(1030, 348, 130, B.motor.pin, 'Motor', C_BLUE);
     wire('M910 370 H965', C_BLUE);
     // Kiste
     el('path', { d: 'M935 430 V500 H1090 V430', fill: '#5a3d1e', stroke: '#c98b3a', 'stroke-width': 2 }, g);

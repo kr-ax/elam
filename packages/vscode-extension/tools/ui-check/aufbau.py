@@ -177,6 +177,20 @@ with sync_playwright() as p:
         sv = posted('aufbauSave')[n0:]
         r1n = [p for p in sv[-1]['config']['bauteile'] if p['id'] == 'R1'][0] if sv else {}
         check(len(sv) == 1 and r1n.get('x', 0) > 790, f'{tag} Verschieben {r1n}')
+        # seit 0.21.0: Ziehen geht auch mit dem Werkzeug Verdrahten (ohne vorher „Auswählen“ zu drücken)
+        pg.keyboard.press('w'); n0 = len(posted('aufbauSave'))
+        check(pg.locator('#ae-tb button[aria-label^="Auswählen"]').count() == 0, f'{tag} keine Taste Auswählen/Verschieben mehr')
+        # Punkt auf R1 suchen, der nicht von einem Draht verdeckt ist
+        gx, gy = pg.evaluate('''() => { const b = document.querySelector('#stage .ae-part[data-id="R1"]').getBoundingClientRect();
+            for (let fy = 0.5; fy < 1; fy += 0.1) for (let fx = 0.1; fx < 1; fx += 0.1) { const x = b.left + b.width * fx, y = b.top + b.height * fy;
+              const e = document.elementFromPoint(x, y), p = e && e.closest('.ae-part'); if (p && p.dataset.id === 'R1') return [x, y]; }
+            return [b.left + b.width / 2, b.top + b.height / 2]; }''')
+        pg.mouse.move(gx, gy); pg.mouse.down(); pg.mouse.move(gx + 30, gy, steps=4); pg.mouse.up(); sync()
+        sv = posted('aufbauSave')[n0:]
+        r1w = [p for p in sv[-1]['config']['bauteile'] if p['id'] == 'R1'][0] if sv else {}
+        check(len(sv) == 1 and r1w.get('x', 0) > r1n.get('x', 0) + 20, f'{tag} Verschieben im Werkzeug Verdrahten {r1w}')
+        check(pg.eval_on_selector('#ae-tb button[aria-label^="Verdrahten"]', 'e => e.classList.contains("on")'), f'{tag} Werkzeug bleibt Verdrahten')
+        pg.keyboard.press('Escape')
         # Verdrahten: Pin → Knick → Pin
         n0 = len(posted('aufbauSave'))
         pg.keyboard.press('w')
@@ -294,6 +308,29 @@ with sync_playwright() as p:
         pg.select_option('#scenario', 'aufbau:kaputt.elam'); pg.wait_for_timeout(100)
         check('belegt' in pg.text_content('#stage svg'), f'{tag} Fehlermeldung bei kaputter Datei')
         check(posted('scene')[-1] == {'id': None}, f'{tag} kaputte Datei schaltet Szene ab')
+    # seit 0.21.0: eingepasst öffnen, auch wenn die Fläche erst nach dem Öffnen ihre Größe bekommt (VS Code baut das Fenster auf)
+    pg = b.new_page(viewport={'width': 700, 'height': 500})
+    pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
+    pg.goto('file://' + os.path.join(OUT, 'page_dark.html'))
+    pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib}, "*")', D); pg.wait_for_timeout(100)
+    zoom = lambda: int(pg.inner_text('#ae-zoomlbl').split()[0])
+    pg.select_option('#scenario', 'aufbau:aufbau.elam'); pg.wait_for_timeout(200)
+    z_small = zoom()
+    pg.set_viewport_size({'width': 1300, 'height': 900}); pg.wait_for_timeout(200)
+    z_big = zoom()
+    pg.click('#ae-tb button[aria-label="Ganzen Aufbau einpassen"]'); pg.wait_for_timeout(50)
+    check(z_big > z_small * 1.5 and z_big == zoom(), f'[fit] Fenster wächst nach dem Öffnen: {z_small} → {z_big} % (eingepasst {zoom()} %)')
+    pg.click('#ae-tb button[aria-label^="Vergrößern"]'); pg.wait_for_timeout(50)
+    z_user = zoom()
+    pg.set_viewport_size({'width': 1200, 'height': 850}); pg.wait_for_timeout(200)
+    check(zoom() == z_user, f'[fit] eigener Zoom bleibt beim Ändern der Fenstergröße ({z_user} → {zoom()} %)')
+    pg.select_option('#scenario', 'blinkly'); pg.wait_for_timeout(100)
+    pg.select_option('#scenario', 'aufbau:aufbau.elam'); pg.wait_for_timeout(200)
+    pg.click('#ae-tb button[aria-label="Ganzen Aufbau einpassen"]'); z_fit = zoom()
+    pg.click('#ae-tb button[aria-label^="Vergrößern"]'); pg.click('#ae-tb button[aria-label^="Vergrößern"]'); pg.wait_for_timeout(50)
+    pg.select_option('#scenario', 'blinkly'); pg.wait_for_timeout(100)
+    pg.select_option('#scenario', 'aufbau:aufbau.elam'); pg.wait_for_timeout(200)
+    check(zoom() == z_fit, f'[fit] erneutes Öffnen eingepasst ({zoom()} %, eingepasst {z_fit} %)')
     b.close()
 ECHO.stdin.close()
 for e in errors: print('ERR ', e)

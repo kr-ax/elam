@@ -37,7 +37,7 @@ with sync_playwright() as p:
         n0 = len(posted('sceneParam')); pg.fill('#rpm-slider', '600')
         check(posted('sceneParam')[n0:][-1:] == [{'name': 'rpm', 'value': 600}], f'{tag} Schieber sendet rpm=600 {posted("sceneParam")[n0:]}')
         st = svgtext()
-        for w in ['PB4', 'D5 · TIM3_CH1', 'EE-SX672', 'Pull-up', 'Zähler CNT', 'Capture-Compare Kanal 1']:
+        for w in ['PB4', 'Sensor', 'EE-SX672', 'Pull-up', 'Zähler CNT', 'Capture-Compare Kanal 1']:
             check(w in st, f'{tag} Text „{w}“')
         feed(S['off'])
         check('noch nicht eingeschaltet' in svgtext(), f'{tag} vor dem Einschalten')

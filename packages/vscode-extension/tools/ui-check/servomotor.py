@@ -50,7 +50,7 @@ with sync_playwright() as p:
         check(posted('scene')[-1] == {'id': 'servomotor'}, f'{tag} sendet scene {posted("scene")[-1]}')
         check(pg.is_hidden('#scene-ui'), f'{tag} keine Bedienleiste')
         st = svgtext()
-        for w in ['Außenansicht', 'Innenansicht', 'Funktionsweise', 'Regelelektronik', 'Potentiometer', 'Zwischenrad', 'Abtriebsrad', 'Motor + Ritzel', 'D9 · Servo (PWM)', 'analogWrite (16 Bit)', '1 : 12']:
+        for w in ['Außenansicht', 'Innenansicht', 'Funktionsweise', 'Regelelektronik', 'Potentiometer', 'Zwischenrad', 'Abtriebsrad', 'Motor + Ritzel', 'Servo', 'analogWrite (16 Bit)', '1 : 12']:
             check(w in st, f'{tag} Text „{w}“')
         check(not any(w in st for w in ['Punkte', 'Auswertung', 'erledigt']), f'{tag} keine Auswertung')
         feed(data['ready'])

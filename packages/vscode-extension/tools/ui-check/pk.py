@@ -22,20 +22,22 @@ with sync_playwright() as p:
         pg.select_option('#scenario', 'aufbau:fehler.elam'); pg.wait_for_timeout(150)
         pk = '#scene-ui details.ae-pk'
         check(pg.locator(pk).count() == 1 and pg.get_attribute(pk, 'open') is not None, f'[{theme}] Prüfkasten vorhanden und offen')
-        summ = pg.inner_text(pk + ' > summary')
-        check('1 Warnung' in summ and '2 Hinweise' in summ, f'[{theme}] Zusammenfassung: {summ}')
+        # seit 0.21.0: zugeklappt nur Symbole mit Anzahl, Text im Tooltip
+        summ = pg.inner_text(pk + ' > summary').split()
+        tip = pg.get_attribute(pk + ' > summary', 'title') or ''
+        icons = pg.eval_on_selector_all(pk + ' > summary .pk-i', 'e => e.map(x => x.className.split(" ").pop() + x.textContent)')
+        check(icons == ['w1', 'h2'] and '1 Warnung' in tip and '2 Hinweise' in tip, f'[{theme}] Zusammenfassung als Symbole {icons} / {tip}')
         rows = pg.locator(pk + ' .ae-pr').all_inner_texts()
         check(len(rows) == 3 and all('So behebst du es:' in r for r in rows), f'[{theme}] drei Zeilen mit „So behebst du es“')
         check('! Warnung' in rows[0] and 'LED1' in rows[0] and 'i Hinweis' in rows[1], f'[{theme}] Stufe als Zeichen und Wort: {rows[0][:40]!r}')
-        check(pg.is_visible('#ae-tb .ae-warn') and pg.inner_text('#ae-tb .ae-warn').strip() == '1', f'[{theme}] Warndreieck in der Menüleiste mit 1')
-        check(pg.is_visible('#hx-warn') and pg.inner_text('#hx-warn').strip() == '1', f'[{theme}] Warndreieck in der Kopfleiste mit 1')
-        check('Probleme' in (pg.get_attribute('#ae-tb .ae-warn', 'data-tip') or '') or 'Problem' in (pg.get_attribute('#ae-tb .ae-warn', 'data-tip') or ''), f'[{theme}] Tooltip des Dreiecks verweist auf die Liste')
+        # seit 0.21.0: kein Warndreieck in Menü- und Kopfleiste (nur die Prüfung unten)
+        check(pg.locator('#ae-tb .ae-warn').count() == 0 and pg.is_hidden('#hx-warn'), f'[{theme}] kein Warndreieck oben')
         check(pg.evaluate('() => document.querySelectorAll("#stage g path[fill=\'#f2b705\']").length') >= 1, f'[{theme}] Dreieck am Bauteil LED1')
-        # zuklappen, Dreieck öffnet wieder
+        # zuklappen, Klick öffnet wieder
         pg.click(pk + ' > summary'); pg.wait_for_timeout(60)
         check(pg.get_attribute(pk, 'open') is None and pg.evaluate('() => window.__st.aeDet.pk') is False, f'[{theme}] zuklappen gemerkt')
-        pg.click('#ae-tb .ae-warn'); pg.wait_for_timeout(120)
-        check(pg.get_attribute(pk, 'open') is not None, f'[{theme}] Klick aufs Dreieck öffnet den Kasten')
+        pg.click(pk + ' > summary'); pg.wait_for_timeout(120)
+        check(pg.get_attribute(pk, 'open') is not None, f'[{theme}] Klick auf die Symbole öffnet den Kasten')
         # Zeigen
         pg.locator(pk + ' .ae-pr').nth(0).locator('button.ae-go').click(); pg.wait_for_timeout(200)
         hl = pg.evaluate('() => [...document.querySelectorAll("#stage rect.ae-hl")].map(r => [r.getAttribute("x"), r.getAttribute("width")])')
@@ -46,7 +48,7 @@ with sync_playwright() as p:
         # Aufbau ohne Warnung: kein Dreieck, nur Hinweis
         pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib}, "*")', D); pg.wait_for_timeout(100)
         pg.select_option('#scenario', 'aufbau:aufbau.elam'); pg.wait_for_timeout(150)
-        check(pg.is_hidden('#ae-tb .ae-warn') and pg.is_hidden('#hx-warn'), f'[{theme}] nur Hinweise: kein Warndreieck')
+        check(pg.locator('#ae-tb .ae-warn').count() == 0 and pg.is_hidden('#hx-warn'), f'[{theme}] nur Hinweise: kein Warndreieck')
         check('INPUT_PULLUP' in pg.inner_text(pk), f'[{theme}] Hinweis INPUT_PULLUP im Kasten')
         pg.select_option('#scenario', 'blinkly'); pg.wait_for_timeout(100)
         check(pg.is_hidden('#hx-warn'), f'[{theme}] Lernsituation: kein Warndreieck')

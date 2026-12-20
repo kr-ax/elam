@@ -19,7 +19,7 @@ Lernsituation (geteilte Ansicht; Menü: Signale, Pins, Timer, MQTT nur bei der W
 offenen Ansicht). Seit 0.20.0 trägt die zweite Hälfte oben eine schmale Leiste mit ihrem Namen und **✕** (schließt sie).
 **⇄** daneben erscheint nur bei offener Teilung und tauscht die Seiten (im schmalen Fenster oben und unten); Trennleiste
 ziehbar. Die Konsole bleibt eingeklappt, bis man sie öffnet; Zustand, Zeit, Zyklen, PC und Datei stehen eingeklappt unter
-„Details“. Seit 0.20.0 zeigt die Oberfläche möglichst wenig Text (Pin-Schilder nur mit dem Pin, keine Erklärtexte in den
+„Details“. Seit 0.20.0 zeigt die Oberfläche möglichst wenig Text (Pin-Schilder nur mit Pin und Funktionswort, keine Erklärtexte in den
 Zeichnungen, Timer-Zusatzangaben über das Kästchen „Details“); Erklärungen stehen im Handbuch. Gemerkt
 werden der Unterpunkt im Prozessor und die eingeklappte Leiste; beim Öffnen erscheint immer die Startseite. Die Abschnitte unten nennen teils noch die früheren Namen (Sketch = Lernsituation,
 Timing = Signale, Prozessor → Pinout = Pins, Prozessor → Timer = Timer).

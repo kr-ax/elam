@@ -66,7 +66,7 @@ export const CONVEYOR_JS = String.raw`
     const dim = el('circle', { cx: LX, cy: LY, r: 14, fill: part.lamp.color, opacity: 0.16 }, g);
     const lit = el('circle', { cx: LX, cy: LY, r: 14, fill: part.lamp.color, opacity: 0 }, g);
     text(g, LX, LY - 26, part.lamp.label, 11.5, '#9aa7bd', 600);
-    pinTag(g, LX - 4, 164, part.lamp.signal, part.lamp.pinNote.replace('Arduino ', '') + ' · Lampe', '#3ddc6a');
+    pinTag(g, LX - 4, 164, part.lamp.signal, 'Lampe', '#3ddc6a');
 
     // ---- Zuführung (links über dem Bandanfang)
     el('path', { d: 'M' + (CV_X0 - 34) + ' 98 H' + (CV_X0 + 34) + ' L' + (CV_X0 + 16) + ' 150 H' + (CV_X0 - 16) + ' Z', fill: '#2b3242', stroke: '#8a93a6', 'stroke-width': 1.5 }, g);
@@ -105,7 +105,7 @@ export const CONVEYOR_JS = String.raw`
     // Pin-Schild rechts unter der Ausgangskiste; Leitung seitlich in den Motor (kreuzt weder Gestell noch Bodenplatte)
     const TX = OX + 55, TY = CV_TOP + 108;
     el('path', { d: 'M' + (TX - 56) + ' ' + (TY + 23) + ' H' + MX + ' V' + (MY + 21), stroke: '#4aa3ff', 'stroke-width': 1.6, 'stroke-dasharray': '4 3', fill: 'none' }, g);
-    pinTag(g, TX, TY, part.motor.signal, part.motor.pinNote.replace('Arduino ', '') + ' · Motor (PWM)', '#4aa3ff');
+    pinTag(g, TX, TY, part.motor.signal, 'Motor', '#4aa3ff');
     // Oszilloskop: idealisierte Pulsfolge aus der Messung (Tastgrad, Frequenz), 4 Perioden
     const SX = 420, SY = 368, SW = 290, SH = 40;
     el('rect', { x: SX - 6, y: SY - 8, width: SW + 12, height: SH + 30, rx: 6, fill: '#0b1018', stroke: '#4a566c', 'stroke-width': 1.2 }, g);

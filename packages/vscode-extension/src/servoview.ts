@@ -31,7 +31,7 @@ export const SERVO_JS = String.raw`
     text(g, PX - 30, PY + 5, 'Servo', 13, '#7fd0ff', 700, 'end');
     el('circle', { cx: PX, cy: PY, r: 5, fill: '#10151f' }, g);
     // Pin-Schild und Leitung
-    pinTag(g, TX, TY, part.servo.signal, part.servo.pinNote.replace('Arduino ', '') + ' · Servo (PWM)', '#7fd0ff');
+    pinTag(g, TX, TY, part.servo.signal, 'Servo', '#7fd0ff');
     // Winkelanzeige links neben der Leitung (nicht darauf)
     const angTxt = text(g, TX - 14, TY + 90, '', 16, '#e8edf5', 700, 'end');
     const hint = xn(text(g, 20, 66, '', 12, '#9aa7bd', 400, 'start'));

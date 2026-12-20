@@ -110,10 +110,10 @@ export const CROSSING_JS = String.raw`
       text(g, x + 10, TY - 20, letter + ' (' + sM + ' m)', 11.5, '#ffcf5a', 700, 'start');
       if (up) {
         el('path', { d: 'M' + x + ' ' + (TY - 13) + ' V198', stroke: '#c9ced8', 'stroke-width': 2, fill: 'none', 'stroke-dasharray': '4 3' }, g);
-        pinTag(g, x + 34, 152, sig.signal, sig.pinNote.replace('Arduino ', '') + ' · Kontakt ' + letter, '#ffcf5a');
+        pinTag(g, x + 34, 152, sig.signal, 'Kontakt ' + letter, '#ffcf5a');
       } else {
         el('path', { d: 'M' + x + ' ' + (TY + 13) + ' V350', stroke: '#c9ced8', 'stroke-width': 2, fill: 'none', 'stroke-dasharray': '4 3' }, g);
-        pinTag(g, x, 350, sig.signal, sig.pinNote.replace('Arduino ', '') + ' · Kontakt ' + letter, '#ffcf5a');
+        pinTag(g, x, 350, sig.signal, 'Kontakt ' + letter, '#ffcf5a');
       }
       return r;
     }
@@ -144,13 +144,13 @@ export const CROSSING_JS = String.raw`
     const EX = XW - 80;                // Pin-Schilder der Endlagen
     // Pin-Schilder der Lampen und des Antriebs (oben)
     const cbx = roadL - 44;
-    pinTag(g, cbx - 262, 56, part.lamps[0].signal, part.lamps[0].pinNote.replace('Arduino ', '') + ' · Lampe links', '#ff6a6a');
-    pinTag(g, cbx - 140, 56, part.lamps[1].signal, part.lamps[1].pinNote.replace('Arduino ', '') + ' · Lampe rechts', '#ff6a6a');
+    pinTag(g, cbx - 262, 56, part.lamps[0].signal, 'Lampe L', '#ff6a6a');
+    pinTag(g, cbx - 140, 56, part.lamps[1].signal, 'Lampe R', '#ff6a6a');
     // PA1: unter dem PA6-Schild entlang (nicht hindurch) zur linken Lampe
     el('path', { d: 'M' + (cbx - 262) + ' 102 V112 H' + (cbx - 12) + ' V128', stroke: '#c9ced8', 'stroke-width': 1.6, 'stroke-dasharray': '4 3', fill: 'none' }, g);
     el('path', { d: 'M' + (cbx - 84) + ' 72 H' + (cbx + 12) + ' V128', stroke: '#c9ced8', 'stroke-width': 1.6, 'stroke-dasharray': '4 3', fill: 'none' }, g);
-    if (SV) pinTag(g, PX, 56, part.servo.signal, part.servo.pinNote.replace('Arduino ', '') + ' · Servo (PWM)', '#7fd0ff');
-    else pinTag(g, PX, 56, part.barrier.signal, part.barrier.pinNote.replace('Arduino ', '') + ' · Schranke ↓', '#7fd0ff');
+    if (SV) pinTag(g, PX, 56, part.servo.signal, 'Servo', '#7fd0ff');
+    else pinTag(g, PX, 56, part.barrier.signal, 'Schranke', '#7fd0ff');
 
     // Schrankenbäume: oben links (schließt nach rechts), unten rechts (schließt nach links)
     const BL = (roadR - roadL) + 10;   // Baum reicht über die ganze Straße
@@ -174,8 +174,8 @@ export const CROSSING_JS = String.raw`
     // Endlagenschalter am unteren Antrieb
     const endTxt = text(g, roadR + 22, TY + 70, '', 12, '#c9ced8', 700, 'start');
     const servoTxt = SV ? text(g, XL, 412, '', 12, '#7fd0ff', 600, 'start') : null;
-    pinTag(g, EX, 280, part.endDown.signal, part.endDown.pinNote.replace('Arduino ', '') + ' · ' + part.endDown.label, '#b6e36a');
-    pinTag(g, EX, 350, part.endUp.signal, part.endUp.pinNote.replace('Arduino ', '') + ' · ' + part.endUp.label, '#b6e36a');
+    pinTag(g, EX, 280, part.endDown.signal, 'unten', '#b6e36a');
+    pinTag(g, EX, 350, part.endUp.signal, 'oben', '#b6e36a');
     el('path', { d: 'M' + (pivots[1].x + 8) + ' ' + pivots[1].y + ' H' + (EX - 80) + ' V303 H' + (EX - 56) + ' M' + (EX - 80) + ' 303 V373 H' + (EX - 56), stroke: '#b6e36a', 'stroke-width': 1.6, 'stroke-dasharray': '4 3', fill: 'none' }, g);
     const endLeds = [el('circle', { cx: EX - 64, cy: 303, r: 5, fill: '#b6e36a', opacity: 0.2 }, g), el('circle', { cx: EX - 64, cy: 373, r: 5, fill: '#b6e36a', opacity: 0.2 }, g)];
 

@@ -43,7 +43,7 @@ with sync_playwright() as p:
         n0 = len(posted('sceneCmd')); pg.click('#st-next')
         check(posted('sceneCmd')[n0:] == ['nextStep'], f'{tag} Knopf sendet sceneCmd nextStep {posted("sceneCmd")[n0:]}')
         st = svgtext()
-        for w in ['PB3', 'D3 · IN1', 'D5 · IN2', 'D6 · IN3', 'D10 · IN4', 'T1', 'T4', 'Spule A (im Motor)', 'Spule B (im Motor)', 'H-Brücken', 'Vollschritt-Folge', '200 Schritte']:
+        for w in ['PB3', 'IN1', 'IN2', 'IN3', 'IN4', 'T1', 'T4', 'Spule A (im Motor)', 'Spule B (im Motor)', 'H-Brücken', 'Vollschritt-Folge', '200 Schritte']:
             check(w in st, f'{tag} Text „{w}“')
         check(not any(w in st for w in ['Punkte', 'Auswertung', 'erledigt']), f'{tag} keine Auswertung')
         check(pg.evaluate(BUBBLES) == 5, f'{tag} Kreis an T2/T4 beider Brücken + Legende ({pg.evaluate(BUBBLES)})')

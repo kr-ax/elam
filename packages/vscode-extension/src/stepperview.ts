@@ -70,8 +70,8 @@ export const STEPPER_JS = String.raw`
       const busL = XL - 42, busR = XR + 42;
       b.wl = el('path', { d: 'M131 ' + (y0 + 60) + ' H' + busL + ' M' + busL + ' ' + (y0 + 60) + ' V' + (y0 + 145) + ' M' + busL + ' ' + (y0 + 60) + ' H' + b.t[0].gate + ' M' + busL + ' ' + (y0 + 145) + ' H' + b.t[1].gate, stroke: '#6c7890', 'stroke-width': 1.6, fill: 'none' }, g);
       b.wr = el('path', { d: 'M131 ' + (y0 + 215) + ' H' + busR + ' V' + (y0 + 60) + ' M' + busR + ' ' + (y0 + 60) + ' H' + b.t[2].gate + ' M' + busR + ' ' + (y0 + 145) + ' H' + b.t[3].gate, stroke: '#6c7890', 'stroke-width': 1.6, fill: 'none' }, g);
-      pinTag(g, 75, y0 + 37, pinL.signal, pinL.pinNote.replace('Arduino ', '') + ' · ' + nameL, C_TXT);
-      pinTag(g, 75, y0 + 192, pinR.signal, pinR.pinNote.replace('Arduino ', '') + ' · ' + nameR, C_TXT);
+      pinTag(g, 75, y0 + 37, pinL.signal, nameL, C_TXT);
+      pinTag(g, 75, y0 + 192, pinR.signal, nameR, C_TXT);
       b.lvL = text(g, 140, y0 + 54, '', 11.5, C_DIM, 700, 'start');
       b.lvR = text(g, 140, y0 + 209, '', 11.5, C_DIM, 700, 'start');
       b.y0 = y0;
