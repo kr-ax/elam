@@ -1,4 +1,4 @@
-# ELAM – erzeugt aus sketches/loesungen/loesung_*.cpp fertige PlatformIO-Projekte:
+# ELAM – erzeugt aus packages/vscode-extension/loesungen/quellen/loesung_*.cpp fertige PlatformIO-Projekte:
 #   <Ziel>/<Szenario-ID>/   je Musterlösung ein eigenes Projekt (src/main.cpp = Lösung) – zum Ansehen, Ändern, Aufspielen
 #   <Ziel>/alle-bauen/      ein Projekt mit allen Umgebungen; baut alle Lösungs-ELFs nach elf/<Szenario-ID>.elf
 #                           (gleiche Namen wie packages/vscode-extension/loesungen/*.elf)
@@ -8,6 +8,7 @@ import os, sys, shutil
 HIER = os.path.dirname(os.path.abspath(__file__))
 SK = os.path.dirname(HIER)
 VORLAGE = os.path.join(SK, 'vorlage-blinkly')
+QUELLEN = os.path.join(os.path.dirname(SK), 'packages', 'vscode-extension', 'loesungen', 'quellen')
 ZIEL = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HIER, 'elam-musterloesungen'))
 
 # Szenario-ID (= Name der eingebauten ELF) → Quelldatei, Titel der Lernsituation (wie in src/scenarios.ts)
@@ -31,6 +32,7 @@ LOESUNGEN = [
     ('wetterstation-mqtt', 'loesung_wetterstation.cpp', 'Wetterstation mit MQTT (UART + WLAN-Modul)'),
     ('meldeleuchten', 'loesung_meldeleuchten.cpp', 'Meldeleuchten mit Schieberegister (SPI)'),
     ('i2c-ampel', 'loesung_i2c_ampel.cpp', 'Ampel über I2C-Portexpander (I2C)'),
+    ('markise', 'loesung_markise.cpp', 'Markise mit Windwächter (Interrupt + Capture)'),
 ]
 
 def lies(p):
@@ -51,9 +53,9 @@ for sid, datei, titel in LOESUNGEN:
     shutil.copytree(os.path.join(VORLAGE, 'boards'), os.path.join(p, 'boards'))
     shutil.copytree(os.path.join(VORLAGE, '.vscode'), os.path.join(p, '.vscode'))
     shutil.copy(os.path.join(VORLAGE, '.gitignore'), p)
-    schreib(os.path.join(p, 'src', 'main.cpp'), lies(os.path.join(SK, 'loesungen', datei)))
+    schreib(os.path.join(p, 'src', 'main.cpp'), lies(os.path.join(QUELLEN, datei)))
     schreib(os.path.join(p, 'platformio.ini'),
-            f'; ELAM – Musterlösung „{titel}“ (Quelle: sketches/loesungen/{datei})\n'
+            f'; ELAM – Musterlösung „{titel}“ (Quelle: packages/vscode-extension/loesungen/quellen/{datei})\n'
             '; Den Ordner boards/ nicht löschen: ältere ststm32-Plattformen kennen das Board sonst nicht.\n\n'
             '[env:nucleo_c031c6]\n' + env_teil)
     schreib(os.path.join(p, 'LIESMICH.md'),
@@ -66,7 +68,7 @@ for sid, datei, titel in LOESUNGEN:
 a = os.path.join(ZIEL, 'alle-bauen')
 shutil.copytree(os.path.join(VORLAGE, 'boards'), os.path.join(a, 'boards'))
 for sid, datei, _ in LOESUNGEN:
-    schreib(os.path.join(a, 'src', sid + '.cpp'), lies(os.path.join(SK, 'loesungen', datei)))
+    schreib(os.path.join(a, 'src', sid + '.cpp'), lies(os.path.join(QUELLEN, datei)))
 ini = ['; ELAM – alle Musterlösungen bauen. ELFs landen in elf/<Szenario-ID>.elf',
        '; (gleiche Namen wie die eingebauten Lösungen in packages/vscode-extension/loesungen/).',
        '; Alles bauen: Häkchen ✓ bzw. im PlatformIO-Terminal  pio run', '',

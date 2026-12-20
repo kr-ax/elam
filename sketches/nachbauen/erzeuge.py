@@ -6,9 +6,9 @@ os.makedirs(f'{HIER}/src', exist_ok=True); os.makedirs(f'{HIER}/elf', exist_ok=T
 shutil.copyfile(f'{SK}/stufentest/boards/nucleo_c031c6.json', f'{HIER}/boards/nucleo_c031c6.json')
 shutil.copyfile(f'{SK}/stufentest/elf_sammeln.py', f'{HIER}/elf_sammeln.py')
 # (Umgebung = Name der ELF, Quelle, (#define, Wert) oder None, Grund)
-plan = [('rfid-zutritt', 'loesungen/loesung_rfid_zutritt.cpp', None, 'Musterlösung RFID – Uart statt HardwareSerial (0.16.0, STM32duino-Kern 3.x)'),
+plan = [('rfid-zutritt', '../packages/vscode-extension/loesungen/quellen/loesung_rfid_zutritt.cpp', None, 'Musterlösung RFID – Uart statt HardwareSerial (0.16.0, STM32duino-Kern 3.x)'),
         ('test-uart', 'main_test_uart.cpp', None, 'Test-ELF UART-Empfang – Uart statt HardwareSerial (0.16.0)'),
-        ('wetterstation-mqtt', 'loesungen/loesung_wetterstation.cpp', None, 'Musterlösung Wetterstation mit MQTT (0.16.0)')]
+        ('wetterstation-mqtt', '../packages/vscode-extension/loesungen/quellen/loesung_wetterstation.cpp', None, 'Musterlösung Wetterstation mit MQTT (0.16.0)')]
 # Die Schülervorlage baut erst, wenn Aufgabe 1.1 gelöst ist: für die Probe die Pins aus der Musterlösung einsetzen.
 PINS = ('const int P_START     = PA10;  // D2\nconst int P_LS        = PA4;   // A2\nconst int P_DREHGEBER = PA6;   // D12\n'
         'const int P_MOTOR     = PA9;   // D8\nconst int P_WARN      = PA15;  // D7\n')

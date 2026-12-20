@@ -18,7 +18,7 @@ Sketch-Code (MIT, Quellen in `loesungen/quellen/`) statisch eingebundenen Code d
 Hinweis zu LGPL/GPL: Die vollständigen Quelltexte der Sketche liegen in `loesungen/quellen/`; die Bibliotheken sind
 frei unter den oben genannten Adressen erhältlich. Damit lassen sich alle ELFs mit PlatformIO jederzeit neu
 übersetzen bzw. mit geänderten Bibliotheken neu binden. Einstellungen (Vorlage im Quelltext-Paket unter
-`sketches/pio-vorlage/`): `platform = ststm32`, `board = nucleo_c031c6` mit Board-Datei `boards/nucleo_c031c6.json`,
+`sketches/vorlage-blinkly/`): `platform = ststm32`, `board = nucleo_c031c6` mit Board-Datei `boards/nucleo_c031c6.json`,
 `framework = arduino`, `board_build.mcu = stm32c031c6tx`, `board_build.variant = STM32C0xx/C031C(4-6)(T-U)`,
 `board_build.arduino.variant_h = variant_NUCLEO_C031C6.h`, `build_flags = -DSTM32C031xx`, für das Codeschloss
 zusätzlich `lib_deps = chris--a/Keypad@^3.1.1`.
