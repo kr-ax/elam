@@ -3,7 +3,7 @@
 ELAM ist eine Erweiterung für Visual Studio Code, die Programme für das Board **NUCLEO-C031C6**
 (STM32C031C6, Arm Cortex-M0+) simuliert, ganz ohne echte Platine. Den Sketch schreibt man mit dem Arduino-Framework
 (STM32duino) in **PlatformIO** oder in der **Arduino IDE**, baut ihn und sieht in ELAM, was der Mikrocontroller und die
-angeschlossene Hardware damit tun. Entwickelt für den Unterricht an Technischen Gymnasien und Berufsschulen; Oberfläche auf Deutsch.
+angeschlossene Hardware damit tun. Die Oberfläche ist auf Deutsch.
 
 > ⬇️ **Download:** [**elam-0.21.0.vsix**](https://github.com/kr-ax/elam/raw/main/download/elam-0.21.0.vsix) ·
 > Vorlagen: [PlatformIO](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-blinkly.zip) ·
