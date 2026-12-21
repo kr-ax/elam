@@ -11,8 +11,7 @@ angeschlossene Hardware damit tun. Die Oberfläche ist auf Deutsch.
 > [Versuchsaufbau mit LCD](https://github.com/kr-ax/elam/raw/main/download/elam-aufbau-lcd.zip)
 >
 > 📖 **Handbuch:** [ELAM-Handbuch.pdf](docs/ELAM-Handbuch.pdf) – Installation, Bedienung, alle Lernsituationen mit
-> Aufgaben und Musterlösungen, Versuchsaufbau und Bauteile ·
-> [Schülerfassung ohne Lösungen](docs/ELAM-Handbuch-Schuelerfassung.pdf) (Stand 0.16) · 📝 [Änderungen](CHANGELOG.md)
+> Aufgaben und Musterlösungen, Versuchsaufbau und Bauteile · 📝 [Änderungen](CHANGELOG.md)
 
 ![Startseite mit dem Maskottchen Elam](docs/bilder/start.png)
 

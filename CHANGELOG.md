@@ -2,6 +2,12 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## Handbuch – 2026-12-21
+
+- Kapitel 4: alle Bilder der Lernsituationen neu (aktuelle Pin-Schilder, Signale ohne zweite Zeile „Ausgang“).
+- Die Schülerfassung (Stand 0.16) ist entfernt.
+- Die Quelle `docs/ELAM-Handbuch.odt` liegt wieder im Repo (zum Bearbeiten, das PDF wird daraus erzeugt).
+
 ## 0.21.0 – 2026-12-20
 
 - **Pin-Schilder** in den Lernsituationen zeigen unter dem Pin ein Funktionswort, z. B. **PA9** / **Motor**,

@@ -44,3 +44,9 @@ Nummern (doppelte Auflösung):
 node tools/ui-check/gen.ts D && for g in adc timing nav timer weather aufbau pk hb; do node tools/ui-check/gen-$g.ts D; done
 M0_UI=D python3 tools/ui-check/hb-shots.py ZIEL
 ```
+
+Handbuch Kapitel 4 (seit 0.21.0): `gen-kap4.ts` lässt jede Lernsituation mit ihrer Musterlösung aus `loesungen/` laufen,
+`kap4-shots.py` nimmt die Zeichenfläche (dunkel, doppelte Auflösung) auf und setzt die Nummern der Legenden:
+```
+node tools/ui-check/gen.ts D && node tools/ui-check/gen-kap4.ts D && M0_UI=D python3 tools/ui-check/kap4-shots.py ZIEL
+```
