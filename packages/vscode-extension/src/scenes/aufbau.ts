@@ -27,7 +27,9 @@ import type { Stm32C031I2cModel, I2cDevice } from '@m0plus/core';
 import {
   buildCircuit, checkAufbau, solve, pinLabel, partNode, num, I2C_SDA, I2C_SCL, I_MAX_PIN, VDD,
   type AufbauConfig, type AufbauPart, type Circuit, type ExtraSource, type McuPinState, type NetState, type Problem, type SolveResult,
+  CAP_STEP, capFarad, V_IL, V_IH, type SolveInput,
 } from './aufbau-model.ts';
+const fmtV = (x: number): string => x.toFixed(2).replace('.', ',');
 
 export interface PinConfig { mode: 'input' | 'output' | 'af' | 'analog'; pull: 'none' | 'up' | 'down' | 'reserved'; driven: boolean; level: boolean;
   /** Open-Drain (seit 0.18.2): Peripherie-Ausgang mit Open-Drain (I2C) zählt nicht als PWM */
@@ -157,6 +159,14 @@ export class AufbauScene implements SimScene {
   private viewSince = 0;
   private pwm = new Map<string, PwmTrack>();
   private busy = false;
+  // Kondensatoren (seit 0.22.0): Spannung je Kondensator, Zeitpunkt des Stands (Zyklen), nächster Rechenschritt
+  private readonly hasCaps: boolean;
+  private capV = new Map<string, number>();
+  private capT = 0;
+  private capDue = Infinity;
+  private queueDue = Infinity;
+  /** Eingang liegt seit … (Zyklen) zwischen V_IL und V_IH */
+  private midSince = new Map<string, number>();
   // Bausteine
   private sr = new Map<string, { shift: number; out: number; prevSh: boolean; prevSt: boolean }>();
   private pcf = new Map<string, { latch: number; dev: I2cDevice; attached: boolean }>();
@@ -164,6 +174,7 @@ export class AufbauScene implements SimScene {
 
   constructor(opts: { clockHz: number; config: AufbauConfig; pins: PinConfigs; i2c?: () => Stm32C031I2cModel | null }) {
     this.clockHz = opts.clockHz;
+    this.hasCaps = opts.config.bauteile.some((p) => p.typ === 'kondensator');
     this.cfg = opts.config;
     this.circuit = buildCircuit(opts.config);
     this.checks = checkAufbau(this.circuit);
@@ -223,7 +234,8 @@ export class AufbauScene implements SimScene {
     this.ledOn.clear(); this.ledAcc.clear(); this.ledLevel.clear(); this.pwm.clear();
     const now = this.io ? this.io.now() : 0;
     this.ledSince = now; this.viewSince = now;
-    this.due = Infinity;
+    this.capV.clear(); this.capT = now; this.capDue = Infinity; this.midSince.clear();
+    this.queueDue = Infinity; this.setDue();
     this.update();
   }
 
@@ -317,7 +329,19 @@ export class AufbauScene implements SimScene {
         const level = c.driven && this.lv.has(p) ? this.lv.get(p)! : c.level;
         mcu.set(p, { driven: c.driven, level, pull: c.mode === 'analog' || c.pull === 'reserved' ? 'none' : c.pull });
       });
-      const inp = { mcu, closed: this.closed, pos: this.pos, light: this.light, temp: this.temp, extra: this.extras(this.last) };
+      const inp: SolveInput = { mcu, closed: this.closed, pos: this.pos, light: this.light, temp: this.temp, extra: this.extras(this.last), inPrev: this.driven };
+      const now0 = this.now();
+      const elapsed = this.hasCaps ? Math.max(0, now0 - this.capT) / this.clockHz : 0;
+      if (this.hasCaps) {
+        // fester Zeitschritt CAP_STEP; ein Rest kürzer als ein Schritt kommt in die letzte Rechnung
+        let rest = elapsed, k = 0;
+        inp.capV = this.capV;
+        while (rest > CAP_STEP * 1.5 && k++ < 5000) {
+          const q = solve(this.circuit, { ...inp, dt: CAP_STEP }, this.ledOn);
+          inp.capV = q.capV; this.ledOn = q.ledOn; rest -= CAP_STEP;
+        }
+        inp.dt = Math.max(rest, 1e-9);
+      }
       let r = solve(this.circuit, inp, this.ledOn);
       for (let k = 0; k < 4; k++) {
         const chg = this.clockChips(r);
@@ -328,6 +352,20 @@ export class AufbauScene implements SimScene {
       }
       this.busDevices(r);
       const now = this.now();
+      if (this.hasCaps) {
+        // eingeschwungen: Änderung unter 0,1 mV je Schritt (dU/dt = I/C) → keine Schritte bis zur nächsten Änderung
+        let dv = 0;
+        for (const p of this.circuit.config.bauteile) if (p.typ === 'kondensator') dv = Math.max(dv, Math.abs(r.capI.get(p.id) ?? 0) / capFarad(p) * CAP_STEP);
+        const still = dv < 1e-4;
+        this.capV = r.capV; this.capT = now;
+        this.capDue = still ? Infinity : now + Math.max(1, Math.round(CAP_STEP * this.clockHz));
+        this.setDue();
+      }
+      for (const p of pins) {
+        const net = this.circuit.netOf.get('MCU:' + p)!;
+        if (r.external.has(p) && r.state[net] === 'mid') { if (!this.midSince.has(p)) this.midSince.set(p, now); }
+        else this.midSince.delete(p);
+      }
       const dt = Math.max(0, now - this.ledSince);
       for (const [k, on] of this.ledLevel) if (on > 0) this.ledAcc.set(k, (this.ledAcc.get(k) ?? 0) + dt * on);
       this.ledSince = now;
@@ -367,9 +405,13 @@ export class AufbauScene implements SimScene {
     const now = this.now();
     let changed = false;
     while (this.queue.length && this.queue[0].at <= now) { const e = this.queue.shift()!; this.closed.set(e.id, e.closed); changed = true; }
-    this.due = this.queue.length ? this.queue[0].at : Infinity;
+    this.queueDue = this.queue.length ? this.queue[0].at : Infinity;
+    if (now >= this.capDue) { this.capDue = Infinity; changed = true; }
+    this.setDue();
     if (changed) this.update();
   }
+
+  private setDue(): void { this.due = Math.min(this.queueDue, this.capDue); }
 
   nextEventCycles(): number { return this.due === Infinity ? Infinity : Math.max(0, this.due - this.now()); }
   command(_cmd: SceneCmd): boolean { return false; }
@@ -391,7 +433,7 @@ export class AufbauScene implements SimScene {
         let st = !on;
         for (const f of pat) { st = !st; this.queue.push({ at: cycle + Math.round(f * span), id: part.id, closed: st }); }
         this.queue.sort((a, b) => a.at - b.at);
-        this.due = this.queue[0].at;
+        this.queueDue = this.queue[0].at; this.setDue();
         this.tick();
       } else { this.closed.set(part.id, on); this.update(); }
       return true;
@@ -450,6 +492,8 @@ export class AufbauScene implements SimScene {
       const v = r ? r.pinVoltage.get(p) ?? null : null;
       const used = [...this.circuit.netOf].some(([n, x]) => x === this.circuit.netOf.get('MCU:' + p) && n !== 'MCU:' + p);
       if (c.mode === 'input' && c.pull === 'none' && v === null && used) live.push({ level: 'warnung', text: `${p} ist ein Eingang ohne Pull-Widerstand und hängt in der Luft – er liest einen zufälligen Pegel.`, part: 'Platine', pin: p, fix: `Im Sketch pinMode(…, INPUT_PULLUP) für ${p} schreiben oder einen Pull-Widerstand einbauen.` });
+      const ms = this.midSince.get(p);
+      if (c.mode === 'input' && ms !== undefined && now - ms > 0.001 * this.clockHz && v !== null) live.push({ level: 'warnung', text: `${p}: Eingangsspannung ${v.toFixed(2).replace('.', ',')} V liegt länger zwischen ${fmtV(V_IL)} V und ${fmtV(V_IH)} V – der Pegel ist nicht sicher.`, part: 'Platine', pin: p, fix: 'Die Spannung mit analogRead auswerten oder ein Signal mit steilen Flanken anlegen.' });
       if (p === 'PC13' && !used && c.mode !== 'input') return;   // B1 nur zeigen, wenn der Sketch PC13 als Eingang nutzt
       pins.push({ pin: p, arduino: p === 'PC13' ? 'B1' : pinLabel(p), mode: c.mode, pull: c.pull, level: c.driven ? (this.lv.get(p) ?? c.level) : v !== null ? v >= 1.65 : c.level, v, pwm, ma });
     });

@@ -21,6 +21,10 @@
  *    Versorgung und − an GND; Relais-Modul: Eingang S 1 kΩ nach −; I2C-Modul LCD 1602 mit 4,7-kΩ-Pull-ups.
  *  - Bausteine (74HC595, PCF8574, LCD 1602) rechnet die Szene (`aufbau.ts`); sie gibt deren Ausgänge als zusätzliche
  *    Quellen herein (`SolveInput.extra`).
+ *  - Kondensator (seit 0.22.0): zeitabhängig mit festem Zeitschritt dt (Rückwärts-Euler): C/dt als Leitwert in Reihe
+ *    mit der Spannung des vorigen Schritts (`SolveInput.dt`, `capV`). Ohne dt ist der Kondensator offen.
+ *  - Digitaleingang (seit 0.22.0): sicher LOW bis V_IL = 0,3·VDD (0,99 V), sicher HIGH ab V_IH = 0,7·VDD (2,31 V),
+ *    dazwischen unbestimmt („mid“); geschaltet wird um VDD/2 mit 200 mV Hysterese (`SolveInput.inPrev`).
  *  - Netz ohne Verbindung zu einer Spannungsquelle → „offen“; feste Quellen mit verschiedener Spannung in einer
  *    Gruppe → „Kurzschluss“; Strom aus einem Port-Pin über 25 mA → „überlastet“.
  *  - Strom je Draht (für die Stromfluss-Anzeige, seit 0.17.3): Ströme der Bauteile an ihren Anschlüssen, im Netz
@@ -35,11 +39,21 @@ export const I_MAX_PIN = 0.025;
 export const LED_RS = 15;
 export const LED_VF: Readonly<Record<string, number>> = { rot: 1.9, gelb: 2.0, gruen: 2.1, blau: 2.9, weiss: 2.9 };
 export const LED_I_MAX = 0.02;
+/** Eingangsschwellen STM32C031 (DS13867, I/O-Kennwerte): sicher LOW bis V_IL, sicher HIGH ab V_IH */
+export const V_IL = 0.3 * VDD;
+export const V_IH = 0.7 * VDD;
+/** Hysterese des Schmitt-Triggers; Schaltpunkte VDD/2 ± V_HYS/2 */
+export const V_HYS = 0.2;
+export const V_SW_UP = VDD / 2 + V_HYS / 2;
+export const V_SW_DN = VDD / 2 - V_HYS / 2;
+/** Zeitschritt für Kondensatoren in s (Szene „Eigener Aufbau“) */
+export const CAP_STEP = 1e-4;
 
 export type PartType =
   | 'widerstand' | 'led' | 'rgb-led' | 'taster' | 'schalter' | 'poti' | 'verteiler'      // 0.17.0
   | 'steckbrett' | 'ldr' | 'tmp36' | 'reed' | 'summer' | 'servo' | 'relais' | 'siebenseg' | 'ledbalken'   // 0.17.2
-  | 'hc595' | 'pcf8574' | 'lcd1602';                                                       // 0.17.4
+  | 'hc595' | 'pcf8574' | 'lcd1602'                                                        // 0.17.4
+  | 'kondensator';                                                                         // 0.22.0
 
 const SEG = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'];
 const BAR = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -53,14 +67,23 @@ export const PART_PINS: Readonly<Record<PartType, readonly string[]>> = {
   hc595: ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'GND', 'Q7S', 'MR', 'SHCP', 'STCP', 'OE', 'DS', 'Q0', 'VCC'],
   pcf8574: ['A0', 'A1', 'A2', 'P0', 'P1', 'P2', 'P3', 'GND', 'P4', 'P5', 'P6', 'P7', 'INT', 'SCL', 'SDA', 'VCC'],
   lcd1602: ['GND', 'VCC', 'SDA', 'SCL'],
+  kondensator: ['1', '2'],
 };
 export const PART_NAMES: Readonly<Record<PartType, string>> = {
   widerstand: 'Widerstand', led: 'LED', 'rgb-led': 'RGB-LED', taster: 'Taster', schalter: 'Schiebeschalter', poti: 'Poti', verteiler: 'Verteiler',
   steckbrett: 'Steckbrett', ldr: 'Lichtsensor (LDR)', tmp36: 'Temperatursensor TMP36', reed: 'Reedkontakt', summer: 'Summer',
   servo: 'Servo SG90', relais: 'Relais-Modul', siebenseg: '7-Segment-Anzeige', ledbalken: 'LED-Balken',
   hc595: 'Schieberegister 74HC595', pcf8574: 'Portexpander PCF8574', lcd1602: 'LCD 1602 (I2C)',
+  kondensator: 'Kondensator',
 };
-export const PART_TYPES = Object.keys(PART_PINS) as PartType[];
+/** alle Typen, die das Rechenmodell kennt (die Datei darf sie enthalten) */
+export const MODEL_TYPES = Object.keys(PART_PINS) as PartType[];
+/** noch ohne Bild/Bibliothekseintrag (kommt mit der Oberfläche) */
+export const HIDDEN_TYPES: readonly PartType[] = ['kondensator'];
+/** Typen in der Bauteil-Bibliothek */
+export const PART_TYPES = MODEL_TYPES.filter((t) => !HIDDEN_TYPES.includes(t));
+/** Kapazität in F aus `eig.uf` (µF, Vorgabe 10 µF) */
+export const capFarad = (p: AufbauPart): number => Math.max(1e-12, num(p.eig.uf, 10) * 1e-6);
 /** Steckbrett: 30 Spalten, Löcher a–j, Schienen o+ o− (oben) und u+ u− (unten) mit je 30 Löchern */
 export const BB_COLS = 30;
 
@@ -119,7 +142,7 @@ export function parseAufbau(text: string): { config: AufbauConfig | null; errors
     if (!id || !/^[A-Za-z][A-Za-z0-9_]{0,11}$/.test(id)) { errors.push(`Bauteil ${i + 1}: ungültige id „${id}“ (Buchstabe, dann Buchstaben/Ziffern, höchstens 12 Zeichen).`); continue; }
     if (id.toLowerCase() === 'platine') { errors.push('Die id „Platine“ ist für das NUCLEO reserviert.'); continue; }
     if (ids.has(id)) { errors.push(`Bauteil-id „${id}“ kommt doppelt vor.`); continue; }
-    if (!PART_TYPES.includes(typ)) { errors.push(`Bauteil ${id}: unbekannter Typ „${p?.typ}“ (möglich: ${PART_TYPES.join(', ')}).`); continue; }
+    if (!MODEL_TYPES.includes(typ)) { errors.push(`Bauteil ${id}: unbekannter Typ „${p?.typ}“ (möglich: ${PART_TYPES.join(', ')}).`); continue; }
     ids.add(id);
     const d = num(p.drehung, 0);
     const bez = Array.isArray(p.bez) && p.bez.length === 2 && p.bez.every((v: unknown) => Number.isFinite(Number(v))) ? [Number(p.bez[0]), Number(p.bez[1])] as [number, number] : undefined;
@@ -252,6 +275,12 @@ export interface SolveInput {
   /** Temperatur am TMP36 in °C */
   temp?: Map<string, number>;
   extra?: ExtraSource[];
+  /** Zeitschritt in s seit dem letzten Stand von `capV` (fehlt = Kondensatoren offen) */
+  dt?: number;
+  /** Spannung je Kondensator (Anschluss 1 − 2) am Ende des vorigen Schritts */
+  capV?: Map<string, number>;
+  /** vorher gelesener Pegel je Eingang (für die Hysterese) */
+  inPrev?: Map<string, boolean | null>;
 }
 
 export type NetState = 'high' | 'low' | 'mid' | 'offen' | 'kurz';
@@ -269,6 +298,10 @@ export interface SolveResult {
   pinVoltage: Map<string, number | null>;
   /** Strom je Draht (A, positiv = von „von“ nach „nach“) */
   wireCurrent: number[];
+  /** Spannung je Kondensator (1 − 2) am Ende dieses Schritts */
+  capV: Map<string, number>;
+  /** Strom je Kondensator (A, positiv = von 1 nach 2, lädt) */
+  capI: Map<string, number>;
 }
 
 interface Diode { key: string; a: number; k: number; vf: number; aNode: string; kNode: string }
@@ -356,13 +389,20 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
     else if (st.pull === 'down') srcs.push({ node, V: 0, G: 1 / R_PULL });
   }
   for (const e of inp.extra ?? []) if (c.netOf.has(e.node)) srcs.push({ ...e });
+  const caps: Array<{ id: string; a: string; b: string; G: number; v0: number }> = [];
+  const dt = inp.dt;
+  if (dt !== undefined && dt > 0) for (const p of c.config.bauteile) {
+    if (p.typ !== 'kondensator') continue;
+    caps.push({ id: p.id, a: p.id + ':1', b: p.id + ':2', G: capFarad(p) / dt, v0: inp.capV?.get(p.id) ?? 0 });
+  }
   const ds = diodes(c);
   let on = new Set<string>(ledOnHint ?? []);
   const run = (): Map<number, number> & { driven?: Set<number> } => {
     const res = linearSolve(
       elems.map((e) => ({ a: gn(e.a), b: gn(e.b), G: e.G })),
       srcs.map((s) => ({ gr: gn(s.node), V: s.V, G: s.G })),
-      ds.filter((d) => on.has(d.key)).map((d) => ({ a: g(d.a), k: g(d.k), vf: d.vf })),
+      [...ds.filter((d) => on.has(d.key)).map((d) => ({ a: g(d.a), k: g(d.k), vf: d.vf, G: 1 / LED_RS })),
+        ...caps.map((k) => ({ a: gn(k.a), k: gn(k.b), vf: k.v0, G: k.G }))],
       fixedV, short,
     );
     const m = res.V as Map<number, number> & { driven?: Set<number> };
@@ -404,7 +444,9 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
     const net = NN('MCU:' + pin);
     pinVoltage.set(pin, v[net]);
     if (inp.mcu.get(pin)?.driven) continue;
-    external.set(pin, state[net] === 'offen' ? null : state[net] === 'kurz' ? false : (v[net] ?? 0) >= VDD / 2);
+    const x = v[net] ?? 0, prev = inp.inPrev?.get(pin);
+    external.set(pin, state[net] === 'offen' ? null : state[net] === 'kurz' ? false
+      : x >= V_SW_UP ? true : x <= V_SW_DN ? false : typeof prev === 'boolean' ? prev : x >= VDD / 2);
   }
   // Ströme an den Knoten (Strom, der aus Bauteilen/Quellen in den Knoten fließt) → Strom je Draht
   const inj = new Map<string, number>();
@@ -412,8 +454,19 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
   for (const e of elems) { const i = (VN(e.a) - VN(e.b)) * e.G; addInj(e.a, -i); addInj(e.b, i); }
   for (const s of srcs) if (!short.has(gn(s.node))) addInj(s.node, (s.V - VN(s.node)) * s.G);
   for (const d of ds) { const i = led.get(d.key)!; if (i > 0) { addInj(d.aNode, -i); addInj(d.kNode, i); } }
+  const capV = new Map<string, number>(), capI = new Map<string, number>();
+  for (const k of caps) {
+    const u = VN(k.a) - VN(k.b), i = (u - k.v0) * k.G;
+    capV.set(k.id, u); capI.set(k.id, i);
+    addInj(k.a, -i); addInj(k.b, i);
+  }
+  if (!caps.length) for (const p of c.config.bauteile) if (p.typ === 'kondensator') {
+    // ohne Zeitschritt offen: Spannung aus den Netzen, sonst bleibt der alte Stand
+    const a = NN(p.id + ':1'), b = NN(p.id + ':2');
+    capV.set(p.id, v[a] !== null && v[b] !== null ? v[a]! - v[b]! : inp.capV?.get(p.id) ?? 0); capI.set(p.id, 0);
+  }
   const wireCurrent = flowOnWires(c, contacts, inj);
-  return { v, state, led, pinCurrent, external, pinVoltage, wireCurrent, ledOn: on };
+  return { v, state, led, pinCurrent, external, pinVoltage, wireCurrent, capV, capI, ledOn: on };
 }
 
 /** Ströme auf Drähten und Kontakten aus den Knotenströmen (Spannbaum je Netz; feste Quellen gleichen aus). */
@@ -460,7 +513,7 @@ function flowOnWires(c: Circuit, contacts: Array<[string, string]>, inj: Map<str
 function linearSolve(
   conds: Array<{ a: number; b: number; G: number }>,
   srcs: Array<{ gr: number; V: number; G: number }>,
-  ledsOn: Array<{ a: number; k: number; vf: number }>,
+  ledsOn: Array<{ a: number; k: number; vf: number; G: number }>,
   fixedV: Map<number, number>, short: Set<number>,
 ): { V: Map<number, number>; driven: Set<number> } {
   const adj = new Map<number, number[]>();
@@ -489,7 +542,7 @@ function linearSolve(
   for (const s of srcs) { const i = col.get(s.gr); if (i !== undefined) { A[i][i] += s.G; A[i][n] += s.G * s.V; } }
   for (const d of ledsOn) {
     if (d.a === d.k) continue;
-    const G = 1 / LED_RS;
+    const G = d.G;
     stamp(d.a, d.k, G);
     const ia = col.get(d.a), ik = col.get(d.k);
     if (ia !== undefined) A[ia][n] += G * d.vf;

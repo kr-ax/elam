@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseAufbau, PART_TYPES, type PartType } from '../src/scenes/aufbau-model.ts';
+import { parseAufbau, PART_TYPES, type PartType, HIDDEN_TYPES } from '../src/scenes/aufbau-model.ts';
 import { Simulator } from '../src/simulator.ts';
 import type { AufbauView } from '../src/scenes/aufbau.ts';
 import { PART_DOCS, partInfoHtml } from '../src/partinfo.ts';
@@ -26,7 +26,8 @@ function start(typ: string, aufbau: object) {
 }
 
 test('zu jeder Beschreibung gibt es die gebaute ELF', () => {
-  for (const typ of Object.keys(PART_DOCS)) assert.ok(existsSync(join(FIX, typ + '.elf')), typ);
+  // ausgeblendete Typen (noch ohne Oberfläche, siehe HIDDEN_TYPES) bekommen ihre ELF mit der Oberfläche
+  for (const typ of Object.keys(PART_DOCS).filter((t) => !(HIDDEN_TYPES as string[]).includes(t))) assert.ok(existsSync(join(FIX, typ + '.elf')), typ);
 });
 
 test('LED: blinkt im Halbsekundentakt', () => {

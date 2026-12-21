@@ -483,6 +483,28 @@ void loop() {
 }
 `,
   },
+  kondensator: {
+    kurz: 'Ein Kondensator speichert Ladung. Seine Spannung ändert sich nicht sprunghaft, sondern lädt und entlädt sich über einen Widerstand.',
+    pins: [['1', 'Anschluss 1'], ['2', 'Anschluss 2']],
+    daten: ['Kapazität in Mikrofarad (µF)', 'Zeitkonstante τ = R · C: nach τ ist der Kondensator auf etwa 63 % geladen, nach 5 τ fast voll'],
+    funktion: ['Über einen Widerstand an eine Spannung gelegt, steigt die Kondensatorspannung nach einer e-Funktion an (RC-Glied).'],
+    anschluss: ['RC-Glied: Ausgang → Widerstand → Kondensator → GND; die Spannung am Kondensator mit analogRead messen.'],
+    elam: ['ELAM rechnet die Lade- und Entladekurve mit einem festen Zeitschritt von 0,1 ms.'],
+    code: `const uint32_t AUS = D7;   // D7 → 10 kΩ → Kondensator → GND
+const uint32_t MESS = A0;  // A0 an den Kondensator
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(AUS, OUTPUT);
+  digitalWrite(AUS, HIGH);  // laden
+}
+
+void loop() {
+  Serial.println(analogRead(MESS));
+  delay(20);
+}
+`,
+  },
 };
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

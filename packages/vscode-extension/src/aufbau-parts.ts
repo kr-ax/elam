@@ -271,6 +271,8 @@ export function artFor(p: AufbauPart): Art {
     case 'hc595': return dip16('74HC595', PART_PINS.hc595);
     case 'pcf8574': return dip16('PCF8574', PART_PINS.pcf8574);
     case 'lcd1602': return lcd();
+    // Platzhalter bis zur Oberfläche (0.22, Stufe 2): Schaltzeichen
+    case 'kondensator': return { svg: leadh(12, 0, 36) + leadh(12, 44, 80) + '<path d="M36,2 V22 M44,2 V22" stroke="#ddd" stroke-width="3"/>', w: 80, h: 24, pins: { '1': [0, 12], '2': [80, 12] }, scale: 0.9 };
   }
 }
 
