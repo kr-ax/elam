@@ -2,16 +2,22 @@
 # 700 und 1280 px, hell und dunkel: nichts Deutsches übrig, kein Text ragt über seinen Kasten oder einen anderen Text,
 # hin und zurück ergibt dasselbe Bild, Simulation und Bedienung laufen beim Umschalten weiter.
 # Alle Lernsituationen (seit Stufe 3) mit laufender Musterlösung und in seltenen Zuständen: Zeichnung, Bedienleiste, aufgeklappte Beschreibung.
-# Aufruf: for g in gen gen-aufbau gen-nav gen-kap4; do node tools/ui-check/$g.ts /tmp/m0-ui; done && M0_UI=/tmp/m0-ui python3 tools/ui-check/lang.py
+# Beobachten und Prozessor (seit Stufe 4): Signale, Pins, Timer, MQTT, Konsole und alle Unterpunkte des Prozessors in vielen Zuständen,
+# auch geteilt und mit eingeblendeten Erklärungen; Zeitfenster, Cursor, gewählter Pin und Timer, Haltepunkte, Konsole, Rollstand bleiben.
+# Nur dieser Teil: LANG_TEIL=beob, ohne ihn: LANG_TEIL=rest
+# Aufruf: for g in gen gen-aufbau gen-nav gen-kap4 gen-beob; do node tools/ui-check/$g.ts /tmp/m0-ui; done && M0_UI=/tmp/m0-ui python3 tools/ui-check/lang.py
 import io, json, os, tempfile
 from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright
 OUT = os.environ.get('M0_UI', os.path.join(tempfile.gettempdir(), 'm0-ui'))
 load = lambda n: json.load(open(os.path.join(OUT, n), encoding='utf-8'))
-AE, SER, SNAPS, K4 = load('aufbau-data.json'), load('nav-snaps.json')['crossing'], load('snaps.json'), load('kap4-snaps.json')
+AE, SER, SNAPS, K4, BEOB = load('aufbau-data.json'), load('nav-snaps.json')['crossing'], load('snaps.json'), load('kap4-snaps.json'), load('beob.json')
+TEIL = os.environ.get('LANG_TEIL', '')
 SIM = ['scene', 'sceneParam', 'sceneCmd', 'inputs', 'bounce', 'start', 'pause', 'reset', 'load', 'solution', 'speed']
 # Bereiche, die schon ganz übersetzt sind; jede Stufe ergänzt hier ihre Ansichten
-SCOPE = '#hx, #fbar, #side, #crumb, #split-head, #tab-start, #desc, #scene-ui, #info'
+SCOPE = '#hx, #fbar, #side, #crumb, #split-head, #tab-start, #desc, #scene-ui, #info, #view-timing, #con-wrap, #tab-dbg, #tab-mqtt, #sim-det'
+# Zeichnungen in diesen Bereichen: Schrift wird wie bei den Lernsituationen mit dem deutschen Bild verglichen (JS_SVG)
+SVGS = ['#timing', '#chip', '#tm-svg', '#sdp', '#dp', '#mq-flow .mqtop', '#mq-flow .mqscroll svg']
 # seltene Zustände je Lernsituation: Änderungen an der Szene im laufenden Zustand
 RARE = {
     'schrittmotor': [{'lost': 1, 'moving': True}, {'lost': 12, 'field': None}],
@@ -29,6 +35,7 @@ RARE = {
     'i2c-ampel': [{'latch': 0x7a, 'btn': True}, {'transfers': []}],
 }
 fails, errs = [], []
+BREIT = 'document.documentElement.scrollWidth'   # geteilt bei 700 px ist die Seite auch auf Deutsch breiter als das Fenster (seit 0.24.0): Englisch darf nicht breiter sein
 def same(a, b, msg):   # Bilder vergleichen (Rundung beim Zeichnen bis 40 von 255 erlaubt); bei Abweichung beide ablegen
     x, y = (Image.open(io.BytesIO(i)).convert('RGB') for i in (a, b))
     gleich = x.size == y.size and max(m for _, m in ImageChops.difference(x, y).getextrema()) <= 40
@@ -40,35 +47,45 @@ def check(ok, msg):
 
 # sichtbare Textstücke: deutscher Rest, über den Rand des Kastens oder des Fensters, übereinander
 JS_CHECK = r'''scope => {
-  const out = [], T = [], W = document.documentElement.clientWidth;
+  const T = [], W = document.documentElement.clientWidth, K = window.__K = {};   // __K: Befund je Textstück, zum Vergleich mit dem deutschen Bild
+  let nr = '', zahl = 0;
+  const add = (k, s) => { K[nr + k] = s; };
+  // Ansichten, die gerade nicht zu sehen sind, zeichnen erst beim Öffnen neu
+  const spaeter = e => { if (e.closest('#con-out')) return true;   // Ausgabe des Programms
+    const v = e.closest('#view-timing, #tab-dbg, #tab-mqtt'); return v && !v.checkVisibility() || e.closest('#tab-dbg section[hidden], #tab-mqtt section[hidden], #s-warn[hidden]'); };
   const de = new Set(Object.keys(DATA.en).filter(k => DATA.en[k] !== k));
   const bad = s => { const t = (s || '').replace(/\s+/g, ' ').trim(); return de.has(t) || /[äöüßÄÖÜ„]/.test(t); };
   document.querySelectorAll(scope).forEach(root => {
-    [root, ...root.querySelectorAll('*')].forEach(e => { if (!e.closest('#nav-lang, #st-pill')) ['title', 'aria-label', 'placeholder'].forEach(a => { if (bad(e.getAttribute(a))) out.push('deutsch ' + a + ': ' + e.getAttribute(a)); }); });
+    zahl = 0;
+    [root, ...root.querySelectorAll('*')].forEach(e => { if (!e.closest('#nav-lang, #st-pill') && !spaeter(e)) ['title', 'aria-label', 'placeholder'].forEach(a => { if (bad(e.getAttribute(a))) add('deutsch ' + a + e.getAttribute(a), 'deutsch ' + a + ': ' + e.getAttribute(a)); }); });
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     while (w.nextNode()) {
       const n = w.currentNode, p = n.parentElement;
-      if (!n.data.trim() || p.closest('#nav-lang') && LANG === 'en' && n.data === 'Deutsch') continue;
-      if (bad(n.data)) out.push('deutsch: ' + n.data.trim());
+      if (p.checkVisibility()) zahl++;
+      nr = root.id + zahl;
+      if (!n.data.trim() || spaeter(p) || p.closest('#nav-lang') && LANG === 'en' && n.data === 'Deutsch') continue;
+      if (bad(n.data)) add('deutsch', 'deutsch: ' + n.data.trim());
       if (p.closest('option, optgroup') || !p.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
       const r = document.createRange(); r.selectNodeContents(n);
       const b = r.getBoundingClientRect(); if (!b.width) continue;
-      if (p.closest('pre, .xdiag')) continue;   // eigener Rollbalken
-      if (b.right > W + 1 || b.left < -1) out.push('ragt aus dem Fenster: ' + n.data.trim());
+      if (p.closest('pre, .xdiag, .diagwrap, .listing, .hexbox, .vars, .stkbox, .mqlist, .mqat, .tmcode, #mq-clients, #mq-subs, #mq-ret')) continue;   // eigener Rollbalken
+      if (p.closest('#timing, #chip, #tm-svg, #sdp, #dp, #mq-flow')) continue;   // Zeichnung: JS_SVG
+      if (b.right > W + 1 || b.left < -1) add('Fenster', 'ragt aus dem Fenster: ' + n.data.trim());
       const box = p.closest('button, select, .stbub, .moremenu, nav, header, h3, label') || p, c = box.getBoundingClientRect();
-      if (b.right > c.right + 1 || b.left < c.left - 1 || b.bottom > c.bottom + 3 || b.top < c.top - 3) out.push('ragt über den Kasten: ' + n.data.trim());
-      T.push([n.data.trim(), [...r.getClientRects()], p.closest('.moremenu, .stbub, #fbar')]);
+      if (b.right > c.right + 1 || b.left < c.left - 1 || b.bottom > c.bottom + 3 || b.top < c.top - 3) add('Kasten', 'ragt über den Kasten: ' + n.data.trim());
+      T.push([n.data.trim(), [...r.getClientRects()], p.closest('.moremenu, .stbub, #fbar'), nr]);
     }
   });
   for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) if (T[i][2] === T[j][2]) for (const a of T[i][1]) for (const b of T[j][1])
-    if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4) out.push('übereinander: ' + T[i][0] + ' / ' + T[j][0]);
-  return [...new Set(out)];
+    if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4) K[T[i][3] + '/' + T[j][3]] = 'übereinander: ' + T[i][0] + ' / ' + T[j][0];
+  return [...new Set(Object.values(K))];
 }'''
 
 # Schrift in der Zeichnung: Rand der Zeichnung, kleinstes Kästchen um den Text, andere Texte. Nummern statt Texten, damit sich
 # Deutsch und Englisch vergleichen lassen: Was schon im deutschen Bild so ist, zählt nicht.
-JS_SVG = r'''() => {
-  const svg = document.querySelector('#stage svg'), S = svg.getBoundingClientRect(), k = S.width / svg.viewBox.baseVal.width, out = {};
+JS_SVG = r'''sel => {
+  const svg = document.querySelector(sel || '#stage svg'); if (!svg || !svg.checkVisibility()) return {};
+  const S = svg.getBoundingClientRect(), k = S.width / svg.viewBox.baseVal.width, out = {};
   const box = e => e.getBoundingClientRect(), vis = e => e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
   const R = [...svg.querySelectorAll('rect')].filter(vis).map(box).filter(b => b.width > 12 && b.height > 8);
   const T = [...svg.querySelectorAll('text')].map((e, i) => ({ i, s: e.textContent.trim(), e })).filter(t => t.s && vis(t.e)).map(t => ({ ...t, b: box(t.e) }));
@@ -84,10 +101,125 @@ JS_SVG = r'''() => {
 }'''
 JS_DE = JS_CHECK.replace("if (p.closest('option, optgroup')", "if (p.closest('svg') || p.closest('option, optgroup')")
 
+# ---------- Beobachten und Prozessor ----------
+def beob(b, theme, w):
+    tag = f'{theme}/{w}'
+    pg = b.new_page(viewport={'width': w, 'height': 900})
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+    pg.goto('file://' + os.path.join(OUT, f'page_start_{theme}.html'))
+    now = [None]
+    def send(m): pg.evaluate("m => window.postMessage(m, '*')", m); pg.wait_for_timeout(40)
+    def state(s): now[0] = s; send({'type': 'state', 'snapshot': s['de'], 'file': '/p/firmware.elf', 'ownFile': '/p/firmware.elf', 'speedValue': '1', 'solutions': []})
+    def lang(l):   # wie die Erweiterung: erst die Sprache, dann der Stand mit den Texten des Simulators
+        pg.evaluate('() => { window.__posted = []; }'); send({'type': 'lang', 'lang': l})
+        sent = pg.evaluate("() => (window.__posted || []).map(m => m.cmd)")
+        check(not set(sent) & set(SIM + ['mview', 'pstep', 'pmode', 'bp', 'debug', 'step']), f'{tag}: beim Umschalten an den Simulator gesendet: {sent}')
+        if now[0]: send({'type': 'state', 'snapshot': now[0][l], 'file': '/p/firmware.elf', 'ownFile': '/p/firmware.elf', 'speedValue': '1', 'solutions': []})
+        pg.wait_for_timeout(150)   # Signale zeichnen im Takt von 100 ms
+    def shot(n=None): pg.mouse.move(5, 5); pg.wait_for_timeout(60); return pg.screenshot(path=os.path.join(OUT, f'beob_{n}_{theme}_{w}.png') if n else None, full_page=True, animations='disabled')
+    svgs = lambda: {s: pg.evaluate(JS_SVG, s) for s in SVGS}
+    def html(): pg.evaluate(JS_CHECK, SCOPE); return pg.evaluate('window.__K')
+    # keep: Ausdruck mit dem Zustand, der gleich bleiben muss; nochmal: nur bei den wichtigsten Bildern zurückschalten und vergleichen
+    def view(n, keep='0', back=True):
+        pg.evaluate('scrollTo(0, 0)')
+        breit, old, ho, k0, de = pg.evaluate(BREIT), svgs(), html(), pg.evaluate(keep), shot(n + '_de')
+        lang('en'); en = shot(n + '_en')
+        enger = n.startswith('geteilt') and breit > w and pg.evaluate(BREIT) <= breit
+        for i, x in html().items(): check(enger and 'Fenster' in x or i in ho and not x.startswith('deutsch'), f'{tag} {n}: {x}')
+        for s, d in svgs().items():
+            for i, y in d.items(): check(i in old[s], f'{tag} {n} {s}: {y}')
+        k1 = pg.evaluate(keep); check(k0 == k1, f'{tag} {n}: Zustand anders: {k0} / {k1}')
+        lang('de')
+        if back: same(de, shot(), f'{tag} {n}: nach hin und zurück anders')
+    B = BEOB
+    # Signale samt Konsole
+    for k, x in B['signale'].items():
+        pg.select_option('#scenario', x['ls'])
+        pg.evaluate("s => s.forEach(x => onState({ snapshot: x }))", x['snaps']); state(x['end']); pg.click('#nav-timing')
+        if k == 'uart':
+            if pg.get_attribute('#con-tog', 'aria-expanded') == 'false': pg.click('#con-tog'); pg.wait_for_timeout(200)   # Pfeil dreht sich
+            view('konsole_leer')
+        if not pg.is_checked('#t-dec'): pg.check('#t-dec')
+        act = {'uart': 'PB7', 'spi': 'PB5', 'i2c': 'PB9', 'schleife': 'PA7'}[k]
+        for win in {'uart': ['0.02', '0.002'], 'spi': ['0.00005'], 'i2c': ['0.0005'], 'schleife': ['5']}[k]:
+            pg.select_option('#t-win', win); pg.evaluate("a => { T.act = T.used.includes(a) ? a : T.used[0]; T.cur = null; }", act); pg.click('#t-last')
+            r = pg.locator('#timing').bounding_box(); pg.mouse.click(r['x'] + r['width'] * .6, r['y'] + 20)
+            view(f'signale_{k}_{win}', '[T.win, T.start, T.live, T.cur, T.act, T.mark, $("con-out").textContent.length, $("con-out").scrollTop]')
+        pg.click('#t-live')
+    view('signale_live', '[T.live, T.now]')
+    pg.click('#con-clear'); view('konsole_geleert'); pg.click('#con-tog')
+    # Pins: gewählter Pin und aufgeklappte Liste
+    pg.click('#nav-pins'); two = lambda s: {'de': s, 'en': s}
+    for n, s in (('leer', SNAPS['empty']), ('busy', SNAPS['busy'])):
+        state(two(s))
+        for pin in ('PA5', 'PD1', 'PA0', 'PA2', 'PA13', 'PF2', 'PB6', 'PC13') if n == 'busy' else ('PA5',):
+            pg.evaluate('p => { chipSelect(p); document.querySelector("#pdet details").open = true; }', pin)
+            view(f'pins_{n}_{pin}', '[chipUi.sel, document.querySelector("#pdet details").open]', pin in ('PA5', 'PA13'))
+    # Timer: gewählter Timer, Zusatzangaben, Klappen, Rechner
+    pg.click('#nav-timer'); state(B['running']); view('timer_kurz')
+    pg.check('#tm-det')
+    for k in ('tm-calc', 'tm-run', 'tm-c1', 'tm-c2', 'tm-form'): pg.evaluate('k => infoShow(k, true)', k)
+    for k, x in B['timer'].items(): state(x); view('timer_' + k, '[$("tm-sel").value, $("tc-t").value, $("tm-det").checked]', k in ('laeuft', 'zentriert'))
+    name = pg.evaluate('$("tm-sel").options[0].value'); pg.select_option('#tm-sel', name); state(B['running'])
+    for a, v in (('tc-t', '0.1234567'), ('tc-t', '0'), ('tc-t', '0.000000001'), ('tc-t', '9999'), ('tc-clk2', '0')): pg.fill('#' + a, v); view('rechner_' + v, '[$("tm-sel").value, $("tc-t").value]', False)
+    # Prozessor
+    for k in ('dbg', 'pipe', 'pcol', 'mem', 'memcol', 'stack'): pg.evaluate('k => infoShow(k, true)', k)
+    pg.click('#nav-cpu'); send({'type': 'functions', 'functions': B['functions']}); send({'type': 'listing', 'listing': B['listing']})
+    for k in ('start', 'running', 'isrHalt'): state(B[k]); view('assembler_' + k, '[$("listing").scrollTop, $("bplist").childElementCount, $("fsel").value, document.querySelectorAll(".ln.bp").length, document.querySelectorAll("#regs .chg").length]')
+    pg.evaluate('$("listing").scrollTop = 30'); view('assembler_gerollt', '$("listing").scrollTop')
+    send({'type': 'listing', 'listing': None}); view('assembler_ohne'); send({'type': 'listing', 'listing': B['listing']})
+    pg.click('#sub-mem-btn'); pg.click('#m-sram'); chg = '[document.querySelectorAll("#m-hex .chg, #m-vars .chg").length, $("m-region").textContent.length > 0]'
+    state(B['start']); state(B['isrHalt']); view('speicher', chg); check(pg.evaluate('document.querySelectorAll("#m-hex .chg, #m-vars .chg").length') > 0, f'{tag}: keine geänderten Bytes markiert')
+    leer = {l: B['isrHalt'][l] | {'memory': B['isrHalt'][l]['memory'] | {'vars': [], 'window': B['isrHalt'][l]['memory']['window'] | {'region': None}}} for l in ('de', 'en')}
+    state(leer); view('speicher_leer', back=False)
+    pg.click('#sub-stack-btn'); state(B['start']); state(B['isrHalt']); view('stack', 'document.querySelectorAll("#s-tab .chg").length')
+    for k, x in B['stack'].items(): state(x); view('stack_' + k, back=False)
+    pg.click('#sub-pipe-btn'); state(B['start']); view('pipeline_start'); state(B['running']); view('pipeline_laeuft')
+    for full in (False, True):
+        pg.click('#p-full' if full else '#p-simple')
+        for k, x in B['pipe'].items(): state(x); view(f'pipeline_{"aus" if full else "ein"}_{k}', '[$("p-full-box").hidden, $("p-mode").value, document.querySelectorAll("#p-events .warn, #p-events .bad").length]', k in ('fwd', 'sprung'))
+    pg.click('#p-play'); lang('en'); check('Pause' in pg.inner_text('#p-play') and pg.evaluate('!!playTimer'), f'{tag}: Abspielen läuft nicht weiter'); lang('de'); pg.click('#p-play')
+    for k in ('dbg', 'pipe', 'pcol', 'mem', 'memcol', 'stack'): pg.evaluate('k => infoShow(k, false)', k)
+    # MQTT: Ablauf, gewähltes Paket und Feld, Broker, AT-Befehle
+    pg.select_option('#scenario', 'wetterstation-mqtt'); state(B['mqtt']['verbunden']); pg.click('#nav-mqtt')
+    for k, x in B['mqtt'].items():
+        state(x)
+        for s in ('flow', 'pkts', 'broker', 'at'):
+            pg.click(f'#msub-{s}-btn')
+            pg.evaluate('s => infoShow("mq-" + s, true)', s)
+            if s == 'pkts':
+                for typ in ('CONNECT', 'CONNACK', 'PUBLISH', 'SUBSCRIBE', 'SUBACK', 'PUBREL') if k == 'verbunden' else ():
+                    if pg.evaluate("t => { const p = lastSnap.scene.mqtt.packets.find(p => MQT[p.bytes[0] >> 4] === t); if (p) { mqSelect(p.seq, false); const f = document.querySelectorAll('#mq-det .f'); f[Math.min(3, f.length - 1)].click(); } return !!p; }", typ):
+                        view(f'mqtt_paket_{typ}', '[MQ.sel, [...document.querySelectorAll("#mq-det .f")].findIndex(f => f.classList.contains("hl")), $("mq-list").scrollTop]', typ == 'PUBLISH')
+            pg.evaluate('() => { const e = document.querySelector("#mq-flow .mqscroll"); if (e) e.scrollTop = 40; $("mq-at").scrollTop = 50; }')
+            view(f'mqtt_{k}_{s}', '[(document.querySelector("#mq-flow .mqscroll") || {}).scrollTop, $("mq-at").scrollTop]')
+            pg.evaluate('s => infoShow("mq-" + s, false)', s)
+    # im Hintergrund umgeschaltet, danach geöffnet
+    state({l: B['isrHalt'][l] | {'scene': B['mqtt']['getrennt'][l]['scene']} for l in ('de', 'en')}); pg.click('#nav-sketch'); lang('en')
+    for a in ('timing', 'pins', 'timer', 'mqtt', 'cpu'):
+        pg.click(f'#nav-{a}'); pg.wait_for_timeout(60)
+        for s in {'mqtt': ['#msub-flow-btn', '#msub-pkts-btn', '#msub-broker-btn', '#msub-at-btn'], 'cpu': ['#sub-code-btn', '#sub-stack-btn', '#sub-pipe-btn']}.get(a, [None]):
+            if s: pg.click(s)
+            for x in html().values(): check(not x.startswith('deutsch'), f'{tag} später geöffnet {a}: {x}')
+    lang('de')
+    # Geteilte Ansicht: je Bereich neben der Lernsituation
+    pg.click('#split-btn'); pg.click('[data-split=mqtt]')
+    view('geteilt_mqtt'); pg.select_option('#scenario', 'ampel-schleife'); state(B['signale']['schleife']['end'])
+    for a in ('timing', 'pins', 'timer', 'cpu'):
+        pg.click('#split-btn'); pg.click(f'[data-split={a}]')
+        if a in ('timer', 'cpu'): state(B['isrHalt'])
+        for s in ('code', 'mem', 'stack', 'pipe') if a == 'cpu' else ('',):
+            if s: pg.click(f'#sub-{s}-btn')
+            view(f'geteilt_{a}{s}')
+    pg.close()
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     for theme in ('dark', 'light'):
         for w in (700, 1280):
+            if TEIL in ('', 'beob'): beob(b, theme, w)
+            if TEIL == 'beob': continue
             tag = f'{theme}/{w}'
             pg = b.new_page(viewport={'width': w, 'height': 900})
             pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -97,8 +229,8 @@ with sync_playwright() as p:
             def state(s, **k): send({'type': 'state', 'snapshot': s, 'file': '/p/.pio/build/x/firmware.elf', 'ownFile': '/p/.pio/build/x/firmware.elf', 'ownAuto': True, 'speedValue': '1', 'solutions': ['ampel', 'bahnuebergang'], **k})
             def lang(l, **k): send({'type': 'lang', 'lang': l, **k})
             def shot(n=None): pg.mouse.move(5, 5); pg.wait_for_timeout(250); return pg.screenshot(path=os.path.join(OUT, f'lang_{n}_{theme}_{w}.png') if n else None, full_page=True, animations='disabled')
-            def ok(where):
-                for x in pg.evaluate(JS_CHECK, SCOPE): check(False, f'{tag} {where}: {x}')
+            def ok(where, breit=0):
+                for x in pg.evaluate(JS_CHECK, SCOPE): check('ragt aus dem Fenster' in x and w < breit >= pg.evaluate(BREIT), f'{tag} {where}: {x}')
             posted = lambda: pg.evaluate('() => (window.__posted || []).splice(0)')
             state(SNAPS['blink'])
 
@@ -128,7 +260,7 @@ with sync_playwright() as p:
             # Menüs, geteilte Ansicht, Fokus
             lang('en'); state(SER[9]); pg.click('#more-btn'); ok('Programm-Menü'); shot('menue_en'); pg.keyboard.press('Escape')
             pg.click('#more-btn'); pg.click('#solution'); check(pg.inner_text('#prog-name') == 'Sample solution', f'{tag}: Musterlösung'); lang('de'); check(pg.inner_text('#prog-name') == 'Musterlösung', f'{tag}: Programmtaste zurück'); lang('en')
-            pg.click('#more-btn'); pg.click('#prog-own'); pg.click('#split-btn'); ok('Ansichten-Menü'); pg.click('[data-split=timing]'); ok('geteilt'); shot('geteilt_en')
+            pg.click('#more-btn'); pg.click('#prog-own'); pg.click('#split-btn'); ok('Ansichten-Menü'); pg.click('[data-split=timing]'); lang('de'); breit = pg.evaluate(BREIT); lang('en'); ok('geteilt', breit); shot('geteilt_en')
             check(pg.inner_text('#split-name') == 'Signals', f'{tag}: Name der zweiten Hälfte'); lang('de'); check(pg.inner_text('#split-name') == 'Signale' and pg.is_visible('#view-timing'), f'{tag}: Teilung nach Umschalten'); lang('en')
             pg.click('#split-close'); pg.click('#nav-cpu'); ok('Prozessor'); check(pg.inner_text('#crumb-here') == 'Processor' and pg.inner_text('#crumb-back') == '‹ Level crossing with train', f'{tag}: Rückweg ' + pg.inner_text('#crumb')); pg.click('#nav-sketch')
             pg.click('#focus-btn'); ok('Fokus'); check(pg.inner_text('#f-exit') == '✕ Exit focus', f'{tag}: Fokus'); pg.keyboard.press('Escape')
@@ -181,6 +313,11 @@ with sync_playwright() as p:
             check(pg.inner_text('#grp-ls') == 'Circuit' and pg.inner_text('#nav-ls-name') == AE['list'][0]['title'], f'{tag}: Leiste im Versuchsaufbau')
             check(pg.locator('#scenario optgroup').last.get_attribute('label') == 'Circuits' and 'Create new circuit' in pg.locator('#scenario option').last.text_content(), f'{tag}: Auswahl')
             shot('aufbau_en'); lang('de', aufbau={'lib': AE['lib'], 'list': AE['list']}); same(d0, shot(), f'{tag}: Versuchsaufbau nach hin und zurück anders')
+            # Messspitze: Zeile und Kurve in Signale bleiben
+            pg.evaluate("() => { AE.probes = AE.probes || {}; AE.probes[AE.key] = [{ node: Object.keys(lastStateSnap.scene.netOf).find(n => n.startsWith('MCU:PA')), x: 900, y: 500 }]; onState(lastMsg); }")
+            probe = lambda: pg.evaluate("() => [AE.probes[AE.key].map(p => p.node + p.x).join(), Object.keys(T.probes).length, Object.values(T.tr).map(a => a.length).join(), T.probes['@1'].label.split(' ')[0]]")
+            p0 = probe(); lang('en', aufbau={'lib': AE['lib'], 'list': AE['list']}); state(AE['snaps']['idle']); p1 = probe(); lang('de', aufbau={'lib': AE['lib'], 'list': AE['list']})
+            check(p0[:3] == p1[:3] and [p0[3], p1[3]] == ['Spitze', 'Probe'], f'{tag}: Messspitze nach Umschalten anders: {p0} {p1}')
             pg.close()
     b.close()
 check(not errs, f'Fehler in der Seite: {errs[:5]}')

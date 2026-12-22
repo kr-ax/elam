@@ -586,7 +586,7 @@ ${CONSOLE_HTML}
     <button id="p-refill" class="secondary" title="Pipeline leeren und ab dem PC neu füllen">⟲ Pipeline leeren</button>
     <button type="button" class="ibtn" data-info="pipe" title="Erklärung ein-/ausblenden" aria-expanded="false">i</button>
   </div>
-  <div class="ibox" data-ibox="pipe" hidden><button type="button" class="ix" data-info="pipe" title="Ausblenden" aria-label="Erklärung ausblenden">✕</button><p><b>Lehrbuchmodell:</b> klassische 5-stufige Pipeline (IF, ID, EX, MEM, WB). Der echte Cortex-M0+ im STM32C031 hat nur <b>2 Stufen</b> (Fetch und Decode/Execute). Das Modell ändert nichts am Ergebnis der Simulation, es macht nur das Fließband-Prinzip sichtbar.</p><p class="hint" id="p-hint"></p></div>
+  <div class="ibox" data-ibox="pipe" hidden><button type="button" class="ix" data-info="pipe" title="Ausblenden" aria-label="Erklärung ausblenden">✕</button><p data-i><b>Lehrbuchmodell:</b> klassische 5-stufige Pipeline (IF, ID, EX, MEM, WB). Der echte Cortex-M0+ im STM32C031 hat nur <b>2 Stufen</b> (Fetch und Decode/Execute). Das Modell ändert nichts am Ergebnis der Simulation, es macht nur das Fließband-Prinzip sichtbar.</p><p class="hint" id="p-hint"></p></div>
   <h3>Mehrtaktdiagramm</h3>
   <div class="diagwrap"><table class="diag" id="p-diag"></table></div>
   <div class="phead">
@@ -642,7 +642,7 @@ ${CONSOLE_HTML}
   <div class="ramsum" id="s-sum"></div>
   <div class="rambar" id="s-bar"></div>
   <div class="rblegend"><span><i class="rb-data"></i>globale Variablen / Heap</span><span><i class="rb-free rb-leg"></i>frei</span><span><i class="rb-stack"></i>Stack (belegt)</span><button type="button" class="ibtn" data-info="stack" title="Erklärung ein-/ausblenden" aria-expanded="false">i</button></div>
-  <div class="ibox" data-ibox="stack" hidden><button type="button" class="ix" data-info="stack" title="Ausblenden" aria-label="Erklärung ausblenden">✕</button><p class="hint">Der Stack wächst bei ARM nach unten: <b>push</b> verkleinert den SP, <b>pop</b> vergrößert ihn. Oben steht der Stack-Anfang (höchste Adresse), unten der aktuelle SP. Die Deutung der Wörter ist eine Schätzung aus dem Programmablauf – der Prozessor kennt keine „Funktionsrahmen“.</p></div>
+  <div class="ibox" data-ibox="stack" hidden><button type="button" class="ix" data-info="stack" title="Ausblenden" aria-label="Erklärung ausblenden">✕</button><p class="hint" data-i>Der Stack wächst bei ARM nach unten: <b>push</b> verkleinert den SP, <b>pop</b> vergrößert ihn. Oben steht der Stack-Anfang (höchste Adresse), unten der aktuelle SP. Die Deutung der Wörter ist eine Schätzung aus dem Programmablauf – der Prozessor kennt keine „Funktionsrahmen“.</p></div>
   <div class="stk">
     <div class="stkbox mono"><table class="st" id="s-tab"></table></div>
     <div class="callbox">
@@ -1554,7 +1554,8 @@ ${CONSOLE_JS}
   $('nav-lang').onclick = () => post('lang', LANG === 'en' ? 'de' : 'en');
   langText();
   // Ansichten mit Merker (…Sig, key) tragen hier ein, wie sie ihren Merker löschen, damit sie neu zeichnen
-  const RELANG = [() => { chipUi.detSig = ''; chipUi.cfgSig = ''; }, () => { $('bplist').dataset.key = ''; }, renderListing];
+  const RELANG = [chipRelang, timingRelang, tmCalc, () => conInfo(CON.info), () => { MQ.last = null; }, () => { $('bplist').dataset.key = ''; },
+    () => { const y = $('listing').scrollTop; renderListing(); $('listing').scrollTop = y; }, () => { buildDatapath(); buildSimple(); buildStages(); playText(); }];
   function langMsg(m) {
     if (m.lang === LANG) return;
     const x = window.scrollX, y = window.scrollY;
@@ -1603,6 +1604,7 @@ ${CONSOLE_JS}
   let funcs = [], listing = null, follow = true, lastReq = 0, wantAddr = null;
   let rows = new Map(), pcRow = null, bpKey = '', regBase = null, regCur = null, lastSnap = null;
   const hex8 = (n) => '0x' + (n >>> 0).toString(16).padStart(8, '0');
+  const byteN = (n) => (n === 1 ? TR('1 Byte') : TR('{0} Byte', n));   // n: Zahl oder fertig formatierter Text
   const REGN = ['r0','r1','r2','r3','r4','r5','r6','r7','r8','r9','r10','r11','r12'];
 
   function fillFunctions() {
@@ -1623,18 +1625,18 @@ ${CONSOLE_JS}
     if (!listing) {
       const d = document.createElement('div');
       d.style.padding = '10px'; d.style.opacity = '.7';
-      d.textContent = lastSnap && lastSnap.state === 'empty' ? 'Keine Firmware geladen.' : 'Für diese Adresse gibt es keine Funktionsinformation (ELF ohne Symbole oder PC im RAM).';
+      d.textContent = lastSnap && lastSnap.state === 'empty' ? TR('Keine Firmware geladen.') : TR('Für diese Adresse gibt es keine Funktionsinformation (ELF ohne Symbole oder PC im RAM).');
       box.appendChild(d);
       $('fmeta').textContent = '';
       return;
     }
     $('fsel').value = String(listing.address);
-    $('fmeta').textContent = hex8(listing.address) + ' · ' + listing.size + ' Byte';
+    $('fmeta').textContent = hex8(listing.address) + ' · ' + byteN(listing.size);
     const frag = document.createDocumentFragment();
     listing.lines.forEach((l) => {
       const r = document.createElement('div');
       r.className = 'ln' + (l.data ? ' data' : '');
-      const g = document.createElement('span'); g.className = 'g'; g.title = 'Haltepunkt setzen/entfernen';
+      const g = document.createElement('span'); g.className = 'g'; g.title = TR('Haltepunkt setzen/entfernen');
       g.onclick = () => post('bp', l.address);
       const a = document.createElement('span'); a.className = 'a'; a.textContent = hex8(l.address);
       const h = document.createElement('span'); h.className = 'h'; h.textContent = l.hex;
@@ -1722,9 +1724,9 @@ ${CONSOLE_JS}
     }
     [c.n, c.z, c.c, c.v].forEach((v, i) => fl.children[i].classList.toggle('on', v));
     const where = c.func ? c.func.name + (c.func.offset ? ' + ' + c.func.offset : '') : '–';
-    const mode = c.ipsr === 0 ? 'Thread-Modus' : 'in Ausnahme ' + (EXC[c.ipsr] || (c.ipsr >= 16 ? 'IRQ ' + (c.ipsr - 16) : c.ipsr));
+    const mode = c.ipsr === 0 ? TR('Thread-Modus') : TR('in Ausnahme {0}', EXC[c.ipsr] || (c.ipsr >= 16 ? 'IRQ ' + (c.ipsr - 16) : c.ipsr));
     $('cpuinfo').textContent = '';
-    [['Funktion', where], ['Modus', mode], ['PRIMASK', c.primask ? '1 (Interrupts gesperrt)' : '0'], ['Schlaf', c.sleeping ? 'ja (wartet auf Interrupt)' : 'nein']]
+    [[TR('Funktion'), where], [TR('Modus'), mode], ['PRIMASK', c.primask ? TR('1 (Interrupts gesperrt)') : '0'], [TR('Schlaf'), c.sleeping ? TR('ja (wartet auf Interrupt)') : TR('nein')]]
       .forEach((p) => { const d = document.createElement('div'); d.textContent = p[0] + ': ' + p[1]; $('cpuinfo').appendChild(d); });
   }
   function updateDebug(s) {
@@ -1734,8 +1736,8 @@ ${CONSOLE_JS}
     $('step').disabled = !can;
     $('stepover').disabled = !can;
     $('dbg-hint').textContent = s.debug
-      ? 'Einzelschritt hält die laufende Simulation an. Mit dem Punkt links neben einem Befehl setzt du einen Haltepunkt; Start führt ab hier weiter aus.'
-      : 'Die Simulation läuft ungestört in Echtzeit und über Haltepunkte hinweg. Einzelschritt hält an und schaltet „Haltepunkte beachten“ ein.';
+      ? TR('Einzelschritt hält die laufende Simulation an. Mit dem Punkt links neben einem Befehl setzt du einen Haltepunkt; Start führt ab hier weiter aus.')
+      : TR('Die Simulation läuft ungestört in Echtzeit und über Haltepunkte hinweg. Einzelschritt hält an und schaltet „Haltepunkte beachten“ ein.');
     updateRegs(s);
     markPc(s.state !== 'running');
     markBreakpoints();
@@ -1748,25 +1750,28 @@ ${CONSOLE_JS}
     if (box.dataset.key === key) return;
     box.dataset.key = key;
     box.textContent = '';
-    if (!s.breakpoints.length) { box.textContent = 'Keine Haltepunkte gesetzt.'; return; }
-    const h = document.createElement('span'); h.textContent = 'Haltepunkte (Klick entfernt):'; box.appendChild(h);
+    if (!s.breakpoints.length) { box.textContent = TR('Keine Haltepunkte gesetzt.'); return; }
+    const h = document.createElement('span'); h.textContent = TR('Haltepunkte (Klick entfernt):'); box.appendChild(h);
     s.breakpoints.slice().sort((a, b) => a - b).forEach((a) => {
       const f = funcs.find((x) => a >= x.address && a < x.address + x.size);
       const c = document.createElement('span');
       c.className = 'bpc' + (a === (s.pc >>> 0) ? ' here' : '');
-      c.textContent = hex8(a) + (f ? ' (' + f.name + (a > f.address ? ' + ' + (a - f.address) : '') + ')' : '') + (a === (s.pc >>> 0) ? ' · hier angehalten' : '');
-      c.title = 'Haltepunkt entfernen';
+      c.textContent = hex8(a) + (f ? ' (' + f.name + (a > f.address ? ' + ' + (a - f.address) : '') + ')' : '') + (a === (s.pc >>> 0) ? ' · ' + TR('hier angehalten') : '');
+      c.title = TR('Haltepunkt entfernen');
       c.onclick = () => post('bp', a);
       box.appendChild(c);
     });
   }
 
   // ---------- Blockdiagramm der Pipeline ----------
+  const STG = ['IF', 'ID', 'EX', 'MEM', 'WB'];
   const DPCOL = ['#3b6fb6', '#7b57b4', '#2f8a55', '#b3731f', '#1f8a91'];
-  const DPNAME = ['IF · Befehl holen', 'ID · Dekodieren', 'EX · Ausführen', 'MEM · Speicher', 'WB · Zurückschreiben'];
+  const stgSub = () => [TR('Befehl holen'), TR('Dekodieren'), TR('Ausführen'), TR('Speicher'), TR('Zurückschreiben')];
+  const dpName = (i) => STG[i] + ' · ' + stgSub()[i];
   const DP = { t: {}, w: {}, b: {}, rows: [] };
-  (function buildDatapath() {
-    const svg = $('dp');
+  // Nach dem Umschalten der Sprache neu aufgebaut; den Inhalt setzt updateDatapath() aus dem Pipeline-Stand
+  function buildDatapath() {
+    const svg = $('dp'); svg.textContent = ''; DP.rows.length = 0;
     const defs = el('defs', {}, svg);
     for (let k = 0; k < 4; k++) {
       const m = el('marker', { id: 'ah' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 10, markerHeight: 10, markerUnits: 'userSpaceOnUse', orient: 'auto' }, defs);
@@ -1788,7 +1793,7 @@ ${CONSOLE_JS}
       const top = i * 224;
       el('rect', { x: 0, y: top, width: 900, height: 190, class: 'band band' + i, fill: DPCOL[i], 'fill-opacity': 0.09 }, gBg);
       el('rect', { x: 24, y: top + 8, width: 176, height: 24, rx: 4, fill: DPCOL[i] }, gB);
-      el('text', { x: 112, y: top + 25, 'text-anchor': 'middle', class: 'chip' }, gT).textContent = DPNAME[i];
+      el('text', { x: 112, y: top + 25, 'text-anchor': 'middle', class: 'chip' }, gT).textContent = dpName(i);
       tx('h' + i, 212, top + 25, '–', 'm hd hd' + i);
     }
     // Pipeline-Register
@@ -1809,20 +1814,20 @@ ${CONSOLE_JS}
     wire('fl_b0', 'M545 128 V196');
     box('pc', 190, 48, 110, 46); tx(null, 245, 65, 'PC', 'dim small', 'middle'); tx('pc', 245, 85, '–', 'm', 'middle');
     box('mx', 50, 108, 56, 62); tx(null, 78, 134, 'MUX', 'small', 'middle');
-    tx(null, 112, 123, 'PC+n', 'dim tiny'); tx(null, 20, 146, 'Ziel', 'dim tiny'); tx('mxs', 78, 161, '', 'tiny', 'middle');
+    tx(null, 112, 123, 'PC+n', 'dim tiny'); tx(null, LANG === 'en' ? 16 : 20, 146, TR('Ziel|Sprung'), 'dim tiny'); tx('mxs', 78, 161, '', 'tiny', 'middle');
     box('ad', 190, 118, 110, 34); tx('add', 245, 133, 'PC + 2', 'small', 'middle'); tx('addv', 245, 147, '', 'm tiny', 'middle');
-    box('fl', 420, 44, 250, 84); tx(null, 545, 62, 'Programmspeicher (Flash)', 'bold small', 'middle');
-    tx(null, 432, 86, 'Adresse', 'dim small'); tx('fla', 658, 86, '–', 'm', 'end');
-    tx(null, 432, 110, 'Befehl', 'dim small'); tx('flb', 658, 110, '–', 'm', 'end');
+    box('fl', 420, 44, 250, 84); tx(null, 545, 62, TR('Programmspeicher (Flash)'), 'bold small', 'middle');
+    tx(null, 432, 86, TR('Adresse'), 'dim small'); tx('fla', 658, 86, '–', 'm', 'end');
+    tx(null, 432, 110, TR('Befehl'), 'dim small'); tx('flb', 658, 110, '–', 'm', 'end');
     tx('rdt', 20, 183, '', 'bad tiny');
     // Legende
-    tx(null, 696, 54, 'Legende', 'bold small');
-    [['s1', 'aktiver Weg im Takt'], ['s2', 'Forwarding'], ['s3', 'Sprung / verworfen']].forEach((x, i) => {
+    tx(null, 696, 54, TR('Legende'), 'bold small');
+    [['s1', TR('aktiver Weg im Takt')], ['s2', 'Forwarding'], ['s3', TR('Sprung / verworfen')]].forEach((x, i) => {
       el('path', { d: 'M696 ' + (70 + i * 18) + ' h30', class: 'w ' + x[0] }, gW);
       tx(null, 734, 74 + i * 18, x[1], 'small');
     });
-    tx(null, 696, 134, 'Echter Cortex-M0+: nur 2 Stufen,', 'dim tiny');
-    tx(null, 696, 146, 'IF = Fetch, ID bis WB zusammen', 'dim tiny');
+    tx(null, 696, 134, TR('Echter Cortex-M0+: nur 2 Stufen,'), 'dim tiny');
+    tx(null, 696, 146, TR('IF = Fetch, ID bis WB zusammen'), 'dim tiny');
     tx(null, 696, 158, '= Decode + Execute.', 'dim tiny');
 
     // ---- ID (oben = 224)
@@ -1831,11 +1836,11 @@ ${CONSOLE_JS}
     wire('imm_b1', 'M395 376 V420');
     wire('rpA', 'M290 294 H676 V266 H686');
     wire('rpB', 'M290 322 H664 V266 H686');
-    box('dec', 60, 272, 230, 92); tx(null, 175, 290, 'Befehlsdekoder', 'bold small', 'middle');
-    tx(null, 72, 312, 'Operation', 'dim small'); tx('dop', 282, 312, '–', 'm', 'end');
-    tx(null, 72, 332, 'liest', 'dim small'); tx('drd', 282, 332, '–', 'm', 'end');
-    tx(null, 72, 352, 'schreibt', 'dim small'); tx('dwr', 282, 352, '–', 'm', 'end');
-    box('imm', 330, 336, 130, 40); tx(null, 395, 352, 'Konstante', 'dim small', 'middle'); tx('dimm', 395, 369, '–', 'm', 'middle');
+    box('dec', 60, 272, 230, 92); tx(null, 175, 290, TR('Befehlsdekoder'), 'bold small', 'middle');
+    tx(null, 72, 312, TR('Operation'), 'dim small'); tx('dop', 282, 312, '–', 'm', 'end');
+    tx(null, 72, 332, TR('liest'), 'dim small'); tx('drd', 282, 332, '–', 'm', 'end');
+    tx(null, 72, 352, TR('schreibt'), 'dim small'); tx('dwr', 282, 352, '–', 'm', 'end');
+    box('imm', 330, 336, 130, 40); tx(null, 395, 352, TR('Konstante'), 'dim small', 'middle'); tx('dimm', 395, 369, '–', 'm', 'middle');
     tx('rpAt', 300, 288, '', 'm small'); tx('rpBt', 300, 316, '', 'm small');
     tx('dstall', 480, 392, '', 'warn bold small');
 
@@ -1851,16 +1856,16 @@ ${CONSOLE_JS}
     wire('fA2', 'M206 868 V532 H230');
     wire('fB1', 'M372 644 V518 H352');
     wire('fB2', 'M384 868 V532 H352');
-    box('br', 34, 496, 156, 64); tx(null, 112, 514, 'Sprung-Logik', 'bold small', 'middle'); tx('brt', 112, 538, 'kein Sprung', 'm small', 'middle');
+    box('br', 34, 496, 156, 64); tx(null, 112, 514, TR('Sprung-Logik'), 'bold small', 'middle'); tx('brt', 112, 538, TR('kein Sprung'), 'm small', 'middle');
     box('mA', 230, 504, 52, 40); tx(null, 256, 519, 'A', 'bold small', 'middle'); tx('mAs', 256, 535, 'ID/EX', 'tiny', 'middle');
     box('mB', 300, 504, 52, 40); tx(null, 326, 519, 'B', 'bold small', 'middle'); tx('mBs', 326, 535, 'ID/EX', 'tiny', 'middle');
     DP.b.alu = el('polygon', { points: '232,560 270,560 291,574 312,560 350,560 336,612 246,612', class: 'bx' }, gB);
     tx(null, 291, 589, 'ALU', 'dim tiny', 'middle'); tx('aluop', 291, 605, '–', 'm bold small', 'middle');
-    box('vals', 420, 496, 230, 128); tx(null, 535, 513, 'ALU-Werte', 'bold small', 'middle');
+    box('vals', 420, 496, 230, 128); tx(null, 535, 513, TR('ALU-Werte'), 'bold small', 'middle');
     tx('la', 430, 536, 'A', 'dim small'); tx('va', 642, 536, '–', 'm', 'end');
     tx('lb', 430, 560, 'B', 'dim small'); tx('vb', 642, 560, '–', 'm', 'end');
-    tx('lr', 430, 584, 'Ergebnis', 'dim small'); tx('vr', 642, 584, '–', 'm', 'end');
-    tx(null, 430, 608, 'Flags NZCV', 'dim small'); tx('vf', 642, 608, '–', 'm', 'end');
+    tx('lr', 430, 584, TR('Ergebnis'), 'dim small'); tx('vr', 642, 584, '–', 'm', 'end');
+    tx(null, 430, 608, TR('Flags NZCV'), 'dim small'); tx('vf', 642, 608, '–', 'm', 'end');
 
     // ---- MEM (oben = 672)
     wire('b2_ad', 'M109 666 V728');
@@ -1868,23 +1873,23 @@ ${CONSOLE_JS}
     wire('ad_sr', 'M184 756 H300');
     wire('sr_b3', 'M560 772 H620 V868');
     wire('byp', 'M640 666 V868', true);
-    box('mad', 34, 728, 150, 56); tx('mal', 109, 746, 'Adresse', 'dim small', 'middle'); tx('ma', 109, 771, '–', 'm', 'middle');
-    box('sr', 300, 716, 260, 118); tx('srt', 430, 734, 'Datenspeicher', 'bold small', 'middle');
-    tx('srm', 430, 752, 'kein Zugriff', 'small', 'middle');
+    box('mad', 34, 728, 150, 56); tx('mal', 109, 746, TR('Adresse'), 'dim small', 'middle'); tx('ma', 109, 771, '–', 'm', 'middle');
+    box('sr', 300, 716, 260, 118); tx('srt', 430, 734, TR('Datenspeicher'), 'bold small', 'middle');
+    tx('srm', 430, 752, TR('kein Zugriff'), 'small', 'middle');
     for (let k = 0; k < 4; k++) tx('srw' + k, 312, 774 + k * 16, '', 'm small');
-    tx('bypt', 646, 760, 'ALU-Ergebnis', 'dim tiny'); tx(null, 646, 771, 'ohne Speicher', 'dim tiny');
+    tx('bypt', 646, 760, TR('ALU-Ergebnis'), 'dim tiny'); tx(null, 646, 771, TR('ohne Speicher'), 'dim tiny');
 
     // ---- WB (oben = 896)
     wire('b3_mx', 'M150 890 V956');
     wire('mx_wb', 'M180 981 H210');
     wire('wr', 'M470 996 H792 V604');
     box('wmx', 120, 956, 60, 50); tx(null, 150, 978, 'MUX', 'small', 'middle'); tx('wms', 150, 996, '', 'tiny', 'middle');
-    box('wb', 210, 948, 260, 100); tx(null, 340, 966, 'Zurückschreiben', 'bold small', 'middle');
+    box('wb', 210, 948, 260, 100); tx(null, 340, 966, TR('Zurückschreiben'), 'bold small', 'middle');
     for (let k = 0; k < 4; k++) tx('wbw' + k, 224, 988 + k * 16, '', 'm');
     tx('wbs', 340, 1040, '', 'dim tiny', 'middle');
 
     // ---- Registerdatei (rechts, über ID bis EX)
-    box('rf', 686, 236, 212, 364, ''); tx(null, 792, 254, 'Registerdatei', 'bold small', 'middle');
+    box('rf', 686, 236, 212, 364, ''); tx(null, 792, 254, TR('Registerdatei'), 'bold small', 'middle');
     for (let i = 0; i < 15; i++) {
       const y = 266 + i * 22;
       const rect = el('rect', { x: 690, y: y, width: 204, height: 20, rx: 3, class: 'rfr' }, gB);
@@ -1895,10 +1900,11 @@ ${CONSOLE_JS}
       DP.rows.push({ rect: rect, nm: nm, vl: vl, pe: pe, tg: tg });
     }
     // Erklärung über der Registerdatei (seit 0.14.1): unten läuft die Rückschreib-Leitung von WB herein
-    tx(null, 690, 186, 'Gelb: Wert ist berechnet, aber noch', 'dim tiny');
-    tx(null, 690, 198, 'nicht in WB zurückgeschrieben (→).', 'dim tiny');
-    tx(null, 690, 214, 'L = gelesen (ID), S = geschrieben (WB)', 'dim tiny');
-  })();
+    tx(null, 690, 186, TR('Gelb: Wert ist berechnet, aber noch'), 'dim tiny');
+    tx(null, 690, 198, TR('nicht in WB zurückgeschrieben (→).'), 'dim tiny');
+    tx(null, 690, 214, TR('L = gelesen (ID), S = geschrieben (WB)'), 'dim tiny');
+  }
+  buildDatapath();
 
   function dpSetW(name, st) {
     const p = DP.w[name];
@@ -1906,6 +1912,9 @@ ${CONSOLE_JS}
     if (p.dataset.hide && st === 0) { p.setAttribute('class', 'w s0 hid'); p.removeAttribute('marker-end'); return; }
     p.setAttribute('marker-end', 'url(#ah' + st + ')');
   }
+  const memKind = (a) => (a >= 0x20000000 && a < 0x40000000 ? 'SRAM' : a >= 0x08000000 && a < 0x10000000 ? 'Flash' : a >= 0x40000000 ? TR('Peripherie') : TR('Speicher'));
+  /** Zugriff im Datenspeicher, z. B. „LESEN · 4 Byte“ */
+  const memAcc = (m) => (m.load ? TR('LESEN') : TR('SCHREIBEN')) + ' · ' + (m.words.length > 1 ? TR('{0} Wörter', m.words.length) : byteN(m.size));
   function dpT(name, str) { DP.t[name].textContent = str; }
   function dpBox(name, on) { DP.b[name].classList.toggle('on', !!on); }
   const regRow = (label) => {
@@ -1927,8 +1936,8 @@ ${CONSOLE_JS}
     // Kopfzeilen: welcher Befehl ist in der Stufe?
     p.stages.forEach((st, i) => {
       const sl = st.slot, t = DP.t['h' + i];
-      if (!sl) dpT('h' + i, st.bubble === 'stall' ? 'Bubble (Wartetakt)' : st.bubble === 'flush' ? 'Bubble (verworfen)' : 'leer');
-      else dpT('h' + i, hex8(sl.addr) + '   ' + sl.text + (sl.state === 'flushed' ? '   (verworfen)' : sl.state === 'stalled' ? '   (wartet)' : ''));
+      if (!sl) dpT('h' + i, st.bubble === 'stall' ? TR('Bubble (Wartetakt)') : st.bubble === 'flush' ? TR('Bubble (verworfen)') : TR('leer'));
+      else dpT('h' + i, hex8(sl.addr) + '   ' + sl.text + (sl.state === 'flushed' ? '   (' + TR('verworfen') + ')' : sl.state === 'stalled' ? '   (' + TR('wartet') + ')' : ''));
       t.setAttribute('class', 'm hd hd' + i + (sl && sl.state === 'flushed' ? ' bad' : sl && sl.state === 'stalled' ? ' warn' : (!sl ? ' dim' : '')));
     });
 
@@ -1942,8 +1951,8 @@ ${CONSOLE_JS}
       const sz = sl && sl.hex && sl.hex.replace(/[^0-9a-fA-F]/g, '').length >= 8 ? 4 : 2;
       dpT('add', 'PC + ' + sz);
       dpT('addv', sl ? '= ' + hex8(sl.addr + sz) : '');
-      dpT('mxs', red ? 'Ziel' : sl && sl.state === 'stalled' ? 'PC hält' : sl ? 'PC+n' : '');
-      dpT('rdt', red ? 'PC ← ' + hex8(p.redirect) + ' (Sprung/Ausnahme in EX)' : '');
+      dpT('mxs', red ? TR('Ziel|Sprung') : sl && sl.state === 'stalled' ? TR('PC hält') : sl ? 'PC+n' : '');
+      dpT('rdt', red ? 'PC ← ' + TR('{0} (Sprung/Ausnahme in EX)', hex8(p.redirect)) : '');
       dpBox('pc', on); dpBox('fl', on); dpBox('ad', on); dpBox('mx', on || red);
       if (on) {
         dpSetW('pc_fl', 1); dpSetW('pc_ad', 1); dpSetW('fl_b0', 1);
@@ -1961,7 +1970,7 @@ ${CONSOLE_JS}
       dpT('dwr', dp && dp.dests.length ? dp.dests.join(', ') : '–');
       dpT('dimm', dp && dp.imm !== undefined ? '#' + dp.imm : '–');
       dpT('rpAt', ''); dpT('rpBt', '');
-      dpT('dstall', sl && sl.state === 'stalled' ? '⏸ Wartetakt (Hazard): ID hält den Befehl fest' : '');
+      dpT('dstall', sl && sl.state === 'stalled' ? TR('⏸ Wartetakt (Hazard): ID hält den Befehl fest') : '');
       dpBox('dec', on); dpBox('imm', on && dp.imm !== undefined);
       if (on) {
         dpSetW('b0_dec', 1); dpSetW('dec_b1', 1);
@@ -1969,7 +1978,7 @@ ${CONSOLE_JS}
         [['rpA', 'rpAt', 676, 294], ['rpB', 'rpBt', 664, 322]].forEach((pt, k) => {
           const r = dp.reads[k]; if (!r) return;
           const row = regRow(r.label);
-          dpT(pt[1], (k === 0 ? 'Lesen 1: ' : 'Lesen 2: ') + r.label + ' = ' + hex8(r.value));
+          dpT(pt[1], TR('Lesen {0}:', k + 1) + ' ' + r.label + ' = ' + hex8(r.value));
           if (row >= 0) {
             rdRows.add(row);
             DP.w[pt[0]].setAttribute('d', 'M290 ' + pt[3] + ' H' + pt[2] + ' V' + (276 + row * 22) + ' H686');
@@ -1984,16 +1993,16 @@ ${CONSOLE_JS}
       const sl = S[2], on = live(sl) && sl.dp.executed;
       const dp = sl ? sl.dp : null;
       dpT('aluop', on ? dp.op : '–');
-      dpT('la', 'A'); dpT('lb', 'B'); dpT('lr', 'Ergebnis');
+      dpT('la', 'A'); dpT('lb', 'B'); dpT('lr', TR('Ergebnis'));
       dpT('va', '–'); dpT('vb', '–'); dpT('vr', '–'); dpT('vf', '–');
       dpT('mAs', 'ID/EX'); dpT('mBs', 'ID/EX');
-      dpT('brt', on && sl.kind === 'branch' ? (dp.taken ? 'genommen → ' + hex8(dp.target) : 'nicht genommen') : 'kein Sprung');
+      dpT('brt', on && sl.kind === 'branch' ? (dp.taken ? TR('genommen → {0}', hex8(dp.target)) : TR('nicht genommen')) : TR('kein Sprung'));
       if (on) {
         dpBox('alu', true); dpBox('vals', true); dpBox('br', sl.kind === 'branch');
         if (dp.opA) { dpT('la', 'A (' + dp.opA.label + ')'); dpT('va', hex8(dp.opA.value)); dpBox('mA', true); dpSetW('mA_alu', 1); }
         if (dp.opB) { dpT('lb', 'B (' + dp.opB.label + ')'); dpT('vb', hex8(dp.opB.value)); dpBox('mB', true); dpSetW('mB_alu', 1); }
-        if (dp.result) { dpT('lr', 'Ergebnis (' + dp.result.label + ')'); dpT('vr', hex8(dp.result.value)); dpSetW('alu_val', 1); }
-        if (dp.flagsOut) dpT('vf', flagTxt(dp.flagsOut) + ' (neu)'); else dpT('vf', 'unverändert');
+        if (dp.result) { dpT('lr', TR('Ergebnis') + ' (' + dp.result.label + ')'); dpT('vr', hex8(dp.result.value)); dpSetW('alu_val', 1); }
+        if (dp.flagsOut) dpT('vf', flagTxt(dp.flagsOut) + ' ' + TR('(neu)')); else dpT('vf', TR('unverändert'));
         dpSetW('alu_b2', 1);
         if (dp.opA) dpSetW('b1_mA', dp.fwdA ? 0 : 1);
         if (dp.opB) dpSetW('b1_mB', dp.fwdB ? 0 : 1);
@@ -2008,15 +2017,15 @@ ${CONSOLE_JS}
       const sl = S[3], on = live(sl) && sl.dp.executed;
       const m = on ? sl.dp.mem : null;
       for (let k = 0; k < 4; k++) dpT('srw' + k, '');
-      dpT('ma', '–'); dpT('mal', 'Adresse');
-      dpT('srt', 'Datenspeicher'); dpT('srm', on ? 'kein Speicherzugriff' : '–');
+      dpT('ma', '–'); dpT('mal', TR('Adresse'));
+      dpT('srt', TR('Datenspeicher')); dpT('srm', on ? TR('kein Speicherzugriff') : '–');
       if (m) {
-        const reg = m.addr >= 0x20000000 && m.addr < 0x40000000 ? 'SRAM' : m.addr >= 0x08000000 && m.addr < 0x10000000 ? 'Flash' : m.addr >= 0x40000000 ? 'Peripherie' : 'Speicher';
-        dpT('srt', 'Datenspeicher (' + reg + ')');
-        dpT('ma', hex8(m.addr)); dpT('mal', m.viaSp ? 'Adresse (aus SP)' : 'Adresse');
-        dpT('srm', (m.load ? 'LESEN' : 'SCHREIBEN') + ' · ' + (m.words.length > 1 ? m.words.length + ' Wörter' : m.size + ' Byte'));
+        const reg = memKind(m.addr);
+        dpT('srt', TR('Datenspeicher') + ' (' + reg + ')');
+        dpT('ma', hex8(m.addr)); dpT('mal', m.viaSp ? TR('Adresse (aus SP)') : TR('Adresse'));
+        dpT('srm', memAcc(m));
         m.words.slice(0, 4).forEach((w, k) => {
-          if (m.words.length > 4 && k === 3) { dpT('srw3', '… +' + (m.words.length - 3) + ' weitere'); return; }
+          if (m.words.length > 4 && k === 3) { dpT('srw3', TR('… +{0} weitere', m.words.length - 3)); return; }
           dpT('srw' + k, hex8(m.addr + 4 * k) + '  ' + w.label + ' = ' + hexN(w.value, m.size));
         });
         dpBox('mad', true); dpBox('sr', true);
@@ -2034,12 +2043,12 @@ ${CONSOLE_JS}
       dpT('wbs', ''); dpT('wms', '');
       if (on) {
         const w = sl.dp.writes.map((x) => x.label + ' ← ' + hex8(x.value));
-        if (sl.dp.flagsOut) w.push('Flags NZCV ← ' + flagTxt(sl.dp.flagsOut));
-        if (!w.length) dpT('wbw0', 'schreibt kein Register');
+        if (sl.dp.flagsOut) w.push(TR('Flags NZCV') + ' ← ' + flagTxt(sl.dp.flagsOut));
+        if (!w.length) dpT('wbw0', TR('schreibt kein Register'));
         w.slice(0, 4).forEach((x, k) => dpT('wbw' + k, x));
         const fromMem = sl.kind === 'load';
-        dpT('wbs', w.length ? (fromMem ? 'Quelle: Lesewert aus dem Speicher' : 'Quelle: ALU-Ergebnis') : '');
-        dpT('wms', w.length ? (fromMem ? 'Speicher' : 'ALU') : '');
+        dpT('wbs', w.length ? (fromMem ? TR('Quelle: Lesewert aus dem Speicher') : TR('Quelle: ALU-Ergebnis')) : '');
+        dpT('wms', w.length ? (fromMem ? TR('Speicher') : 'ALU') : '');
         dpBox('wb', true); dpBox('wmx', w.length > 0);
         if (w.length) { dpSetW('b3_mx', 1); dpSetW('mx_wb', 1); dpSetW('wr', 1); }
         sl.dp.writes.forEach((x) => { const r = regRow(x.label); if (r >= 0) wrRows.add(r); });
@@ -2049,16 +2058,16 @@ ${CONSOLE_JS}
     // ---- Pipeline-Register
     {
       const a = S[1], b = S[2], c = S[3], d = S[4];
-      dpT('bar0', live(a) ? 'Befehl ' + a.hex + ' (' + a.text + ') · PC ' + hex8(a.addr) : '–');
+      dpT('bar0', live(a) ? TR('Befehl') + ' ' + a.hex + ' (' + a.text + ') · PC ' + hex8(a.addr) : '–');
       dpBox('bar0', live(a));
       const ex = live(b) && b.dp.executed ? b.dp : null;
-      dpT('bar1', ex ? 'A = ' + (ex.opA ? hex8(ex.opA.value) : '–') + ' · B = ' + (ex.opB ? hex8(ex.opB.value) : '–') + ' · Ziel: ' + (ex.dests.length ? ex.dests.join(', ') : 'kein Register') : '–');
+      dpT('bar1', ex ? 'A = ' + (ex.opA ? hex8(ex.opA.value) : '–') + ' · B = ' + (ex.opB ? hex8(ex.opB.value) : '–') + ' · ' + TR('Ziel: {0}', ex.dests.length ? ex.dests.join(', ') : TR('kein Register')) : '–');
       dpBox('bar1', !!ex);
       const me = live(c) && c.dp.executed ? c.dp : null;
-      dpT('bar2', me ? (me.result ? me.result.label + ' = ' + hex8(me.result.value) : 'kein ALU-Ergebnis') + (me.mem && !me.mem.load ? ' · Schreibdaten: ' + me.mem.words.map((x) => x.label).join(', ') : '') : '–');
+      dpT('bar2', me ? (me.result ? me.result.label + ' = ' + hex8(me.result.value) : TR('kein ALU-Ergebnis')) + (me.mem && !me.mem.load ? ' · ' + TR('Schreibdaten: {0}', me.mem.words.map((x) => x.label).join(', ')) : '') : '–');
       dpBox('bar2', !!me);
       const wb = live(d) && d.dp.executed ? d.dp : null;
-      dpT('bar3', wb ? (wb.writes.length ? wb.writes.map((x) => x.label + ' = ' + hex8(x.value)).join(', ') : 'nichts zu schreiben') : '–');
+      dpT('bar3', wb ? (wb.writes.length ? wb.writes.map((x) => x.label + ' = ' + hex8(x.value)).join(', ') : TR('nichts zu schreiben')) : '–');
       dpBox('bar3', !!wb);
     }
 
@@ -2067,7 +2076,7 @@ ${CONSOLE_JS}
       const row = DP.rows[i]; if (!row) return;
       row.nm.textContent = r.name; row.vl.textContent = hex8(r.value);
       row.pe.textContent = r.pending !== undefined ? '→' + hex8(r.pending) : '';
-      row.tg.textContent = (rdRows.has(i) ? 'L' : '') + (wrRows.has(i) ? 'S' : '');
+      row.tg.textContent = (rdRows.has(i) ? TR('L|gelesen') : '') + (wrRows.has(i) ? TR('S|geschrieben') : '');
       row.rect.setAttribute('class', 'rfr' + (rdRows.has(i) ? ' rd' : '') + (wrRows.has(i) ? ' wr' : '') + (r.changed ? ' chg' : '') + (r.pending !== undefined ? ' pend' : ''));
       row.nm.setAttribute('class', 'm small' + (r.name === 'SP' ? ' bold' : ''));
     });
@@ -2076,8 +2085,8 @@ ${CONSOLE_JS}
   // ---------- Schaltbild „Einfach“ (seit 0.14.0) ----------
   // Fünf Stufen nebeneinander, 7 Blöcke, ohne Multiplexer und Pipeline-Register. Daten wie im ausführlichen Bild.
   const SD = { t: {}, w: {}, b: {} };
-  (function buildSimple() {
-    const svg = $('sdp');
+  function buildSimple() {
+    const svg = $('sdp'); svg.textContent = '';
     const defs = el('defs', {}, svg);
     for (let k = 0; k < 4; k++) {
       const m = el('marker', { id: 'sah' + k, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 11, markerHeight: 11, markerUnits: 'userSpaceOnUse', orient: 'auto' }, defs);
@@ -2089,7 +2098,7 @@ ${CONSOLE_JS}
       const cx = COLX[i] + COLW[i] / 2;
       el('rect', { x: COLX[i], y: 0, width: COLW[i], height: 480, rx: 6, class: 'band band' + i, fill: DPCOL[i], 'fill-opacity': 0.09 }, gBg);
       el('rect', { x: COLX[i] + 10, y: 10, width: COLW[i] - 20, height: 28, rx: 5, fill: DPCOL[i] }, gB);
-      el('text', { x: cx, y: 29, 'text-anchor': 'middle', class: 'chip' }, gT).textContent = DPNAME[i];
+      el('text', { x: cx, y: 29, 'text-anchor': 'middle', class: 'chip' }, gT).textContent = dpName(i);
       SD.t['h' + i] = el('text', { x: cx, y: 62, 'text-anchor': 'middle', class: 'ins' }, gT);
       SD.t['hs' + i] = el('text', { x: cx, y: 80, 'text-anchor': 'middle', class: 'small' }, gT);
     }
@@ -2122,23 +2131,24 @@ ${CONSOLE_JS}
     // Blöcke
     box('pc', 30, 118, 140, 56); tx(null, 100, 140, 'PC', 'bold small'); tx('pcv', 100, 162, '–', 'm');
     tx('addl', 182, 129, '+2', 'tiny');
-    box('fl', 20, 230, 160, 82); tx(null, 100, 252, 'Programmspeicher', 'bold small'); tx(null, 100, 270, '(Flash)', 'dim small'); tx('flv', 100, 296, '–', 'm');
-    box('dec', 225, 230, 175, 82); tx(null, 312, 252, 'Befehlsdekoder', 'bold small'); tx('dop', 312, 274, '–', 'm'); tx('dinf', 312, 298, '', 'dim small');
-    tx(null, 416, 211, 'Konstante', 'dim tiny');
+    box('fl', 20, 230, 160, 82); tx(null, 100, 252, TR('Programmspeicher'), 'bold small'); tx(null, 100, 270, '(Flash)', 'dim small'); tx('flv', 100, 296, '–', 'm');
+    box('dec', 225, 230, 175, 82); tx(null, 312, 252, TR('Befehlsdekoder'), 'bold small'); tx('dop', 312, 274, '–', 'm'); tx('dinf', 312, 298, '', 'dim small');
+    tx(null, 416, 211, TR('Konstante'), 'dim tiny');
     SD.jn = el('circle', { cx: 440, cy: 240, r: 3, class: 'jn' }, gW);
-    box('rf', 225, 340, 175, 110); tx(null, 312, 360, 'Registerdatei', 'bold small'); tx(null, 312, 377, 'r0 … r12, SP, LR, PC', 'dim tiny');
+    box('rf', 225, 340, 175, 110); tx(null, 312, 360, TR('Registerdatei'), 'bold small'); tx(null, 312, 377, 'r0 … r12, SP, LR, PC', 'dim tiny');
     tx('rf1', 312, 398, '', 'm tiny'); tx('rf2', 312, 415, '', 'm tiny'); tx('rf3', 312, 436, '', 'm tiny');
     SD.b.alu = el('polygon', { points: '470,200 600,232 600,288 470,320 470,276 486,260 470,244', class: 'bx' }, gB);
     tx(null, 530, 234, 'ALU', 'bold small'); tx('aop', 532, 252, '–', 'm tiny'); tx('ar1', 532, 269, '', 'm tiny'); tx('ar2', 532, 285, '', 'm tiny');
-    box('mem', 690, 210, 150, 100); tx('mt', 765, 236, 'Datenspeicher', 'bold small'); tx('mr', 765, 254, '', 'dim small');
+    box('mem', 690, 210, 150, 100); tx('mt', 765, 236, TR('Datenspeicher'), 'bold small'); tx('mr', 765, 254, '', 'dim small');
     tx('m1', 765, 278, '–', 'small'); tx('m2', 765, 296, '', 'm tiny');
-    box('wb', 895, 210, 180, 100); tx(null, 985, 236, 'Zurückschreiben', 'bold small');
+    box('wb', 895, 210, 180, 100); tx(null, 985, 236, TR('Zurückschreiben'), 'bold small');
     tx('w1', 985, 262, '', 'm tiny'); tx('w2', 985, 280, '', 'm tiny'); tx('w3', 985, 298, '', 'dim small');
-    tx('bypl', 800, 344, 'Ergebnis ohne Speicher', 'dim tiny');
+    tx('bypl', 800, 344, TR('Ergebnis ohne Speicher'), 'dim tiny');
     tx('fwl', 700, 424, '', 'small');
     tx('brl', 545, 150, '', 'bad small'); tx('brl2', 545, 166, '', 'bad small');
     SD.t.brl.setAttribute('text-anchor', 'start'); SD.t.brl2.setAttribute('text-anchor', 'start');
-  })();
+  }
+  buildSimple();
   function sdW(name, st) {
     const p = SD.w[name];
     if (p.dataset.hide && st === 0) { p.setAttribute('class', 'w s0 hid'); p.removeAttribute('marker-end'); return; }
@@ -2158,8 +2168,8 @@ ${CONSOLE_JS}
     const live = (sl) => !!sl && sl.state !== 'flushed';
     p.stages.forEach((st, i) => {
       const sl = st.slot;
-      sdT('h' + i, sl ? cut(sl.text, i === 2 ? 26 : 24) : st.bubble ? 'Bubble' : 'leer');
-      sdT('hs' + i, !sl ? (st.bubble === 'stall' ? 'Wartetakt' : st.bubble === 'flush' ? 'verworfen' : '') : sl.state === 'flushed' ? 'verworfen' : sl.state === 'stalled' ? 'wartet' : '');
+      sdT('h' + i, sl ? cut(sl.text, i === 2 ? 26 : 24) : st.bubble ? 'Bubble' : TR('leer'));
+      sdT('hs' + i, !sl ? (st.bubble === 'stall' ? TR('Wartetakt') : st.bubble === 'flush' ? TR('verworfen') : '') : sl.state === 'flushed' ? TR('verworfen') : sl.state === 'stalled' ? TR('wartet') : '');
       const cls = sl && sl.state === 'flushed' ? ' bad' : (sl && sl.state === 'stalled') || st.bubble === 'stall' ? ' warn' : !sl ? ' dim' : '';
       SD.t['h' + i].setAttribute('class', 'ins' + cls);
       SD.t['hs' + i].setAttribute('class', 'small' + (cls || ' dim'));
@@ -2177,11 +2187,11 @@ ${CONSOLE_JS}
     {
       const sl = S[1], on = live(sl), dp = sl ? sl.dp : null;
       sdT('dop', dp ? dp.op : '–');
-      if (dp) sdT('dinf', dp.dests.length ? 'Ziel ' + dp.dests.join(', ') + (dp.imm !== undefined ? ' · #' + dp.imm : '') : dp.imm !== undefined ? 'Konstante #' + dp.imm : '');
+      if (dp) sdT('dinf', dp.dests.length ? TR('Ziel {0}', dp.dests.join(', ')) + (dp.imm !== undefined ? ' · #' + dp.imm : '') : dp.imm !== undefined ? TR('Konstante') + ' #' + dp.imm : '');
       sdBox('dec', on);
       if (on) {
         sdW('dec_rf', dp.reads.length ? 1 : 0);
-        dp.reads.slice(0, 2).forEach((r, k) => sdT('rf' + (k + 1), 'liest ' + r.label + ' = ' + hex8(r.value)));
+        dp.reads.slice(0, 2).forEach((r, k) => sdT('rf' + (k + 1), TR('liest') + ' ' + r.label + ' = ' + hex8(r.value)));
         if (dp.reads.length) sdBox('rf', true);
       }
     }
@@ -2197,7 +2207,7 @@ ${CONSOLE_JS}
         if (dp.opB) sdW(isImm(dp.opB) ? 'imm' : 'rfB', dp.fwdB && !isImm(dp.opB) ? 0 : 1);
         SD.jn.setAttribute('class', 'jn' + ((dp.opA && isImm(dp.opA)) || (dp.opB && isImm(dp.opB)) ? ' on' : ''));
         if (sl.kind === 'branch') {
-          sdT('ar1', dp.taken ? 'Sprung' : 'kein Sprung');
+          sdT('ar1', dp.taken ? TR('Sprung') : TR('kein Sprung'));
           if (dp.taken) sdT('ar2', '→ ' + hex8(dp.target));
         } else if (dp.result) {
           sdT('ar1', dp.result.label + ' =');
@@ -2209,24 +2219,24 @@ ${CONSOLE_JS}
           SD.w.fw.setAttribute('d', 'M' + (fromMem ? 765 : 930) + ' 312 V430 H520 V310');
           sdW('fw', 2);
           const lbl = dp.fwdA ? dp.opA.label : dp.opB.label;
-          sdT('fwl', 'Forwarding aus ' + (fromMem ? 'MEM' : 'WB') + ': ' + lbl + ' ist schon fertig');
+          sdT('fwl', TR('Forwarding aus {0}: {1} ist schon fertig', fromMem ? 'MEM' : 'WB', lbl));
           SD.t.fwl.setAttribute('class', 'small fwt');
         }
       }
     }
     if (p.redirect !== null && p.redirect !== undefined) {
-      sdW('br', 3); sdT('brl', 'Sprungziel'); sdT('brl2', '→ ' + hex8(p.redirect));
+      sdW('br', 3); sdT('brl', TR('Sprungziel')); sdT('brl2', '→ ' + hex8(p.redirect));
     }
     // MEM
     {
       const sl = S[3], on = live(sl) && sl.dp.executed;
       const m = on ? sl.dp.mem : null;
-      sdT('m1', on ? 'nicht benutzt' : '–'); sdT('mt', 'Datenspeicher');
+      sdT('m1', on ? TR('nicht benutzt') : '–'); sdT('mt', TR('Datenspeicher'));
       SD.t.m1.setAttribute('class', 'small' + (on && !m ? ' dim' : ''));
       if (m) {
-        const reg = m.addr >= 0x20000000 && m.addr < 0x40000000 ? 'SRAM' : m.addr >= 0x08000000 && m.addr < 0x10000000 ? 'Flash' : m.addr >= 0x40000000 ? 'Peripherie' : 'Speicher';
+        const reg = memKind(m.addr);
         sdT('mr', '(' + reg + ')');
-        sdT('m1', (m.load ? 'LESEN' : 'SCHREIBEN') + ' · ' + (m.words.length > 1 ? m.words.length + ' Wörter' : m.size + ' Byte'));
+        sdT('m1', memAcc(m));
         sdT('m2', hex8(m.addr));
         sdBox('mem', true); sdW('alu_out', 1); sdW('alu_mem', 1);
         if (m.load) sdW('mem_wb', 1);
@@ -2240,9 +2250,9 @@ ${CONSOLE_JS}
       if (on) {
         const w = sl.dp.writes.map((x) => x.label + ' ← ' + hex8(x.value));
         if (sl.dp.flagsOut) w.push('NZCV ← ' + flagTxt(sl.dp.flagsOut));
-        sdT('w1', w[0] || 'schreibt nichts');
+        sdT('w1', w[0] || TR('schreibt nichts'));
         if (w[1]) sdT('w2', w.length > 2 ? w[1] + ' …' : w[1]);
-        sdT('w3', sl.dp.writes.length ? 'in die Registerdatei' : '');
+        sdT('w3', sl.dp.writes.length ? TR('in die Registerdatei') : '');
         sdBox('wb', true);
         if (sl.dp.writes.length) {
           sdW('wb_rf', 1); sdBox('rf', true);
@@ -2264,29 +2274,29 @@ ${CONSOLE_JS}
   pDetail(!!(vscode.getState() || {}).pfull);
 
   // ---------- Pipeline-Ansicht (Lehrbuchmodell) ----------
-  const STG = ['IF', 'ID', 'EX', 'MEM', 'WB'];
-  const STG_SUB = ['Befehl holen', 'Dekodieren', 'Ausführen', 'Speicher', 'Zurückschreiben'];
   const pstageBox = [];
-  (function buildStages() {
-    const box = $('p-stages');
+  function buildStages() {
+    const box = $('p-stages'), sub = stgSub(); box.textContent = ''; pstageBox.length = 0;
     STG.forEach((n, i) => {
       const d = document.createElement('div'); d.className = 'pstg'; d.dataset.i = String(i);
       const h = document.createElement('h4'); h.textContent = n;
-      const sm = document.createElement('small'); sm.textContent = STG_SUB[i]; h.appendChild(sm);
+      const sm = document.createElement('small'); sm.textContent = sub[i]; h.appendChild(sm);
       const c = document.createElement('div'); c.className = 'pcard empty';
       d.appendChild(h); d.appendChild(c); box.appendChild(d); pstageBox.push(c);
     });
-  })();
+  }
+  buildStages();
   let playTimer = null;
+  function playText() { $('p-play').textContent = playTimer ? TR('⏸ Anhalten') : TR('▶ Abspielen'); }
   function stopPlay() {
     if (playTimer) { clearInterval(playTimer); playTimer = null; }
-    $('p-play').textContent = '▶ Abspielen';
+    playText();
   }
   function startPlay() {
     stopPlay();
     const per = Number($('p-speed').value) || 2;
     playTimer = setInterval(() => post('pstep', 1), Math.round(1000 / per));
-    $('p-play').textContent = '⏸ Anhalten';
+    playText();
   }
   $('p-clk').onclick = () => post('pstep', 1);
   $('p-ins').onclick = () => post('pinstr');
@@ -2301,7 +2311,7 @@ ${CONSOLE_JS}
     if (!sl) {
       if (st.bubble) {
         card.className = 'pcard bubble ' + st.bubble;
-        card.textContent = st.bubble === 'stall' ? 'Bubble (Wartetakt)' : 'Bubble (verworfen)';
+        card.textContent = st.bubble === 'stall' ? TR('Bubble (Wartetakt)') : TR('Bubble (verworfen)');
       } else { card.className = 'pcard empty'; card.textContent = '–'; }
       return;
     }
@@ -2332,23 +2342,22 @@ ${CONSOLE_JS}
     const p = s.pipeline;
     if (p) $('p-mode').value = p.mode;
     $('p-hint').textContent = s.state === 'running'
-      ? 'Die Simulation läuft in Echtzeit. „Takt“ hält sie an und führt ab dem aktuellen Stand im Lehrbuchmodell weiter.'
-      : 'Jeder Takt schiebt alle Befehle eine Stufe weiter. Der Befehl wird beim Eintritt in EX vom echten Emulator ausgeführt. Die Registerdatei im Diagramm zeigt, was bis WB geschrieben ist; gelb markierte Werte (→) sind schon berechnet, aber noch nicht zurückgeschrieben. Deshalb ist der SP im Assembler dem Modell bis zu 2 Takte voraus.';
+      ? TR('Die Simulation läuft in Echtzeit. „Takt“ hält sie an und führt ab dem aktuellen Stand im Lehrbuchmodell weiter.')
+      : TR('Jeder Takt schiebt alle Befehle eine Stufe weiter. Der Befehl wird beim Eintritt in EX vom echten Emulator ausgeführt. Die Registerdatei im Diagramm zeigt, was bis WB geschrieben ist; gelb markierte Werte (→) sind schon berechnet, aber noch nicht zurückgeschrieben. Deshalb ist der SP im Assembler dem Modell bis zu 2 Takte voraus.');
     if (!p) return;
     if ($('p-full-box').hidden) updateSimple(p); else updateDatapath(p);
     p.stages.forEach((st, i) => fillCard(pstageBox[i], st));
     const stats = $('p-stats'); stats.textContent = '';
-    [['Takt', String(p.cycle)], ['Befehle fertig (WB)', String(p.retired)],
-     ['Takte pro Befehl', p.cpi == null ? '–' : p.cpi.toFixed(2).replace('.', DEC)],
-     ['Wartetakte (Stall)', String(p.stallCycles)], ['verworfene Befehle', String(p.flushedInsns)],
-     ['nächster Fetch', hex8(p.fetchPc)], ['echte M0+-Zyklen', s.cycles.toLocaleString(LOC)]]
+    [[TR('Takt'), String(p.cycle)], [TR('Befehle fertig (WB)'), String(p.retired)],
+     [TR('Takte pro Befehl'), p.cpi == null ? '–' : p.cpi.toFixed(2).replace('.', DEC)],
+     [TR('Wartetakte (Stall)'), String(p.stallCycles)], [TR('verworfene Befehle'), String(p.flushedInsns)],
+     [TR('nächster Fetch'), hex8(p.fetchPc)], [TR('echte M0+-Zyklen'), s.cycles.toLocaleString(LOC)]]
       .forEach((x) => { const e = document.createElement('span'); e.textContent = x[0] + ': '; const b = document.createElement('b'); b.textContent = x[1]; e.appendChild(b); stats.appendChild(e); });
     const ev = $('p-events'); ev.textContent = '';
-    const lines = p.events.length ? p.events : [p.cycle === 0 ? 'Noch kein Takt ausgeführt. „Takt“ startet das Fließband.' : 'Nichts Besonderes: jeder Befehl rückt eine Stufe weiter.'];
-    lines.forEach((l) => {
+    const lines = p.events.length ? p.events : [p.cycle === 0 ? TR('Noch kein Takt ausgeführt. „Takt“ startet das Fließband.') : TR('Nichts Besonderes: jeder Befehl rückt eine Stufe weiter.')];
+    lines.forEach((l, i) => {
       const li = document.createElement('li'); li.textContent = l;
-      if (/^Stall|Hazard/.test(l)) li.className = 'warn';
-      if (/verworfen|Ausnahme|angehalten|BKPT|Lockup/.test(l)) li.className = 'bad';
+      li.className = (p.events.length && p.eventCls[i]) || '';
       ev.appendChild(li);
     });
     // Registerdatei
@@ -2364,7 +2373,7 @@ ${CONSOLE_JS}
     // Mehrtaktdiagramm
     const tb = $('p-diag'); tb.textContent = '';
     const head = document.createElement('tr');
-    const h0 = document.createElement('th'); h0.textContent = 'Takt'; head.appendChild(h0);
+    const h0 = document.createElement('th'); h0.textContent = TR('Takt'); head.appendChild(h0);
     p.columns.forEach((c, i) => { const h = document.createElement('th'); h.textContent = String(c); if (i === p.columns.length - 1) h.className = 'cur'; head.appendChild(h); });
     tb.appendChild(head);
     p.rows.forEach((r) => {
@@ -2379,6 +2388,7 @@ ${CONSOLE_JS}
   // ---------- Speicher-Ansicht ----------
   let memBase = 0x08000000; // Codespeicher öffnet mit dem Flash (seit 0.14.0)
   let memPrev = null; // { base, bytes, vars }
+  let memSeen = null; // { key, prev }: Kommt derselbe Stand noch einmal (z. B. nach dem Umschalten der Sprache), bleiben die Markierungen
   const hexRows = [];
   (function buildHex() {
     const box = $('m-hex');
@@ -2395,7 +2405,7 @@ ${CONSOLE_JS}
   })();
   function gotoMem(addr) {
     memBase = (Math.max(0, Math.min(0xffffff00, addr)) & ~15) >>> 0;
-    memPrev = null;
+    memPrev = null; memSeen = null;
     post('mview', memBase);
   }
   $('m-sram').onclick = () => { $('m-follow').checked = false; gotoMem(0x20000000); };
@@ -2406,7 +2416,7 @@ ${CONSOLE_JS}
   $('m-next').onclick = () => { $('m-follow').checked = false; gotoMem(memBase + 256); };
   function goInput() {
     const t = $('m-addr').value.trim().replace(/^0x/i, '');
-    if (!/^[0-9a-fA-F]{1,8}$/.test(t)) { $('m-region').textContent = 'Ungültige Adresse – bitte hexadezimal, z. B. 0x20000000'; return; }
+    if (!/^[0-9a-fA-F]{1,8}$/.test(t)) { $('m-region').textContent = TR('Ungültige Adresse – bitte hexadezimal, z. B. 0x20000000'); return; }
     $('m-follow').checked = false;
     gotoMem(parseInt(t, 16));
   }
@@ -2422,6 +2432,8 @@ ${CONSOLE_JS}
     }
     if (w.base !== memBase) return; // Antwort für eine ältere Anfrage
     const still = s.state !== 'running';
+    const key = still ? JSON.stringify([w.base, w.bytes, m.vars.map(td_text)]) : '';
+    if (still && memSeen && memSeen.key === key) memPrev = memSeen.prev; else memSeen = still ? { key: key, prev: memPrev } : null;
     const same = memPrev && memPrev.base === w.base;
     const owner = new Array(w.length).fill(-1);
     // engere (kleinere) Bereiche gewinnen; Variablen vor Funktionen
@@ -2445,20 +2457,20 @@ ${CONSOLE_JS}
       }
       row.t.textContent = ascii;
     }
-    $('m-region').textContent = w.region ? w.region + ' · ' + hex8(w.base) + ' – ' + hex8(w.base + w.length - 1) : 'nicht abgebildeter Adressbereich (Zugriff würde einen HardFault auslösen)';
+    $('m-region').textContent = w.region ? w.region + ' · ' + hex8(w.base) + ' – ' + hex8(w.base + w.length - 1) : TR('nicht abgebildeter Adressbereich (Zugriff würde einen HardFault auslösen)');
     // Variablen
     const vt = $('m-vars');
     vt.textContent = '';
     const head = document.createElement('tr');
-    ['Variable', 'Adresse', 'Größe', 'Wert'].forEach((h) => { const th = document.createElement('th'); th.textContent = h; head.appendChild(th); });
+    ['Variable', TR('Adresse'), TR('Größe'), TR('Wert')].forEach((h) => { const th = document.createElement('th'); th.textContent = h; head.appendChild(th); });
     vt.appendChild(head);
     const pv = memPrev && memPrev.vars;
     if (!m.vars.length) {
       const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 4; td.style.opacity = '.7';
-      td.textContent = 'Keine Variablen im ELF gefunden.'; tr.appendChild(td); vt.appendChild(tr);
+      td.textContent = TR('Keine Variablen im ELF gefunden.'); tr.appendChild(td); vt.appendChild(tr);
     }
     m.vars.forEach((v) => {
-      const tr = document.createElement('tr'); tr.className = 'vrow'; tr.title = 'Zur Variable springen';
+      const tr = document.createElement('tr'); tr.className = 'vrow'; tr.title = TR('Zur Variable springen');
       tr.onclick = () => { $('m-follow').checked = false; gotoMem(v.address); };
       const cells = [v.name, hex8(v.address), v.size + ' B'];
       cells.forEach((t) => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
@@ -2478,20 +2490,22 @@ ${CONSOLE_JS}
   }
 
   // ---------- Stack-Ansicht ----------
-  let stkPrev = null;
+  let stkPrev = null, stkSeen = null;   // stkSeen wie memSeen
   function updateStack(s) {
     if ($('tab-dbg').hidden || $('sub-stack').hidden || !s.stack) return;
     const k = s.stack;
     const still = s.state !== 'running';
+    const key = still ? JSON.stringify([k.sp, k.words.map((w) => w.value)]) : '';
+    if (still && stkSeen && stkSeen.key === key) stkPrev = stkSeen.prev; else stkSeen = still ? { key: key, prev: stkPrev } : null;
     const warn = $('s-warn');
-    if (k.state === 'overflow') { warn.hidden = false; warn.textContent = 'Stack-Überlauf: Der SP liegt unter dem Ende der globalen Variablen (' + hex8(k.dataEnd) + '). Der Stack überschreibt Variablen oder den Heap.'; }
-    else if (k.state === 'outside') { warn.hidden = false; warn.textContent = 'Der SP (' + hex8(k.sp) + ') zeigt nicht ins RAM (oder ist nicht durch 4 teilbar). Ein Zugriff über den Stack würde einen HardFault auslösen.'; }
+    if (k.state === 'overflow') { warn.hidden = false; warn.textContent = TR('Stack-Überlauf: Der SP liegt unter dem Ende der globalen Variablen ({0}). Der Stack überschreibt Variablen oder den Heap.', hex8(k.dataEnd)); }
+    else if (k.state === 'outside') { warn.hidden = false; warn.textContent = TR('Der SP ({0}) zeigt nicht ins RAM (oder ist nicht durch 4 teilbar). Ein Zugriff über den Stack würde einen HardFault auslösen.', hex8(k.sp)); }
     else warn.hidden = true;
     const sum = $('s-sum'); sum.textContent = '';
     const dec = (n) => n.toLocaleString(LOC);
-    [['SP', hex8(k.sp)], ['Stack-Anfang', hex8(k.top)], ['belegt', dec(k.usedBytes) + ' Byte'],
-     ['frei bis Variablen/Heap', k.freeBytes === null ? '–' : dec(k.freeBytes) + ' Byte'],
-     ['tiefster beobachteter SP', k.deepestSp === null ? '–' : hex8(k.deepestSp) + ' (' + dec(k.top - k.deepestSp) + ' Byte)']]
+    [['SP', hex8(k.sp)], [TR('Stack-Anfang'), hex8(k.top)], [TR('belegt'), byteN(dec(k.usedBytes))],
+     [TR('frei bis Variablen/Heap'), k.freeBytes === null ? '–' : byteN(dec(k.freeBytes))],
+     [TR('tiefster beobachteter SP'), k.deepestSp === null ? '–' : hex8(k.deepestSp) + ' (' + byteN(dec(k.top - k.deepestSp)) + ')']]
       .forEach((x) => { const e = document.createElement('span'); e.textContent = x[0] + ': '; const b = document.createElement('b'); b.textContent = x[1]; e.appendChild(b); sum.appendChild(e); });
     // RAM-Balken
     const bar = $('s-bar'); bar.textContent = '';
@@ -2500,20 +2514,20 @@ ${CONSOLE_JS}
     const spC = Math.max(k.ramBase, Math.min(k.sp, k.ramEnd));
     const stackPart = Math.max(0, k.top - spC);
     const freePart = Math.max(0, total - dataPart - stackPart - Math.max(0, k.ramEnd - k.top));
-    [['rb-data', dataPart, 'globale Variablen / Heap: ' + dec(dataPart) + ' Byte'], ['rb-free', freePart, 'frei: ' + dec(freePart) + ' Byte'], ['rb-stack', stackPart, 'Stack: ' + dec(stackPart) + ' Byte']]
+    [['rb-data', dataPart, TR('globale Variablen / Heap') + ': ' + byteN(dec(dataPart))], ['rb-free', freePart, TR('frei') + ': ' + byteN(dec(freePart))], ['rb-stack', stackPart, 'Stack: ' + byteN(dec(stackPart))]]
       .forEach((x) => { const d = document.createElement('div'); d.className = x[0]; d.style.width = (100 * x[1] / total) + '%'; d.title = x[2]; bar.appendChild(d); });
     // Wörter, hohe Adressen oben
     const tb = $('s-tab'); tb.textContent = '';
     const hr = document.createElement('tr');
-    ['Adresse', 'SP +', 'Wert', 'Deutung'].forEach((h) => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
+    [TR('Adresse'), 'SP +', TR('Wert'), TR('Deutung')].forEach((h) => { const th = document.createElement('th'); th.textContent = h; hr.appendChild(th); });
     tb.appendChild(hr);
     if (k.truncated) {
       const tr = document.createElement('tr'); tr.className = 'cut'; const td = document.createElement('td'); td.colSpan = 4;
-      td.textContent = '… weiter oben liegen ältere Einträge (bis ' + hex8(k.top) + ') …'; tr.appendChild(td); tb.appendChild(tr);
+      td.textContent = TR('… weiter oben liegen ältere Einträge (bis {0}) …', hex8(k.top)); tr.appendChild(td); tb.appendChild(tr);
     }
     if (!k.words.length) {
       const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 4; td.style.opacity = '.7';
-      td.textContent = k.state === 'empty' ? 'Der Stack ist leer (SP = Stack-Anfang).' : 'Keine lesbaren Stack-Einträge.'; tr.appendChild(td); tb.appendChild(tr);
+      td.textContent = k.state === 'empty' ? TR('Der Stack ist leer (SP = Stack-Anfang).') : TR('Keine lesbaren Stack-Einträge.'); tr.appendChild(td); tb.appendChild(tr);
     }
     const prev = stkPrev && stkPrev.sp === k.sp ? stkPrev.map : null;
     const cur = new Map();

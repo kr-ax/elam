@@ -7,6 +7,7 @@ import { DEC, I18N_JS, LOC, M, T, TK, TM, setLang } from '../src/i18n.ts';
 import { SCENARIOS, scenarioInfos } from '../src/scenarios.ts';
 import { getWebviewHtml } from '../src/webview.ts';
 import { elamFileHtml, summarizeElam } from '../src/elamfile.ts';
+import { LQFP48_PINS, pinNote } from '@m0plus/core';
 import { RFID } from '../src/scenes/rfid.ts';
 import { Simulator } from '../src/simulator.ts';
 import { FILES, read, scan, type Found } from './i18n-scan.ts';
@@ -18,29 +19,32 @@ const OPEN: Record<string, number> = {
   'aufbau-parts-ein.ts': 2,
   'aufbau-parts.ts': 17,
   'aufbauview.ts': 167,
-  'chipview.ts': 62,
-  'consoleview.ts': 6,
-  'mqttview.ts': 100,
   'partinfo.ts': 769,
   'scenes/aufbau-model.ts': 165,
   'scenes/aufbau.ts': 36,
-  'timerview.ts': 121,
-  'timingview.ts': 39,
-  'webview.ts': 212,
 };
 /** in beiden Sprachen gleich */
-const SAME = new Set(['Start', 'Pause', 'Reset', 'Simulation', 'Pins', 'Timer', 'MQTT', 'Details', 'Arduino IDE', 'Pinout', 'Pipeline', 'Stack', 'Hazards', 'Flash', 'Alexander Kramer{8}', 'Blinkly', 'Segment a', 'Segment b', 'Segment c', 'Segment d', 'Segment e', 'Segment f', 'Segment g']);
+const SAME = new Set(['Start', 'Pause', 'Reset', 'Simulation', 'Pins', 'Timer', 'MQTT', 'Details', 'Arduino IDE', 'Pinout', 'Pipeline', 'Stack', 'Hazards', 'Flash', 'Alexander Kramer{8}', 'Blinkly', 'Segment a', 'Segment b', 'Segment c', 'Segment d', 'Segment e', 'Segment f', 'Segment g', 'Forwarding', 'Bubble', 'Variable', 'SRAM', 'Cursor', 'Pin', 'Flag', 'Interrupt', 'Info', 'Pull-down', 'Pull-up', 'Pull', 'Open-Drain', 'Push-Pull', 'Stall + Forwarding',
+  // MQTT: Namen aus der Norm
+  'Fixed Header', 'Remaining Length', 'Variable Header', 'Payload', 'Connect Flags', 'Keepalive', 'Session Present', 'Packet Identifier', 'Last Will', 'Topic', 'Clients', 'Client', 'Broker', 'App']);
 /** Dateien, deren Texte erst beim Anzeigen durch T(variable) gehen: Hier genügt der Eintrag im Wörterbuch */
 const DATA = ['scenarios.ts', 'elamview.ts', 'scenes/conveyor.ts', 'scenes/crossing.ts', 'scenes/mqtt-broker.ts', 'scenes/rfid.ts', 'scenes/shiftreg.ts', 'scenes/weather.ts'];
 /** keine Anzeigetexte */
 const IGNORE: Record<string, string[]> = { 'extension.ts': ['(nicht gespeichert)/{0}{1}.elam', 'Documents'],
-  'scenarios.ts': ['Port A', 'Port B', 'Arduino D11 · gegen GND', 'Arduino A0 · gegen GND', ...['A0', 'A1', 'A2', 'A3', 'A4', 'D11', 'D12', 'D13'].map((p) => 'Arduino ' + p)],   // pinNote, steht nirgends
+  'scenarios.ts': ['Port A', 'Port B', ...['A0', 'A1', 'A2', 'A3', 'A4', 'D11', 'D12', 'D13'].map((p) => 'Arduino ' + p)],   // pinNote, in beiden Sprachen gleich
+  'webview.ts': ['Auf Deutsch umschalten', 'Switch to English', 'Deutsch', 'English', 'warn bold small', 'm bold small', 'm small pend'],   // Sprachknopf (immer in der anderen Sprache), CSS-Klassen
+  'chipview.ts': ['die', 'Cortex-M0+ · LQFP48'],
+  'timerview.ts': ['resume() / pause()'],
   'scenes/weather.ts': ['AT version:2.2.0.0 (ESP8266, Simulation in ELAM)'] };   // Antwort des Moduls auf der UART
 
 const scans = new Map(FILES.map((f) => [f, scan(read(f))]));
 const kern = (t: string): boolean => Object.hasOwn(KERN, t);
 const isOpen = (f: string, x: Found): boolean => !SAME.has(x.text) && !kern(x.text) && !IGNORE[f]?.includes(x.text)
   && !((x.kind === 'html' || DATA.includes(f)) && Object.hasOwn(EN, x.text));
+
+/** Namen der Bauteile und Signale (label, pinNote) */
+const names = (o: unknown): string[] => (o && typeof o === 'object' ? Object.entries(o).flatMap(([k, v]) => ((k === 'label' || k === 'pinNote') && typeof v === 'string' ? [v] : names(v))) : []);
+const partNames = new Set(SCENARIOS.flatMap((s) => names(s.parts)));
 
 test('jeder Schlüssel in T(), M() und TR() hat eine Übersetzung', () => {
   const missing = [...scans].flatMap(([f, s]) => [...s.keys].filter((k) => !Object.hasOwn(EN, k)).map((k) => `${f}: ${k}`));
@@ -52,7 +56,7 @@ test('Wörterbuch: nichts doppelt, Platzhalter und Auszeichnung gleich, nichts v
   for (const [part, d] of Object.entries(PARTS)) for (const k of Object.keys(d)) { assert.ok(!seen.has(k), `„${k}“ steht in ${seen.get(k)} und ${part}`); seen.set(k, part); }
   const marks = (s: string): string[] => (s.match(/\{\d\}|<\/?(?:b|i|code|sub|sup|span|small|br)\b/g) ?? []).sort();
   for (const [k, v] of [...Object.entries(EN), ...Object.entries(KERN)]) { assert.ok(v.trim(), k); assert.deepEqual(marks(v), marks(k), k); }
-  const used = new Set([...SCENARIOS.map((s) => s.title), ...RFID.cards.map((c) => c.name), ...[...scans.values()].flatMap((s) => [...s.keys, ...s.statics, ...s.found.map((x) => x.text)])]);
+  const used = new Set([...partNames, ...SCENARIOS.map((s) => s.title), ...RFID.cards.map((c) => c.name), ...[...scans.values()].flatMap((s) => [...s.keys, ...s.statics, ...s.found.map((x) => x.text)])]);
   assert.deepEqual(Object.keys(EN).filter((k) => !used.has(k) && !/^[\d,]+×$/.test(k)), []);
 });
 
@@ -94,6 +98,37 @@ test('Kerntexte: alle Meldungen des ELF-Laders, der Fehler und der Pipeline-Hinw
   assert.ok(texts.length > 20, String(texts.length));
   setLang('en');
   try { for (const t of texts) assert.notEqual(TK(t), t, `ohne Übersetzung: ${t}`); } finally { setLang('de'); }
+});
+
+test('Pipeline und Stack: Meldungen, Stufentexte und Deutung folgen der Sprache, Hervorhebung bleibt; Namen der Signale und Pin-Hinweise', () => {
+  const de = /[äöüßÄÖÜ„]|\b(und|oder|nicht|der|die|das|ist|mit|von|nach|liest|schreibt|Zeiger|Ausnahme|Sprung|Befehl|Takt)\b/;
+  const texts = (elf: string, lang: 'de' | 'en', mode: 'forward' | 'stall'): { all: string[]; cls: string[] } => {
+    setLang(lang);
+    const sim = new Simulator(), all = new Set<string>(), cls: string[] = [];
+    sim.load(new Uint8Array(readFileSync(new URL(elf, import.meta.url)))); sim.setPipelineView(true); sim.setStackView(true); sim.setPipelineMode(mode); sim.setDebug(true);
+    const look = (): void => {
+      const s = sim.snapshot();
+      s.pipeline!.events.forEach((e) => all.add(e)); cls.push(...s.pipeline!.eventCls);
+      s.pipeline!.stages.forEach((x) => { if (x.slot) { all.add(x.slot.detail); if (x.slot.dp.result) all.add(x.slot.dp.result.label); } });
+      s.stack!.words.forEach((w) => all.add(w.label)); s.stack!.calls.forEach((c) => all.add(c.text));
+    };
+    for (let i = 0; i < 1500; i++) { sim.pipelineStep(); look(); }
+    let now = Date.now(); sim.start();
+    for (let i = 0; i < 60; i++) { now += 16; sim.tick(now, 5); look(); }
+    sim.pause(); for (let i = 0; i < 300; i++) { sim.pipelineStep(); look(); }
+    return { all: [...all], cls };
+  };
+  try {
+    for (const elf of ['../loesungen/ampel.elf', '../../core/test/fixtures/timer-ampel-tim3.elf']) for (const mode of ['forward', 'stall'] as const) {
+      const a = texts(elf, 'de', mode), b = texts(elf, 'en', mode);
+      assert.ok(a.all.length > 100 && a.cls.includes('warn') && a.cls.includes('bad'), String(a.all.length));
+      assert.deepEqual(b.all.filter((x) => de.test(x)), []);
+      assert.deepEqual(b.cls.slice(0, 500), a.cls.slice(0, 500));
+    }
+    for (const p of LQFP48_PINS) { const n = pinNote(p.name); if (n) assert.notEqual(TK(n, 'en'), n); }
+  } finally { setLang('de'); }
+  const same = /^(LED \(LD4\)|IN\d|Segment [a-g]|Port [AB]|Arduino [AD]\d+)$/;
+  assert.deepEqual([...partNames].filter((n) => !same.test(n) && !Object.hasOwn(WEB, n)), []);
 });
 
 test('T, M/TM und Zahlen; TR in der Webview verhält sich gleich', () => {

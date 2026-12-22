@@ -20,20 +20,25 @@ export const CONSOLE_CSS = String.raw`
   .con-head h3 button .tw { display: inline-block; width: 1em; transition: transform .12s; }
   .con-wrap:not(.closed) .con-head h3 button .tw { transform: rotate(90deg); }
   .con-wrap.closed .con, .con-wrap.closed #con-clear { display: none; }
-  .con:empty::before { content: 'Noch keine Ausgabe. Serial.print(...) der Firmware erscheint hier.'; opacity: .5; }
+  .con:empty::before { content: attr(placeholder); opacity: .5; }
 `;
 
 export const CONSOLE_HTML = `
 <div class="con-wrap closed" id="con-wrap">
   <div class="con-head"><h3><button type="button" id="con-tog" aria-expanded="false" aria-controls="con-out" title="Konsole ein- oder ausklappen"><span class="tw" aria-hidden="true">▸</span>Konsole (Serial)</button></h3><span class="con-info" id="con-info"></span><button id="con-clear" type="button">Leeren</button></div>
-  <pre class="con" id="con-out" tabindex="0" aria-live="off" aria-label="Konsole: Textausgabe der Firmware"></pre>
+  <pre class="con" id="con-out" tabindex="0" aria-live="off" aria-label="Konsole: Textausgabe der Firmware" placeholder="Noch keine Ausgabe. Serial.print(...) der Firmware erscheint hier."></pre>
 </div>`;
 
 export const CONSOLE_JS = String.raw`
   // ---------- Konsole (Serial-Ausgabe der Firmware) ----------
-  const CON = { epoch: -1, seq: 0, text: '', last: 0, dec: [null, null, null], chars: 0, user: false };
+  const CON = { epoch: -1, seq: 0, text: '', last: 0, dec: [null, null, null], chars: 0, user: false, info: null };
   function conOpen(on) { $('con-wrap').classList.toggle('closed', !on); $('con-tog').setAttribute('aria-expanded', on ? 'true' : 'false'); }
   $('con-tog').onclick = () => { CON.user = true; conOpen($('con-wrap').classList.contains('closed')); };
+  /** Zahl der Zeichen in der Titelzeile; info = [verloren, gesamt] oder null */
+  function conInfo(info) {
+    CON.info = info;
+    $('con-info').textContent = !info ? '' : (info[0] ? TR('{0} Zeichen verloren', info[0]) + ' · ' : '') + TR('{0} Zeichen', info[1]);
+  }
   conOpen(false);   // seit 0.20.0: bleibt eingeklappt, bis man sie öffnet (öffnet sich nicht mehr bei der ersten Ausgabe)
   function conDecoder(n) {
     if (!CON.dec[n]) CON.dec[n] = new TextDecoder('utf-8');
@@ -45,7 +50,7 @@ export const CONSOLE_JS = String.raw`
     if (c.epoch !== CON.epoch) {
       CON.epoch = c.epoch; CON.seq = 0; CON.text = ''; CON.last = 0; CON.dec = [null, null, null];
       $('con-out').textContent = '';
-      $('con-info').textContent = '';
+      conInfo(null);
     }
     let add = '';
     let i = 0;
@@ -72,7 +77,7 @@ export const CONSOLE_JS = String.raw`
     if (CON.text.length > 60000) CON.text = CON.text.slice(CON.text.length - 40000);
     out.textContent = CON.text;
     if (atEnd) out.scrollTop = out.scrollHeight;
-    $('con-info').textContent = (c.dropped ? c.dropped + ' Zeichen verloren · ' : '') + c.last + ' Zeichen';
+    conInfo([c.dropped, c.last]);
   }
-  $('con-clear').onclick = () => { CON.text = ''; $('con-out').textContent = ''; $('con-info').textContent = ''; };
+  $('con-clear').onclick = () => { CON.text = ''; $('con-out').textContent = ''; conInfo(null); };
 `;

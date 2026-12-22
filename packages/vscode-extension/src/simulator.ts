@@ -2,7 +2,7 @@
  * VS-Code-unabhängiger Simulator: verbindet Emulator-Kern, Peripherie und ELF-Lader
  * und stellt eine zeitgesteuerte Ausführung bereit. Dadurch ist er ohne VS Code testbar.
  */
-import { M, TK, TM, type Msg } from './i18n.ts';
+import { LOC, M, TK, TM, getLang, type Msg } from './i18n.ts';
 import {
   CortexM0Plus,
   createStm32c031Bus,
@@ -176,7 +176,7 @@ export interface SimSnapshot {
   /** Gesetzte Haltepunkte (Adressen) */
   breakpoints: number[];
   /** Pipeline-Lehrbuchmodell; null, solange die Pipeline-Ansicht nicht geöffnet ist */
-  pipeline: PipelineView | null;
+  pipeline: PipelineSnapshot | null;
   /** Speicherfenster und Variablen; null, solange die Speicher-Ansicht nicht geöffnet ist */
   memory: MemoryView | null;
   /** Stack-Deutung; null, solange die Stack-Ansicht nicht geöffnet ist */
@@ -226,10 +226,23 @@ export const EMPTY_CPU: CpuView = {
   primask: false, ipsr: 0, sleeping: false, func: null,
 };
 
+/** eventCls: Hervorhebung je Meldung (Stau gelb, verworfen rot); aus dem deutschen Kerntext, die Anzeige kann übersetzt sein */
+export type PipelineSnapshot = PipelineView & { eventCls: string[] };
 /** Meldungen der Pipeline in der gewählten Sprache (der Kern liefert Deutsch) */
-function pipeText(v: PipelineView): PipelineView {
-  return { ...v, stopped: v.stopped === null ? null : TK(v.stopped), events: v.events.map(TK) };
+function pipeText(v: PipelineView): PipelineSnapshot {
+  const ev = (e: string): string => TK(e.replace(/(wurde nach )([\d.]+)( Zyklen)/, (_m, a, n, z) => a + Number(n.replace(/\./g, '')).toLocaleString(LOC) + z));
+  return {
+    ...v, stopped: v.stopped === null ? null : TK(v.stopped), events: v.events.map(ev),
+    eventCls: v.events.map((e) => (/verworfen|Ausnahme|angehalten|BKPT|Lockup/.test(e) ? 'bad' : /^Stall|Hazard/.test(e) ? 'warn' : '')),
+    stages: getLang() === 'de' ? v.stages : v.stages.map((st) => (st.slot ? { ...st, slot: {
+      ...st.slot, detail: st.slot.detail.split(' · ').map((x) => TK(x)).join(' · '),
+      dp: st.slot.dp.result ? { ...st.slot.dp, result: { ...st.slot.dp.result, label: TK(st.slot.dp.result.label) } } : st.slot.dp,
+    } } : st)),
+  };
 }
+/** Deutung der Stack-Wörter und Aufrufkette in der gewählten Sprache */
+const stackText = (v: StackView): StackView => (getLang() === 'de' ? v
+  : { ...v, words: v.words.map((w) => ({ ...w, label: TK(w.label) })), calls: v.calls.map((c) => ({ ...c, text: TK(c.text) })) });
 
 export class Simulator {
   private cpu!: CortexM0Plus;
@@ -1085,7 +1098,7 @@ export class Simulator {
         sp: this.cpu.sp >>> 0,
         pc: this.cpu.pc >>> 0,
       } : null,
-      stack: has && this.stackWanted ? buildStackView(this.cpu.bus, this.cpu, this.symbols, this.minSp) : null,
+      stack: has && this.stackWanted ? stackText(buildStackView(this.cpu.bus, this.cpu, this.symbols, this.minSp)) : null,
       timing: has && this.timingWanted ? this.timingView() : null,
       console: has ? this.consoleView() : null,
       timers: has && this.timersWanted ? this.timerViews() : null,

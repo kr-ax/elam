@@ -104,7 +104,7 @@ export const TIMING_HTML = String.raw`
   <div class="tinforow" hidden><div class="tinfo" id="t-info" aria-live="off"></div><button type="button" class="ibtn" data-info="timing" title="Erklärung ein-/ausblenden" aria-expanded="false">i</button></div>
   <div class="twrap"><svg id="timing" class="timing" viewBox="0 0 760 120" role="img" aria-label="Timing-Diagramm der verwendeten Pins"></svg></div>
   <p class="tnote" id="t-note" hidden></p>
-  <div class="ibox tbox" data-ibox="timing" hidden><button type="button" class="ix" data-info="timing" title="Ausblenden" aria-label="Erklärung ausblenden">✕</button><p class="thint">Zeit = Zyklen ÷ Takt (48 MHz). Gezeigt werden alle Pins, die der Code konfiguriert hat. Sehr kurze Nadeln sind echt: <code>digitalWrite()</code> schaltet die Pins nacheinander. Mit der Maus über das Diagramm fahren, um Pegel zu einem Zeitpunkt abzulesen. Pin-Namen anklicken macht die Zeile <b>aktiv</b> (blau, nochmal klicken = aus): „Letzte Flanke“ sowie ◀ und ▶ suchen dann nur auf dieser Zeile, ohne aktive Zeile sucht „Letzte Flanke“ auf allen Pins. Ein Klick ins Diagramm setzt den orangen <b>Cursor</b> und macht die Zeile aktiv: „Letzte Flanke“ springt dann zur letzten Flanke <b>vor</b> dem Cursor, ◀ und ▶ gehen von dort aus. Klick auf den Cursor oder „Live“ löscht ihn. Bussignale mit „Letzte Flanke“ suchen, dann passendes Zeitfenster: SPI (1 MHz) 10–50 µs, I2C 100–500 µs, UART (9600 Baud) 2 ms für ein Byte, 20 ms für ein ganzes Telegramm.</p></div>
+  <div class="ibox tbox" data-ibox="timing" hidden><button type="button" class="ix" data-info="timing" title="Ausblenden" aria-label="Erklärung ausblenden">✕</button><p class="thint" data-i>Zeit = Zyklen ÷ Takt (48 MHz). Gezeigt werden alle Pins, die der Code konfiguriert hat. Sehr kurze Nadeln sind echt: <code>digitalWrite()</code> schaltet die Pins nacheinander. Mit der Maus über das Diagramm fahren, um Pegel zu einem Zeitpunkt abzulesen. Pin-Namen anklicken macht die Zeile <b>aktiv</b> (blau, nochmal klicken = aus): „Letzte Flanke“ sowie ◀ und ▶ suchen dann nur auf dieser Zeile, ohne aktive Zeile sucht „Letzte Flanke“ auf allen Pins. Ein Klick ins Diagramm setzt den orangen <b>Cursor</b> und macht die Zeile aktiv: „Letzte Flanke“ springt dann zur letzten Flanke <b>vor</b> dem Cursor, ◀ und ▶ gehen von dort aus. Klick auf den Cursor oder „Live“ löscht ihn. Bussignale mit „Letzte Flanke“ suchen, dann passendes Zeitfenster: SPI (1 MHz) 10–50 µs, I2C 100–500 µs, UART (9600 Baud) 2 ms für ein Byte, 20 ms für ein ganzes Telegramm.</p></div>
 </div>
 `;
 
@@ -121,11 +121,11 @@ export const TIMING_JS = String.raw`
     // Cursor (Zeitmarke, seit 0.14.2, nicht gemerkt): „Letzte Flanke“ sucht vor dieser Zeit; markCur = Flanke kam vom Cursor
     cur: null, markCur: false, geo: null,
     // Versuchsaufbau (seit 0.22.0): Spannungsverlauf je Netz [Zyklus, Volt, …], Messspitzen-Zeilen, Bauteile je Pin
-    tr: {}, trEpoch: -1, probes: {}, aeLab: {},
+    tr: {}, trEpoch: -1, trSig: '', probes: {}, aeLab: {},
   };
   const T_PROBE = '#f472b6';
   const T_W = 760, T_LBL = 176, T_R = 34, T_TOP = 8, T_LANE = 40, T_AX = 30, T_DEC = 30;
-  const MODE_SHORT = { input: 'Eingang', output: 'Ausgang', af: 'Alternativfunktion', analog: 'Analog' };
+  const modeShort = (m) => ({ input: TR('Eingang'), output: TR('Ausgang'), af: TR('Alternativfunktion'), analog: TR('Analog') }[m] || m);
 
   function timingPart(name) {
     const parts = (typeof current !== 'undefined' && current && current.parts) ? current.parts : [];
@@ -145,15 +145,15 @@ export const TIMING_JS = String.raw`
   function timingLabel(name) {
     if (T.probes[name]) return T.probes[name].label;
     if (T.aeLab[name]) return name + ' · ' + T.aeLab[name];
-    const p = timingPart(name); if (p) return name + ' · ' + p.label;
+    const p = timingPart(name); if (p) return name + ' · ' + TR(p.label);
     const af = timingAf(name); return af ? name + ' · ' + af : name;
   }
-  function timingMode(name) {
-    if (T.probes[name]) return 'Messspitze (0–3,3 V)';
+  function timingPinMode(name) {
     const pins = T.snap && T.snap.pins ? T.snap.pins : [];
-    for (let i = 0; i < pins.length; i++) if (pins[i].name === name) return MODE_SHORT[pins[i].mode] || pins[i].mode;
+    for (let i = 0; i < pins.length; i++) if (pins[i].name === name) return pins[i].mode;
     return '';
   }
+  const timingMode = (name) => (T.probes[name] ? TR('Messspitze (0–3,3 V)') : modeShort(timingPinMode(name)));
 
   /** Neue Pegelwechsel aufnehmen (Doppelte über die Folgenummer verwerfen). */
   function timingUpdate(s) {
@@ -183,7 +183,7 @@ export const TIMING_JS = String.raw`
     // auf denen sich nie etwas tut (z. B. unbenutztes SPI1_MISO, USART1_TX ohne Senden).
     const hidden = [];
     const lanes = t.used.filter((n) => {
-      if (!timingPart(n) && !T.aeLab[n] && timingMode(n) === 'Eingang') return false;
+      if (!timingPart(n) && !T.aeLab[n] && timingPinMode(n) === 'input') return false;
       const af = timingAf(n);
       if (af && !timingPart(n) && (af.indexOf('USART2') === 0 || (T.ev[n] || []).length <= 2)) { hidden.push(n + ' · ' + af); return false; }
       return true;
@@ -199,8 +199,10 @@ export const TIMING_JS = String.raw`
   function timingAufbau(sc) {
     T.probes = {}; T.aeLab = {};
     if (!sc) return;
-    if (sc.traceEpoch !== T.trEpoch) { T.trEpoch = sc.traceEpoch; T.tr = {}; }
-    const tr = sc.trace || [];
+    if (sc.traceEpoch !== T.trEpoch) { T.trEpoch = sc.traceEpoch; T.tr = {}; T.trSig = ''; }
+    // derselbe Abschnitt noch einmal (Umschalten der Sprache zeichnet den letzten Stand neu): nicht doppelt anhängen
+    const all = sc.trace || [], sig = all.length ? all.length + ':' + all[0] + ':' + all[all.length - 3] : T.trSig, tr = sig === T.trSig ? [] : all;
+    T.trSig = sig;
     for (let i = 0; i + 2 < tr.length; i += 3) {
       const a = T.tr[tr[i + 1]] || (T.tr[tr[i + 1]] = []);
       a.push(tr[i], tr[i + 2]);
@@ -220,7 +222,7 @@ export const TIMING_JS = String.raw`
     list.forEach((pr, k) => {
       const n = sc.netOf[pr.node]; if (n === undefined) return;
       const where = pins[n] ? pins[n].join('/') : pr.node.replace(':', '.');
-      T.probes['@' + (k + 1)] = { net: n, label: 'Spitze ' + (k + 1) + ' · ' + where };
+      T.probes['@' + (k + 1)] = { net: n, label: TR('Spitze {0}', k + 1) + ' · ' + where };
     });
   }
   /** Spannung eines Netzes zum Zyklus c (null = noch nichts / offen). */
@@ -358,7 +360,7 @@ export const TIMING_JS = String.raw`
         const v = f[2], hx = (n) => (n < 16 ? '0' : '') + n.toString(16).toUpperCase();
         const nak = f[3] ? '' : ' NACK';
         const txt = timingFit(w, f[4]
-          ? ['Adr. 0x' + hx(v >> 1) + (v & 1 ? ' lesen' : ' schreiben') + (f[3] ? '' : ' · NACK'), '0x' + hx(v >> 1) + (v & 1 ? ' R' : ' W') + nak, hx(v >> 1) + (v & 1 ? 'R' : 'W')]
+          ? [(v & 1 ? TR('Adr. 0x{0} lesen', hx(v >> 1)) : TR('Adr. 0x{0} schreiben', hx(v >> 1))) + (f[3] ? '' : ' · NACK'), '0x' + hx(v >> 1) + (v & 1 ? ' R' : ' W') + nak, hx(v >> 1) + (v & 1 ? 'R' : 'W')]
           : ['0x' + hx(v) + nak, '0x' + hx(v), hx(v)]);
         if (!txt) return;
         const tv = el('text', { class: 'tdv' + (f[3] ? '' : ' tdbad'), x: (xa + xb) / 2, y: y + h - 3, 'text-anchor': 'middle' }, svg);
@@ -440,7 +442,7 @@ export const TIMING_JS = String.raw`
         }
       }
       const w = xb - xa;
-      const txt = timingFit(w, [byteText(f[2], true) + (f[3] ? '' : ' (Stoppbit fehlt)'), byteText(f[2], true), byteText(f[2], false)]);
+      const txt = timingFit(w, [f[3] ? byteText(f[2], true) : TR('{0} (Stoppbit fehlt)', byteText(f[2], true)), byteText(f[2], true), byteText(f[2], false)]);
       if (txt) {
         const tv = el('text', { class: 'tdv' + (f[3] ? '' : ' tdbad'), x: (xa + xb) / 2, y: y + h - 3, 'text-anchor': 'middle' }, svg);
         tv.textContent = txt;
@@ -477,13 +479,13 @@ export const TIMING_JS = String.raw`
     }
     el('line', { class: 'tax', x1: T_LBL, x2: T_LBL + pw, y1: bottom, y2: bottom }, svg);
     const ax = el('text', { class: 'tx', x: T_LBL + pw, y: bottom + 28, 'text-anchor': 'end' }, svg);
-    ax.textContent = fine ? 'simulierte Zeit · 0 ' + (step < 0.0001 ? 'µs' : 'ms') + ' = ' + fmtT(base, 0.000001) : 'simulierte Zeit';
+    ax.textContent = fine ? TR('simulierte Zeit · 0 {0} = {1}', step < 0.0001 ? 'µs' : 'ms', fmtT(base, 0.000001)) : TR('simulierte Zeit');
 
     if (lanes.length === 0) {
       const msg = el('text', { x: T_LBL, y: T_TOP + 24 }, svg);
       msg.textContent = T.snap && T.snap.state === 'empty'
-        ? 'Keine Firmware geladen.'
-        : 'Noch kein Pin konfiguriert – sobald der Code pinMode() aufruft, erscheint der Pin hier.';
+        ? TR('Keine Firmware geladen.')
+        : TR('Noch kein Pin konfiguriert – sobald der Code pinMode() aufruft, erscheint der Pin hier.');
       timingInfo(null, w);
       return;
     }
@@ -497,7 +499,7 @@ export const TIMING_JS = String.raw`
       el('line', { class: 'tg', x1: 0, x2: T_LBL + pw, y1: rowEnd, y2: rowEnd }, svg);
       if (kinds[i]) {
         const lb = el('text', { class: 'tm', x: 8, y: top + T_LANE + 18 }, svg);
-        lb.textContent = kinds[i] === 'uart' ? 'Bytes (8N1, ' + Math.round(clk / T.bus.uartBit) + ' Baud)' : kinds[i] === 'spi' ? 'Bytes (SPI, ' + (T.bus.lsbFirst ? 'LSB' : 'MSB') + ' zuerst)' : 'Bytes (I2C)';
+        lb.textContent = kinds[i] === 'uart' ? TR('Bytes (8N1, {0} Baud)', Math.round(clk / T.bus.uartBit)) : kinds[i] === 'spi' ? TR('Bytes (SPI, {0} zuerst)', T.bus.lsbFirst ? 'LSB' : 'MSB') : 'Bytes (I2C)';
         if (kinds[i] === 'i2c') timingI2cRow(svg, name, top + T_LANE, X, t0, t1, clk);
         else timingDecodeRow(svg, name, kinds[i], top + T_LANE, X, t0, t1, clk);
       }
@@ -591,18 +593,18 @@ export const TIMING_JS = String.raw`
       s = 't = ' + fmtT(cursorT, T.win < 0.1 ? 0.000001 : 0.001);
       lanes.forEach((name) => {
         const pr = T.probes[name];
-        if (pr) { const v = timingVoltAt(pr.net, cursorT * T.clockHz); s += ' · ' + name.slice(1) + ' = ' + (v === null ? 'offen' : v.toFixed(2).replace('.', DEC) + ' V'); }
+        if (pr) { const v = timingVoltAt(pr.net, cursorT * T.clockHz); s += ' · ' + name.slice(1) + ' = ' + (v === null ? TR('offen') : v.toFixed(2).replace('.', DEC) + ' V'); }
         else s += ' · ' + name + ' = ' + timingLevelAt(T.ev[name], cursorT * T.clockHz);
       });
     } else {
-      s = 'Fenster ' + fmtT(w.t0, T.win < 0.1 ? 0.000001 : 0.01) + ' bis ' + fmtT(w.t1, T.win < 0.1 ? 0.000001 : 0.01) + ' · ' + lanes.length + (lanes.length === 1 ? ' Pin' : ' Pins') +
-        ' · ' + T.total.toLocaleString(LOC) + ' Pegelwechsel' + (T.live ? ' · live' : ' · angehalten');
-      if (T.dropped > 0) s += ' · ältere Wechsel verworfen (Ringpuffer)';
-      if (lanes.indexOf(T.act) >= 0) s += ' · aktiv: ' + T.act;
+      s = TR('Fenster {0} bis {1}', fmtT(w.t0, T.win < 0.1 ? 0.000001 : 0.01), fmtT(w.t1, T.win < 0.1 ? 0.000001 : 0.01)) + ' · ' + lanes.length + (lanes.length === 1 ? ' Pin' : ' Pins') +
+        ' · ' + TR('{0} Pegelwechsel', T.total.toLocaleString(LOC)) + ' · ' + (T.live ? 'live' : TR('angehalten'));
+      if (T.dropped > 0) s += ' · ' + TR('ältere Wechsel verworfen (Ringpuffer)');
+      if (lanes.indexOf(T.act) >= 0) s += ' · ' + TR('aktiv: {0}', T.act);
       if (T.cur !== null) s += ' · Cursor ' + fmtT(T.cur, T.win < 0.1 ? 0.000001 : 0.001);
-      if (lanes.indexOf(T.act) >= 0 && T.mark !== null) s += ' · Flanke ' + (T.markUp ? '↑' : '↓') + ' bei ' + fmtT(T.mark, 0.000001) + (T.markCur ? ' (vor Cursor)' : '');
-      if (lanes.length && lanes.indexOf(T.act) < 0 && T.cur === null) s += ' · Pin-Name anklicken = Zeile aktiv, Klick ins Diagramm = Cursor';
-      else if (lanes.length && T.cur === null) s += ' · Klick ins Diagramm = Cursor';
+      if (lanes.indexOf(T.act) >= 0 && T.mark !== null) s += ' · ' + TR('Flanke {0} bei {1}', T.markUp ? '↑' : '↓', fmtT(T.mark, 0.000001)) + (T.markCur ? ' ' + TR('(vor Cursor)') : '');
+      if (lanes.length && lanes.indexOf(T.act) < 0 && T.cur === null) s += ' · ' + TR('Pin-Name anklicken = Zeile aktiv, Klick ins Diagramm = Cursor');
+      else if (lanes.length && T.cur === null) s += ' · ' + TR('Klick ins Diagramm = Cursor');
     }
     $('t-info').textContent = s;
     const pos = $('t-pos'), max = Math.max(0, T.now - T.win);
@@ -633,9 +635,13 @@ export const TIMING_JS = String.raw`
     saveState({ twin: T.win });
     T.dirty = true; if (T.sel && T.hwVisible) timingDraw();
   };
+  function timingLiveText() { $('t-live').textContent = T.live ? TR('⏸ Anzeige halten') : '▶ Live'; }
+  /** Sprache umgeschaltet: Texte, die das Skript selbst setzt; Ausschnitt, Cursor, Flanke und aktive Zeile stehen in T und bleiben. */
+  function timingRelang() { timingLiveText(); timingDraw(); }
   $('t-live').onclick = () => {
-    if (T.live) { T.start = timingWindow().t0; T.live = false; $('t-live').textContent = '▶ Live'; }
-    else { T.live = true; T.cur = null; $('t-live').textContent = '⏸ Anzeige halten'; }
+    if (T.live) { T.start = timingWindow().t0; T.live = false; }
+    else { T.live = true; T.cur = null; }
+    timingLiveText();
     T.dirty = true; timingDraw();
   };
   /** Fenster so legen, dass die letzte zusammenhängende Gruppe von Pegelwechseln (Lücken < halbe Fensterbreite, höchstens 50 ms) am Anfang liegt. */
@@ -657,7 +663,7 @@ export const TIMING_JS = String.raw`
       });
     }
     T.mark = null; T.markCur = false;
-    T.live = false; $('t-live').textContent = '▶ Live';
+    timingHold();
     T.start = Math.max(0, first - 0.1 * T.win);
     T.dirty = true; timingDraw();
   }
@@ -669,10 +675,10 @@ export const TIMING_JS = String.raw`
     for (let k = 0; k < a.length / 2; k++) { const l = a[k * 2 + 1]; if (l !== prev) out.push([a[k * 2] / T.clockHz, l]); prev = l; }
     return out;
   }
-  function timingHold() { T.live = false; $('t-live').textContent = '▶ Live'; }
+  function timingHold() { T.live = false; timingLiveText(); }
   /** Knöpfe passend zur aktiven Zeile beschriften. */
   function timingEdgeUi(act) {
-    const lb = act ? '⇤ Letzte Flanke ' + act : '⇤ Letzte Flanke';
+    const lb = act ? TR('⇤ Letzte Flanke {0}', act) : TR('⇤ Letzte Flanke');
     if ($('t-last').textContent !== lb) $('t-last').textContent = lb;
     $('t-prev').disabled = !act; $('t-next').disabled = !act;
   }

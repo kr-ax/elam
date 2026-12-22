@@ -89,7 +89,7 @@ test('Webview: Mikrocontroller-Ansicht und Umschalter vorhanden, 45 Pins mit Dat
   const data = chipData();
   assert.equal(data.pins.length, 45);
   assert.deepEqual(data.pins.find((p) => p.name === 'PA5'), {
-    pin: 16, name: 'PA5', port: 'A', io: 'FT_a', af: LQFP48_PINS.find((p) => p.name === 'PA5')!.af, additional: ['ADC_IN5'], note: null,
+    pin: 16, name: 'PA5', port: 'A', io: 'FT_a', af: LQFP48_PINS.find((p) => p.name === 'PA5')!.af, additional: ['ADC_IN5'], note: null, noteEn: '',
   });
   assert.match(data.pins.find((p) => p.name === 'PA13')!.note!, /SWD/);
   assert.deepEqual(Object.keys(data.power), ['5', '6', '7']);

@@ -8,13 +8,14 @@
  * weil es in einen Template-String eingesetzt wird.
  */
 import { LQFP48_PINS, LQFP48_POWER, pinNote } from '@m0plus/core';
+import { TK } from './i18n.ts';
 
 /** Statische Pindaten für die Oberfläche (Pinnummer, Name, I/O-Typ, Funktionen, Hinweis). */
 export function chipData() {
   return {
     pins: LQFP48_PINS.map((p) => ({
       pin: p.pin, name: p.name, port: p.port, io: p.io,
-      af: p.af, additional: p.additional, note: pinNote(p.name),
+      af: p.af, additional: p.additional, note: pinNote(p.name), noteEn: TK(pinNote(p.name) ?? '', 'en'),
     })),
     power: LQFP48_POWER,
   };
@@ -116,12 +117,12 @@ export const CHIP_HTML = String.raw`
 export const CHIP_JS = String.raw`
   // ---------- Mikrocontroller-Ansicht (LQFP48) ----------
   const CHIP = DATA.chip;
-  const MODE_DE = { input: 'Eingang', output: 'Ausgang', af: 'Alternativfunktion', analog: 'Analog (Reset-Zustand)' };
-  const PULL_DE = { none: 'keiner', up: 'Pull-up', down: 'Pull-down', reserved: 'reserviert' };
-  const IO_DE = {
-    'FT': 'FT · 5-V-tolerant', 'FT_a': 'FT_a · 5-V-tolerant, mit Analogschalter',
-    'FT_f': 'FT_f · 5-V-tolerant, Fm+-fähig', 'RST/FT': 'Reset-Pin (als GPIO: FT)',
-  };
+  const chipMode = (m) => ({ input: TR('Eingang'), output: TR('Ausgang'), af: TR('Alternativfunktion'), analog: TR('Analog (Reset-Zustand)') }[m]);
+  const chipPull = (p) => ({ none: TR('keiner|Pull'), up: 'Pull-up', down: 'Pull-down', reserved: TR('reserviert') }[p]);
+  const chipIo = (io) => ({
+    'FT': TR('FT · 5-V-tolerant'), 'FT_a': TR('FT_a · 5-V-tolerant, mit Analogschalter'),
+    'FT_f': TR('FT_f · 5-V-tolerant, Fm+-fähig'), 'RST/FT': TR('Reset-Pin (als GPIO: FT)'),
+  }[io] || io);
   const PWR_SHORT = { 5: 'VREF+', 6: 'VDD', 7: 'VSS' };
   const chipUi = { byName: {}, ports: {}, cache: {}, sel: (vscode.getState() || {}).pin || null, used: {}, last: null, detSig: '', cfgSig: '', count: null };
 
@@ -147,7 +148,7 @@ export const CHIP_JS = String.raw`
     const cnt = el('text', { class: 'cnt', x: 320, y: 340, 'text-anchor': 'middle' }, svg); chipUi.count = cnt;
     // Port-Takte (RCC_IOPENR)
     const g = el('g', { transform: 'translate(0,372)' }, svg);
-    const lab = el('text', { class: 'sub', x: 320, y: -6, 'text-anchor': 'middle', 'font-size': 11.5 }, g); lab.textContent = 'GPIO-Takt der Ports';
+    const lab = el('text', { class: 'sub', x: 320, y: -6, 'text-anchor': 'middle', 'font-size': 11.5 }, g); chipUi.clk = lab; lab.textContent = TR('GPIO-Takt der Ports');
     ['A', 'B', 'C', 'D', 'F'].forEach((p, k) => {
       const x = 320 - 5 * 15 + 2.5 + k * 30;
       const c = el('g', { class: 'ck', transform: 'translate(' + x + ',0)' }, g);
@@ -198,16 +199,16 @@ export const CHIP_JS = String.raw`
     }
     return 'analog';
   }
-  const CLS_DE = {
-    out1: 'Ausgang · HIGH', out0: 'Ausgang · LOW', outz: 'Ausgang · Open-Drain, nicht getrieben',
-    in1: 'Eingang · HIGH', in0: 'Eingang · LOW', af1: 'Alternativfunktion', af0: 'Alternativfunktion',
-    analog: 'Analog · unbenutzt', swd: 'SWD · Debug-Schnittstelle', adc: 'Analog · A/D-Wandler',
-  };
+  const chipCls = (c) => ({
+    out1: TR('Ausgang · HIGH'), out0: TR('Ausgang · LOW'), outz: TR('Ausgang · Open-Drain, nicht getrieben'),
+    in1: TR('Eingang · HIGH'), in0: TR('Eingang · LOW'), af1: TR('Alternativfunktion'), af0: TR('Alternativfunktion'),
+    analog: TR('Analog · unbenutzt'), swd: TR('SWD · Debug-Schnittstelle'), adc: TR('Analog · A/D-Wandler'),
+  }[c]);
   /** Text zur Anzeigeklasse; beim ADC mit Kanal (z. B. „Analog · A/D-Wandler ADC_IN0“, seit 0.10.0) */
   function clsText(p, cls) {
-    if (cls !== 'adc') return CLS_DE[cls];
+    if (cls !== 'adc') return chipCls(cls);
     const ch = ((p.data && p.data.additional) || []).filter((a) => a.indexOf('ADC_IN') === 0)[0];
-    return CLS_DE.adc + (ch ? ' ' + ch : '');
+    return chipCls('adc') + (ch ? ' ' + ch : '');
   }
 
   function chipSelect(name) {
@@ -224,46 +225,46 @@ export const CHIP_JS = String.raw`
     const box = $('pdet');
     box.textContent = '';
     if (!p) {
-      box.appendChild(hEl('h4', '', 'Pin-Details'));
-      box.appendChild(hEl('div', 'empty', 'Einen Pin am Chip anklicken, um seinen Zustand zu sehen.'));
+      box.appendChild(hEl('h4', '', TR('Pin-Details')));
+      box.appendChild(hEl('div', 'empty', TR('Einen Pin am Chip anklicken, um seinen Zustand zu sehen.')));
       return;
     }
     const d = p.data;
-    box.appendChild(hEl('h4', '', 'Pin-Details'));
+    box.appendChild(hEl('h4', '', TR('Pin-Details')));
     const head = hEl('div', 'ph');
     head.appendChild(hEl('span', 'pname', p.name));
     head.appendChild(hEl('span', 'pnum', 'Pin ' + p.n + ' · LQFP48'));
     box.appendChild(head);
-    box.appendChild(hEl('span', 'badge ' + cls, st ? clsText(p, cls) : 'Keine Firmware geladen'));
+    box.appendChild(hEl('span', 'badge ' + cls, st ? clsText(p, cls) : TR('Keine Firmware geladen')));
     const dl = hEl('dl');
     if (st) {
-      addRow(dl, 'Modus', MODE_DE[st.mode]);
+      addRow(dl, TR('Modus'), chipMode(st.mode));
       if (st.mode === 'output') {
-        addRow(dl, 'Ausgangstyp', st.outputType === 'open-drain' ? 'Open-Drain' : 'Push-Pull');
-        addRow(dl, 'Pegel', st.driven ? (st.level ? 'HIGH (getrieben)' : 'LOW (getrieben)') : 'frei · Open-Drain mit ODR = 1, wird nicht getrieben');
+        addRow(dl, TR('Ausgangstyp'), st.outputType === 'open-drain' ? 'Open-Drain' : 'Push-Pull');
+        addRow(dl, TR('Pegel'), st.driven ? (st.level ? TR('HIGH (getrieben)') : TR('LOW (getrieben)')) : TR('frei · Open-Drain mit ODR = 1, wird nicht getrieben'));
       } else if (st.mode === 'input' || st.mode === 'af') {
         let lv = st.level ? 'HIGH' : 'LOW';
-        if (st.external === null && st.pull === 'none') lv += ' · offen, im Modell 0';
-        else if (st.external !== null) lv += ' · extern angelegt';
-        else lv += ' · über ' + PULL_DE[st.pull];
-        addRow(dl, 'Pegel', lv);
-      } else addRow(dl, 'Pegel', 'Digitalwert liest 0 (Analogmodus)');
-      addRow(dl, 'Pull', PULL_DE[st.pull]);
+        if (st.external === null && st.pull === 'none') lv += ' · ' + TR('offen, im Modell 0');
+        else if (st.external !== null) lv += ' · ' + TR('extern angelegt');
+        else lv += ' · ' + TR('über {0}', chipPull(st.pull));
+        addRow(dl, TR('Pegel'), lv);
+      } else addRow(dl, TR('Pegel'), TR('Digitalwert liest 0 (Analogmodus)'));
+      addRow(dl, 'Pull', chipPull(st.pull));
       if (st.mode === 'af') {
-        addRow(dl, 'Funktion', 'AF' + st.af + ' · ' + (st.afName || 'keine Funktion zugeordnet'));
+        addRow(dl, TR('Funktion'), 'AF' + st.af + ' · ' + (st.afName || TR('keine Funktion zugeordnet')));
       }
-      addRow(dl, 'Port-Takt', 'GPIO' + d.port + ': ' + (st.clockEnabled ? 'an' : 'aus (RCC_IOPENR)'));
+      addRow(dl, TR('Port-Takt'), 'GPIO' + d.port + ': ' + (st.clockEnabled ? TR('an|Takt') : TR('aus (RCC_IOPENR)')));
     }
-    addRow(dl, 'I/O-Typ', IO_DE[d.io] || d.io);
-    if (d.additional.length) addRow(dl, 'Zusatz', d.additional.join(', '));
+    addRow(dl, TR('I/O-Typ'), chipIo(d.io));
+    if (d.additional.length) addRow(dl, TR('Zusatz'), d.additional.join(', '));
     box.appendChild(dl);
     if (st && st.mode === 'af' && cls !== 'swd')
-      box.appendChild(hEl('div', 'note sim', 'Peripherie ist im Simulator nicht modelliert: Der Pin verhält sich wie ein Eingang.'));
-    if (d.note) box.appendChild(hEl('div', 'note', d.note));
+      box.appendChild(hEl('div', 'note sim', TR('Peripherie ist im Simulator nicht modelliert: Der Pin verhält sich wie ein Eingang.')));
+    if (d.note) box.appendChild(hEl('div', 'note', LANG === 'en' ? d.noteEn : d.note));
     const u = chipUi.used[p.name];
-    if (u) box.appendChild(hEl('div', 'note use', 'Im Aufbau: ' + u));
+    if (u) box.appendChild(hEl('div', 'note use', TR('Im Aufbau: {0}', u)));
     const det = hEl('details');
-    det.appendChild(hEl('summary', '', 'Alle Alternativfunktionen'));
+    det.appendChild(hEl('summary', '', TR('Alle Alternativfunktionen')));
     const afl = hEl('div', 'afl');
     d.af.forEach((name, i) => {
       if (!name) return;
@@ -271,7 +272,7 @@ export const CHIP_JS = String.raw`
       afl.appendChild(hEl('span', cur ? 'cur' : '', 'AF' + i));
       afl.appendChild(hEl('span', cur ? 'cur' : '', name));
     });
-    if (!afl.childNodes.length) afl.appendChild(hEl('span', 'no', 'Keine Alternativfunktion'));
+    if (!afl.childNodes.length) afl.appendChild(hEl('span', 'no', TR('Keine Alternativfunktion')));
     det.appendChild(afl);
     box.appendChild(det);
   }
@@ -279,12 +280,12 @@ export const CHIP_JS = String.raw`
   function renderConfigured(list) {
     const host = $('pcfg');
     host.textContent = '';
-    host.appendChild(hEl('h4', '', 'Konfigurierte Pins'));
-    if (!list.length) { host.appendChild(hEl('div', 'empty', 'Noch keiner – alle Pins sind im Reset-Zustand.')); return; }
+    host.appendChild(hEl('h4', '', TR('Konfigurierte Pins')));
+    if (!list.length) { host.appendChild(hEl('div', 'empty', TR('Noch keiner – alle Pins sind im Reset-Zustand.'))); return; }
     const tags = hEl('div', 'tags');
     list.forEach((it) => {
       const b = hEl('button', 'tag ' + it.cls, it.name);
-      b.title = CLS_DE[it.cls];
+      b.title = chipCls(it.cls);
       b.onclick = () => chipSelect(it.name);
       tags.appendChild(b);
     });
@@ -323,7 +324,7 @@ export const CHIP_JS = String.raw`
     pins.forEach((x) => { clk[chipUi.byName[x.name].data.port] = x.clockEnabled; });
     Object.keys(chipUi.ports).forEach((k) => chipUi.ports[k].classList.toggle('on', !!clk[k]));
     const n = cfg.length;
-    chipUi.count.textContent = !pins.length ? 'keine Firmware geladen' : n === 0 ? 'alle Pins im Reset-Zustand' : n + (n === 1 ? ' Pin konfiguriert' : ' Pins konfiguriert');
+    chipUi.count.textContent = !pins.length ? TR('keine Firmware geladen') : n === 0 ? TR('alle Pins im Reset-Zustand') : n === 1 ? TR('1 Pin konfiguriert') : TR('{0} Pins konfiguriert', n);
     // Detailkarte nur neu bauen, wenn sich etwas geändert hat
     const sig = JSON.stringify([chipUi.sel, selSt, selCls, chipUi.used[chipUi.sel]]);
     if (sig !== chipUi.detSig) {
@@ -343,11 +344,18 @@ export const CHIP_JS = String.raw`
   /** Aufbau gewechselt: Pins, die der Aufbau verwendet, markieren. */
   function chipScenario(scn) {
     chipUi.used = {};
-    scn.parts.forEach((part) => { (part.lamps || [part]).concat(part.loop ? [part.loop] : []).concat(part.button ? [part.button, part.reset] : []).concat(part.display ? part.display.segments : []).forEach((lamp) => { if (lamp.signal) chipUi.used[lamp.signal] = (part.lamps ? part.label + ' ' : '') + lamp.label + (lamp.pinNote ? ' · ' + lamp.pinNote : ''); }); });
+    scn.parts.forEach((part) => { (part.lamps || [part]).concat(part.loop ? [part.loop] : []).concat(part.button ? [part.button, part.reset] : []).concat(part.display ? part.display.segments : []).forEach((lamp) => { if (lamp.signal) chipUi.used[lamp.signal] = (part.lamps ? TR(part.label) + ' ' : '') + TR(lamp.label) + (lamp.pinNote ? ' · ' + TR(lamp.pinNote) : ''); }); });
     const any = Object.keys(chipUi.used).length > 0;
     $('lg-used').hidden = !any;
     if (!chipUi.sel && any) chipUi.sel = Object.keys(chipUi.used)[0];
     chipUi.detSig = '';
+    chipUpdate(chipUi.last);
+  }
+
+  /** Sprache umgeschaltet: Merker löschen und neu beschriften; gewählter Pin und aufgeklappte Liste bleiben. */
+  function chipRelang() {
+    chipUi.cache = {}; chipUi.detSig = ''; chipUi.cfgSig = '';
+    chipUi.clk.textContent = TR('GPIO-Takt der Ports');
     chipUpdate(chipUi.last);
   }
 

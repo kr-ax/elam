@@ -35,11 +35,11 @@ export const M = (key: string, ...args: unknown[]): Msg => [key, ...args];
 export const TM = (m: Msg): string => (typeof m === 'string' ? TK(m) : T(m[0], ...m.slice(1).map((a) => (typeof a === 'string' ? TK(a) : Array.isArray(a) ? TM(a as unknown as Msg) : a))));
 
 let kern: Array<[RegExp, string]> | undefined;
-/** Fertige deutsche Texte aus dem Kern (packages/core bleibt unverändert): Muster aus i18n/en/kern.ts */
-export function TK(text: string): string {
-  if (lang !== 'en') return text;
+/** Fertige deutsche Texte aus dem Kern (packages/core bleibt unverändert): Muster aus i18n/en/kern.ts, das erste passende gilt */
+export function TK(text: string, l: Lang = lang): string {
+  if (l !== 'en') return text;
   kern ??= Object.entries(KERN).map(([k, v]) => [new RegExp('^' + k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\d\}/g, '(.+?)') + '$'), v]);
-  for (const [re, en] of kern) { const m = re.exec(text); if (m) return fill(en, m.slice(1).map(TK)); }
+  for (const [re, en] of kern) { const m = re.exec(text); if (m) return fill(en, m.slice(1).map((x) => TK(x, l))); }
   return text;
 }
 

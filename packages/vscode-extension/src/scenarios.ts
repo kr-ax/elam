@@ -276,7 +276,7 @@ export function crossingInfo(servo = false): ScenarioInfo {
   const S = CROSSING.servo;
   const barrierIo: InfoIo = servo
     ? { pin: S.pin, arduino: S.arduino, dir: 'out', meaning: T('Steuersignal des Servos der Schranke (der Pin kann {0} ausgeben)', S.channel), level: T('Pulse, 1,0 ms = oben (0°), 2,0 ms = unten (90°)') }
-    : { pin: P.barrier, arduino: 'A4', dir: 'out', meaning: T('Schrankenantrieb'), level: T('HIGH = senken, LOW = heben') };
+    : { pin: P.barrier, arduino: 'A4', dir: 'out', meaning: T('Schrankenantrieb|Tabelle'), level: T('HIGH = senken, LOW = heben') };
   const barrierText = servo
     ? T('folgt dem Servo an {0}: Pulsbreite {1} ms = oben (0°), {2} ms = unten (90°), dazwischen gleichmäßig (1,5 ms = 45°); kürzere oder längere Pulse begrenzt der Servo auf 0° bzw. 90°. Pulse unter {3} ms oder über {4} ms erkennt er nicht. Ein neuer Winkel gilt ab dem Ende des Pulses; die Schranke fährt gleichmäßig 90° in {5} s dorthin. Ein üblicher Modellbau-Servo erwartet einen Puls alle 20 ms (50 Hz). Kommen keine Pulse mehr, bleibt die Schranke stehen. {6} ist genau dann HIGH, wenn sie ganz unten ist (90°), {7} genau dann, wenn sie ganz oben ist (0°). Beide Schrankenbäume bewegen sich gemeinsam.', S.pin, fmt(S.upMs, 1), fmt(S.downMs, 1), fmt(S.acceptMinMs, 1), fmt(S.acceptMaxMs, 1), s1(S.moveS), P.endDown, P.endUp)
     : T('folgt {0}: HIGH bewegt sie nach unten, LOW nach oben, gleichmäßig 90° in {1} s. Ein Richtungswechsel wirkt sofort, auch auf halbem Weg. {2} ist genau dann HIGH, wenn sie ganz unten ist (90°), {3} genau dann, wenn sie ganz oben ist (0°). Beide Schrankenbäume bewegen sich gemeinsam.', P.barrier, s1(CROSSING.barrierS), P.endDown, P.endUp);
@@ -734,7 +734,7 @@ export function duskInfo(): ScenarioInfo {
   return {
     io: [
       { pin: K.sensor, arduino: K.sensorArduino, dir: 'in', meaning: T('Lichtsensor (LDR im Spannungsteiler, analog, {0})', K.sensorChannel), level: T('0 V = dunkel … 3,3 V = hell') },
-      { pin: K.lamp, arduino: K.lampArduino, dir: 'out', meaning: T('Straßenlampe'), level: T('HIGH = an') },
+      { pin: K.lamp, arduino: K.lampArduino, dir: 'out', meaning: T('Straßenlampe|Tabelle'), level: T('HIGH = an') },
     ],
     timing: [
       { object: T('Lichtsensor'), text: T('Vereinfacht linear: U_e = Helligkeit · 3,3 V (0 % → 0 V, 100 % → 3,3 V). Dazu kommt ein leichtes Rauschen von höchstens ± {0} % (± {1} mV), jede Millisekunde ein neuer Wert. Bei 12 Bit sind das bis zu ± {2} Stufen.', fmt(K.noise * 100, 0), fmt(K.noise * K.vref * 1000, 0), Math.round(K.noise * 4095)) },

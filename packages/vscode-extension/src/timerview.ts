@@ -215,17 +215,17 @@ export const TIMER_HTML = String.raw`
     <div class="f" id="tm-f1">f<sub>CNT</sub> = f<sub>TIM</sub> / (PSC + 1)</div>
     <div class="f" id="tm-f2">T = (PSC + 1) · (ARR + 1) / f<sub>TIM</sub></div>
     <div class="n" id="tm-meas"></div>
-    <div class="tmwarn">Arduino (<b>HardwareTimer</b>) zieht die 1 selbst ab: <b>setPrescaleFactor(n)</b> schreibt PSC = n − 1, <b>setOverflow(n)</b> schreibt ARR = n − 1. Mit <b>setPrescaleFactor(48000)</b> und <b>setOverflow(1000)</b> ergibt sich genau 1 s.</div>
+    <div class="tmwarn" data-i>Arduino (<b>HardwareTimer</b>) zieht die 1 selbst ab: <b>setPrescaleFactor(n)</b> schreibt PSC = n − 1, <b>setOverflow(n)</b> schreibt ARR = n − 1. Mit <b>setPrescaleFactor(48000)</b> und <b>setOverflow(1000)</b> ergibt sich genau 1 s.</div>
     <div id="tm-cc"></div>
   </div>
   <div class="tmcard tmfold" data-ifold="tm-run">
     <h3><button type="button" class="tmfb" data-info="tm-run" aria-expanded="false">So läuft ein Durchgang ab</button></h3>
     <ol class="tmexpl tmol">
-      <li>Der Timertakt (hier 48 MHz) läuft nur weiter, wenn <b>CEN</b> eingeschaltet ist.</li>
-      <li>Der <b>Vorteiler</b> ist selbst ein Zähler: Er zählt 0, 1, … PSC und gibt dann einen <b>Zähltakt</b> ab. Also teilt er durch <b>PSC + 1</b>.</li>
-      <li>Jeder Zähltakt erhöht <b>CNT</b> um 1.</li>
-      <li>Der <b>Vergleicher</b> meldet, wenn CNT den Wert ARR erreicht hat. Beim nächsten Zähltakt beginnt CNT wieder bei 0 – darum dauert ein Durchgang <b>ARR + 1</b> Zähltakte.</li>
-      <li>Der Überlauf setzt das Flag <b>UIF</b>. Nur wenn <b>UIE</b> eingeschaltet ist, gelangt die Meldung zum <b>NVIC</b>, und der Interrupt-Handler läuft.</li>
+      <li data-i>Der Timertakt (hier 48 MHz) läuft nur weiter, wenn <b>CEN</b> eingeschaltet ist.</li>
+      <li data-i>Der <b>Vorteiler</b> ist selbst ein Zähler: Er zählt 0, 1, … PSC und gibt dann einen <b>Zähltakt</b> ab. Also teilt er durch <b>PSC + 1</b>.</li>
+      <li data-i>Jeder Zähltakt erhöht <b>CNT</b> um 1.</li>
+      <li data-i>Der <b>Vergleicher</b> meldet, wenn CNT den Wert ARR erreicht hat. Beim nächsten Zähltakt beginnt CNT wieder bei 0 – darum dauert ein Durchgang <b>ARR + 1</b> Zähltakte.</li>
+      <li data-i>Der Überlauf setzt das Flag <b>UIF</b>. Nur wenn <b>UIE</b> eingeschaltet ist, gelangt die Meldung zum <b>NVIC</b>, und der Interrupt-Handler läuft.</li>
       <li>Der Handler muss UIF wieder löschen, sonst wird er sofort erneut aufgerufen.</li>
     </ol>
   </div>
@@ -255,13 +255,13 @@ export const TIMER_HTML = String.raw`
   <h3><button type="button" class="tmfb" data-info="tm-form" aria-expanded="false">Formeln und Rechenweg</button></h3>
   <div class="f">T = (PSC + 1) · (ARR + 1) / f<sub>TIM</sub></div>
   <div class="f">f = 1 / T = f<sub>TIM</sub> / ((PSC + 1) · (ARR + 1))</div>
-  <div class="tmexpl">Man kann PSC und ARR nicht mit einer einzigen Formel ausrechnen, weil <b>zwei</b> Unbekannte zu bestimmen sind. Darum in Schritten:
+  <div class="tmexpl"><span data-i>Man kann PSC und ARR nicht mit einer einzigen Formel ausrechnen, weil <b>zwei</b> Unbekannte zu bestimmen sind. Darum in Schritten:</span>
     <ol>
-      <li><b>Takte pro Periode:</b> N = f<sub>TIM</sub> · T (bei gegebener Frequenz: N = f<sub>TIM</sub> / f). Beispiel 1 s bei 48 MHz: N = 48 000 000.</li>
-      <li><b>Aufteilen:</b> N = (PSC + 1) · (ARR + 1). Beide Faktoren dürfen höchstens 65 536 sein (16-Bit-Register).</li>
-      <li><b>Vorteiler wählen:</b> PSC + 1 muss mindestens N / 65 536 sein. Am besten ein Teiler von N, der einen „runden“ Zähltakt ergibt: 48 000 → Zähltakt 1 kHz, ein Zählschritt = 1 ms.</li>
-      <li><b>ARR ausrechnen:</b> ARR = N / (PSC + 1) − 1. Beispiel: 48 000 000 / 48 000 − 1 = 999.</li>
-      <li><b>Probe:</b> T = 48 000 · 1 000 / 48 000 000 Hz = 1 s. Lässt sich N nicht genau aufteilen, nimmt man die nächstgelegene Lösung und prüft die Abweichung.</li>
+      <li data-i><b>Takte pro Periode:</b> N = f<sub>TIM</sub> · T (bei gegebener Frequenz: N = f<sub>TIM</sub> / f). Beispiel 1 s bei 48 MHz: N = 48 000 000.</li>
+      <li data-i><b>Aufteilen:</b> N = (PSC + 1) · (ARR + 1). Beide Faktoren dürfen höchstens 65 536 sein (16-Bit-Register).</li>
+      <li data-i><b>Vorteiler wählen:</b> PSC + 1 muss mindestens N / 65 536 sein. Am besten ein Teiler von N, der einen „runden“ Zähltakt ergibt: 48 000 → Zähltakt 1 kHz, ein Zählschritt = 1 ms.</li>
+      <li data-i><b>ARR ausrechnen:</b> ARR = N / (PSC + 1) − 1. Beispiel: 48 000 000 / 48 000 − 1 = 999.</li>
+      <li data-i><b>Probe:</b> T = 48 000 · 1 000 / 48 000 000 Hz = 1 s. Lässt sich N nicht genau aufteilen, nimmt man die nächstgelegene Lösung und prüft die Abweichung.</li>
     </ol>
   </div>
 </div>
@@ -311,17 +311,17 @@ export const TIMER_JS = String.raw`
     if (!tmWanted()) return;
     const list = s.timers;
     const sel = $('tm-sel');
-    if (!list || !list.length) { tmTxt('tm-state', s.state === 'empty' ? 'Keine Firmware geladen.' : 'Warte auf Daten …'); return; }
+    if (!list || !list.length) { tmTxt('tm-state', s.state === 'empty' ? TR('Keine Firmware geladen.') : TR('Warte auf Daten …')); return; }
     if (sel.options.length !== list.length) {
       sel.textContent = '';
       list.forEach((t) => { const o = document.createElement('option'); o.value = t.name; o.textContent = t.name; sel.appendChild(o); });
     }
-    list.forEach((t, i) => { const lab = t.name + (t.touched ? ' (benutzt)' : ''); if (sel.options[i].textContent !== lab) sel.options[i].textContent = lab; });
+    list.forEach((t, i) => { const lab = t.touched ? TR('{0} (benutzt)', t.name) : t.name; if (sel.options[i].textContent !== lab) sel.options[i].textContent = lab; });
     let t = list.find((x) => x.name === tmName);
     if (!t) { t = list.find((x) => x.touched) || list.find((x) => x.name === 'TIM3') || list[0]; }
     if (sel.value !== t.name) sel.value = t.name;
     if (tmPrevName !== t.name) { tmPrevName = t.name; tmPrevUpd = t.updates; }
-    tmTxt('tm-state', t.touched ? '' : 'Die Firmware hat ' + t.name + ' bisher nicht benutzt.');
+    tmTxt('tm-state', t.touched ? '' : TR('Die Firmware hat {0} bisher nicht benutzt.', t.name));
     const P = t.pscActive + 1, A = t.arrActive + 1;
     const fclk = t.clockHz;
     const run = s.state === 'running' && t.cen && t.clock;
@@ -329,30 +329,30 @@ export const TIMER_JS = String.raw`
     const fcnt = fclk / P;
     const period = steps * P / fclk;
     // Takt und Schalter
-    tmTxt('tm-fclk', t.clock ? tmHz(fclk) : 'Takt aus (RCC)');
+    tmTxt('tm-fclk', t.clock ? tmHz(fclk) : TR('Takt aus (RCC)'));
     tmCls('tm-b-clk', 'on', t.clock);
     tmCls('tm-w-clk', 'on', t.clock);
     tmSwitch('tm-sw-cen', t.cen, 178, 352, 234);
     tmCls('tm-w-psc', 'on', t.clock && t.cen);
     // Vorteiler
     tmTxt('tm-psc', 'PSC = ' + tmFmt(t.pscActive));
-    tmTxt('tm-psc-div', 'teilt durch PSC + 1 = ' + tmFmt(P));
+    tmTxt('tm-psc-div', TR('teilt durch PSC + 1 = {0}', tmFmt(P)));
     $('tm-psc-bar').setAttribute('width', String(Math.max(0, Math.min(1, (t.pscCount + 1) / P)) * 198));
-    tmTxt('tm-psc-cnt', 'Vorteiler-Zähler: ' + tmFmt(t.pscCount) + ' von ' + tmFmt(t.pscActive));
-    tmTxt('tm-psc-note', t.psc !== t.pscActive ? 'geschrieben: ' + tmFmt(t.psc) + ' (wirkt ab dem nächsten Überlauf)' : '');
+    tmTxt('tm-psc-cnt', TR('Vorteiler-Zähler: {0} von {1}', tmFmt(t.pscCount), tmFmt(t.pscActive)));
+    tmTxt('tm-psc-note', t.psc !== t.pscActive ? TR('geschrieben: {0} (wirkt ab dem nächsten Überlauf)', tmFmt(t.psc)) : '');
     tmCls('tm-b-psc', 'on', t.clock && t.cen);
     tmCls('tm-w-cnt', 'on', t.clock && t.cen);
     tmTxt('tm-fcnt', tmHzShort(fcnt));
     // Zähler
     tmTxt('tm-cnt', tmFmt(t.cnt));
     $('tm-cnt-bar').setAttribute('width', String(Math.max(0, Math.min(1, t.arrActive ? t.cnt / t.arrActive : 0)) * 186));
-    tmTxt('tm-dir', t.mode === 'center' ? (t.down ? 'zentriert ↓' : 'zentriert ↑') : t.down ? 'abwärts ↓' : 'aufwärts ↑');
-    tmTxt('tm-cnt-r', 'zählt 0 … ' + tmFmt(t.arrActive) + ' (' + tmFmt(steps) + ' Schritte)');
+    tmTxt('tm-dir', t.mode === 'center' ? (t.down ? TR('zentriert ↓') : TR('zentriert ↑')) : t.down ? TR('abwärts ↓') : TR('aufwärts ↑'));
+    tmTxt('tm-cnt-r', TR('zählt 0 … {0} ({1} Schritte)', tmFmt(t.arrActive), tmFmt(steps)));
     tmCls('tm-b-cnt', 'on', t.clock && t.cen);
     // ARR
     tmTxt('tm-arr', 'ARR = ' + tmFmt(t.arr));
-    tmTxt('tm-arr2', t.arr !== t.arrActive ? 'wirksam: ' + tmFmt(t.arrActive) + ' (neuer Wert ab nächstem Überlauf)' : t.arpe ? 'gepuffert (ARPE = 1)' : 'wirkt sofort (ARPE = 0)');
-    tmTxt('tm-cmp', t.down ? 'abwärts: Unterlauf bei 0' : 'ja → Überlauf');
+    tmTxt('tm-arr2', t.arr !== t.arrActive ? TR('wirksam: {0} (neuer Wert ab nächstem Überlauf)', tmFmt(t.arrActive)) : t.arpe ? TR('gepuffert (ARPE = 1)') : TR('wirkt sofort (ARPE = 0)'));
+    tmTxt('tm-cmp', t.down ? TR('abwärts: Unterlauf bei 0') : TR('ja → Überlauf'));
     // Überlauf-Ereignis kurz hervorheben
     const now = Date.now();
     if (t.updates > tmPrevUpd && tmPrevUpd >= 0) tmHotUntil = now + (run ? 380 : 900);
@@ -362,11 +362,11 @@ export const TIMER_JS = String.raw`
     // Flag
     const uif = (t.sr & 1) !== 0;
     tmTxt('tm-uif', uif ? '1' : '0');
-    tmTxt('tm-uif-t', uif ? 'gesetzt (Überlauf)' : 'nicht gesetzt');
+    tmTxt('tm-uif-t', uif ? TR('gesetzt (Überlauf)') : TR('nicht gesetzt'));
     tmCls('tm-b-uif', 'set', uif);
     const uie = (t.dier & 1) !== 0;
     tmSwitch('tm-sw-uie', uie, 438, 203, 380);
-    tmTxt('tm-uie', uie ? 'ein' : 'aus (kein Interrupt)');
+    tmTxt('tm-uie', uie ? TR('ein|Schalter') : TR('aus (kein Interrupt)'));
     tmCls('tm-w-q', 'on', uif);
     tmCls('tm-w-irq', 'on', uif && uie);
     // NVIC und Handler
@@ -377,26 +377,26 @@ export const TIMER_JS = String.raw`
     tmCls('tm-b-nvic', 'act', t.nvicActive || t.nvicPending);
     tmCls('tm-w-isr', 'on', t.nvicActive || t.nvicPending);
     tmTxt('tm-isr-n', t.handler || t.irqName + '_IRQHandler');
-    tmTxt('tm-isr-c', tmFmt(t.isrEntries) + (t.isrEntries === 1 ? ' Aufruf' : ' Aufrufe'));
+    tmTxt('tm-isr-c', t.isrEntries === 1 ? TR('1 Aufruf') : TR('{0} Aufrufe', tmFmt(t.isrEntries)));
     tmCls('tm-b-isr', 'act', t.nvicActive);
     // Formeln mit Zahlen
     $('tm-f1').textContent = 'f_CNT = f_TIM / (PSC + 1) = ' + tmHz(fclk) + ' / ' + tmFmt(P) + ' = ' + tmHz(fcnt);
     $('tm-f2').textContent = t.mode === 'center'
-      ? 'T = (PSC + 1) · 2 · ARR / f_TIM = ' + tmFmt(P) + ' · ' + tmFmt(steps) + ' / ' + tmHz(fclk) + ' = ' + tmSec(period) + ' (zentriert: 2 Updates je Periode)'
+      ? 'T = (PSC + 1) · 2 · ARR / f_TIM = ' + tmFmt(P) + ' · ' + tmFmt(steps) + ' / ' + tmHz(fclk) + ' = ' + tmSec(period) + ' ' + TR('(zentriert: 2 Updates je Periode)')
       : 'T = (PSC + 1) · (ARR + 1) / f_TIM = ' + tmFmt(P) + ' · ' + tmFmt(A) + ' / ' + tmHz(fclk) + ' = ' + tmSec(period) + '  →  f = ' + tmHz(1 / period);
     const uc = t.updateCycles;
-    let meas = 'Überläufe bisher: ' + tmFmt(t.updates);
-    if (uc.length >= 2) meas += ' · gemessener Abstand der letzten beiden: ' + tmSec((uc[uc.length - 1] - uc[uc.length - 2]) / fclk);
-    if (t.repCount || t.rcr) meas += ' · Wiederholungszähler RCR = ' + t.rcr;
+    let meas = TR('Überläufe bisher: {0}', tmFmt(t.updates));
+    if (uc.length >= 2) meas += ' · ' + TR('gemessener Abstand der letzten beiden: {0}', tmSec((uc[uc.length - 1] - uc[uc.length - 2]) / fclk));
+    if (t.repCount || t.rcr) meas += ' · ' + TR('Wiederholungszähler RCR = {0}', t.rcr);
     tmTxt('tm-meas', meas);
     // Vergleichskanäle
     const cc = $('tm-cc');
     const used = t.ccr.some((v, i) => v !== 0 || (t.dier >> (i + 1)) & 1);
-    tmTxt('tm-ccr-hint', used ? 'Vergleichskanäle: siehe unten' : '');
+    tmTxt('tm-ccr-hint', used ? TR('Vergleichskanäle: siehe unten') : '');
     if (used) {
-      let h = '<b>Vergleichskanäle (CCRx):</b> Erreicht CNT den Wert CCRx, wird das Flag CCxIF gesetzt.<table class="tmcc"><tr><th>Kanal</th><th>CCRx</th><th>Flag</th><th>Interrupt</th><th>Treffer</th></tr>';
+      let h = TR('<b>Vergleichskanäle (CCRx):</b> Erreicht CNT den Wert CCRx, wird das Flag CCxIF gesetzt.') + '<table class="tmcc"><tr><th>' + TR('Kanal') + '</th><th>CCRx</th><th>Flag</th><th>Interrupt</th><th>' + TR('Treffer') + '</th></tr>';
       t.ccr.forEach((v, i) => {
-        h += '<tr><td>CC' + (i + 1) + (t.ccOutput[i] ? '' : ' (Eingang – nicht modelliert)') + '</td><td>' + tmFmt(t.ccrActive[i]) + '</td><td>' + ((t.sr >> (i + 1)) & 1) + '</td><td>' + (((t.dier >> (i + 1)) & 1) ? 'ein' : 'aus') + '</td><td>' + tmFmt(t.ccMatches[i]) + '</td></tr>';
+        h += '<tr><td>CC' + (i + 1) + (t.ccOutput[i] ? '' : ' ' + TR('(Eingang – nicht modelliert)')) + '</td><td>' + tmFmt(t.ccrActive[i]) + '</td><td>' + ((t.sr >> (i + 1)) & 1) + '</td><td>' + (((t.dier >> (i + 1)) & 1) ? TR('ein|Schalter') : TR('aus')) + '</td><td>' + tmFmt(t.ccMatches[i]) + '</td></tr>';
       });
       cc.innerHTML = h + '</table>';
     } else if (cc.innerHTML) cc.innerHTML = '';
@@ -422,14 +422,14 @@ export const TIMER_JS = String.raw`
       };
       for (let e = 9; e >= -3 && out.length < 3; e--) {
         const di = fits(Math.pow(10, e));
-        if (di) out.push({ psc: di - 1, arr: n0 / di - 1, kind: 'runder Zähltakt' });
+        if (di) out.push({ psc: di - 1, arr: n0 / di - 1, kind: TR('runder Zähltakt') });
       }
       for (let e = 9; e >= -3 && !out.length; e--) {
-        for (const m of [5, 2]) { const di = fits(m * Math.pow(10, e)); if (di && !out.length) out.push({ psc: di - 1, arr: n0 / di - 1, kind: 'runder Zähltakt' }); }
+        for (const m of [5, 2]) { const di = fits(m * Math.pow(10, e)); if (di && !out.length) out.push({ psc: di - 1, arr: n0 / di - 1, kind: TR('runder Zähltakt') }); }
       }
       for (let d = Math.max(1, Math.ceil(n0 / TM_MAX)); d <= TM_MAX; d++) {
         if (n0 % d === 0) {
-          if (!out.some((o) => o.psc === d - 1)) out.push({ psc: d - 1, arr: n0 / d - 1, kind: 'feinste Auflösung' });
+          if (!out.some((o) => o.psc === d - 1)) out.push({ psc: d - 1, arr: n0 / d - 1, kind: TR('feinste Auflösung') });
           break;
         }
       }
@@ -438,7 +438,7 @@ export const TIMER_JS = String.raw`
       const d = Math.max(1, Math.ceil(N / TM_MAX));
       if (d > TM_MAX) return out;
       const a = Math.min(TM_MAX, Math.max(1, Math.round(N / d)));
-      out.push({ psc: d - 1, arr: a - 1, kind: 'nächstgelegen (nicht exakt)' });
+      out.push({ psc: d - 1, arr: a - 1, kind: TR('nächstgelegen (nicht exakt)') });
       // zweiter Versuch: größerer Vorteiler mit kleinerem Fehler
       let best = null;
       for (let dd = d; dd <= Math.min(TM_MAX, d + 4000); dd++) {
@@ -448,34 +448,34 @@ export const TIMER_JS = String.raw`
         if (!best || err < best.err) best = { err: err, psc: dd - 1, arr: aa - 1 };
         if (err === 0) break;
       }
-      if (best && best.psc !== d - 1 && best.err < Math.abs(d * a - N)) out.push({ psc: best.psc, arr: best.arr, kind: 'kleinste Abweichung' });
+      if (best && best.psc !== d - 1 && best.err < Math.abs(d * a - N)) out.push({ psc: best.psc, arr: best.arr, kind: TR('kleinste Abweichung') });
     }
     return out;
   }
   function tmCalcHtml(fclk, N, wantT) {
-    if (!(fclk > 0)) return '<p class="tmerr">Bitte einen Timertakt größer 0 eingeben.</p>';
-    if (!(N > 0)) return '<p class="tmerr">Bitte einen Wert größer 0 eingeben.</p>';
-    if (N < 1) return '<p class="tmerr">Zu kurz: Eine Periode muss mindestens einen Timertakt (' + tmSec(1 / fclk) + ') dauern.</p>';
-    if (N > TM_MAX * TM_MAX) return '<p class="tmerr">Zu lang: Mit 16-Bit-PSC und -ARR sind höchstens 65 536 · 65 536 Takte möglich, also ' + tmSec(TM_MAX * TM_MAX / fclk) + ' bei ' + tmHz(fclk) + '.</p>';
+    if (!(fclk > 0)) return '<p class="tmerr">' + TR('Bitte einen Timertakt größer 0 eingeben.') + '</p>';
+    if (!(N > 0)) return '<p class="tmerr">' + TR('Bitte einen Wert größer 0 eingeben.') + '</p>';
+    if (N < 1) return '<p class="tmerr">' + TR('Zu kurz: Eine Periode muss mindestens einen Timertakt ({0}) dauern.', tmSec(1 / fclk)) + '</p>';
+    if (N > TM_MAX * TM_MAX) return '<p class="tmerr">' + TR('Zu lang: Mit 16-Bit-PSC und -ARR sind höchstens 65 536 · 65 536 Takte möglich, also {0} bei {1}.', tmSec(TM_MAX * TM_MAX / fclk), tmHz(fclk)) + '</p>';
     const sol = tmSolve(fclk, N);
     // Angezeigt werden die Werte für STM32duino (HardwareTimer): Vorteiler = PSC + 1, Überlauf = ARR + 1.
     // setPrescaleFactor() und setOverflow() ziehen selbst 1 ab (seit 0.14.1, Wunsch Nutzer). Schreibweise wie in den Sketchen.
-    let h = '<div class="tmform"><div class="n">Takte pro Periode: N = ' + (wantT ? 'f_TIM · T' : 'f_TIM / f') + ' = ' + tmFmt(N, 3) + ' = Vorteiler · Überlauf</div></div>';
-    h += '<table class="tmres"><tr><th>Variante</th><th>Vorteiler<br><span class="hint">setPrescaleFactor</span></th><th>Überlauf<br><span class="hint">setOverflow</span></th><th>Zähltakt</th><th>Ergebnis</th></tr>';
+    let h = '<div class="tmform"><div class="n">' + TR('Takte pro Periode: N = {0} = {1} = Vorteiler · Überlauf', wantT ? 'f_TIM · T' : 'f_TIM / f', tmFmt(N, 3)) + '</div></div>';
+    h += '<table class="tmres"><tr><th>' + TR('Variante') + '</th><th>' + TR('Vorteiler') + '<br><span class="hint">setPrescaleFactor</span></th><th>' + TR('Überlauf|Wert') + '<br><span class="hint">setOverflow</span></th><th>' + TR('Zähltakt|Spalte') + '</th><th>' + TR('Ergebnis') + '</th></tr>';
     sol.forEach((o) => {
       const n = (o.psc + 1) * (o.arr + 1);
       const T = n / fclk;
       const dev = (n - N) / N * 100;
       h += '<tr><td>' + o.kind + '</td><td class="m">' + tmFmt(o.psc + 1) + '</td><td class="m">' + tmFmt(o.arr + 1) + '</td><td>' + tmHz(fclk / (o.psc + 1)) +
-        '<br><span class="hint">1 Schritt = ' + tmSec((o.psc + 1) / fclk) + '</span></td><td>' + (wantT ? tmSec(T) : tmHz(1 / T)) +
-        (Math.abs(dev) > 1e-9 ? '<br><span class="tmerr">Abweichung ' + tmFmt(dev, 5) + ' %</span>' : '<br><span class="hint">exakt</span>') + '</td></tr>';
+        '<br><span class="hint">' + TR('1 Schritt = {0}', tmSec((o.psc + 1) / fclk)) + '</span></td><td>' + (wantT ? tmSec(T) : tmHz(1 / T)) +
+        (Math.abs(dev) > 1e-9 ? '<br><span class="tmerr">' + TR('Abweichung {0} %', tmFmt(dev, 5)) + '</span>' : '<br><span class="hint">' + TR('exakt') + '</span>') + '</td></tr>';
     });
     h += '</table>';
     if (sol.length) {
       const o = sol[0];
       const tim = ($('tm-sel') && $('tm-sel').value) || 'TIM3';
-      h += '<div class="tmcode">// Variante aus der ersten Zeile (STM32duino)\nHardwareTimer timer(' + tim + ');\n\nvoid setup() {\n  timer.setPrescaleFactor(' + (o.psc + 1) + ');   // ' + tmHz(fclk) + ' / ' + tmFmt(o.psc + 1) + ' = ' + tmHz(fclk / (o.psc + 1)) + '\n  timer.setOverflow(' + (o.arr + 1) + ');   // ' + tmFmt(o.arr + 1) + ' Schritte = ' + (wantT ? tmSec((o.psc + 1) * (o.arr + 1) / fclk) : tmHz(fclk / ((o.psc + 1) * (o.arr + 1)))) + '\n  timer.attachInterrupt(isr_meineISR);\n  timer.resume();\n}</div>';
-      h += '<p class="hint">STM32duino zieht selbst 1 ab: Im Blockschaltbild oben stehen deshalb PSC = ' + tmFmt(o.psc) + ' und ARR = ' + tmFmt(o.arr) + '.</p>';
+      h += '<div class="tmcode">// ' + TR('Variante aus der ersten Zeile (STM32duino)') + '\nHardwareTimer timer(' + tim + ');\n\nvoid setup() {\n  timer.setPrescaleFactor(' + (o.psc + 1) + ');   // ' + tmHz(fclk) + ' / ' + tmFmt(o.psc + 1) + ' = ' + tmHz(fclk / (o.psc + 1)) + '\n  timer.setOverflow(' + (o.arr + 1) + ');   // ' + TR('{0} Schritte', tmFmt(o.arr + 1)) + ' = ' + (wantT ? tmSec((o.psc + 1) * (o.arr + 1) / fclk) : tmHz(fclk / ((o.psc + 1) * (o.arr + 1)))) + '\n  timer.attachInterrupt(isr_meineISR);\n  timer.resume();\n}</div>';
+      h += '<p class="hint">' + TR('STM32duino zieht selbst 1 ab: Im Blockschaltbild oben stehen deshalb PSC = {0} und ARR = {1}.', tmFmt(o.psc), tmFmt(o.arr)) + '</p>';
     }
     return h;
   }
