@@ -26,7 +26,7 @@ const OPEN: Record<string, number> = {
   'scenes/aufbau.ts': 36,
   'timerview.ts': 121,
   'timingview.ts': 39,
-  'webview.ts': 251,
+  'webview.ts': 212,
 };
 /** in beiden Sprachen gleich */
 const SAME = new Set(['Start', 'Pause', 'Reset', 'Simulation', 'Pins', 'Timer', 'MQTT', 'Details', 'Arduino IDE', 'Pinout', 'Pipeline', 'Stack', 'Hazards', 'Flash', 'Alexander Kramer{8}', 'Blinkly', 'Segment a', 'Segment b', 'Segment c', 'Segment d', 'Segment e', 'Segment f', 'Segment g']);
