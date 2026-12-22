@@ -2,6 +2,26 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.22.0 – 2026-12-22
+
+- **13 neue Bauteile im Versuchsaufbau** (jetzt 32): Kondensator, Timer TLC555, DIP-Schalter 8-fach, Endschalter,
+  Gabellichtschranke, Bewegungsmelder HC-SR501, Drehgeber KY-040, Ultraschallsensor HC-SR04P, Diode 1N4148,
+  Transistor BC547, Kleinmotor, Motortreiber DRV8833 und Schrittmotor 28BYJ-48 mit ULN2003.
+- **Zeitabhängige Schaltungsrechnung:** Kondensatoren laden und entladen sich über die Widerstände im Aufbau (τ = R · C).
+- **Messspitzen:** Rechtsklick auf eine Leitung setzt im Lauf eine Messspitze mit Spannungsanzeige. „Signale“ zeigt ihren
+  Verlauf als Kurve von 0 bis 3,3 V.
+- **Signale** zeigt im Versuchsaufbau auch Eingänge, beschriftet mit dem angeschlossenen Bauteil. Der Tooltip am Bauteil
+  nennt den Strom.
+- **Digitaleingänge** schalten mit Hysterese (1,75 V / 1,55 V). Liegt die Spannung länger zwischen 0,99 V und 2,31 V,
+  warnt die Prüfung des Aufbaus.
+- **PWM an D10 und D11:** `analogWrite` gibt dort jetzt PWM aus (Gegentaktausgänge TIM1_CH2N und TIM1_CH1N).
+- **Bauteilbeschreibungen** haben den Abschnitt „Besonderheiten“ (neue Bauteile und RGB-LED): Unterschiede zum echten
+  Bauteil und Fallen beim Programmieren.
+- **Zwei neue Beispiele:** `sketches/aufbau-555` (Takt mit dem TLC555 messen) und `sketches/aufbau-aktoren`
+  (Motor mit Zeigerinstrument).
+- **Handbuch:** neues Kapitel 5.9 „Messen im Versuchsaufbau“, Anhang E.20 bis E.32 für die neuen Bauteile, Hinweise zu
+  `pulseIn` und zu gemeinsamen Timer-Kanälen.
+
 ## Handbuch – 2026-12-21
 
 - Kapitel 4: alle Bilder der Lernsituationen neu (aktuelle Pin-Schilder, Signale ohne zweite Zeile „Ausgang“).
