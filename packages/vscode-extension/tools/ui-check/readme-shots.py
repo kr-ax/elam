@@ -45,7 +45,9 @@ with sync_playwright() as P:
     pg.click('#split-btn'); pg.click('#split-menu [data-split="timing"]'); pg.wait_for_timeout(100)   # seit 0.19.1: ◫ ▾ in der Kopfleiste
     for s in I2C[-3:]: state(pg, s)
     pg.wait_for_timeout(300); pg.check('#t-dec'); pg.select_option('#t-win', '0.0005'); pg.wait_for_timeout(150)
-    lb = pg.locator('svg.timing text.tl').nth(1).bounding_box(); pg.mouse.click(lb['x'] + 10, lb['y'] + lb['height'] / 2)
+    lb = None
+    while not lb: lb = pg.locator('svg.timing text.tl').nth(1).bounding_box()   # None, wenn das Diagramm gerade neu gezeichnet wird
+    pg.mouse.click(lb['x'] + 10, lb['y'] + lb['height'] / 2)
     pg.click('#t-last')
     for _ in range(14): pg.click('#t-prev')   # seit 0.18.2: ein paar Flanken zurück, damit die Bytes im Bild stehen
     pg.mouse.move(1, 1); pg.wait_for_timeout(300)
