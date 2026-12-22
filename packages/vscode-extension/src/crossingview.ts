@@ -71,7 +71,7 @@ export const CROSSING_JS = String.raw`
   /** Ort auf dem Gleis (m) → x im Bild (gleichmäßig, 0 m = linker Bildrand). */
   function crossX(s) { return XL + s * XK; }
   const CAR_STOP_M = XC.carStopM;
-  const xf = (x, d) => x.toFixed(d === undefined ? 1 : d).replace('.', ',');
+  const xf = (x, d) => x.toFixed(d === undefined ? 1 : d).replace('.', DEC);
 
   function drawCrossing(g, part, id) {
     const SV = !!part.servo;                       // Variante Servo-Schranke (seit 0.9.0)

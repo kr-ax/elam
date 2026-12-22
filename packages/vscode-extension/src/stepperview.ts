@@ -12,7 +12,7 @@ export const STEPPER_JS = String.raw`
   function drawStepper(g, part, id) {
     const C_TXT = '#e8edf5', C_DIM = '#9aa7bd', C_ON = '#3ddc6a', C_HI = '#ffcf5a', C_WARN = '#ff8a5a';
     const COL = { A: '#ff9f2e', B: '#5fd4e0' };
-    const stf = (x, d) => x.toFixed(d).replace('.', ',');
+    const stf = (x, d) => x.toFixed(d).replace('.', DEC);
     text(g, 550, 18, part.label, 18, C_TXT, 600);
     const defs = el('defs', {}, g);
     ['A', 'B'].forEach((k) => {

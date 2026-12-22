@@ -29,6 +29,7 @@
  * Anzeige: Netzzustände, Strom je Draht, LED-Helligkeit (Zeitanteil seit dem letzten Bild), PWM je Port-Pin,
  * Servo-Winkel, Summer-Frequenz, Relais, Zustände der Bausteine, LCD-Text, Laufzeit-Hinweise.
  */
+import { DEC } from '../i18n.ts';
 import type { SimScene, SceneCmd, SceneIO } from './scene.ts';
 import type { Stm32C031I2cModel, I2cDevice } from '@m0plus/core';
 import {
@@ -44,7 +45,7 @@ import {
 import { Lm75, Bh1750, lm75Grad, bhLux } from './i2c-sensors.ts';
 import { Hc165, Max7219, Mcp3008 } from './spi-chips.ts';
 import { Ds3231, Eeprom, AT24C02, AT24C32, dsGrad } from './i2c-chips.ts';
-const fmtV = (x: number): string => x.toFixed(2).replace('.', ',');
+const fmtV = (x: number): string => x.toFixed(2).replace('.', DEC);
 
 export interface PinConfig { mode: 'input' | 'output' | 'af' | 'analog'; pull: 'none' | 'up' | 'down' | 'reserved'; driven: boolean; level: boolean;
   /** Open-Drain (seit 0.18.2): Peripherie-Ausgang mit Open-Drain (I2C) zählt nicht als PWM */
@@ -1039,7 +1040,7 @@ export class AufbauScene implements SimScene {
       const used = [...this.circuit.netOf].some(([n, x]) => x === this.circuit.netOf.get('MCU:' + p) && n !== 'MCU:' + p);
       if (c.mode === 'input' && c.pull === 'none' && v === null && used) live.push({ level: 'warnung', text: `${p} ist ein Eingang ohne Pull-Widerstand und hängt in der Luft – er liest einen zufälligen Pegel.`, part: 'Platine', pin: p, fix: `Im Sketch pinMode(…, INPUT_PULLUP) für ${p} schreiben oder einen Pull-Widerstand einbauen.` });
       const ms = this.midSince.get(p);
-      if (c.mode === 'input' && ms !== undefined && now - ms > 0.001 * this.clockHz && v !== null) live.push({ level: 'warnung', text: `${p}: Eingangsspannung ${v.toFixed(2).replace('.', ',')} V liegt länger zwischen ${fmtV(V_IL)} V und ${fmtV(V_IH)} V – der Pegel ist nicht sicher.`, part: 'Platine', pin: p, fix: 'Die Spannung mit analogRead auswerten oder ein Signal mit steilen Flanken anlegen.' });
+      if (c.mode === 'input' && ms !== undefined && now - ms > 0.001 * this.clockHz && v !== null) live.push({ level: 'warnung', text: `${p}: Eingangsspannung ${v.toFixed(2).replace('.', DEC)} V liegt länger zwischen ${fmtV(V_IL)} V und ${fmtV(V_IH)} V – der Pegel ist nicht sicher.`, part: 'Platine', pin: p, fix: 'Die Spannung mit analogRead auswerten oder ein Signal mit steilen Flanken anlegen.' });
       if (p === 'PC13' && !used && c.mode !== 'input') return;   // B1 nur zeigen, wenn der Sketch PC13 als Eingang nutzt
       pins.push({ pin: p, arduino: p === 'PC13' ? 'B1' : pinLabel(p), mode: c.mode, pull: c.pull, level: c.driven ? (this.lv.get(p) ?? c.level) : v !== null ? v >= 1.65 : c.level, v, pwm, ma });
     });
@@ -1065,14 +1066,14 @@ export class AufbauScene implements SimScene {
     }
     if (r) for (const p of this.cfg.bauteile) if (p.typ === 'mcp3008') {
       const m = this.mcp.get(p.id)!, vdd = this.mcpOn(r, p), max = vdd !== null && vdd >= 4.5 ? MCP_F5 : MCP_FLOW, hz = m.per > 0 ? this.clockHz / m.per : 0;
-      if (vdd !== null && hz > max * 1.01 && now - m.at < 0.5 * this.clockHz) live.push({ level: 'warnung', text: `${p.id}: SPI-Takt ${(hz / 1e6).toFixed(1).replace('.', ',')} MHz ist zu schnell – das Datenblatt garantiert bei ${vdd >= 4.5 ? '5 V' : '2,7 V'} höchstens ${(max / 1e6).toString().replace('.', ',')} MHz.`, part: p.id, fix: 'Im Sketch SPISettings(1000000, MSBFIRST, SPI_MODE0) verwenden.' });
+      if (vdd !== null && hz > max * 1.01 && now - m.at < 0.5 * this.clockHz) live.push({ level: 'warnung', text: `${p.id}: SPI-Takt ${(hz / 1e6).toFixed(1).replace('.', DEC)} MHz ist zu schnell – das Datenblatt garantiert bei ${vdd >= 4.5 ? '5 V' : '2,7 V'} höchstens ${(max / 1e6).toString().replace('.', DEC)} MHz.`, part: p.id, fix: 'Im Sketch SPISettings(1000000, MSBFIRST, SPI_MODE0) verwenden.' });
     }
     if (r && this.mx.size) {
       let sum = 0; const an: string[] = [];
       for (const p of this.cfg.bauteile) if (p.typ === 'max7219' && this.maxOn(r, p) !== null) {
         const m = this.mx.get(p.id)!, hz = m.per > 0 ? this.clockHz / m.per : 0;
         if (this.circuit.netOf.get(this.node(p, 'VCC')) === this.circuit.fixedNet.v5) { sum += m.current(); an.push(p.id); }
-        if (hz > MAX_FCLK * 1.01 && now - m.at < 0.5 * this.clockHz) live.push({ level: 'warnung', text: `${p.id}: SPI-Takt ${(hz / 1e6).toFixed(1).replace('.', ',')} MHz ist zu schnell – das Datenblatt erlaubt höchstens 10 MHz.`, part: p.id, fix: 'In SPISettings einen kleineren Takt angeben, z. B. 1000000.' });
+        if (hz > MAX_FCLK * 1.01 && now - m.at < 0.5 * this.clockHz) live.push({ level: 'warnung', text: `${p.id}: SPI-Takt ${(hz / 1e6).toFixed(1).replace('.', DEC)} MHz ist zu schnell – das Datenblatt erlaubt höchstens 10 MHz.`, part: p.id, fix: 'In SPISettings einen kleineren Takt angeben, z. B. 1000000.' });
       }
       if (sum > I_MAX_5V) live.push({ level: 'warnung', text: `${an.join(', ')}: zusammen ${(sum * 1000).toFixed(0)} mA aus dem 5-V-Anschluss – über USB sind höchstens ${I_MAX_5V * 1000} mA erlaubt.`, part: an[0], fix: 'Helligkeit (Register 0x0A) verringern oder weniger LEDs einschalten.' });
     }

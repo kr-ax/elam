@@ -275,7 +275,7 @@ export const TIMER_JS = String.raw`
     box.onchange = () => { apply(); saveState({ tmDet: box.checked }); }; apply(); }
   let tmName = (vscode.getState() || {}).tmName || '';
   let tmPrevUpd = -1, tmPrevName = '', tmHotUntil = 0;
-  const tmFmt = (n, d) => Number(n).toLocaleString('de-DE', { maximumFractionDigits: d == null ? 0 : d });
+  const tmFmt = (n, d) => Number(n).toLocaleString(LOC, { maximumFractionDigits: d == null ? 0 : d });
   function tmHz(f) {
     if (!isFinite(f)) return '–';
     if (f >= 1e6) return tmFmt(f / 1e6, 6) + ' MHz';
@@ -285,9 +285,9 @@ export const TIMER_JS = String.raw`
   function tmHzShort(f) {
     if (!isFinite(f)) return '–';
     const o = { maximumSignificantDigits: 4 };
-    if (f >= 1e6) return (f / 1e6).toLocaleString('de-DE', o) + ' MHz';
-    if (f >= 1e3) return (f / 1e3).toLocaleString('de-DE', o) + ' kHz';
-    return f.toLocaleString('de-DE', o) + ' Hz';
+    if (f >= 1e6) return (f / 1e6).toLocaleString(LOC, o) + ' MHz';
+    if (f >= 1e3) return (f / 1e3).toLocaleString(LOC, o) + ' kHz';
+    return f.toLocaleString(LOC, o) + ' Hz';
   }
   function tmSec(t) {
     if (!isFinite(t)) return '–';

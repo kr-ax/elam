@@ -151,8 +151,8 @@ export const RFID_JS = String.raw`
         ex[1].textContent = 'Umgedreht (D7 … D0): ' + bits.slice(0, 4).join('') + ' ' + bits.slice(4).join('') + ' = ' + hx(b) + 'h = ' + b;
         ex[2].textContent = 'Zeichen: ' + (b >= 32 && b < 127 ? '„' + String.fromCharCode(b) + '“' : nameOf(b) + ' (Steuerzeichen)');
         ex[2].setAttribute('fill', C_HOT);
-        ex[3].textContent = 'Dauer: 10 Bits · ' + (1e6 / R.baud).toFixed(0) + ' µs = ' + (10e3 / R.baud).toFixed(2).replace('.', ',') + ' ms je Byte';
-        ex[4].textContent = 'Ganzer Rahmen: 16 Bytes = ' + (160e3 / R.baud).toFixed(1).replace('.', ',') + ' ms';
+        ex[3].textContent = 'Dauer: 10 Bits · ' + (1e6 / R.baud).toFixed(0) + ' µs = ' + (10e3 / R.baud).toFixed(2).replace('.', DEC) + ' ms je Byte';
+        ex[4].textContent = 'Ganzer Rahmen: 16 Bytes = ' + (160e3 / R.baud).toFixed(1).replace('.', DEC) + ' ms';
       } else {
         lupe.setAttribute('d', 'M' + LX0 + ' ' + LY + ' H' + (LX0 + 11 * LBW));
         bitVal.forEach((t) => (t.textContent = ''));

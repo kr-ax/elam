@@ -7,7 +7,7 @@ export const SERVO_JS = String.raw`
   // ---------- Schranke mit Servo ----------
   function drawServo(g, part, id) {
     const PX = 400, PY = 320, L = 250;              // Drehpunkt und Baumlänge
-    const svf = (x, d) => x.toFixed(d).replace('.', ',');
+    const svf = (x, d) => x.toFixed(d).replace('.', DEC);
     text(g, 550, 18, part.label, 18, '#e8edf5', 600);
     const meas = text(g, 20, 44, '', 14, '#7fd0ff', 700, 'start');
     // Pin-Leitung zuerst zeichnen: läuft hinter Auflage und Sockel und endet im Sockel des Servos

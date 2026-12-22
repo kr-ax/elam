@@ -10,6 +10,7 @@
  * (Relais-LED/Lampe), `ae-lcd` (Textzeilen data-row), `ae-val` (Wertanzeige, z. B. Temperatur).
  * Entwurf: Projekt-Docs `claude/steckbrett/p2-bauteile.py`.
  */
+import { DEC } from './i18n.ts';
 import { dipswitch, limitswitch, lightgate, pir, encoder, ultrasonic } from './aufbau-parts-ein.ts';
 import { lm75, bh1750, ds3231 } from './aufbau-parts-i2c.ts';
 import { transistor, diode, dcmotor, drv8833, stepper } from './aufbau-parts-akt.ts';
@@ -358,15 +359,15 @@ export const PART_DEFS = `
 
 export const COLOR_NAME: Record<string, string> = { rot: 'rot', gruen: 'grün', gelb: 'gelb', blau: 'blau', weiss: 'weiß' };
 export function fmtOhm(o: number): string {
-  if (o >= 1e6) return (o / 1e6).toString().replace('.', ',') + ' MΩ';
-  if (o >= 1e3) return (o / 1e3).toString().replace('.', ',') + ' kΩ';
+  if (o >= 1e6) return (o / 1e6).toString().replace('.', DEC) + ' MΩ';
+  if (o >= 1e3) return (o / 1e3).toString().replace('.', DEC) + ' kΩ';
   return o + ' Ω';
 }
 export function fmtUf(uf: number): string {
-  const r = (x: number): string => String(Number(x.toPrecision(3))).replace('.', ',');
+  const r = (x: number): string => String(Number(x.toPrecision(3))).replace('.', DEC);
   return uf >= 1 ? r(uf) + ' µF' : uf >= 1e-3 ? r(uf * 1e3) + ' nF' : r(uf * 1e6) + ' pF';
 }
-export const fmtMh = (mh: number): string => (mh >= 1 ? String(mh).replace('.', ',') + ' mH' : Math.round(mh * 1000) + ' µH');
+export const fmtMh = (mh: number): string => (mh >= 1 ? String(mh).replace('.', DEC) + ' mH' : Math.round(mh * 1000) + ' µH');
 export function partLabel(p: AufbauPart): string {
   switch (p.typ) {
     case 'widerstand': return `${p.id} ${fmtOhm(Number(p.eig.ohm ?? 220) || 220)}`;

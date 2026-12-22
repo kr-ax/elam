@@ -167,14 +167,14 @@ export const START_HTML = `<section id="tab-start" hidden>
     <div class="stelam"><div class="stfloor"></div>
       <div class="stbub" id="st-bub" role="status" hidden>
         <ol class="tl-pio">
-          <li>Arbeitsvorlage öffnen und mit <b>✓ Build</b> bauen.</li>
-          <li>Oben eine <b>Lernsituation</b> wählen.</li>
-          <li><b>▶ Start</b> drücken.</li>
+          <li data-i>Arbeitsvorlage öffnen und mit <b>✓ Build</b> bauen.</li>
+          <li data-i>Oben eine <b>Lernsituation</b> wählen.</li>
+          <li data-i><b>▶ Start</b> drücken.</li>
         </ol>
         <ol class="tl-ard">
-          <li>Board <b>Nucleo-64 / Nucleo C031C6</b> wählen.</li>
-          <li><b title="Strg+Alt+S">Sketch → Kompilierte Binärdatei exportieren</b>, Ordner in VS Code öffnen.</li>
-          <li><b>Lernsituation</b> wählen, <b>▶ Start</b> drücken.</li>
+          <li data-i>Board <b>Nucleo-64 / Nucleo C031C6</b> wählen.</li>
+          <li data-i><b title="Strg+Alt+S">Sketch → Kompilierte Binärdatei exportieren</b>, Ordner in VS Code öffnen.</li>
+          <li data-i><b>Lernsituation</b> wählen, <b>▶ Start</b> drücken.</li>
         </ol>
       </div>
       ${ELAM_START}</div>

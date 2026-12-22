@@ -1,0 +1,7 @@
+{
+  "editorName": "ELAM circuit",
+  "language": "Language of ELAM.",
+  "elfPath": "Path to the firmware ELF (absolute or relative to the workspace). Empty = search automatically: .pio/build/*/firmware.elf (PlatformIO) or build/*/*.ino.elf (exported by the Arduino IDE).",
+  "clockHz": "System clock in Hz, used to convert cycles to time (STM32C031: 48 MHz).",
+  "autoReload": "Reload the ELF automatically after every build (PlatformIO) or export (Arduino IDE). It does not start by itself – press ▶ Start."
+}

@@ -15,7 +15,7 @@ export const SERVOMOTOR_JS = String.raw`
   // ---------- Servomotor ----------
   function drawServomotor(g, part, id) {
     const SM = DATA.servomotor;
-    const smf = (x, d) => x.toFixed(d).replace('.', ',');
+    const smf = (x, d) => x.toFixed(d).replace('.', DEC);
     const C_SOLL = '#ffcf5a', C_IST = '#7fd0ff', C_DIM = '#9aa7bd', C_TXT = '#e8edf5', C_WARN = '#ff8a5a';
     const panel = (x, y, w, h, title) => {
       el('rect', { x: x, y: y, width: w, height: h, rx: 10, fill: '#121927', stroke: '#33405a', 'stroke-width': 1.2 }, g);

@@ -1,3 +1,4 @@
+import { T, getLang, type Lang, type Msg } from './i18n.ts';
 import type { SceneId } from './scenes/scene.ts';
 import type { AufbauConfig } from './scenes/aufbau-model.ts';
 import { Worker } from 'node:worker_threads';
@@ -8,12 +9,12 @@ import type { FromWorker, ToWorker } from './worker.ts';
 
 const EMPTY: SimSnapshot = {
   state: 'empty', ledOn: false, outputs: pinOutputs([]), pins: [], cycles: 0, simSeconds: 0, pc: 0, realtimeFactor: null, speed: 1,
-  message: 'Keine Firmware geladen.', debug: false, cpu: EMPTY_CPU, breakpoints: [], pipeline: null, memory: null, stack: null, timing: null, console: null, timers: null, timersOn: [], scene: null, adc: null,
+  message: '', debug: false, cpu: EMPTY_CPU, breakpoints: [], pipeline: null, memory: null, stack: null, timing: null, console: null, timers: null, timersOn: [], scene: null, adc: null,
 };
 
 /** Steuert den Simulator-Thread und merkt sich den letzten Zustand. */
 export class SimClient {
-  snapshot: SimSnapshot = EMPTY;
+  snapshot: SimSnapshot = { ...EMPTY, message: T('Keine Firmware geladen.') };
   onState: (s: SimSnapshot) => void = () => {};
   onListing: (l: FunctionListing | null, address: number | null) => void = () => {};
   onFunctions: (f: Array<{ name: string; address: number; size: number }>) => void = () => {};
@@ -29,13 +30,15 @@ export class SimClient {
       else if (m.type === 'functions') this.onFunctions(m.functions);
     });
     this.worker.on('error', (e: Error) => {
-      this.snapshot = { ...this.snapshot, state: 'error', message: `Simulator-Thread abgestürzt: ${e.message}` };
+      this.snapshot = { ...this.snapshot, state: 'error', message: T('Simulator-Thread abgestürzt: {0}', e.message) };
       this.onState(this.snapshot);
     });
+    this.setLang(getLang());
     this.send({ type: 'init', clockHz });
   }
 
   send(m: ToWorker): void { this.worker.postMessage(m); }
+  setLang(lang: Lang): void { this.send({ type: 'lang', lang }); }
   load(bytes: Uint8Array): void { this.send({ type: 'load', bytes }); }
   start(): void { this.send({ type: 'start' }); }
   pause(): void { this.send({ type: 'pause' }); }
@@ -60,7 +63,7 @@ export class SimClient {
   setInputs(levels: Record<string, boolean>): void { this.send({ type: 'inputs', levels }); }
   setBounce(pins: string[], ms: number): void { this.send({ type: 'bounce', pins, ms }); }
   consoleInput(usart: 1 | 2, bytes: number[]): void { this.send({ type: 'consolein', usart, bytes }); }
-  fail(message: string): void { this.send({ type: 'fail', message }); }
-  unload(message: string): void { this.send({ type: 'unload', message }); }
+  fail(message: Msg): void { this.send({ type: 'fail', message }); }
+  unload(message: Msg): void { this.send({ type: 'unload', message }); }
   dispose(): Promise<number> { return this.worker.terminate(); }
 }

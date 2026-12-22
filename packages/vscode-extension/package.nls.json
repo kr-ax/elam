@@ -1,0 +1,7 @@
+{
+  "editorName": "ELAM-Versuchsaufbau",
+  "language": "Sprache von ELAM.",
+  "elfPath": "Pfad zur Firmware-ELF (absolut oder relativ zum Workspace). Leer = automatisch suchen: .pio/build/*/firmware.elf (PlatformIO) oder build/*/*.ino.elf (Export der Arduino IDE).",
+  "clockHz": "Systemtakt in Hz für die Umrechnung von Zyklen in Zeit (STM32C031: 48 MHz).",
+  "autoReload": "ELF nach jedem Bauen (PlatformIO) bzw. Exportieren (Arduino IDE) automatisch neu laden (seit 0.18.2 ohne Start – danach ▶ Start drücken)."
+}

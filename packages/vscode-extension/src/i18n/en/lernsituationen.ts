@@ -1,0 +1,22 @@
+/** Lernsituationen (scenarios.ts): bisher die Titel für Auswahl und Leiste, Beschreibungen folgen */
+export const LERNSITUATIONEN = {
+  'Ampel': 'Traffic light',
+  'Ampel mit Kontaktschleife': 'Traffic light with induction loop',
+  'Ampel mit Kontaktschleife und 7-Segment-Anzeige': 'Traffic light with induction loop and 7-segment display',
+  'Besucherzähler mit Taster (Prellen)': 'Visitor counter with push button (bouncing)',
+  'Schrittmotor mit H-Brücke (GPIO)': 'Stepper motor with H-bridge (GPIO)',
+  'Codeschloss mit Matrixtastatur (GPIO)': 'Code lock with matrix keypad (GPIO)',
+  'Bahnübergang mit Zug (Timer + GPIO)': 'Level crossing with train (timer + GPIO)',
+  'Drehzahlmessung mit Capture-Compare (Timer)': 'Speed measurement with capture/compare (timer)',
+  'Flaschen-Förderband mit Zähler (Interrupt + Timer)': 'Bottle conveyor with counter (interrupt + timer)',
+  'Markise mit Windwächter (Interrupt + Capture)': 'Awning with wind sensor (interrupt + capture)',
+  'Servomotor (PWM)': 'Servo motor (PWM)',
+  'Schranke mit Servo (PWM)': 'Barrier with servo (PWM)',
+  'Flaschen-Förderband (PWM)': 'Bottle conveyor (PWM)',
+  'Wassertank mit Füllstandssensor (ADC)': 'Water tank with level sensor (ADC)',
+  'Dämmerungsschalter (ADC)': 'Twilight switch (ADC)',
+  'Zutritt mit RFID-Karte (UART)': 'Access with RFID card (UART)',
+  'Wetterstation mit MQTT (UART + WLAN-Modul)': 'Weather station with MQTT (UART + Wi-Fi module)',
+  'Meldeleuchten mit Schieberegister (SPI)': 'Indicator lights with shift register (SPI)',
+  'Ampel über I2C-Portexpander (I2C)': 'Traffic light via I2C port expander (I2C)',
+};

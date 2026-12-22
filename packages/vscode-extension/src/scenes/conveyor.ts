@@ -20,6 +20,7 @@
  * NICHT modelliert: Motorspannung/-strom in Volt/Ampere, Gegen-EMK-Bremse, Haftreibung, Drehrichtung, Rutschen des
  * Bandes, unterschiedliche Flaschen, Lichtschranke, Stau am Bandende.
  */
+import { DEC } from '../i18n.ts';
 import type { SimScene, SceneCmd, SceneIO } from './scene.ts';
 import type { CheckStatus } from './crossing.ts';
 
@@ -410,5 +411,5 @@ export class ConveyorScene implements SimScene {
   }
 }
 
-function fmt1(x: number): string { return x.toFixed(1).replace('.', ','); }
+function fmt1(x: number): string { return x.toFixed(1).replace('.', DEC); }
 function fmtHz(hz: number): string { return hz >= 1000 ? `${fmt1(hz / 1000)} kHz` : hz >= 10 ? `${Math.round(hz)} Hz` : `${fmt1(hz)} Hz`; }

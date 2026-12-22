@@ -34,33 +34,104 @@
       {
         "command": "m0plus.openAufbau",
         "title": "ELAM: Versuchsaufbau öffnen …"
+      },
+      {
+        "command": "m0plus.openSimulator.en",
+        "title": "ELAM: Open simulator",
+        "icon": "$(circuit-board)"
+      },
+      {
+        "command": "m0plus.selectElf.en",
+        "title": "ELAM: Select ELF file …"
+      },
+      {
+        "command": "m0plus.newAufbau.en",
+        "title": "ELAM: Create new circuit"
+      },
+      {
+        "command": "m0plus.openAufbau.en",
+        "title": "ELAM: Open circuit …"
       }
     ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "m0plus.openSimulator",
+          "when": "config.m0plus.language != 'en'"
+        },
+        {
+          "command": "m0plus.selectElf",
+          "when": "config.m0plus.language != 'en'"
+        },
+        {
+          "command": "m0plus.newAufbau",
+          "when": "config.m0plus.language != 'en'"
+        },
+        {
+          "command": "m0plus.openAufbau",
+          "when": "config.m0plus.language != 'en'"
+        },
+        {
+          "command": "m0plus.openSimulator.en",
+          "when": "config.m0plus.language == 'en'"
+        },
+        {
+          "command": "m0plus.selectElf.en",
+          "when": "config.m0plus.language == 'en'"
+        },
+        {
+          "command": "m0plus.newAufbau.en",
+          "when": "config.m0plus.language == 'en'"
+        },
+        {
+          "command": "m0plus.openAufbau.en",
+          "when": "config.m0plus.language == 'en'"
+        }
+      ]
+    },
     "customEditors": [
       {
         "viewType": "m0plus.elamFile",
-        "displayName": "ELAM-Versuchsaufbau",
-        "selector": [{ "filenamePattern": "*.elam" }],
+        "displayName": "%editorName%",
+        "selector": [
+          {
+            "filenamePattern": "*.elam"
+          }
+        ],
         "priority": "default"
       }
     ],
     "configuration": {
       "title": "ELAM",
       "properties": {
+        "m0plus.language": {
+          "type": "string",
+          "enum": [
+            "de",
+            "en"
+          ],
+          "enumItemLabels": [
+            "Deutsch",
+            "English"
+          ],
+          "default": "de",
+          "scope": "application",
+          "description": "%language%"
+        },
         "m0plus.elfPath": {
           "type": "string",
           "default": "",
-          "description": "Pfad zur Firmware-ELF (absolut oder relativ zum Workspace). Leer = automatisch suchen: .pio/build/*/firmware.elf (PlatformIO) oder build/*/*.ino.elf (Export der Arduino IDE)."
+          "description": "%elfPath%"
         },
         "m0plus.clockHz": {
           "type": "number",
           "default": 48000000,
-          "description": "Systemtakt in Hz für die Umrechnung von Zyklen in Zeit (STM32C031: 48 MHz)."
+          "description": "%clockHz%"
         },
         "m0plus.autoReload": {
           "type": "boolean",
           "default": true,
-          "description": "ELF nach jedem Bauen (PlatformIO) bzw. Exportieren (Arduino IDE) automatisch neu laden (seit 0.18.2 ohne Start – danach ▶ Start drücken)."
+          "description": "%autoReload%"
         }
       }
     }

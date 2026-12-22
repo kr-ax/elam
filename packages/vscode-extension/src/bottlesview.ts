@@ -14,7 +14,7 @@ export const BOTTLES_JS = String.raw`
   function drawBottles(g, part, id) {
     const B = DATA.bottles;
     const C_TXT = '#e8edf5', C_DIM = '#9aa7bd', C_LINE = '#5b6b82', C_HOT = '#ffd23f', C_BLUE = '#4da3ff', C_ORA = '#ff9a3c', C_SEG = '#ff4d4d', C_SIG = '#5fd4e0';
-    const fmt = (x, d) => x.toFixed(d).replace('.', ',');
+    const fmt = (x, d) => x.toFixed(d).replace('.', DEC);
     const st0 = vscode.getState() || {};
     let dip = typeof st0.btDip === 'number' ? st0.btDip : B.dip0;
     let bounce = typeof st0.btBounce === 'boolean' ? st0.btBounce : true;

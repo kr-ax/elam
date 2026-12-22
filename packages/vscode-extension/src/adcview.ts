@@ -13,7 +13,7 @@ export const ADC_CSS = String.raw`
 
 export const ADC_JS = String.raw`
   // ---------- ADC-Lupe (gemeinsam für Wassertank und Dämmerung) ----------
-  const adf = (x, d) => x.toFixed(d).replace('.', ',').replace(/^-(0(,0*)?)$/, '$1');
+  const adf = (x, d) => x.toFixed(d).replace('.', DEC).replace(/^-(0([.,]0*)?)$/, '$1');
   function drawAdcLupe(g, X, Y, sensor) {
     const W = 450, H = 400;
     el('rect', { x: X, y: Y, width: W, height: H, rx: 10, fill: '#121927', stroke: '#5fd4e0', 'stroke-width': 1.5 }, g);

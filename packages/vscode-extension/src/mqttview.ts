@@ -120,7 +120,7 @@ export const MQTT_JS = String.raw`
   const MQNAME = { wetterstation: 'Wetterstation', broker: 'Broker', anzeige: 'Anzeige', app: 'App' };
   const MQLANE = ['wetterstation', 'broker', 'anzeige', 'app'];
   const mqHx = (b) => b.toString(16).toUpperCase().padStart(2, '0');
-  const mqTs = (t) => t.toFixed(3).replace('.', ',') + ' s';
+  const mqTs = (t) => t.toFixed(3).replace('.', DEC) + ' s';
   function mqDecode(bytes) {
     const f = [];
     const b0 = bytes[0], type = b0 >> 4, name = MQT[type] || ('Typ ' + type);
@@ -208,7 +208,7 @@ export const MQTT_JS = String.raw`
     MQLANE.forEach((k) => mqEl('path', { class: 'lane', d: 'M' + X[k] + ' 18 V' + (H - 6) }, svg));
     rows.forEach((r, i) => {
       const y = TOP + i * RH;
-      if (r.gap) { const t = text(svg, 470, y + 4, '· · ·  ' + r.gap.toFixed(1).replace('.', ',') + ' s später  · · ·', 11, 'currentColor', 500); t.setAttribute('class', 'gap'); return; }
+      if (r.gap) { const t = text(svg, 470, y + 4, '· · ·  ' + r.gap.toFixed(1).replace('.', DEC) + ' s später  · · ·', 11, 'currentColor', 500); t.setAttribute('class', 'gap'); return; }
       const p = r.p, d = mqDecode(p.bytes);
       const col = p.note ? '#e5484d' : (MQCOL[d.name] || '#7d8799');
       const gr = mqEl('g', { class: 'row' + (MQ.sel === p.seq ? ' sel' : ''), 'data-seq': p.seq }, svg);
@@ -295,7 +295,7 @@ export const MQTT_JS = String.raw`
     $('mq-binfo').textContent = 'Simulierter Broker ' + DATA.weather.broker.ip + ':' + DATA.weather.broker.port + ' · Zeit ' + mqTs(m.t);
     const put = (id, node) => { const b = $(id); b.textContent = ''; b.appendChild(node); };
     put('mq-clients', mqTable(m.clients.map((c) => [c.name, c.id, { cls: c.online ? 'on' : 'off', t: c.online ? 'online' : 'offline' }, c.keepalive + ' s',
-      c.online ? 'vor ' + (m.t - c.lastSeen).toFixed(1).replace('.', ',') + ' s' : c.reason + ' (' + mqTs(c.since) + ')',
+      c.online ? 'vor ' + (m.t - c.lastSeen).toFixed(1).replace('.', DEC) + ' s' : c.reason + ' (' + mqTs(c.since) + ')',
       c.will ? c.will.topic + ' = „' + c.will.msg + '“ · QoS ' + c.will.qos + (c.will.retain ? ' · Retain' : '') : '–']),
       ['Client', 'Client-ID', 'Zustand', 'Keepalive', 'zuletzt gehört', 'Last Will']));
     put('mq-subs', mqTable(m.subs.map((s) => [MQNAME[s.client] || s.client, { cls: 'mono', t: s.filter }, 'QoS ' + s.qos]), ['Client', 'Topic-Filter', 'QoS']));

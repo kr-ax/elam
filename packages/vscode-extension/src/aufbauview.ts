@@ -175,8 +175,8 @@ export const AUFBAU_JS = String.raw`
   function aeNum(x, d) { const n = Number(x); return isFinite(n) ? n : d; }
   const AE_NET_WORD = { high: 'HIGH', low: 'LOW', mid: 'Zwischenpegel', kurz: 'Kurzschluss!', offen: 'offen (kein fester Pegel)' };
   function aeLevelText(p) {
-    if (p.pwm) return 'PWM ' + (p.pwm.hz >= 1000 ? (p.pwm.hz / 1000).toFixed(2).replace('.', ',') + ' kHz' : Math.round(p.pwm.hz) + ' Hz') + ' · ' + Math.round(p.pwm.duty * 100) + ' %';
-    if (p.mode === 'analog') return p.v === null ? 'offen' : p.v.toFixed(2).replace('.', ',') + ' V';
+    if (p.pwm) return 'PWM ' + (p.pwm.hz >= 1000 ? (p.pwm.hz / 1000).toFixed(2).replace('.', DEC) + ' kHz' : Math.round(p.pwm.hz) + ' Hz') + ' · ' + Math.round(p.pwm.duty * 100) + ' %';
+    if (p.mode === 'analog') return p.v === null ? 'offen' : p.v.toFixed(2).replace('.', DEC) + ' V';
     return p.level ? 'HIGH' : 'LOW';
   }
   function aeClone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -741,7 +741,7 @@ export const AUFBAU_JS = String.raw`
     }
     const pinsBody = document.createElement('div'); pinsBox.appendChild(pinsBody);
     function showPins(sc) {
-      const rows = (sc ? sc.pins : []).map((p) => [p.pin + ' · ' + (p.arduino || ''), AE_MODE[p.mode] + (p.mode === 'input' && p.pull !== 'none' ? ', Pull-' + (p.pull === 'up' ? 'up' : 'down') : ''), aeLevelText(p), p.ma === null ? '' : Math.abs(p.ma).toFixed(1).replace('.', ',') + ' mA']);
+      const rows = (sc ? sc.pins : []).map((p) => [p.pin + ' · ' + (p.arduino || ''), AE_MODE[p.mode] + (p.mode === 'input' && p.pull !== 'none' ? ', Pull-' + (p.pull === 'up' ? 'up' : 'down') : ''), aeLevelText(p), p.ma === null ? '' : Math.abs(p.ma).toFixed(1).replace('.', DEC) + ' mA']);
       const key = JSON.stringify(rows);
       if (key === lastPins) return;
       lastPins = key;
@@ -814,7 +814,7 @@ export const AUFBAU_JS = String.raw`
         const net = sc ? sc.netOf[pr.node] : undefined;
         const v = net === undefined ? null : sc.v[net];
         const st = net === undefined ? 'offen' : sc.nets[net];
-        const s = !live ? '' : st === 'kurz' ? '⚡' : v === null || v === undefined ? 'offen' : v.toFixed(2).replace('.', ',') + ' V';
+        const s = !live ? '' : st === 'kurz' ? '⚡' : v === null || v === undefined ? 'offen' : v.toFixed(2).replace('.', DEC) + ' V';
         pr.v.textContent = s;
         pr.r.setAttribute('width', s ? 22 + s.length * 6.2 : 17);
       });
@@ -1095,7 +1095,7 @@ export const AUFBAU_JS = String.raw`
       if (p.typ === 'widerstand') { const s = ctxField(m, 'Widerstand', selectEl([[100, '100 Ω'], [150, '150 Ω'], [220, '220 Ω'], [330, '330 Ω'], [470, '470 Ω'], [680, '680 Ω'], [1000, '1 kΩ'], [2200, '2,2 kΩ'], [4700, '4,7 kΩ'], [10000, '10 kΩ'], [22000, '22 kΩ'], [47000, '47 kΩ'], [100000, '100 kΩ']], String(aeNum(e.ohm, 220)))); s.onchange = () => set('ohm', Number(s.value)); }
       if (p.typ === 'kondensator') {
         const C = [[0.001, '1 nF'], [0.0047, '4,7 nF'], [0.01, '10 nF'], [0.047, '47 nF'], [0.1, '100 nF'], [0.47, '470 nF'], [1, '1 µF'], [4.7, '4,7 µF'], [10, '10 µF'], [47, '47 µF'], [100, '100 µF'], [470, '470 µF'], [1000, '1000 µF']], v = aeNum(e.uf, 10);
-        if (!C.some((c) => c[0] === v)) C.push([v, String(v).replace('.', ',') + ' µF']);
+        if (!C.some((c) => c[0] === v)) C.push([v, String(v).replace('.', DEC) + ' µF']);
         const s = ctxField(m, 'Kapazität', selectEl(C, String(v))); s.onchange = () => set('uf', Number(s.value));
       }
       if (p.typ === 'spule') {
@@ -1175,7 +1175,7 @@ export const AUFBAU_JS = String.raw`
         ctxHead(m, 'Draht', w.from + ' → ' + w.to);
         const s = ctxField(m, 'Farbe', selectEl(WIRE_COLORS, (w.farbe || '').replace(/ü/g, 'ue').replace(/ß/g, 'ss')));
         s.onchange = () => { const cfg = aeClone(A.config); cfg.draehte[c.ref].farbe = s.value; commit(cfg); };
-        if (AE.lastWireMa && AE.lastWireMa[c.ref] !== undefined) { const n = document.createElement('div'); n.className = 'ae-cn'; n.textContent = 'Strom zuletzt: ' + Math.abs(AE.lastWireMa[c.ref]).toFixed(2).replace('.', ',') + ' mA'; m.appendChild(n); }
+        if (AE.lastWireMa && AE.lastWireMa[c.ref] !== undefined) { const n = document.createElement('div'); n.className = 'ae-cn'; n.textContent = 'Strom zuletzt: ' + Math.abs(AE.lastWireMa[c.ref]).toFixed(2).replace('.', DEC) + ' mA'; m.appendChild(n); }
         ctxSep(m);
         ctxItem(m, 'Messspitze setzen', '', () => { aeCloseCtx(); probeAdd(c.ref, AE.ctxPt || null); });
         ctxItem(m, 'Knickpunkte entfernen', '', () => { const cfg = aeClone(A.config); cfg.draehte[c.ref].punkte = []; commit(cfg); });
@@ -1473,7 +1473,7 @@ export const AUFBAU_JS = String.raw`
             const net = sc.netOf[W.w.node];
             const st = net === undefined ? 'offen' : sc.nets[net];
             tip = 'Leitung: ' + (dashOn ? 'PWM' : AE_NET_WORD[st] || st);
-            (sc.pins || []).forEach((p) => { if (net !== undefined && sc.netOf['MCU:' + p.pin] === net) tip += ' · ' + p.pin + (p.arduino ? ' (' + p.arduino + ')' : '') + ': ' + AE_MODE[p.mode] + ', ' + aeLevelText(p) + (p.v !== null && p.mode !== 'analog' ? ', ' + p.v.toFixed(2).replace('.', ',') + ' V' : '') + (p.ma === null ? '' : ', ' + Math.abs(p.ma).toFixed(1).replace('.', ',') + ' mA'); });
+            (sc.pins || []).forEach((p) => { if (net !== undefined && sc.netOf['MCU:' + p.pin] === net) tip += ' · ' + p.pin + (p.arduino ? ' (' + p.arduino + ')' : '') + ': ' + AE_MODE[p.mode] + ', ' + aeLevelText(p) + (p.v !== null && p.mode !== 'analog' ? ', ' + p.v.toFixed(2).replace('.', DEC) + ' V' : '') + (p.ma === null ? '' : ', ' + Math.abs(p.ma).toFixed(1).replace('.', DEC) + ' mA'); });
           }
           if (W.tipText !== tip) {
             W.tipText = tip;
@@ -1496,7 +1496,7 @@ export const AUFBAU_JS = String.raw`
       // Strom des Bauteils (seit 0.22.0), seit 0.23.0 in der Wertanzeige
       Object.keys(parts).forEach((id) => {
         const ma = live && !editing() && sc.partMa ? sc.partMa[id] : undefined;
-        parts[id].ma = ma === undefined ? '' : (ma < 0.01 ? '0' : ma < 10 ? ma.toFixed(2).replace('.', ',') : ma.toFixed(0)) + ' mA';
+        parts[id].ma = ma === undefined ? '' : (ma < 0.01 ? '0' : ma < 10 ? ma.toFixed(2).replace('.', DEC) : ma.toFixed(0)) + ' mA';
       });
       Object.keys(parts).forEach((id) => {
         const P = parts[id], typ = P.p.typ;
@@ -1535,11 +1535,11 @@ export const AUFBAU_JS = String.raw`
         if (typ === 'drehgeber' && sc && sc.pos[id] !== undefined) { aeRot(P, sc.pos[id] * 18); if (P.cap) P.cap.setAttribute('r', sc.closed[id + ':SW'] ? 12.8 : 14); }
         if (typ === 'poti' && sc && sc.pos[id] !== undefined) { P.pos = sc.pos[id]; aeRot(P, aeMap(P, P.pos)); P.valT.textContent = Math.round(P.pos * 100) + ' %'; }
         if (typ === 'ldr' && sc && sc.light[id] !== undefined) { P.pos = sc.light[id]; if (P.valT) P.valT.textContent = '☀ ' + Math.round(P.pos * 100) + ' %'; }
-        if (typ === 'tmp36' && sc && sc.temp[id] !== undefined) { P.pos = sc.temp[id]; if (P.valT) P.valT.textContent = '🌡 ' + String(P.pos).replace('.', ',') + ' °C'; }
+        if (typ === 'tmp36' && sc && sc.temp[id] !== undefined) { P.pos = sc.temp[id]; if (P.valT) P.valT.textContent = '🌡 ' + String(P.pos).replace('.', DEC) + ' °C'; }
         if ((typ === 'lm75' || typ === 'bh1750') && sc) {
           const c = live && sc.chips[id], v = typ === 'lm75' ? sc.temp[id] : sc.light[id];
           if (v !== undefined) P.pos = v;
-          const w = typ === 'lm75' ? '🌡 ' + P.pos.toFixed(1).replace('.', ',') + ' °C' : '☀ ' + String(P.pos).replace(/(\d)(?=\d{3}$)/, '$1 ') + ' lx';
+          const w = typ === 'lm75' ? '🌡 ' + P.pos.toFixed(1).replace('.', DEC) + ' °C' : '☀ ' + String(P.pos).replace(/(\d)(?=\d{3}$)/, '$1 ') + ' lx';
           P.valT.textContent = c && !c.on ? 'nicht versorgt' : w + (c && c.addr ? ' · 0x' + c.addr.toString(16).toUpperCase() : '');
           P.relon.forEach((r, i) => r.setAttribute('opacity', c && c.out ? (i ? 1 : 0.55) : 0));
         }
@@ -1568,7 +1568,7 @@ export const AUFBAU_JS = String.raw`
           const m = live && sc.step ? sc.step[id] : null;
           if (m) aeRot(P, m.deg);
           P.segs.forEach((sg) => sg.setAttribute('opacity', (0.12 + 0.88 * L(id + ':' + sg.getAttribute('data-k'))).toFixed(2)));
-          if (P.val) P.val.textContent = m ? m.deg.toFixed(1).replace('.', ',') + '°' : '';
+          if (P.val) P.val.textContent = m ? m.deg.toFixed(1).replace('.', DEC) + '°' : '';
           if (P.valT) P.valT.textContent = m && !m.on ? 'nicht versorgt' : '';
         }
         if (typ === 'relais') { const on = live && !!sc.relay[id]; P.relon.forEach((r) => r.setAttribute('opacity', on ? 1 : 0)); }

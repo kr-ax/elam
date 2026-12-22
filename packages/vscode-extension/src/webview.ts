@@ -1,4 +1,6 @@
 /** HTML der Simulator-Oberfläche (Webview). Enthält keine externen Ressourcen. */
+import { I18N_JS, type Lang } from './i18n.ts';
+import { EN } from './i18n/en/index.ts';
 import { SCENARIOS, DEFAULT_SCENARIO } from './scenarios.ts';
 import { ELAM_CSS, ELAM_ICON, START_HTML } from './elamview.ts';
 import { CHIP_CSS, CHIP_HTML, CHIP_JS, chipData } from './chipview.ts';
@@ -34,12 +36,12 @@ import { KEYPAD } from './scenes/keypad.ts';
 import { TANK } from './scenes/tank.ts';
 import { DUSK } from './scenes/dusk.ts';
 
-export function getWebviewHtml(nonce: string, cspSource: string, version = ''): string {
+export function getWebviewHtml(nonce: string, cspSource: string, version = '', lang: Lang = 'de'): string {
   const ver = String(version).replace(/[^0-9A-Za-z.+-]/g, '');
   // '<' maskieren, damit die JSON-Daten das <script>-Element nie vorzeitig beenden können
-  const scenarioJson = JSON.stringify({ scenarios: SCENARIOS, fallback: DEFAULT_SCENARIO, chip: chipData(), crossing: CROSSING, conveyor: CONVEYOR, tank: TANK, dusk: DUSK, servomotor: SERVOMOTOR_DATA, keypad: KEYPAD, rpm: RPM, bottles: BOTTLES, awning: AWNING, weather: WEATHER, rfid: RFID, shiftreg: SHIFTREG, pcf: PCF }).replace(/</g, '\\u003c');
+  const scenarioJson = JSON.stringify({ en: EN, scenarios: SCENARIOS, fallback: DEFAULT_SCENARIO, chip: chipData(), crossing: CROSSING, conveyor: CONVEYOR, tank: TANK, dusk: DUSK, servomotor: SERVOMOTOR_DATA, keypad: KEYPAD, rpm: RPM, bottles: BOTTLES, awning: AWNING, weather: WEATHER, rfid: RFID, shiftreg: SHIFTREG, pcf: PCF }).replace(/</g, '\\u003c');
   return /* html */ `<!DOCTYPE html>
-<html lang="de">
+<html lang="${lang}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src ${cspSource} data:;">
@@ -237,6 +239,8 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = ''): 
   nav.side button.adv:not(.active) { opacity: .72; }
   #nav-ls-name { overflow-wrap: anywhere; }
   nav.side .fold { white-space: nowrap; margin-top: 10px; opacity: .7; font-size: .88em; border-top: 1px solid var(--vscode-panel-border, #444); border-radius: 0; padding-top: 10px; }
+  nav.side .lang + .fold { margin-top: 0; border-top: 0; padding-top: 8px; }
+  nav.side .lang .ic svg { display: block; width: 16px; height: 16px; margin: 0 auto; }
   .shell.mini nav.side { flex-basis: 44px; }
   .shell.mini nav.side .lbl, .shell.mini nav.side .grp { display: none; }
   .shell.mini nav.side button { justify-content: center; gap: 0; padding: 8px 0; }
@@ -514,6 +518,7 @@ ${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}
   <button class="nav" id="nav-mqtt" data-area="mqtt" title="MQTT: Ablauf, Pakete, Broker, AT-Befehle" hidden><span class="ic">⇄</span><span class="lbl">MQTT</span></button>
   <div class="grp">Für Fortgeschrittene</div>
   <button class="nav adv" id="nav-cpu" data-area="cpu" title="Prozessor: Assembler, Codespeicher, Stack, Pipeline – Schritt für Schritt"><span class="ic">▦</span><span class="lbl">Prozessor</span></button>
+  <button class="fold lang" id="nav-lang"><span class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="6.4"/><ellipse cx="8" cy="8" rx="2.9" ry="6.4"/><path d="M1.6 8h12.8M2.5 4.8h11M2.5 11.2h11"/></g></svg></span><span class="lbl" id="nav-lang-name"></span></button>
   <button class="fold" id="nav-fold" title="Leiste einklappen" aria-label="Leiste einklappen" aria-expanded="true"><span class="ic">«</span></button>
 </nav>
 <div class="main" id="main">
@@ -667,9 +672,13 @@ ${MQTT_HTML}
   const vscode = acquireVsCodeApi();
   const DATA = ${scenarioJson};
   const $ = (id) => document.getElementById(id);
-  const post = (cmd, value) => vscode.postMessage({ type: 'cmd', cmd, value });
+  // relang: Beim Umschalten der Sprache wird nur neu gezeichnet; Schaltung, Szene und Eingänge im Simulator bleiben unberührt
+  let relang = false;
+  const SIM_CMDS = ['scene', 'sceneParam', 'sceneCmd', 'inputs', 'bounce'];
+  const post = (cmd, value) => { if (!relang || SIM_CMDS.indexOf(cmd) < 0) vscode.postMessage({ type: 'cmd', cmd, value }); };
   const NS = 'http://www.w3.org/2000/svg';
-
+  const LANG0 = '${lang}';
+${I18N_JS}
   // ---------- Zeichnen der Bauteile (nur der Aufbau, ohne Controller) ----------
   function el(tag, attrs, parent) {
     const e = document.createElementNS(NS, tag);
@@ -927,7 +936,7 @@ ${MQTT_HTML}
       place(true);
     });
     place(false);
-    return { update(out) { ups.forEach((u) => u.update(out)); } };
+    return { update(out) { ups.forEach((u) => u.update(out)); }, keep: () => pos, restore(p) { pos.x = p.x; pos.y = p.y; place(false); } };
   }
 
   /** Besucherzähler: Museumseingang, Drucktaster (prellt), Reset-Taster, 7-Segment-Anzeige, Lampen und Mini-Oszilloskop. */
@@ -1165,11 +1174,11 @@ ${MQTT_HTML}
         if (tt < t0 - 1e-12 || tt > t1 + 1e-12) continue;
         el('path', { d: 'M' + X(tt).toFixed(1) + ' ' + (py0 - 14) + ' V' + (py1 + 14), stroke: '#2b3242', 'stroke-width': 1 }, scope);
         const ms = i * tick * 1000;
-        text(scope, X(tt), py1 + 28, (ms === 0 ? '0' : (ms > 0 ? '+' : '') + ms.toFixed(tick * 1000 >= 1 ? 0 : 1).replace('.', ',')) + (i === 5 || i === 4 ? ' ms' : ''), 10, '#9aa7bd');
+        text(scope, X(tt), py1 + 28, (ms === 0 ? '0' : (ms > 0 ? '+' : '') + ms.toFixed(tick * 1000 >= 1 ? 0 : 1).replace('.', DEC)) + (i === 5 || i === 4 ? ' ms' : ''), 10, '#9aa7bd');
       }
       el('path', { d: d, fill: 'none', stroke: '#2b3242', 'stroke-width': 6, 'stroke-linejoin': 'miter' }, scope);
       el('path', { d: d, fill: 'none', stroke: n > 2 ? '#ff8a4a' : '#ffcf5a', 'stroke-width': 2.4, 'stroke-linejoin': 'miter' }, scope);
-      info1.textContent = n === 1 ? 'Eine saubere Flanke' : n + ' Pegelwechsel in ' + (span * 1000).toFixed(span < 0.01 ? 2 : 1).replace('.', ',') + ' ms';
+      info1.textContent = n === 1 ? 'Eine saubere Flanke' : n + ' Pegelwechsel in ' + (span * 1000).toFixed(span < 0.01 ? 2 : 1).replace('.', DEC) + ' ms';
       info1.setAttribute('fill', n > 2 ? '#ff8a4a' : '#ffcf5a');
       info2.textContent = n === 1 ? 'So sieht ein idealer Taster aus.' : (lvl ? (falls > 0 ? 'Loslassen: ' + falls + ' × HIGH→LOW – zählt ein naives Programm mit!' : 'Prellen beim Loslassen: Hin und Her, dann Ruhe.') : falls + ' × HIGH→LOW bei 1 Druck!');
     }
@@ -1220,11 +1229,14 @@ ${CONSOLE_JS}
   let updaters = [];
   let current = null;
   let lastStateSnap = null;
+  // Titel einer Lernsituation bzw. eines Versuchsaufbaus (Namen aus Dateien des Nutzers bleiben, wie sie sind)
+  const isAe = (s) => s.id.indexOf('aufbau:') === 0;
+  const scTitle = (s) => (isAe(s) ? TR('Versuchsaufbau: {0}', s.title) + (s.mem ? ' ' + (s.dirty ? TR('● nicht gespeichert') : TR('(außerhalb des Projekts)')) : '') : TR(s.title));
   function render(scenario) {
     current = scenario;
     // seit 0.20.0: im Versuchsaufbau steht die Aufgabe nicht mehr über der Fläche, sondern unter „Beschreibung“
     const isAufbau = scenario.parts.some((p) => p.type === 'aufbau');
-    $('desc').textContent = isAufbau ? '' : scenario.description || '';
+    $('desc').textContent = isAufbau ? '' : TR(scenario.description || '');
     $('desc').hidden = isAufbau || !scenario.description;
     const stage = $('stage');
     stage.textContent = '';
@@ -1241,7 +1253,7 @@ ${CONSOLE_JS}
     $('stage-box').classList.toggle('aufbau', !!aePart);
     if (!aePart) { $('stage-box').classList.remove('ae-edit'); ['ae-lib', 'ae-tb', 'ae-ctx', 'ae-hex', 'ae-bubs'].forEach((id) => { const o = $(id); if (o) o.remove(); }); AE.hex = null; }
     const tallH = aePart ? (aeR(aePart) ? aeR(aePart).height + 20 : 400) : scenario.parts.some((part) => part.type === 'stepper') ? 530 : scenario.parts.some((part) => part.type === 'keypad') ? 490 : scenario.parts.some((part) => part.type === 'rpm') ? 640 : scenario.parts.some((part) => part.type === 'bottles') ? 540 : scenario.parts.some((part) => part.type === 'awning') ? 560 : scenario.parts.some((part) => part.type === 'weather') ? 560 : scenario.parts.some((part) => part.type === 'rfid') ? 560 : scenario.parts.some((part) => part.type === 'shiftreg') ? 520 : scenario.parts.some((part) => part.type === 'pcf8574') ? 510 : scenario.parts.some((part) => part.type === 'servomotor') ? 625 : scenario.parts.some((part) => part.type === 'servo') ? 380 : scenario.parts.some((part) => part.type === 'tank' || part.type === 'dusk') ? 450 : hasScene ? 440 : scenario.parts.some((part) => part.type === 'counter') ? 520 : scenario.parts.some((part) => part.type === 'roadlight') ? (scenario.parts.some((part) => part.display) ? 450 : 320) : 310;
-    const svg = el('svg', { viewBox: '0 0 ' + total + ' ' + tallH, role: 'img', 'aria-label': scenario.title });
+    const svg = el('svg', { viewBox: '0 0 ' + total + ' ' + tallH, role: 'img', 'aria-label': scTitle(scenario) });
     let acc = 0;
     scenario.parts.forEach((part, i) => {
       const w = slotOf(part);
@@ -1306,7 +1318,7 @@ ${CONSOLE_JS}
     let og = groups[s.group];
     if (!og) { og = document.createElement('optgroup'); og.label = s.group; groups[s.group] = og; sel.appendChild(og); }
     const o = document.createElement('option');
-    o.value = s.id; o.textContent = s.title; og.appendChild(o);
+    o.value = s.id; o.textContent = scTitle(s); og.appendChild(o);
   });
   // Musterlösung (seit 0.12.0): gilt nur für das gewählte Szenario; beim Wechsel aus (die Erweiterung stoppt sie
   // und lädt die eigene Firmware, ohne zu starten). Die Erweiterung meldet solutions/solution/solutionSeq im Zustand.
@@ -1321,9 +1333,10 @@ ${CONSOLE_JS}
     const sol = solOn && ok;
     $('solution').classList.toggle('cur', sol); $('solution').setAttribute('aria-checked', sol ? 'true' : 'false'); $('solution').querySelector('.ck').textContent = sol ? '✓' : '';
     $('prog-own').classList.toggle('cur', !sol); $('prog-own').setAttribute('aria-checked', sol ? 'false' : 'true'); $('prog-own').querySelector('.ck').textContent = sol ? '' : '✓';
-    $('prog-name').textContent = sol ? 'Musterlösung' : ownName;
+    $('prog-name').textContent = progName(sol);
   }
-  let ownName = 'Kein Programm';
+  let hasOwn = false;
+  const progName = (sol) => (sol ? TR('Musterlösung') : hasOwn ? TR('Eigenes Programm') : TR('Kein Programm'));
   $('solution').onclick = () => { closeProg(); if (!solOn) { solOn = true; solSync(); post('solution', curScenario); } };
   $('prog-own').onclick = () => { closeProg(); if (solOn) { solOn = false; solSync(); post('solution', null); } };
   function choose(id) {
@@ -1340,13 +1353,13 @@ ${CONSOLE_JS}
   }
   // Seit 0.18.0: Die Leiste trägt den Namen der offenen Lernsituation; MQTT nur, wenn die Lernsituation es benutzt.
   function navScenario(s) {
-    const ae = s.id.indexOf('aufbau:') === 0;
-    $('grp-ls').textContent = ae ? 'Versuchsaufbau' : 'Lernsituation';
-    $('nav-ls-name').textContent = ae ? s.title.replace(/^Versuchsaufbau: /, '') : s.title;
+    const ae = isAe(s);
+    $('grp-ls').textContent = ae ? TR('Versuchsaufbau') : TR('Lernsituation');
+    $('nav-ls-name').textContent = ae ? s.title : scTitle(s);
     // seit 0.19.0: Ort nur einmal – Rückweg trägt den kurzen Namen (wie die Zurück-Taste in iOS), der Bereich ist der Titel
     const short = $('nav-ls-name').textContent.replace(/ *\\([^)]*\\) *$/, '');
     $('crumb-back').textContent = '‹ ' + short;
-    $('crumb-back').title = ae ? 'Zurück zum Versuchsaufbau' : 'Zurück zur Lernsituation';
+    $('crumb-back').title = ae ? TR('Zurück zum Versuchsaufbau') : TR('Zurück zur Lernsituation');
     if (!ae) $('hx-warn').hidden = true;   // Warndreieck gibt es nur im Versuchsaufbau
     const mq = (s.parts || []).some((x) => x.type === 'weather');
     $('nav-mqtt').hidden = !mq; $('split-mqtt').hidden = !mq;
@@ -1371,7 +1384,7 @@ ${CONSOLE_JS}
       const sub = t.nextElementSibling;
       g.appendChild(r); g.appendChild(t);
       if (sub && sub.tagName === 'text' && +sub.getAttribute('y') < ry + rh && +sub.getAttribute('y') > ry) g.appendChild(sub);
-      const tt = document.createElementNS(NS, 'title'); tt.textContent = name + ' unter „Pins“ ansehen'; g.appendChild(tt);
+      const tt = document.createElementNS(NS, 'title'); tt.textContent = TR('{0} unter „Pins“ ansehen', name); g.appendChild(tt);
       g.addEventListener('click', (e) => { e.stopPropagation(); showArea('pins'); if (typeof chipSelect === 'function') chipSelect(name); });
     });
   }
@@ -1379,16 +1392,15 @@ ${CONSOLE_JS}
   let aeGroup = null;
   function aufbauList(list, select) {
     AUFBAU = {};
-    DATA.scenarios = DATA.scenarios.filter((s) => s.group !== 'Versuchsaufbauten');
+    DATA.scenarios = DATA.scenarios.filter((s) => !isAe(s));
     if (aeGroup) { aeGroup.remove(); aeGroup = null; }
     list.forEach((a) => {
       AUFBAU[a.key] = a;
-      const mark = a.mem ? (a.dirty ? ' ● nicht gespeichert' : ' (außerhalb des Projekts)') : '';
-      DATA.scenarios.push({ id: 'aufbau:' + a.key, group: 'Versuchsaufbauten', title: 'Versuchsaufbau: ' + a.title + mark, description: a.aufgabe || '', parts: [{ type: 'aufbau', key: a.key, label: a.title }], info: a.info });
+      DATA.scenarios.push({ id: 'aufbau:' + a.key, title: a.title, mem: a.mem, dirty: a.dirty, description: a.aufgabe || '', parts: [{ type: 'aufbau', key: a.key, label: a.title }], info: a.info });
     });
-    aeGroup = document.createElement('optgroup'); aeGroup.label = 'Versuchsaufbauten';
-    list.forEach((a) => { const o = document.createElement('option'); o.value = 'aufbau:' + a.key; o.textContent = 'Versuchsaufbau: ' + a.title + (a.mem ? (a.dirty ? ' ● nicht gespeichert' : ' (außerhalb des Projekts)') : ''); aeGroup.appendChild(o); });
-    const neu = document.createElement('option'); neu.value = 'aufbau:+'; neu.textContent = '＋ Neuen Versuchsaufbau anlegen …'; aeGroup.appendChild(neu);
+    aeGroup = document.createElement('optgroup'); aeGroup.label = TR('Versuchsaufbauten');
+    DATA.scenarios.filter(isAe).forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = scTitle(s); aeGroup.appendChild(o); });
+    const neu = document.createElement('option'); neu.value = 'aufbau:+'; neu.textContent = TR('＋ Neuen Versuchsaufbau anlegen …'); aeGroup.appendChild(neu);
     sel.appendChild(aeGroup);
     if (select && list.some((a) => a.key === select)) { AE.edit = true; AE.key = null; choose('aufbau:' + select); if (curArea === 'start') showArea('sketch'); return; }
     const want = (vscode.getState() || {}).scenario;
@@ -1410,7 +1422,8 @@ ${CONSOLE_JS}
   const TABS = ['start', 'hw', 'dbg', 'mqtt'];
   const SUBS = ['chip', 'code', 'pipe', 'mem', 'stack', 'timer'];
   const AREAS = ['start', 'sketch', 'timing', 'pins', 'timer', 'mqtt', 'cpu'];
-  const AREA_NAME = { timing: 'Signale', pins: 'Pins', timer: 'Timer', mqtt: 'MQTT', cpu: 'Prozessor' };
+  const areaName = (a) => ({ timing: TR('Signale'), pins: 'Pins', timer: 'Timer', mqtt: 'MQTT', cpu: TR('Prozessor') }[a]);
+  const areaText = () => { const n = areaName(curArea); if (n) $('crumb-here').textContent = $('split-name').textContent = n; };
   const CPU_SUBS = ['code', 'mem', 'stack', 'pipe'];
   let cpuSub = 'code';
   let curTab = 'start';
@@ -1454,16 +1467,16 @@ ${CONSOLE_JS}
     if (area === 'mqtt' && typeof mqShow === 'function') mqShow(MQ.sub);
     $('main').classList.toggle('on-start', area === 'start');   // seit 0.19.1: „Keine Firmware geladen.“ nicht auf der Startseite (steht in der Plakette)
     const cr = $('crumb');
-    cr.hidden = !AREA_NAME[area];
-    if (AREA_NAME[area]) $('crumb-here').textContent = AREA_NAME[area];
+    cr.hidden = !areaName(area);
+    areaText();
     // Geteilte Ansicht: zusätzlich die Lernsituation (sie läuft aus demselben Zustand weiter und bleibt bedienbar),
     // links oder – nach „⇄ Seiten tauschen“ – rechts
-    const split = SPLIT.on && !!AREA_NAME[area];
+    const split = SPLIT.on && !!areaName(area);
     $('main').classList.toggle('split', split);
     $('main').classList.toggle('swap', split && SPLIT.swap);
     $('swap-btn').hidden = !split;
     $('split-btn').classList.toggle('on', split);
-    $('split-head').hidden = !split; if (split) $('split-name').textContent = AREA_NAME[area];
+    $('split-head').hidden = !split;
     document.querySelectorAll('#split-menu [data-split]').forEach((b) => {
       const on = split && b.dataset.split === area;
       b.setAttribute('aria-checked', on ? 'true' : 'false'); b.querySelector('.ck').textContent = on ? '✓' : '';
@@ -1521,21 +1534,52 @@ ${CONSOLE_JS}
   document.querySelectorAll('nav.side button[data-area]').forEach((b) => { b.onclick = () => showArea(b.dataset.area); });
   document.querySelectorAll('.tab[data-sub]').forEach((b) => { b.onclick = () => showArea(b.dataset.sub === 'chip' ? 'pins' : b.dataset.sub === 'timer' ? 'timer' : 'cpu', b.dataset.sub); });
   $('crumb-back').onclick = () => showArea('sketch');
+  function foldText() { const t = $('shell').classList.contains('mini') ? TR('Leiste ausklappen') : TR('Leiste einklappen'); $('nav-fold').title = t; $('nav-fold').setAttribute('aria-label', t); }
   function navMini(on) {
     $('shell').classList.toggle('mini', on);
     $('nav-fold').querySelector('.ic').textContent = on ? '»' : '«';
-    $('nav-fold').title = on ? 'Leiste ausklappen' : 'Leiste einklappen'; $('nav-fold').setAttribute('aria-label', $('nav-fold').title);
+    foldText();
     $('nav-fold').setAttribute('aria-expanded', on ? 'false' : 'true');
     saveState({ navMini: on });
   }
   $('nav-fold').onclick = () => navMini(!$('shell').classList.contains('mini'));
+  // ---------- Sprache (seit 0.25.0) ----------
+  // Der Knopf trägt den Namen der anderen Sprache. Die Erweiterung schaltet um und antwortet mit der Nachricht „lang“.
+  function langText() {
+    const b = $('nav-lang'), en = LANG === 'en', t = en ? 'Auf Deutsch umschalten' : 'Switch to English';
+    $('nav-lang-name').textContent = en ? 'Deutsch' : 'English';
+    b.lang = en ? 'de' : 'en'; b.title = t; b.setAttribute('aria-label', t);
+  }
+  $('nav-lang').onclick = () => post('lang', LANG === 'en' ? 'de' : 'en');
+  langText();
+  // Ansichten mit Merker (…Sig, key) tragen hier ein, wie sie ihren Merker löschen, damit sie neu zeichnen
+  const RELANG = [() => { chipUi.detSig = ''; chipUi.cfgSig = ''; }, () => { $('bplist').dataset.key = ''; }, renderListing];
+  function langMsg(m) {
+    if (m.lang === LANG) return;
+    const x = window.scrollX, y = window.scrollY;
+    langSet(m.lang); langText(); foldText(); areaText();
+    for (const o of sel.querySelectorAll('option')) { const s = DATA.scenarios.find((q) => q.id === o.value); if (s) o.textContent = scTitle(s); }
+    relang = true;
+    try {
+      const inputs = inputLevels, keep = updaters.map((u) => (u.keep ? u.keep() : null));
+      if (m.aufbau) { AE_LIB = m.aufbau.lib || AE_LIB; aufbauList(m.aufbau.list || [], null); }
+      const s = DATA.scenarios.find((q) => q.id === curScenario);
+      if (!isAe(s)) { render(s); navScenario(s); updaters.forEach((u, i) => { if (keep[i]) u.restore(keep[i]); }); }
+      inputLevels = inputs;
+      RELANG.forEach((f) => f());
+      T.dirty = true;
+      if (lastMsg) onState(lastMsg);
+    } finally { relang = false; }
+    if (psTyp) post('partInfo', { typ: psTyp });
+    window.scrollTo(x, y);
+  }
   // Fokus-/Beamermodus (seit 0.19.0): Kopfleiste, Leiste, Konsole und Details weg; kleine Leiste oben rechts mit ▶ ❚❚ und
   // Zustand; zurück mit Esc oder „✕ Fokus beenden“, Taste F schaltet um. Die Leiste wird nach 3 s ohne Mausbewegung blass.
   const FOCUS = { on: false, back: null, dim: 0 };
   function focusSet(on) {
     if (on === FOCUS.on) return;
     FOCUS.on = on;
-    if (on) { FOCUS.back = curArea; if (curArea !== 'sketch' && !(SPLIT.on && AREA_NAME[curArea])) showArea('sketch'); }
+    if (on) { FOCUS.back = curArea; if (curArea !== 'sketch' && !(SPLIT.on && areaName(curArea))) showArea('sketch'); }
     document.body.classList.toggle('focus', on);
     $('fbar').hidden = !on;
     if (on) { focusWake(); $('f-exit').focus(); }
@@ -2294,9 +2338,9 @@ ${CONSOLE_JS}
     p.stages.forEach((st, i) => fillCard(pstageBox[i], st));
     const stats = $('p-stats'); stats.textContent = '';
     [['Takt', String(p.cycle)], ['Befehle fertig (WB)', String(p.retired)],
-     ['Takte pro Befehl', p.cpi == null ? '–' : p.cpi.toFixed(2).replace('.', ',')],
+     ['Takte pro Befehl', p.cpi == null ? '–' : p.cpi.toFixed(2).replace('.', DEC)],
      ['Wartetakte (Stall)', String(p.stallCycles)], ['verworfene Befehle', String(p.flushedInsns)],
-     ['nächster Fetch', hex8(p.fetchPc)], ['echte M0+-Zyklen', s.cycles.toLocaleString('de-DE')]]
+     ['nächster Fetch', hex8(p.fetchPc)], ['echte M0+-Zyklen', s.cycles.toLocaleString(LOC)]]
       .forEach((x) => { const e = document.createElement('span'); e.textContent = x[0] + ': '; const b = document.createElement('b'); b.textContent = x[1]; e.appendChild(b); stats.appendChild(e); });
     const ev = $('p-events'); ev.textContent = '';
     const lines = p.events.length ? p.events : [p.cycle === 0 ? 'Noch kein Takt ausgeführt. „Takt“ startet das Fließband.' : 'Nichts Besonderes: jeder Befehl rückt eine Stufe weiter.'];
@@ -2443,7 +2487,7 @@ ${CONSOLE_JS}
     else if (k.state === 'outside') { warn.hidden = false; warn.textContent = 'Der SP (' + hex8(k.sp) + ') zeigt nicht ins RAM (oder ist nicht durch 4 teilbar). Ein Zugriff über den Stack würde einen HardFault auslösen.'; }
     else warn.hidden = true;
     const sum = $('s-sum'); sum.textContent = '';
-    const dec = (n) => n.toLocaleString('de-DE');
+    const dec = (n) => n.toLocaleString(LOC);
     [['SP', hex8(k.sp)], ['Stack-Anfang', hex8(k.top)], ['belegt', dec(k.usedBytes) + ' Byte'],
      ['frei bis Variablen/Heap', k.freeBytes === null ? '–' : dec(k.freeBytes) + ' Byte'],
      ['tiefster beobachteter SP', k.deepestSp === null ? '–' : hex8(k.deepestSp) + ' (' + dec(k.top - k.deepestSp) + ' Byte)']]
@@ -2504,7 +2548,7 @@ ${CONSOLE_JS}
     const sh = $('psheet'); const was = !sh.hidden; sh.hidden = false;
     const o = $('ps-open'), c = $('ps-copy'), d = $('ps-done');
     if (o) o.onclick = () => post('partCode', { typ: psTyp, cmd: 'openCode' });
-    if (c) c.onclick = () => { post('partCode', { typ: psTyp, cmd: 'copyCode' }); d.textContent = 'kopiert'; setTimeout(() => { d.textContent = ''; }, 1500); };
+    if (c) c.onclick = () => { post('partCode', { typ: psTyp, cmd: 'copyCode' }); d.textContent = TR('kopiert'); setTimeout(() => { d.textContent = ''; }, 1500); };
     if (!was) $('ps-close').focus();
   }
   function psClose() { $('psheet').hidden = true; psTyp = null; }
@@ -2518,14 +2562,19 @@ ${CONSOLE_JS}
   document.addEventListener('pointerdown', (e) => { const m = $('more-menu'); if (!m.hidden && !$('hx-more').contains(e.target)) { m.hidden = true; $('more-btn').setAttribute('aria-expanded', 'false'); } });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('more-menu').hidden) { $('more-menu').hidden = true; $('more-btn').setAttribute('aria-expanded', 'false'); $('more-btn').focus(); } });
   $('speed').onchange = (e) => { post('speed', e.target.value); const tsl = $('tm-slow'); if ([].some.call(tsl.options, (o) => o.value === e.target.value)) tsl.value = e.target.value; };
-  const names = { empty: 'keine Firmware', ready: 'bereit', running: 'läuft', paused: 'pausiert', halted: 'angehalten', error: 'Fehler' };
+  const stateWord = (st) => ({ empty: TR('Kein Programm'), ready: TR('Bereit'), running: TR('Läuft'), paused: TR('Angehalten'), halted: TR('Angehalten'), error: TR('Fehler') }[st] || st);
+  let lastMsg = null;
   window.addEventListener('message', (ev) => {
     const m = ev.data;
     if (m.type === 'functions') { funcs = m.functions; fillFunctions(); return; }
     if (m.type === 'listing') { listing = m.listing; renderListing(); return; }
     if (m.type === 'partInfo') { psOpen(m); return; }
     if (m.type === 'aufbau') { AE_LIB = m.lib || AE_LIB; aufbauList(m.list || [], m.select || null); return; }
-    if (m.type !== 'state') return;
+    if (m.type === 'lang') { langMsg(m); return; }
+    if (m.type === 'state') onState(m);
+  });
+  function onState(m) {
+    lastMsg = m;
     const s = m.snapshot;
     lastOutputs = s.outputs || {};
     lastStateSnap = s;
@@ -2534,24 +2583,24 @@ ${CONSOLE_JS}
     chipUpdate(s);
     consoleUpdate(s);
     mqttUpdate(s);
-    { const f = m.file || ''; const el = $('file'); el.textContent = f.replace(/^Musterlösung: /, '') || 'Keine Firmware geladen.';
-      const src = !f ? null : f.startsWith('Musterlösung') ? ['sol', 'Musterlösung'] : f.toLowerCase().endsWith('.ino.elf') ? ['ard', 'Arduino IDE'] : f.includes('.pio') ? ['pio', 'PlatformIO'] : ['own', 'Eigene Datei'];
+    { const f = m.file || ''; const el = $('file'), sol = m.solution && DATA.scenarios.find((x) => x.id === m.solution); el.textContent = sol ? scTitle(sol) : f || TR('Keine Firmware geladen.');
+      const src = sol ? ['sol', TR('Musterlösung')] : !f ? null : f.toLowerCase().endsWith('.ino.elf') ? ['ard', 'Arduino IDE'] : f.includes('.pio') ? ['pio', 'PlatformIO'] : ['own', TR('Eigene Datei')];
       if (src) { const b = document.createElement('span'); b.className = 'fwsrc ' + src[0]; b.textContent = src[1]; el.prepend(b); } }
     if (Array.isArray(m.solutions)) { solutions = m.solutions; solSync(); }
     if (typeof m.solutionSeq === 'number' && m.solutionSeq !== solSeq) { solSeq = m.solutionSeq; solOn = !!m.solution && m.solution === curScenario; solSync(); }
-    $('s-state').textContent = names[s.state] || s.state;
-    $('s-time').textContent = s.simSeconds.toFixed(3) + ' s';
-    $('s-cycles').textContent = s.cycles.toLocaleString('de-DE');
+    $('s-state').textContent = stateWord(s.state);
+    $('s-time').textContent = s.simSeconds.toFixed(3).replace('.', DEC) + ' s';
+    $('s-cycles').textContent = s.cycles.toLocaleString(LOC);
     $('s-pc').textContent = '0x' + (s.pc >>> 0).toString(16).padStart(8, '0');
-    $('s-factor').textContent = s.realtimeFactor == null ? '–' : s.realtimeFactor.toFixed(2) + '× Echtzeit';
+    $('s-factor').textContent = s.realtimeFactor == null ? '–' : TR('{0}× Echtzeit', s.realtimeFactor.toFixed(2).replace('.', DEC));
     const msg = $('msg'); msg.textContent = s.state === 'error' ? s.message : ''; msg.className = s.state === 'error' ? 'error' : '';
     { // Zustand als Plakette: Zeichen + Wort + Zeit, nie nur Farbe (seit 0.18.0)
       const pill = $('st-pill');
       pill.className = 'pill s-' + s.state;
       pill.title = s.message || '';
       pill.querySelector('.pd').textContent = { running: '●', paused: '❚❚', halted: '❚❚', ready: '○', empty: '○', error: '⚠' }[s.state] || '○';
-      $('st-word').textContent = { empty: 'Kein Programm', ready: 'Bereit', running: 'Läuft', paused: 'Angehalten', halted: 'Angehalten', error: 'Fehler' }[s.state] || s.state;
-      $('st-time').textContent = s.state === 'empty' ? '' : '· ' + s.simSeconds.toFixed(2).replace('.', ',') + ' s';
+      $('st-word').textContent = stateWord(s.state);
+      $('st-time').textContent = s.state === 'empty' ? '' : '· ' + s.simSeconds.toFixed(2).replace('.', DEC) + ' s';
     }
     const running = s.state === 'running';
     $('start').disabled = !(s.state === 'ready' || s.state === 'paused');
@@ -2560,14 +2609,14 @@ ${CONSOLE_JS}
     $('reset').disabled = s.state === 'empty';
     { // Programm-Taste (seit 0.18.2): „Eigenes Programm“, Datei und Herkunft im Tooltip und im Menü; seit 0.19.0 mit Menüpunkt Musterlösung
       const own = m.ownFile || '';
-      const org = !own ? '' : own.toLowerCase().endsWith('.ino.elf') ? 'Arduino IDE' : own.indexOf('.pio') >= 0 ? 'PlatformIO' : 'selbst gewählt';
+      const org = !own ? '' : own.toLowerCase().endsWith('.ino.elf') ? 'Arduino IDE' : own.indexOf('.pio') >= 0 ? 'PlatformIO' : TR('selbst gewählt');
       const base = own.split(/[\\/]/).pop();
-      ownName = own ? 'Eigenes Programm' : 'Kein Programm';
-      $('prog-name').textContent = solOn ? 'Musterlösung' : ownName;
-      $('more-file').textContent = own ? base + ' · ' + org + (m.ownAuto ? ' (automatisch gefunden)' : '') : 'noch keins gefunden – in PlatformIO bauen oder laden';
-      $('more-btn').title = solOn ? 'Musterlösung dieser Lernsituation (Programm wechseln im Menü)' : own ? 'Eigenes Programm: ' + own + ' (' + org + ')' : 'Kein eigenes Programm geladen';
+      hasOwn = !!own;
+      $('prog-name').textContent = progName(solOn);
+      $('more-file').textContent = own ? base + ' · ' + org + (m.ownAuto ? ' ' + TR('(automatisch gefunden)') : '') : TR('noch keins gefunden – in PlatformIO bauen oder laden');
+      $('more-btn').title = solOn ? TR('Musterlösung dieser Lernsituation (Programm wechseln im Menü)') : own ? TR('Eigenes Programm: {0} ({1})', own, org) : TR('Kein eigenes Programm geladen');
     }
-    if (m.fresh && s.state === 'ready') { $('st-word').textContent = 'Neu geladen'; $('st-time').textContent = '· ▶ Start drücken'; $('st-pill').title = 'Neues Programm geladen – ▶ Start drücken'; }
+    if (m.fresh && s.state === 'ready') { $('st-word').textContent = TR('Neu geladen'); $('st-time').textContent = TR('· ▶ Start drücken'); $('st-pill').title = TR('Neues Programm geladen – ▶ Start drücken'); }
     $('f-state').textContent = $('st-word').textContent + ' ' + $('st-time').textContent;
     if (m.speedValue && [].some.call($('speed').options, (o) => o.value === m.speedValue)) { $('speed').value = m.speedValue; const tsl = $('tm-slow'); if ([].some.call(tsl.options, (o) => o.value === m.speedValue)) tsl.value = m.speedValue; }
     updateDebug(s);
@@ -2575,7 +2624,7 @@ ${CONSOLE_JS}
     updateMemory(s);
     updateStack(s);
     timerUpdate(s);
-  });
+  }
   { // Beim Öffnen immer die Startseite (Entscheidung Nutzer 29.11.2026). Gemerkt bleiben Unterpunkt im Prozessor,
     // und die eingeklappte Leiste (seit 0.15.0 liegt Pinout im Prozessor). Alte Stände (bis 0.13.x) kannten tab/sub bzw. pipe/mem/stack als Reiter.
     const st = vscode.getState() || {};

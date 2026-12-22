@@ -2,6 +2,7 @@
  * VS-Code-unabhängiger Simulator: verbindet Emulator-Kern, Peripherie und ELF-Lader
  * und stellt eine zeitgesteuerte Ausführung bereit. Dadurch ist er ohne VS Code testbar.
  */
+import { M, TK, TM, type Msg } from './i18n.ts';
 import {
   CortexM0Plus,
   createStm32c031Bus,
@@ -225,12 +226,17 @@ export const EMPTY_CPU: CpuView = {
   primask: false, ipsr: 0, sleeping: false, func: null,
 };
 
+/** Meldungen der Pipeline in der gewählten Sprache (der Kern liefert Deutsch) */
+function pipeText(v: PipelineView): PipelineView {
+  return { ...v, stopped: v.stopped === null ? null : TK(v.stopped), events: v.events.map(TK) };
+}
+
 export class Simulator {
   private cpu!: CortexM0Plus;
   private gpio!: Stm32C031GpioModel;
   private elf: Uint8Array | null = null;
   private state: SimState = 'empty';
-  private message = 'Keine Firmware geladen.';
+  private message: Msg = M('Keine Firmware geladen.');
   private speed = 1;
   private targetCycles = 0;
   private lastWall = 0;
@@ -418,7 +424,7 @@ export class Simulator {
       cpu.reset();
     } catch (e) {
       this.state = 'error';
-      this.message = `ELF konnte nicht geladen werden: ${(e as Error).message}`;
+      this.message = M('ELF konnte nicht geladen werden: {0}', (e as Error).message);
       return;
     }
     cpu.fastForward = true; // Warteschleifen (z. B. delay()) überspringen, Zeitverhalten bleibt gleich
@@ -434,7 +440,7 @@ export class Simulator {
     this.syncBreakpoints();
     this.minSp = null;
     this.state = 'ready';
-    this.message = 'Bereit.';
+    this.message = M('Bereit.');
     this.targetCycles = 0;
     this.factor = null;
   }
@@ -451,7 +457,7 @@ export class Simulator {
   start(): void {
     if (this.state !== 'ready' && this.state !== 'paused') return;
     this.state = 'running';
-    this.message = 'Läuft.';
+    this.message = M('Läuft.');
     this.pipe?.invalidate('Die Simulation läuft in Echtzeit – die Pipeline füllt sich beim nächsten Pipeline-Takt neu.');
     this.lastWall = Date.now();
     this.factorWallStart = this.lastWall;
@@ -462,7 +468,7 @@ export class Simulator {
   pause(): void {
     if (this.state === 'running') {
       this.state = 'paused';
-      this.message = 'Pausiert.';
+      this.message = M('Pausiert.');
     }
   }
 
@@ -505,19 +511,19 @@ export class Simulator {
         }
         if (r === 'breakpoint') {
           this.state = 'paused';
-          this.message = `Haltepunkt bei ${this.where(this.cpu.pc)}.`;
+          this.message = M('Haltepunkt bei {0}.', this.where(this.cpu.pc));
           return false;
         }
         if (r === 'bkpt' || r === 'lockup') {
           this.state = 'halted';
-          this.message = r === 'bkpt' ? 'Angehalten (BKPT).' : 'CPU-Lockup (HardFault im Handler).';
+          this.message = r === 'bkpt' ? M('Angehalten (BKPT).') : M('CPU-Lockup (HardFault im Handler).');
           return false;
         }
         if (performance.now() >= deadline) break;
       }
     } catch (e) {
       this.state = 'error';
-      this.message = `${(e as Error).message} (PC=0x${this.cpu.snapshot().pc.toString(16)})`;
+      this.message = M('{0} (PC=0x{1})', (e as Error).message, this.cpu.snapshot().pc.toString(16));
       return false;
     }
     const behind = this.cpu.cycles < this.targetCycles;
@@ -541,7 +547,7 @@ export class Simulator {
   setDebug(on: boolean): void {
     this.debug = on;
     this.syncBreakpoints();
-    if (!on && this.state === 'paused' && this.message.startsWith('Haltepunkt')) this.message = 'Pausiert.';
+    if (!on && this.state === 'paused' && this.message[0] === 'Haltepunkt bei {0}.') this.message = M('Pausiert.');
   }
 
   toggleBreakpoint(address: number): void {
@@ -942,16 +948,16 @@ export class Simulator {
       else for (let i = 0; i < count && !pipe.stopped; i++) pipe.clock();
     } catch (e) {
       this.state = 'error';
-      this.message = `${(e as Error).message} (PC=0x${this.cpu.pc.toString(16)})`;
+      this.message = M('{0} (PC=0x{1})', (e as Error).message, this.cpu.pc.toString(16));
       return;
     }
     if (this.cpu.halted) {
       this.state = 'halted';
-      this.message = this.cpu.halted === 'bkpt' ? 'Angehalten (BKPT).' : 'CPU-Lockup (HardFault im Handler).';
+      this.message = this.cpu.halted === 'bkpt' ? M('Angehalten (BKPT).') : M('CPU-Lockup (HardFault im Handler).');
     } else if (pipe.stopped) {
       this.message = pipe.stopped;
     } else {
-      this.message = `Pipeline-Takt ${pipe.cycle}.`;
+      this.message = M('Pipeline-Takt {0}.', pipe.cycle);
     }
   }
 
@@ -1007,26 +1013,26 @@ export class Simulator {
         if (result !== 'limit') break;
         result = this.cpu.run(2000);
       }
-      if (result === 'limit') this.message = 'Schritt über dauert sehr lange – angehalten.';
-      else if (result === 'breakpoint' && this.cpu.pc !== target) this.message = `Haltepunkt bei ${this.where(this.cpu.pc)}.`;
+      if (result === 'limit') this.message = M('Schritt über dauert sehr lange – angehalten.');
+      else if (result === 'breakpoint' && this.cpu.pc !== target) this.message = M('Haltepunkt bei {0}.', this.where(this.cpu.pc));
     });
     if (!had) this.cpu.breakpoints.delete(target);
   }
 
   private guardedStep(fn: () => void): void {
-    this.message = 'Einzelschritt.';
+    this.message = M('Einzelschritt.');
     try {
       fn();
     } catch (e) {
       this.state = 'error';
-      this.message = `${(e as Error).message} (PC=0x${this.cpu.pc.toString(16)})`;
+      this.message = M('{0} (PC=0x{1})', (e as Error).message, this.cpu.pc.toString(16));
       return;
     }
     if (this.cpu.halted) {
       this.state = 'halted';
-      this.message = this.cpu.halted === 'bkpt' ? 'Angehalten (BKPT).' : 'CPU-Lockup (HardFault im Handler).';
+      this.message = this.cpu.halted === 'bkpt' ? M('Angehalten (BKPT).') : M('CPU-Lockup (HardFault im Handler).');
     } else if (this.cpu.sleeping) {
-      this.message = 'Einzelschritt – CPU schläft (WFI) und wartet auf einen Interrupt.';
+      this.message = M('Einzelschritt – CPU schläft (WFI) und wartet auf einen Interrupt.');
     }
   }
 
@@ -1068,11 +1074,11 @@ export class Simulator {
       pc: has ? this.cpu.snapshot().pc : 0,
       realtimeFactor: this.factor,
       speed: this.speed,
-      message: this.message,
+      message: TM(this.message),
       debug: this.debug,
       cpu: has ? this.cpuView() : EMPTY_CPU,
       breakpoints: [...this.userBreakpoints],
-      pipeline: has && this.pipeWanted && this.pipe ? this.pipe.view() : null,
+      pipeline: has && this.pipeWanted && this.pipe ? pipeText(this.pipe.view()) : null,
       memory: has && this.memBase !== null ? {
         window: readMemoryWindow(this.cpu.bus, this.memBase, 256, this.symbols),
         vars: buildVariables(this.cpu.bus, this.symbols),
@@ -1091,13 +1097,13 @@ export class Simulator {
   }
 
   /** Nur für Fehlermeldungen von außen (z. B. ELF nicht lesbar). */
-  fail(message: string): void {
+  fail(message: Msg): void {
     this.state = this.elf ? this.state : 'empty';
     this.message = message;
   }
 
   /** Firmware entfernen (seit 0.13.0: Musterlösung abwählen ohne eigene Firmware) – Start ist danach gesperrt. */
-  unload(message: string): void {
+  unload(message: Msg): void {
     this.elf = null;
     this.state = 'empty';
     this.message = message;

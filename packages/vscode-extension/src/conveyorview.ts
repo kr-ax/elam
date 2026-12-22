@@ -18,7 +18,7 @@ export const CONVEYOR_JS = String.raw`
   const CV_X1 = CV_X0 + CV.bandM * CV_K;
   const CV_TOP = 236;                            // Bandoberkante
   const CV_R = 0.05 * CV_K;                      // Rollenradius 5 cm
-  const cvf = (x, d) => x.toFixed(d === undefined ? 1 : d).replace('.', ',');
+  const cvf = (x, d) => x.toFixed(d === undefined ? 1 : d).replace('.', DEC);
   function cvHz(hz) { return hz >= 1000 ? cvf(hz / 1000, 2) + ' kHz' : hz >= 10 ? Math.round(hz) + ' Hz' : cvf(hz, 1) + ' Hz'; }
 
   function drawConveyor(g, part, id) {

@@ -1,11 +1,13 @@
 /** Läuft in einem eigenen Thread: rechnet die Simulation, ohne VS Code zu blockieren. */
 import { parentPort } from 'node:worker_threads';
 import { Simulator, type SimSnapshot, type FunctionEntry, type SceneId, type SceneCmd } from './simulator.ts';
+import { setLang, type Lang, type Msg } from './i18n.ts';
 import type { FunctionListing, HazardMode } from '@m0plus/core';
 import type { AufbauConfig } from './scenes/aufbau-model.ts';
 
 export type ToWorker =
   | { type: 'init'; clockHz: number }
+  | { type: 'lang'; lang: Lang }
   | { type: 'load'; bytes: Uint8Array }
   | { type: 'start' | 'pause' | 'reset' }
   | { type: 'speed'; value: number }
@@ -27,8 +29,8 @@ export type ToWorker =
   | { type: 'consolein'; usart: 1 | 2; bytes: number[] }
   | { type: 'breakpoint'; address: number }
   | { type: 'listing'; address: number | null }
-  | { type: 'fail'; message: string }
-  | { type: 'unload'; message: string };
+  | { type: 'fail'; message: Msg }
+  | { type: 'unload'; message: Msg };
 export type FromWorker =
   | { type: 'state'; snapshot: SimSnapshot }
   | { type: 'listing'; listing: FunctionListing | null; address: number | null }
@@ -62,6 +64,7 @@ function loop(): void {
 port.on('message', (m: ToWorker) => {
   switch (m.type) {
     case 'init': sim = new Simulator(m.clockHz); break;
+    case 'lang': setLang(m.lang); break;
     case 'load':
       sim.load(m.bytes);
       port.postMessage({ type: 'functions', functions: sim.functions() } satisfies FromWorker);

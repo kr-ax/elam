@@ -11,7 +11,7 @@ export const RPM_JS = String.raw`
   function drawRpm(g, part, id) {
     const R = DATA.rpm;
     const C_TXT = '#e8edf5', C_DIM = '#9aa7bd', C_LINE = '#5b6b82', C_HOT = '#f5a524', C_SIG = '#5fd4e0', C_OLD = '#b48cff';
-    const fmt = (x, d) => x.toFixed(d).replace('.', ',');
+    const fmt = (x, d) => x.toFixed(d).replace('.', DEC);
     text(g, 550, 18, part.label, 18, C_TXT, 600);
 
     // ================= Motor mit Lochscheibe (Vorderansicht)

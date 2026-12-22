@@ -78,8 +78,8 @@ with sync_playwright() as p:
             pg.click('label[for="st-tool-pio"]'); pg.wait_for_timeout(60)
             check(pg.is_visible('ol.tl-pio') and pg.evaluate('() => window.__st.tool') == 'pio', 'zurück auf PlatformIO geht nicht')
             # Herkunfts-Etikett in der Firmware-Zeile
-            for f, lab in [('C:\\p\\.pio\\build\\nucleo_c031c6\\firmware.elf', 'PlatformIO'), ('/home/s/Ampel/build/STMicroelectronics.stm32.Nucleo_64/Ampel.ino.elf', 'Arduino IDE'), ('Musterlösung: Ampel (eingebaut)', 'Musterlösung'), ('D:\\x\\test.elf', 'Eigene Datei')]:
-                pg.evaluate("m => window.postMessage(m, '*')", {'type': 'state', 'snapshot': snaps['blink'], 'file': f, 'speedValue': '1'}); pg.wait_for_timeout(60)
+            for f, lab in [('C:\\p\\.pio\\build\\nucleo_c031c6\\firmware.elf', 'PlatformIO'), ('/home/s/Ampel/build/STMicroelectronics.stm32.Nucleo_64/Ampel.ino.elf', 'Arduino IDE'), ('', 'Musterlösung'), ('D:\\x\\test.elf', 'Eigene Datei')]:
+                pg.evaluate("m => window.postMessage(m, '*')", {'type': 'state', 'snapshot': snaps['blink'], 'file': f, 'solution': None if f else 'ampel', 'speedValue': '1'}); pg.wait_for_timeout(60)
                 check(pg.text_content('#file .fwsrc') == lab, 'Etikett für %s: %r' % (f, pg.text_content('#file .fwsrc')))
             check('Musterlösung: ' not in pg.text_content('#file'), 'Musterlösung doppelt in der Firmware-Zeile')
             pg.screenshot(path=os.path.join(OUT, f'start_schritte_{theme}_{w}.png'), full_page=True)

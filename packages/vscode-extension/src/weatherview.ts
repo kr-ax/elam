@@ -205,7 +205,7 @@ export const WEATHER_JS = String.raw`
     li.appendChild(si); xb2.appendChild(li); xb2.appendChild(bi);
     ui.appendChild(xb2);
 
-    const fmt = (x, d) => Number(x).toFixed(d).replace('.', ',');
+    const fmt = (x, d) => Number(x).toFixed(d).replace('.', DEC);
     function update(out, s) {
       const sc = s && s.scene && s.scene.id === 'weather' ? s.scene : null;
       const v = sc || { t: 0, temp: P.temp, light: P.light, wind: P.wind, rain: P.rain, rainTips: 0, power: P.power, wifi: false, connected: false, at: [], display: null, app: null, broker: null };
@@ -273,9 +273,9 @@ export const WEATHER_JS = String.raw`
       dStat.textContent = d.online === false ? '● Wetterstation offline' : d.online ? '● Wetterstation online' : '○ noch keine Daten';
       dStat.setAttribute('fill', d.online === false ? C_RED : d.online ? C_GRN : C_DIM);
       const dv = d.vals || {};
-      dV[0].textContent = 'Temperatur ' + (dv.temperatur != null ? dv.temperatur.replace('.', ',') + ' °C' : '–');
-      dV[1].textContent = 'Wind       ' + (dv.wind != null ? dv.wind.replace('.', ',') + ' km/h' : '–');
-      dV[2].textContent = 'Regen      ' + (dv.regen != null ? dv.regen.replace('.', ',') + ' mm' : '–');
+      dV[0].textContent = 'Temperatur ' + (dv.temperatur != null ? dv.temperatur.replace('.', DEC) + ' °C' : '–');
+      dV[1].textContent = 'Wind       ' + (dv.wind != null ? dv.wind.replace('.', DEC) + ' km/h' : '–');
+      dV[2].textContent = 'Regen      ' + (dv.regen != null ? dv.regen.replace('.', DEC) + ' mm' : '–');
       dV[3].textContent = 'Helligkeit ' + (dv.helligkeit != null ? dv.helligkeit + ' %' : '–');
       dV.forEach((t) => t.setAttribute('fill', d.online === false ? C_DIM : C_SIG));
       // App
@@ -283,9 +283,9 @@ export const WEATHER_JS = String.raw`
       const av = a.vals || {};
       aStat.textContent = a.online === false ? 'Station offline' : a.online ? 'Station online' : '';
       aStat.setAttribute('fill', a.online === false ? '#c0392b' : '#2e8b57');
-      aV[0].textContent = 'Temp.  ' + (av.temperatur != null ? av.temperatur.replace('.', ',') + ' °C' : '–');
-      aV[1].textContent = 'Wind   ' + (av.wind != null ? av.wind.replace('.', ',') + ' km/h' : '–');
-      aV[2].textContent = 'Regen  ' + (av.regen != null ? av.regen.replace('.', ',') + ' mm' : '–');
+      aV[0].textContent = 'Temp.  ' + (av.temperatur != null ? av.temperatur.replace('.', DEC) + ' °C' : '–');
+      aV[1].textContent = 'Wind   ' + (av.wind != null ? av.wind.replace('.', DEC) + ' km/h' : '–');
+      aV[2].textContent = 'Regen  ' + (av.regen != null ? av.regen.replace('.', DEC) + ' mm' : '–');
       aV[3].textContent = 'Licht  ' + (av.helligkeit != null ? av.helligkeit + ' %' : '–');
       aWarn.textContent = a.warnung ? '⚠ ' + a.warnung : '';
       aIv.textContent = 'Intervall ' + (a.intervall || P.ival) + ' s';

@@ -263,13 +263,13 @@ export const TIMING_JS = String.raw`
   }
   function fmtT(t, step) {
     const dec = step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : step >= 0.001 ? 3 : step >= 0.0001 ? 4 : 6;
-    return t.toFixed(dec).replace('.', ',') + ' s';
+    return t.toFixed(dec).replace('.', DEC) + ' s';
   }
   /** Millisekunden relativ zur ersten Rasterlinie (für Fenster unter 100 ms); Raster unter 0,1 ms in µs (seit 0.13.4). */
   function fmtMs(ms, stepMs) {
     if (stepMs < 0.1) { const us = Math.round(ms * 1000); return (us === 0 ? '0' : (us > 0 ? '+' : '') + us) + ' µs'; }
     const dec = stepMs >= 1 ? 0 : stepMs >= 0.1 ? 1 : 2;
-    return (ms === 0 ? '0' : (ms > 0 ? '+' : '') + ms.toFixed(dec).replace('.', ',')) + ' ms';
+    return (ms === 0 ? '0' : (ms > 0 ? '+' : '') + ms.toFixed(dec).replace('.', DEC)) + ' ms';
   }
   function timingWindow() {
     let t0, t1;
@@ -506,7 +506,7 @@ export const TIMING_JS = String.raw`
       const lg = el('g', {}, svg); lg.appendChild(l1);
       const l1t = el('title', {}, lg); l1t.textContent = timingLabel(name) + ' · ' + timingMode(name);
       const pr = T.probes[name];
-      const h = el('text', { class: 't01', x: T_LBL - 6, y: yHi + 3, 'text-anchor': 'end' }, svg); const rg = pr ? timingRange(pr.net, t0 * clk, Math.min(t1, T.now) * clk) : null; h.textContent = pr ? String(rg[1]).replace('.', ',') + ' V' : '1';
+      const h = el('text', { class: 't01', x: T_LBL - 6, y: yHi + 3, 'text-anchor': 'end' }, svg); const rg = pr ? timingRange(pr.net, t0 * clk, Math.min(t1, T.now) * clk) : null; h.textContent = pr ? String(rg[1]).replace('.', DEC) + ' V' : '1';
       const l = el('text', { class: 't01', x: T_LBL - 6, y: yLo + 3, 'text-anchor': 'end' }, svg); l.textContent = pr ? String(rg[0]).replace('-', '−') + ' V' : '0';
       if (pr) {
         // Messspitze: Kurve 0–3,3 V (seit 0.24.0 weiter, wenn die Spannung im Fenster darüber oder darunter liegt), Wert gilt bis zum nächsten Punkt; offen = Lücke
@@ -591,12 +591,12 @@ export const TIMING_JS = String.raw`
       s = 't = ' + fmtT(cursorT, T.win < 0.1 ? 0.000001 : 0.001);
       lanes.forEach((name) => {
         const pr = T.probes[name];
-        if (pr) { const v = timingVoltAt(pr.net, cursorT * T.clockHz); s += ' · ' + name.slice(1) + ' = ' + (v === null ? 'offen' : v.toFixed(2).replace('.', ',') + ' V'); }
+        if (pr) { const v = timingVoltAt(pr.net, cursorT * T.clockHz); s += ' · ' + name.slice(1) + ' = ' + (v === null ? 'offen' : v.toFixed(2).replace('.', DEC) + ' V'); }
         else s += ' · ' + name + ' = ' + timingLevelAt(T.ev[name], cursorT * T.clockHz);
       });
     } else {
       s = 'Fenster ' + fmtT(w.t0, T.win < 0.1 ? 0.000001 : 0.01) + ' bis ' + fmtT(w.t1, T.win < 0.1 ? 0.000001 : 0.01) + ' · ' + lanes.length + (lanes.length === 1 ? ' Pin' : ' Pins') +
-        ' · ' + T.total.toLocaleString('de-DE') + ' Pegelwechsel' + (T.live ? ' · live' : ' · angehalten');
+        ' · ' + T.total.toLocaleString(LOC) + ' Pegelwechsel' + (T.live ? ' · live' : ' · angehalten');
       if (T.dropped > 0) s += ' · ältere Wechsel verworfen (Ringpuffer)';
       if (lanes.indexOf(T.act) >= 0) s += ' · aktiv: ' + T.act;
       if (T.cur !== null) s += ' · Cursor ' + fmtT(T.cur, T.win < 0.1 ? 0.000001 : 0.001);

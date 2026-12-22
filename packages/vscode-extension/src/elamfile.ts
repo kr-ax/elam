@@ -2,7 +2,8 @@
 // „Wie möchtest du den Versuchsaufbau öffnen?“ – „Im ELAM-Fenster öffnen“ (Hauptknopf) / „Als Text bearbeiten“.
 // Seit 0.18.2 öffnet erst der Klick ELAM (vorher sofort beim Doppelklick → zwei Fenster); danach schließt sich der Tab.
 
-import { PART_NAMES } from './scenes/aufbau-model.ts';
+import { T, getLang } from './i18n.ts';
+import { PART_NAMES, type PartType } from './scenes/aufbau-model.ts';
 
 const esc = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -18,7 +19,7 @@ export function summarizeElam(text: string, fileName: string): ElamFileSummary {
     const j = JSON.parse(text) as { titel?: unknown; aufgabe?: unknown; bauteile?: unknown; draehte?: unknown; ['drähte']?: unknown };
     const parts = Array.isArray(j.bauteile) ? j.bauteile.map((b: { id?: unknown; typ?: unknown }) => {
       const typ = String(b?.typ ?? '');
-      return `${String(b?.id ?? '?')} (${(PART_NAMES as Record<string, string>)[typ] ?? typ})`;
+      return `${String(b?.id ?? '?')} (${PART_NAMES[typ as PartType] ? T(PART_NAMES[typ as PartType]) : typ})`;
     }) : [];
     return {
       ok: true,
@@ -32,21 +33,21 @@ export function summarizeElam(text: string, fileName: string): ElamFileSummary {
   }
 }
 
-const STATUS: Record<ElamOpen, string> = {
-  frage: 'Wie möchtest du den Versuchsaufbau öffnen?',
-  projekt: 'Dieser Versuchsaufbau ist im ELAM-Fenster geöffnet. Änderungen dort werden automatisch in dieser Datei gespeichert.',
-  kopie: 'Eine Kopie im Projekt ist im ELAM-Fenster geöffnet. Änderungen werden in der Kopie gespeichert, nicht in dieser Datei.',
-  speicher: 'Dieser Versuchsaufbau ist im ELAM-Fenster nur im Speicher geöffnet. Sichern mit „Speichern unter …“ in der Menüleiste.',
-  abbruch: 'Der Versuchsaufbau ist gerade nicht im ELAM-Fenster geöffnet.',
-};
+const status = (o: ElamOpen): string => ({
+  frage: T('Wie möchtest du den Versuchsaufbau öffnen?'),
+  projekt: T('Dieser Versuchsaufbau ist im ELAM-Fenster geöffnet. Änderungen dort werden automatisch in dieser Datei gespeichert.'),
+  kopie: T('Eine Kopie im Projekt ist im ELAM-Fenster geöffnet. Änderungen werden in der Kopie gespeichert, nicht in dieser Datei.'),
+  speicher: T('Dieser Versuchsaufbau ist im ELAM-Fenster nur im Speicher geöffnet. Sichern mit „Speichern unter …“ in der Menüleiste.'),
+  abbruch: T('Der Versuchsaufbau ist gerade nicht im ELAM-Fenster geöffnet.'),
+})[o];
 
 export function elamFileHtml(nonce: string, cspSource: string, s: ElamFileSummary, opened: ElamOpen): string {
   const info = s.ok
-    ? `<p>${STATUS[opened]}</p>`
+    ? `<p>${status(opened)}</p>`
       + (s.aufgabe ? `<p class="aufg">${esc(s.aufgabe)}</p>` : '')
-      + `<p class="small">Bauteile: ${s.parts.length ? esc(s.parts.join(', ')) : 'keine'} · Drähte: ${s.wires}</p>`
-    : `<p class="err">Die Datei ist kein gültiger Versuchsaufbau: ${esc(s.error ?? '')}</p><p>Öffne sie als Text und korrigiere sie, oder lege in ELAM einen neuen Versuchsaufbau an.</p>`;
-  return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
+      + `<p class="small">${T('Bauteile: {0} · Drähte: {1}', s.parts.length ? esc(s.parts.join(', ')) : T('keine|Bauteile'), s.wires)}</p>`
+    : `<p class="err">${T('Die Datei ist kein gültiger Versuchsaufbau: {0}', esc(s.error ?? ''))}</p><p>${T('Öffne sie als Text und korrigiere sie, oder lege in ELAM einen neuen Versuchsaufbau an.')}</p>`;
+  return `<!DOCTYPE html><html lang="${getLang()}"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src ${cspSource};">
 <style nonce="${nonce}">
   body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); padding: 24px; }
@@ -62,10 +63,10 @@ export function elamFileHtml(nonce: string, cspSource: string, s: ElamFileSummar
   button.sec { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
   button:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: 2px; }
 </style></head><body>
-<div class="card" role="region" aria-label="Versuchsaufbau">
+<div class="card" role="region" aria-label="${T('Versuchsaufbau')}">
   <h1>⚡ ${esc(s.title)}</h1>
   ${info}
-  ${s.ok ? `<button id="show" autofocus>${opened === 'frage' || opened === 'abbruch' ? 'Im ELAM-Fenster öffnen' : 'Im ELAM-Fenster zeigen'}</button>` : ''}<button id="text" class="${s.ok ? 'sec' : ''}">Als Text bearbeiten</button>
+  ${s.ok ? `<button id="show" autofocus>${opened === 'frage' || opened === 'abbruch' ? T('Im ELAM-Fenster öffnen') : T('Im ELAM-Fenster zeigen')}</button>` : ''}<button id="text" class="${s.ok ? 'sec' : ''}">${T('Als Text bearbeiten')}</button>
 </div>
 <script nonce="${nonce}">
   const vscode = acquireVsCodeApi();

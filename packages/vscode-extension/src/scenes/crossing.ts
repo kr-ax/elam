@@ -22,6 +22,7 @@
  * beim Servo: Totzone, Zittern, kraftloser Servo ohne Pulse (die Schranke bleibt einfach stehen), Stromaufnahme.
  */
 
+import { DEC } from '../i18n.ts';
 import type { SimScene, SceneCmd } from './scene.ts';
 
 // ------------------------------------------------------------------ Konstanten (eine Quelle für Modell und Beschreibung)
@@ -246,7 +247,7 @@ function median(v: number[]): number {
 
 /** Zahl mit Dezimalkomma. */
 export function fmt(x: number, d = 1): string {
-  return x.toFixed(d).replace('.', ',').replace(/^-(0(,0*)?)$/, '$1');
+  return x.toFixed(d).replace('.', DEC).replace(/^-(0([.,]0*)?)$/, '$1');
 }
 
 /** Schrankenverlauf aus dem Pegel von PA11: Stützstellen [Zeit, Winkel]; zwischen ihnen linear. */

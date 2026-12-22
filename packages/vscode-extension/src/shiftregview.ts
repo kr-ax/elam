@@ -156,7 +156,7 @@ export const SHIFTREG_JS = String.raw`
       mon[3].textContent = tr.latch !== null ? 'RCLK ↑ → Ausgänge = ' + hx(tr.value) : 'noch nicht übernommen (RCLK fehlt)';
       mon[3].setAttribute('fill', tr.latch !== null ? C_HOT : C_DIM);
       const per = tr.clocks.length > 1 ? (tr.clocks[tr.clocks.length - 1] - tr.clocks[0]) / (tr.clocks.length - 1) : 0;
-      mon[4].textContent = per > 0 ? 'Takt: ' + (48e6 / per / 1000).toFixed(0) + ' kHz (ein Bit = ' + (per / 48).toFixed(2).replace('.', ',') + ' µs)' : '';
+      mon[4].textContent = per > 0 ? 'Takt: ' + (48e6 / per / 1000).toFixed(0) + ' kHz (ein Bit = ' + (per / 48).toFixed(2).replace('.', DEC) + ' µs)' : '';
     }
     return { update: update, init() { post('scene', { id: 'shiftreg' }); post('sceneParam', { name: 'pause', value: pause ? 1 : 0 }); } };
   }
