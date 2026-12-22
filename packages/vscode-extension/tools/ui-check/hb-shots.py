@@ -1,5 +1,5 @@
 # Bilder für das Handbuch (seit 0.18.0): helles Theme, 950 px breit, doppelte Auflösung, orange Nummern.
-# Vorher: node tools/ui-check/gen.ts D && node tools/ui-check/gen-{adc,timing,nav,timer,weather,aufbau,555,pk,uhr,hb}.ts D
+# Vorher: node tools/ui-check/gen.ts D && node tools/ui-check/gen-{adc,timing,nav,timer,weather,aufbau,555,pk,uhr,hb,hbspi}.ts D
 # Aufruf: M0_UI=D python3 tools/ui-check/hb-shots.py ZIELORDNER
 import json, os, sys, tempfile
 from playwright.sync_api import sync_playwright
@@ -87,10 +87,12 @@ def shot(pg, name, marks=(), clip=None, full=True, move=True, vp=False):
 with sync_playwright() as P:
     B = P.chromium.launch(args=['--lang=de-DE'], env={**os.environ, 'LANGUAGE': 'de', 'LANG': 'de_DE.UTF-8'})   # Datumsfeld deutsch
 
-    # Abb. 1: Startseite
-    pg = new('page_start_light.html', 1150, 700)   # seit 0.19.1: Kopfleiste einzeilig, Startseite kürzer
-    state(pg, HB['tank'][-1])
-    shot(pg, 'abb01_start', clip={'x': 0, 'y': 0, 'width': 1150, 'height': 520})
+    # Abb. 1: Startseite (seit 0.24.0 mit offener Sprechblase und Nummern)
+    pg = new('page_start_light.html', 1150, 700)
+    state(pg, HB['tank'][-1]); pg.click('#st-go'); pg.wait_for_timeout(200)
+    e = bb(pg, '#st-page .stelam')
+    shot(pg, 'abb01_start', [(bb(pg, '#st-page .toolsw'), 1, 'r'), (bb(pg, '#st-go'), 2, 'r'), (bb(pg, '#st-bub'), 3, 'r'), (bb(pg, '#st-page [data-go="ampel"]'), 4, 't'), (bb(pg, '#st-page [data-go="aufbau"]'), 5, 't')],
+        clip={'x': 0, 'y': 0, 'width': 1150, 'height': min(700, e['y'] + e['height'] + 24)})
 
     # Abb. 2: Lernsituation Wassertank
     pg = new(w=1150, h=1000)
@@ -229,6 +231,33 @@ with sync_playwright() as P:
     pg = aufbau(UH, 'dl.elam', su, w=1250, edit=True)
     r = bb(pg, '#stage .ae-part[data-id="RTC1"]'); pg.mouse.click(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2, button='right'); pg.wait_for_timeout(200)
     m = bb(pg, '#ae-ctx'); shot(pg, 'neu_startzeit', [], clip={'x': m['x'] - 14, 'y': m['y'] - 14, 'width': m['width'] + 28, 'height': m['height'] + 28}, move=False, vp=True)
+
+    # Matrixanzeige und Schwingkreis (seit 0.24.0), Daten aus gen-hbspi.ts
+    HS = J('hbspi.json')
+    for v in HS['mx']['views'] + HS['kreis']['snaps']: v['state'] = 'running'
+    pg = aufbau({'list': HS['mx']['list'], 'lib': HS['lib']}, 'hb.elam', HS['mx']['views'][0], w=1250)
+    st, v = bb(pg, '#stage'), bb(pg, '#stage .ae-part[data-id="V1"]')
+    shot(pg, 'neu_matrixanzeige', [], clip={'x': st['x'], 'y': st['y'], 'width': st['width'], 'height': v['y'] + v['height'] + 24 - st['y']})
+    vs = []
+    for i, v in enumerate(HS['mx']['views']):
+        state(pg, v, 'aufbau.elf'); pg.wait_for_timeout(150); n = f'_mx{i}.png'
+        pg.locator('#stage .ae-part[data-id="MX1"]').screenshot(path=os.path.join(OUT, n)); vs.append(Image.open(os.path.join(OUT, n)).convert('RGB'))
+    im = Image.new('RGB', (sum(x.width for x in vs) + 24 * 3, vs[0].height), 'white'); x0 = 0
+    for x in vs: im.paste(x, (x0, 0)); x0 += x.width + 24
+    im.save(os.path.join(DST, 'neu_ansichten.png')); print('ok   neu_ansichten')
+    pg = aufbau({'list': HS['kreis']['list'], 'lib': HS['lib']}, 'hb.elam', HS['kreis']['snaps'][0], w=1250)
+    def spitze(pg, cfg, to, f):   # Messspitze per Rechtsklick auf die Leitung zum Anschluss `to`
+        k = next(i for i, w in enumerate(cfg['draehte']) if to in (w['from'], w['to']))
+        pg.evaluate("""([i, f]) => { const e = document.querySelector(`#stage polyline[data-w="${i}"]`), q = e.getPointAtLength(e.getTotalLength() * f), m = e.getScreenCTM();
+          e.dispatchEvent(new MouseEvent('contextmenu', {clientX: q.x * m.a + m.e, clientY: q.y * m.d + m.f, button: 2, bubbles: true, cancelable: true})); }""", [k, f]); pg.wait_for_timeout(100)
+    spitze(pg, HS['kreis']['list'][0]['config'], 'L1:1', 0.7); spitze(pg, HS['kreis']['list'][0]['config'], 'L1:2', 0.5)
+    for v in HS['kreis']['snaps']: state(pg, v, 'aufbau.elf'); pg.wait_for_timeout(15)
+    pg.wait_for_timeout(200); st, v = bb(pg, '#stage'), bb(pg, '#stage .ae-part[data-id="V1"]')
+    shot(pg, 'neu_schwingkreis', [], clip={'x': st['x'], 'y': st['y'], 'width': st['width'], 'height': v['y'] + v['height'] + 24 - st['y']})
+    pg.click('#nav-timing'); pg.wait_for_timeout(100); state(pg, dict(HS['kreis']['snaps'][-1], scene=dict(HS['kreis']['snaps'][-1]['scene'], trace=[])), 'aufbau.elf')
+    pg.select_option('#t-win', '0.002'); pg.wait_for_timeout(100)
+    y = bb(pg, 'svg.timing text.tl', 0); pg.mouse.click(y['x'] + 10, y['y'] + y['height'] / 2); pg.click('#t-last'); pg.wait_for_timeout(250)
+    shot(pg, 'neu_schwingung', [], clip={'x': 0, 'y': 0, 'width': 1250, 'height': bb(pg, 'svg.timing')['y'] + bb(pg, 'svg.timing')['height'] + 50})
 
     # Messspitze am Kondensator und Kurve in Signale (seit 0.22.0): Beispiel aufbau-555
     N5 = J('aufbau-555.json'); s5 = N5['snap']; s5['state'] = 'running'

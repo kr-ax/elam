@@ -2,6 +2,25 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.24.0 – 2026-12-22
+
+- **5 neue Bauteile im Versuchsaufbau** (jetzt 41): Schieberegister 74HC165 (8 Eingänge), A/D-Wandler MCP3008,
+  LED-Matrix 8×8 mit MAX7219, Pegelwandler 74HCT125 und Spule (100 µH bis 100 mH), jeweils mit Beschreibung,
+  Besonderheiten und Beispielcode.
+- **Schwingkreise:** Die Spule wird mit Wicklungswiderstand, Kernverlusten und Eigenkapazität gerechnet. Messspitzen
+  zeigen in „Signale“ auch negative Spannungen und Spannungen über 3,3 V.
+- **Neue Startseite:** Elam mit zwei Tafeln. Sie öffnen die Ampel und den zuletzt benutzten Versuchsaufbau.
+  „Los geht’s“ zeigt die ersten drei Schritte. Die Tipps für den Simulator stehen jetzt im Handbuch.
+- **Neues Beispiel** `sketches/aufbau-matrix`: Ein Poti am MCP3008 steuert die LED-Matrix, DIP-Schalter wählen Ansicht
+  und Helligkeit.
+- **Prüfung des Aufbaus** meldet zusätzlich: 3,3-V-Signale an der LED-Matrix, zwei Ausgänge an einer Leitung, fehlende
+  Freilaufdiode an der Spule, zu schnellen SPI-Takt und mehr als 500 mA aus dem 5-V-Anschluss.
+- **Schneller:** Versuchsaufbauten mit SPI laufen etwa doppelt so schnell.
+- **Fehler behoben (Simulator-Kern):** Über SPI gelesene Bytes waren manchmal falsch, wenn während der Übertragung ein
+  Interrupt kam.
+- **Handbuch:** neue Kapitel 2.9 „Tipps für den Simulator“, 5.11 „SPI-Bausteine: die Matrixanzeige“ und 5.12
+  „Schwingkreis mit Spule und Kondensator“, Anhang E.37 bis E.41.
+
 ## 0.23.0 – 2026-12-22
 
 - **4 neue I2C-Bauteile im Versuchsaufbau** (jetzt 36): Temperatursensor LM75, Lichtsensor BH1750, Echtzeituhr DS3231

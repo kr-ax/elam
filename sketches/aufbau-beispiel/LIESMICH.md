@@ -80,6 +80,10 @@ Die Datei enthält seit ELAM 0.18.2 nur international übliche Zeichen (ASCII): 
   `bh1750` (Lichtsensor GY-302: VCC, GND, SCL, SDA, ADDR; `lux` 0 … 100000), `ds3231` (Uhr ZS-042: 32K, SQW, SCL, SDA,
   VCC, GND; `startzeit` `pc`, `ungestellt` oder `JJJJ-MM-TTThh:mm:ss`, `temperatur` in °C), `at24c02` (EEPROM: A0 … A2,
   GND, SDA, SCL, WP, VCC – Adresse 0x50 + A2A1A0).
+  Seit 0.24.0: `hc165` (Schieberegister für 8 Eingänge: PL, CP, CE, D0 … D7, DS, Q7, /Q7, VCC, GND), `mcp3008`
+  (A/D-Wandler: CH0 … CH7, CLK, DOUT, DIN, CS, VREF, VDD, AGND, DGND), `hct125` (Pegelwandler 74HCT125: 1A … 4A,
+  1Y … 4Y, 1OE … 4OE, VCC, GND), `max7219` (LED-Matrix 8×8, Modul FC-16: CLK, CS, DIN, GND, VCC, am Ausgang CLK2, CS2,
+  DOUT, GND2, VCC2), `spule` (1, 2; `mh` Induktivität in mH, 0.1 … 100).
   `x`, `y` = linke obere Ecke, `drehung` 0/90/180/270.
 - **Drähte**: `[von, nach, farbe, knickpunkte]`. Anschlüsse heißen `Bauteil:Pin`. An der Platine:
   Leistenpin (`Platine:CN10-23`), Arduino-Name (`Platine:D7`, `Platine:A0`), Port-Pin (`Platine:PB13`) oder

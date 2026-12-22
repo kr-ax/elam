@@ -169,20 +169,18 @@ test('Echte ELF main_exti.cpp (attachInterrupt PA7, CHANGE): Zyklus nach Flanke,
   sim.start();
   let now = 1e6;
   const states: string[] = [];
-  let since = 0;
+  let prev = '';
   const stepTo = (until: number): void => {
     while (sim.snapshot().simSeconds < until && sim.snapshot().state === 'running') {
       now += 16; sim.tick(now, 5);
       const s = sim.snapshot();
       const o = s.outputs;
       const k = `${+o['PA11']}${+o['PA1']}${+o['PA6']}`;
-      if (states[states.length - 1] === k) continue;
-      // Zwischenzustand zwischen zwei digitalWrite-Aufrufen (< 1 ms) ist keine Ampelphase. Die Abtastung hängt an
-      // der Wandzeit (tick-Budget); unter Last kann sie ihn treffen (seit 0.8.2 robust).
-      if (states.length > 2 && s.simSeconds - since < 0.001) states[states.length - 1] = k;
-      else states.push(k);
-      if (states.length >= 2 && states[states.length - 1] === states[states.length - 2]) states.pop();
-      since = s.simSeconds;
+      // Zwischenzustand zwischen zwei digitalWrite-Aufrufen ist keine Ampelphase. Die Abtastung hängt an der
+      // Wandzeit (tick-Budget) und kann ihn unter Last treffen. Eine Phase dauert mehrere Abtastungen, ein
+      // Zwischenzustand höchstens eine: Ab dem zweiten Eintrag zählt nur, was zweimal nacheinander kommt (seit 0.24.0).
+      if (states[states.length - 1] !== k && (states.length < 1 || k === prev)) states.push(k);
+      prev = k;
     }
   };
   stepTo(1);
