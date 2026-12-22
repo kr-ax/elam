@@ -169,7 +169,7 @@ export const AUFBAU_JS = String.raw`
   const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, autoFit: false, stageInit: false, b1Held: false, b1Up: null, probes: {}, pinned: {} };
   try { const st0 = vscode.getState() || {}; AE.flow = !!st0.aeFlow; if (st0.aeZoom2) AE.zoom = Math.max(0.2, Math.min(4, Number(st0.aeZoom2) || 0)); if (st0.aeLib === false) AE.libOpen = false; } catch (x) {}
   const AE_HI = '#f97316', AE_LO = '#3b82f6', AE_MID = '#a855f7', AE_OFF = '#6b7280', AE_SHORT = '#ef4444';
-  const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', hc165: 'IC', mcp3008: 'IC', spule: 'L', pcf8574: 'IC', tlc555: 'IC', kondensator: 'C', dip8: 'S', endschalter: 'ES', gabel: 'GL', pir: 'BM', drehgeber: 'DG', ultraschall: 'US', lcd1602: 'LCD', bc547: 'T', diode: 'D', motor: 'M', drv8833: 'IC', schrittmotor: 'SM', lm75: 'TS', bh1750: 'LS', ds3231: 'RTC', at24c02: 'IC' };
+  const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', hc165: 'IC', mcp3008: 'IC', hct125: 'IC', max7219: 'MX', spule: 'L', pcf8574: 'IC', tlc555: 'IC', kondensator: 'C', dip8: 'S', endschalter: 'ES', gabel: 'GL', pir: 'BM', drehgeber: 'DG', ultraschall: 'US', lcd1602: 'LCD', bc547: 'T', diode: 'D', motor: 'M', drv8833: 'IC', schrittmotor: 'SM', lm75: 'TS', bh1750: 'LS', ds3231: 'RTC', at24c02: 'IC' };
   const AE_DEFAULT = { widerstand: { ohm: 220 }, led: { farbe: 'rot' }, poti: { ohm: 10000, start: 50 }, verteiler: { laenge: 600 }, ldr: { hell: 50 }, tmp36: { temperatur: 20 }, siebenseg: { farbe: 'rot', gemeinsam: 'kathode' }, lcd1602: { adresse: '0x27' }, kondensator: { uf: 10 }, spule: { mh: 10 }, pir: { halte: 3 }, ultraschall: { abstand: 20 }, lm75: { temperatur: 20, adresse: '0x48' }, bh1750: { lux: 300 }, ds3231: { startzeit: 'pc' } };
   const AE_MODE = { input: 'Eingang', output: 'Ausgang', af: 'Alternativfunktion', analog: 'Analog' };
   function aeNum(x, d) { const n = Number(x); return isFinite(n) ? n : d; }
@@ -453,7 +453,7 @@ export const AUFBAU_JS = String.raw`
     R.parts.forEach((p) => {
       const pg = el('g', { transform: p.transform, class: 'ae-part', 'data-id': p.id }, partG);
       pg.innerHTML = p.svg;
-      const P = { g: pg, p: p, glows: pg.querySelectorAll('.ae-glow'), dome: pg.querySelector('.ae-dome'), cap: pg.querySelector('.ae-cap'), hl: pg.querySelector('.ae-hl'), ptr: pg.querySelector('.ae-ptr'), sl: pg.querySelector('.ae-sl'), segs: pg.querySelectorAll('.ae-seg'), mag: pg.querySelector('.ae-mag'), wave: pg.querySelector('.ae-wave'), relon: pg.querySelectorAll('.ae-relon'), lcd: pg.querySelectorAll('.ae-lcd'), bl: pg.querySelector('.ae-bl'), val: pg.querySelector('.ae-val'), pos: null, closed: false, valT: null };
+      const P = { g: pg, p: p, glows: pg.querySelectorAll('.ae-glow'), dome: pg.querySelector('.ae-dome'), cap: pg.querySelector('.ae-cap'), hl: pg.querySelector('.ae-hl'), ptr: pg.querySelector('.ae-ptr'), sl: pg.querySelector('.ae-sl'), segs: pg.querySelectorAll('.ae-seg'), px: pg.querySelectorAll('.ae-px'), mag: pg.querySelector('.ae-mag'), wave: pg.querySelector('.ae-wave'), relon: pg.querySelectorAll('.ae-relon'), lcd: pg.querySelectorAll('.ae-lcd'), bl: pg.querySelector('.ae-bl'), val: pg.querySelector('.ae-val'), pos: null, closed: false, valT: null };
       parts[p.id] = P;
       if (P.val) { P.val.remove(); P.val = { textContent: '' }; }   // Werte stehen nicht mehr auf der Fläche (seit 0.23.0)
       pg.addEventListener('pointerenter', () => { if (editing() || p.typ === 'verteiler' || p.typ === 'steckbrett') return; clearTimeout(AE.bubT); AE.bubT = setTimeout(() => bubShow(p.id), 300); });
@@ -1574,6 +1574,12 @@ export const AUFBAU_JS = String.raw`
         if (typ === 'relais') { const on = live && !!sc.relay[id]; P.relon.forEach((r) => r.setAttribute('opacity', on ? 1 : 0)); }
         if (typ === 'hc595' && P.valT) { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? 'Q7…Q0 = ' + c.out.toString(2).padStart(8, '0') : 'nicht versorgt') : ''; }
         if (typ === 'hc165') { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? 'D7…D0 = ' + c.inp.toString(2).padStart(8, '0') : 'nicht versorgt') : ''; }
+        if (typ === 'hct125') { const c = live && sc.chips[id]; P.valT.textContent = c && !c.on ? 'nicht versorgt' : ''; }
+        if (typ === 'max7219') {
+          const c = live && sc.chips[id], k = c ? c.rows.join() + '/' + c.hell : '';
+          P.valT.textContent = c ? (c.on ? c.mode : 'nicht versorgt') : '';
+          if (P.pxKey !== k) { P.pxKey = k; P.px.forEach((e) => e.setAttribute('opacity', c && (c.rows[e.getAttribute('data-r')] >> e.getAttribute('data-b')) & 1 ? c.hell : 0)); }
+        }
         if (typ === 'mcp3008') { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? c.ad : 'nicht versorgt') : ''; }
         if (typ === 'tlc555' && P.valT) { const c = live && sc.chips[id]; P.valT.textContent = c && !c.on ? 'nicht versorgt' : ''; }
         if (typ === 'pcf8574' && P.valT) { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? '0x' + c.addr.toString(16) + ' · P7…P0 = ' + c.latch.toString(2).padStart(8, '0') : 'nicht am I2C-Bus') : ''; }

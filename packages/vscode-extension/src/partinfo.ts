@@ -433,6 +433,79 @@ void loop() {
 }
 `,
   },
+  hct125: {
+    kurz: 'Der 74HCT125 macht aus 3,3-V-Signalen 5-V-Signale. Er hat vier gleiche Kanäle.',
+    pins: [['1A … 4A', 'Eingänge, HIGH schon ab 2 V'], ['1Y … 4Y', 'Ausgänge mit 5 V'], ['1OE … 4OE', 'Ausgang freigeben (LOW) – an GND'], ['VCC', 'Versorgung 4,5 … 5,5 V – an 5V'], ['GND', 'GND']],
+    daten: ['HIGH am Eingang ab 2,0 V, LOW bis 0,8 V', 'Versorgung 4,5 … 5,5 V', 'Ausgangsstrom bis 6 mA'],
+    funktion: ['Ist OE LOW, folgt der Ausgang Y dem Eingang A: aus 3,3 V am Eingang werden 5 V am Ausgang.', 'Ist OE HIGH, ist der Ausgang hochohmig, also wie nicht angeschlossen.'],
+    anschluss: ['VCC an 5V, GND an GND. Je Signal ein Kanal: Pin des Controllers an A, Y an den 5-V-Baustein, OE an GND.', 'Unbenutzte Kanäle: A an GND, OE an 5V. Y bleibt offen.'],
+    elam: ['Eine Messspitze an A und eine an Y zeigen unter „Signale“ 3,3 V und 5 V.'],
+    besonderheiten: ['Er wandelt nur von 3,3 V nach 5 V. Den Ausgang Y nicht mit einem Pin des Controllers verbinden.', 'Der 74HC125 (ohne T) hilft nicht: An 5 V gilt bei ihm HIGH erst ab etwa 3,5 V.', 'Pegel zwischen 0,8 V und 2 V legt das Datenblatt nicht fest. ELAM liest sie als LOW, ebenso offene Eingänge.', 'Unter 4,5 V Versorgung arbeitet der Baustein in ELAM nicht.', 'Laufzeiten im Baustein (etwa 10 ns) rechnet ELAM nicht.'],
+    code: `const uint32_t SIGNAL = D7;     // an 1A
+
+void setup() {
+  pinMode(SIGNAL, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(SIGNAL, HIGH);   // 1A = 3,3 V, 1Y = 5 V
+  delay(500);
+  digitalWrite(SIGNAL, LOW);    // 1A = 0 V, 1Y = 0 V
+  delay(500);
+}
+`,
+  },
+  max7219: {
+    kurz: 'Das Modul hat 64 LEDs in 8 Zeilen und 8 Spalten. Der Baustein MAX7219 steuert sie an, der Controller schickt nur Registerwerte über SPI.',
+    pins: [['DIN', 'Daten – über den 74HCT125 an D11 (MOSI)'], ['CLK', 'Takt – über den 74HCT125 an D13 (SCK)'], ['CS', 'Übernahme (LOAD), steigende Flanke – über den 74HCT125 z. B. an D9'], ['VCC', 'Versorgung 4,0 … 5,5 V – an 5V'], ['GND', 'GND'], ['DOUT', 'Daten zum Verketten, an DIN der nächsten Matrix'], ['linke Seite', 'CLK, CS, GND und VCC sind durchverbunden']],
+    daten: ['HIGH an DIN, CLK und CS ab 3,5 V, LOW bis 0,8 V', 'SPI-Takt höchstens 10 MHz, Modus 0, höchstes Bit zuerst', '16 Helligkeiten: 1/32 bis 31/32', 'Strom bis etwa 330 mA, wenn alle LEDs mit voller Helligkeit leuchten'],
+    funktion: ['Ein Telegramm hat 16 Bit: erst die Nummer des Registers, dann der Wert. Die steigende Flanke an CS übernimmt es.', 'Register 0x01 … 0x08 sind die Zeilen von oben nach unten. Bit 7 ist die linke LED, Bit 0 die rechte.', '0x09 Dekodierung (0 = aus, für die Matrix), 0x0A Helligkeit (0 … 15), 0x0B Zahl der Zeilen (7 = alle acht), 0x0C Betrieb (1 = an), 0x0F Test (1 = alle LEDs an).', 'Der Baustein schaltet die Zeilen selbst nacheinander ein, etwa 800-mal je Sekunde. Der Controller muss nichts wiederholen.'],
+    anschluss: ['VCC an 5V, GND an GND. DIN, CLK und CS über einen 74HCT125 anschließen, denn 3,3 V reichen nicht für HIGH.', 'Mehrere Module: DOUT an DIN des nächsten, CLK, CS, VCC und GND durchverbinden. Dann je Modul 16 Bit senden, das hinterste zuerst, und CS erst am Ende auf HIGH setzen.'],
+    elam: ['Die Wertanzeige zeigt die eingestellte Helligkeit und den Strom.'],
+    besonderheiten: ['Direkt an 3,3-V-Pins bleibt die Matrix in ELAM dunkel, weil das Datenblatt HIGH erst ab 3,5 V garantiert. In Wirklichkeit kann es zufällig funktionieren.', 'Nach dem Einschalten ist der Baustein abgeschaltet: Erst mit 0x01 im Register 0x0C leuchtet etwas.', 'Über den Inhalt der Zeilenregister nach dem Einschalten sagt das Datenblatt nichts. ELAM beginnt mit 0.', 'CLK schiebt auch dann, wenn CS HIGH ist. Andere Bausteine am selben SPI stören trotzdem nicht: Übernommen werden nur die letzten 16 Bit vor der steigenden Flanke an CS.', 'Den Strom rechnet ELAM mit 40 mA je LED (Datenblatt, R_SET = 9,53 kΩ), geteilt nach Helligkeit und Zahl der Zeilen. Auf den Modulen sitzen meist 10 kΩ.', 'ELAM zeigt die mittlere Helligkeit, kein Flimmern. Weniger Zeilen (Register 0x0B) leuchten heller.', 'Es gibt Module mit anders verdrahteter Matrix, bei denen das Bild gedreht oder gespiegelt ist. ELAM zeigt das Modul FC-16 mit DIN rechts.'],
+    code: `#include <SPI.h>
+
+const uint32_t CS_MX = D9;      // CS (LOAD) der Matrix
+
+const byte bild[8] = {          // Zeilen von oben nach unten
+  0b00111100,
+  0b01000010,
+  0b10100101,
+  0b10000001,
+  0b10100101,
+  0b10011001,
+  0b01000010,
+  0b00111100
+};
+
+void senden(byte reg, byte wert) {
+  SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+  digitalWrite(CS_MX, LOW);
+  SPI.transfer(reg);
+  SPI.transfer(wert);
+  digitalWrite(CS_MX, HIGH);    // uebernehmen
+  SPI.endTransaction();
+}
+
+void setup() {
+  pinMode(CS_MX, OUTPUT);
+  digitalWrite(CS_MX, HIGH);
+  SPI.begin();
+  senden(0x0F, 0);              // Test aus
+  senden(0x09, 0);              // keine Dekodierung
+  senden(0x0B, 7);              // alle 8 Zeilen
+  for (int i = 0; i < 8; i++) senden(0x01 + i, bild[i]);
+  senden(0x0C, 1);              // einschalten
+}
+
+void loop() {
+  for (int h = 0; h < 16; h++) {
+    senden(0x0A, h);            // Helligkeit
+    delay(100);
+  }
+}
+`,
+  },
   spule: {
     kurz: 'Eine Spule speichert Energie im Magnetfeld. Ihr Strom ändert sich nicht sprunghaft. Mit einem Kondensator bildet sie einen Schwingkreis.',
     pins: [['1', 'Anschluss 1'], ['2', 'Anschluss 2']],
@@ -1189,14 +1262,15 @@ export function partInfoSvg(typ: PartType): string {
       const ty = below ? y + 6 : y - 6;
       return dot + `<text x="${x + 3}" y="${ty}" font-size="8" font-weight="700" text-anchor="${below ? 'end' : 'start'}" fill="currentColor" transform="rotate(-90 ${x + 3} ${ty})">${esc(n)}</text>`;
     }
+    if (typ === 'max7219') return dot + `<text x="${left ? x - 6 : x + 6}" y="${y + 3}" font-size="9" font-weight="700" text-anchor="${left ? 'end' : 'start'}" fill="currentColor">${esc(n.replace('2', ''))}</text>`;   // Stiftleisten rechts und links
     const tx = left ? x - 6 : x, ty = below ? y + 14 : y - 6;
     return dot + `<text x="${tx}" y="${ty}" font-size="9" font-weight="700" text-anchor="${left ? 'end' : 'middle'}" fill="currentColor">${esc(n)}</text>`;
   }).join('');
   const pad = dense ? (ent.some(([n]) => n.length > 4) ? 42 : typ === 'mcp3008' ? 36 : 30) : 22;
   // senkrechte Pinnamen der Zeichnung (TLC555, DIP-Schalter) stehen hier schon groß daneben
   let svg = a.svg.replace(/<text (?:transform="[^"]*rotate\(-90\)"|x="[^"]*" y="[^"]*") font-size="4\.8"[^>]*>[^<]*<\/text>/g, '');
-  if (['bc547', 'diode', 'motor', 'hc595', 'hc165', 'pcf8574', 'at24c02'].includes(typ)) svg = svg.replace(/<text [^>]*fill="#9aa7bd"[^>]*>[^<]*<\/text>/g, '');   // Pinnamen stehen schon groß daneben
-  const x0 = Math.min(0, ...xs) - 30, y0 = Math.min(0, ...ys) - pad, x1 = Math.max(a.w, ...xs) + 30, y1 = Math.max(a.h, ...ys) + pad + 4;
+  if (['bc547', 'diode', 'motor', 'hc595', 'hc165', 'hct125', 'pcf8574', 'at24c02'].includes(typ)) svg = svg.replace(/<text [^>]*fill="#9aa7bd"[^>]*>[^<]*<\/text>/g, '');   // Pinnamen stehen schon groß daneben
+  const mx = typ === 'max7219' ? 42 : 30, x0 = Math.min(0, ...xs) - mx, y0 = Math.min(0, ...ys) - pad, x1 = Math.max(a.w, ...xs) + mx, y1 = Math.max(a.h, ...ys) + pad + 4;
   return `<svg class="pi-img" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="${esc(PART_NAMES[typ])} mit Anschlüssen">${svg}${labels}</svg>`;
 }
 

@@ -38,11 +38,11 @@ import {
   t555Next, t555Roh, T555_RCONT, T555_RDIS, T555_RESET, T555_ROL, type T555In,
   D_IMAX, T_ICMAX, MOT_R, MOT_KE, MOT_I0, MOT_ISTART, MOT_KF, MOT_TAU, DRV_RH, DRV_RL, DRV_VMIN,
   ULN_VCE, ULN_VON, ST_RCOIL, ST_STEPS, ST_FSTART, ST_FMAX, ST_SETTLE, coilPhase, type Branch,
-  spule, L_SCALE, MCP_VMIN, MCP_FLOW, MCP_F5, PIN_VMIN, PIN_VMAX,
+  spule, L_SCALE, MCP_VMIN, MAX_VMIN, MAX_VIH, MAX_FCLK, HCT_VMIN, HCT_VIH, I_MAX_5V, MCP_FLOW, MCP_F5, PIN_VMIN, PIN_VMAX,
   dipStart, usCm, R_MODUL, US_DELAY, US_S_PER_CM, US_TRIG,
 } from './aufbau-model.ts';
 import { Lm75, Bh1750, lm75Grad, bhLux } from './i2c-sensors.ts';
-import { Hc165, Mcp3008 } from './spi-chips.ts';
+import { Hc165, Max7219, Mcp3008 } from './spi-chips.ts';
 import { Ds3231, Eeprom, AT24C02, AT24C32, dsGrad } from './i2c-chips.ts';
 const fmtV = (x: number): string => x.toFixed(2).replace('.', ',');
 
@@ -69,7 +69,9 @@ export interface ChipView { shift?: number; out?: number; latch?: number; addr?:
   /** DS3231: Uhrzeit; 24C02: Inhalt als Hex-Text und zuletzt geschriebene Adressen (seit 0.23.0) */
   time?: string; mem?: string; mark?: number[];
   /** 74HC165: Pegel an D7 … D0; MCP3008: letzte Werte der gelesenen Kanäle (seit 0.24.0) */
-  inp?: number; ad?: string }
+  inp?: number; ad?: string;
+  /** MAX7219: leuchtende LEDs je Zeile, Deckkraft 0 … 1, Betriebsart (seit 0.24.0) */
+  rows?: number[]; hell?: number; mode?: string }
 
 export interface AufbauView {
   id: 'aufbau';
@@ -240,6 +242,7 @@ export class AufbauScene implements SimScene {
   // SPI-Bausteine (seit 0.24.0)
   private h165 = new Map<string, Hc165>();
   private mcp = new Map<string, Mcp3008>();
+  private mx = new Map<string, Max7219>();
   /** Zyklus der Flanke, die gerade ausgewertet wird */
   private edgeAt = -1;
   // Spulen (seit 0.24.0): Fehlergrenze, Pins außerhalb der erlaubten Spannung und Spulen über I_DC: [Zeitpunkt, größter Wert]
@@ -274,6 +277,7 @@ export class AufbauScene implements SimScene {
       if (p.typ === 'hc595') this.sr.set(p.id, { shift: 0, out: 0, prevSh: false, prevSt: false });
       if (p.typ === 'hc165') this.h165.set(p.id, new Hc165());
       if (p.typ === 'mcp3008') this.mcp.set(p.id, new Mcp3008());
+      if (p.typ === 'max7219') this.mx.set(p.id, new Max7219());
       if (p.typ === 'tlc555') this.t555.set(p.id, { q: false, pwm: { lastRise: -1, lastFall: -1, period: 0, high: 0 } });
       if (p.typ === 'pcf8574') {
         const st = { latch: 0xff, attached: false, dev: null as unknown as I2cDevice };
@@ -378,6 +382,10 @@ export class AufbauScene implements SimScene {
         const pat = this.coilPat(r, p);
         for (let k = 0; k < 4; k++) if ((pat >> k) & 1) out.push({ id: `${p.id}:${k + 1}`, a: n('+'), b: n('-'), u: ULN_VCE, G: 1 / ST_RCOIL });
       }
+      if (p.typ === 'max7219' && r) {   // mittlerer Strom der Matrix
+        const vcc = this.maxOn(r, p);
+        if (vcc !== null) out.push({ id: p.id, a: n('VCC'), b: n('GND'), u: 0, G: this.mx.get(p.id)!.current() / vcc });
+      }
       if (p.typ === 'drv8833' && r && this.drvOn(r, p)) for (const k of [1, 3]) {
         const a = this.hi(r, n('IN' + k)), b = this.hi(r, n('IN' + (k + 1)));
         if (!a && !b) continue;   // Leerlauf: alle vier Schalter offen
@@ -416,7 +424,7 @@ export class AufbauScene implements SimScene {
     }
     this.closed.set('B1', false);
     for (const s of this.sr.values()) { s.shift = 0; s.out = 0; s.prevSh = false; s.prevSt = false; }
-    for (const s of [...this.h165.values(), ...this.mcp.values()]) s.reset();
+    for (const s of [...this.h165.values(), ...this.mcp.values(), ...this.mx.values()]) s.reset();
     this.over.clear();
     for (const s of this.t555.values()) { s.q = false; s.pwm = { lastRise: -1, lastFall: -1, period: 0, high: 0 }; }
     for (const s of this.pcf.values()) s.latch = 0xff;
@@ -492,6 +500,14 @@ export class AufbauScene implements SimScene {
         const vdd = this.mcpOn(r, p), d = this.mcp.get(p.id)!.dout;
         if (vdd !== null && d !== null) out.push({ node: this.node(p, 'DOUT'), V: d ? vdd : 0, G: 1 / 100 });
       }
+      if (p.typ === 'max7219') {
+        const vcc = this.maxOn(r, p);
+        if (vcc !== null) out.push({ node: this.node(p, 'DOUT'), V: this.mx.get(p.id)!.dout ? vcc : 0, G: 1 / 250 });
+      }
+      if (p.typ === 'hct125') {
+        const vcc = this.hctOn(r, p);
+        if (vcc !== null) for (let k = 1; k <= 4; k++) if (!this.above(r, p, k + 'OE', HCT_VIH)) out.push({ node: this.node(p, k + 'Y'), V: this.above(r, p, k + 'A', HCT_VIH) ? vcc : 0, G: 1 / 50 });
+      }
       if (p.typ === 'tlc555') {
         const vdd = this.powered(r, p, 'VDD');
         if (vdd === null) continue;
@@ -521,6 +537,10 @@ export class AufbauScene implements SimScene {
   }
 
   private mcpOn(r: Pick<SolveResult, 'v'>, p: AufbauPart): number | null { const v = this.powered(r, p, 'VDD', 'DGND'); return v !== null && v >= MCP_VMIN ? v : null; }
+  /** Eingang mit eigener Schaltschwelle in V */
+  private above(r: Pick<SolveResult, 'v'>, p: AufbauPart, pin: string, vih: number): boolean { return (this.netV(r, this.node(p, pin)) ?? 0) >= vih; }
+  private maxOn(r: Pick<SolveResult, 'v'>, p: AufbauPart): number | null { const v = this.powered(r, p); return v !== null && v >= MAX_VMIN ? v : null; }
+  private hctOn(r: Pick<SolveResult, 'v'>, p: AufbauPart): number | null { const v = this.powered(r, p); return v !== null && v >= HCT_VMIN ? v : null; }
   /** Versorgungsspannung der Sensormodule (seit 0.22.0); null = arbeitet nicht (HC-SR501 ab 4,5 V, die anderen ab 3 V) */
   private sensorOn(r: Pick<SolveResult, 'v'>, p: AufbauPart): number | null {
     if (p.typ !== 'gabel' && p.typ !== 'pir' && p.typ !== 'ultraschall') return null;
@@ -689,6 +709,10 @@ export class AufbauScene implements SimScene {
       if (p.typ === 'mcp3008') {
         const u = (q: string): number => (this.netV(r, this.node(p, q)) ?? 0) - (this.netV(r, this.node(p, 'AGND')) ?? 0);
         if (this.mcp.get(p.id)!.step(this.mcpOn(r, p) !== null, H('CS'), H('CLK'), H('DIN'), (k) => u('CH' + k), () => u('VREF'), this.edgeAt >= 0 ? this.edgeAt : this.now())) changed = true;
+      }
+      if (p.typ === 'max7219') {
+        const M = (q: string): boolean => this.above(r, p, q, MAX_VIH);
+        if (this.mx.get(p.id)!.step(this.maxOn(r, p) !== null, M('CLK'), M('CS'), M('DIN'), this.edgeAt >= 0 ? this.edgeAt : this.now())) changed = true;
       }
       if (p.typ !== 'hc595') continue;
       const s = this.sr.get(p.id)!;
@@ -1043,6 +1067,15 @@ export class AufbauScene implements SimScene {
       const m = this.mcp.get(p.id)!, vdd = this.mcpOn(r, p), max = vdd !== null && vdd >= 4.5 ? MCP_F5 : MCP_FLOW, hz = m.per > 0 ? this.clockHz / m.per : 0;
       if (vdd !== null && hz > max * 1.01 && now - m.at < 0.5 * this.clockHz) live.push({ level: 'warnung', text: `${p.id}: SPI-Takt ${(hz / 1e6).toFixed(1).replace('.', ',')} MHz ist zu schnell – das Datenblatt garantiert bei ${vdd >= 4.5 ? '5 V' : '2,7 V'} höchstens ${(max / 1e6).toString().replace('.', ',')} MHz.`, part: p.id, fix: 'Im Sketch SPISettings(1000000, MSBFIRST, SPI_MODE0) verwenden.' });
     }
+    if (r && this.mx.size) {
+      let sum = 0; const an: string[] = [];
+      for (const p of this.cfg.bauteile) if (p.typ === 'max7219' && this.maxOn(r, p) !== null) {
+        const m = this.mx.get(p.id)!, hz = m.per > 0 ? this.clockHz / m.per : 0;
+        if (this.circuit.netOf.get(this.node(p, 'VCC')) === this.circuit.fixedNet.v5) { sum += m.current(); an.push(p.id); }
+        if (hz > MAX_FCLK * 1.01 && now - m.at < 0.5 * this.clockHz) live.push({ level: 'warnung', text: `${p.id}: SPI-Takt ${(hz / 1e6).toFixed(1).replace('.', ',')} MHz ist zu schnell – das Datenblatt erlaubt höchstens 10 MHz.`, part: p.id, fix: 'In SPISettings einen kleineren Takt angeben, z. B. 1000000.' });
+      }
+      if (sum > I_MAX_5V) live.push({ level: 'warnung', text: `${an.join(', ')}: zusammen ${(sum * 1000).toFixed(0)} mA aus dem 5-V-Anschluss – über USB sind höchstens ${I_MAX_5V * 1000} mA erlaubt.`, part: an[0], fix: 'Helligkeit (Register 0x0A) verringern oder weniger LEDs einschalten.' });
+    }
     for (const [id, [at, , i]] of this.tOver) if (now - at < 0.5 * this.clockHz) live.push({ level: 'warnung', text: `${id}: Kollektorstrom ${(i * 1000).toFixed(0)} mA – der BC547 verträgt höchstens ${T_ICMAX * 1000} mA.`, part: id, fix: 'Verbraucher mit weniger Strom nehmen, für Motoren den Motortreiber DRV8833.' });
     const servo: Record<string, number | null> = {}, buzz: Record<string, number> = {}, relay: Record<string, boolean> = {};
     const chips: Record<string, ChipView> = {};
@@ -1069,6 +1102,12 @@ export class AufbauScene implements SimScene {
       if (p.typ === 'hc595') { const s = this.sr.get(p.id)!; chips[p.id] = { shift: s.shift, out: s.out, on: this.powered(r, p) !== null }; }
       if (p.typ === 'hc165') chips[p.id] = { on: this.powered(r, p) !== null, inp: this.h165.get(p.id)!.d };
       if (p.typ === 'mcp3008') chips[p.id] = { on: this.mcpOn(r, p) !== null, ad: this.mcp.get(p.id)!.text(now - 2 * this.clockHz) };
+      if (p.typ === 'hct125') chips[p.id] = { on: this.hctOn(r, p) !== null };
+      if (p.typ === 'max7219') {
+        const m = this.mx.get(p.id)!, on = this.maxOn(r, p) !== null;
+        // Das Auge sieht Helligkeit nicht linear: schon 1/32 ist gut sichtbar
+        chips[p.id] = { on, rows: on ? m.rows() : Array(8).fill(0), hell: Math.round((0.3 + 0.7 * Math.sqrt(Math.min(1, m.duty() * 8))) * 100) / 100, mode: m.test ? 'Testbetrieb' : m.run ? 'Helligkeit ' + m.intensity : 'abgeschaltet' };
+      }
       if (p.typ === 'tlc555') chips[p.id] = { out: this.t555.get(p.id)!.q ? 1 : 0, on: this.powered(r, p, 'VDD') !== null };
       if (p.typ === 'gabel' || p.typ === 'pir' || p.typ === 'ultraschall') chips[p.id] = { on: this.sensorOn(r, p) !== null };
       if (p.typ === 'drv8833') {

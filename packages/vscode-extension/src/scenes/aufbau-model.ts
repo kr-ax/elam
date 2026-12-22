@@ -110,7 +110,7 @@ export type PartType =
   | 'kondensator' | 'tlc555' | 'dip8' | 'endschalter' | 'gabel' | 'pir' | 'drehgeber' | 'ultraschall'
   | 'bc547' | 'diode' | 'motor' | 'drv8833' | 'schrittmotor'                                 // 0.22.0
   | 'lm75' | 'bh1750' | 'ds3231' | 'at24c02'                                                 // 0.23.0
-  | 'hc165' | 'mcp3008' | 'spule';                                                                     // 0.23.0
+  | 'hc165' | 'mcp3008' | 'spule' | 'hct125' | 'max7219';                                     // 0.24.0
 
 const SEG = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'];
 const BAR = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -139,6 +139,9 @@ export const PART_PINS: Readonly<Record<PartType, readonly string[]>> = {
   hc165: ['PL', 'CP', 'D4', 'D5', 'D6', 'D7', '/Q7', 'GND', 'Q7', 'DS', 'D0', 'D1', 'D2', 'D3', 'CE', 'VCC'],
   mcp3008: ['CH0', 'CH1', 'CH2', 'CH3', 'CH4', 'CH5', 'CH6', 'CH7', 'DGND', 'CS', 'DIN', 'DOUT', 'CLK', 'AGND', 'VREF', 'VDD'],
   spule: ['1', '2'],
+  hct125: ['1OE', '1A', '1Y', '2OE', '2A', '2Y', 'GND', '3Y', '3A', '3OE', '4Y', '4A', '4OE', 'VCC'],   // DIP-14, Pin 1 … 14
+  // Modul FC-16: Eingang rechts, Ausgang links (…2 = am Ausgang, innen durchverbunden)
+  max7219: ['CLK', 'CS', 'DIN', 'GND', 'VCC', 'CLK2', 'CS2', 'DOUT', 'GND2', 'VCC2'],
 };
 export const PART_NAMES: Readonly<Record<PartType, string>> = {
   widerstand: 'Widerstand', led: 'LED', 'rgb-led': 'RGB-LED', taster: 'Taster', schalter: 'Schiebeschalter', poti: 'Poti', verteiler: 'Verteiler',
@@ -152,6 +155,7 @@ export const PART_NAMES: Readonly<Record<PartType, string>> = {
   lm75: 'Temperatursensor LM75 (I2C)', bh1750: 'Lichtsensor BH1750 (I2C)',
   ds3231: 'Echtzeituhr DS3231 (I2C)', at24c02: 'EEPROM 24C02 (I2C)',
   hc165: 'Schieberegister 74HC165 (Eingänge)', mcp3008: 'A/D-Wandler MCP3008 (SPI)', spule: 'Spule',
+  hct125: 'Pegelwandler 74HCT125', max7219: 'LED-Matrix 8×8 (MAX7219)',
 };
 /** alle Typen, die das Rechenmodell kennt (die Datei darf sie enthalten) */
 export const MODEL_TYPES = Object.keys(PART_PINS) as PartType[];
@@ -214,6 +218,10 @@ export function spule(p: AufbauPart): Spule {
 export const L_SCALE = 1000;
 /** MCP3008 (Microchip DS21295): Versorgung ab 2,7 V, höchster SPI-Takt bei 2,7 V und 5 V; für 3,3 V nennt das Datenblatt keinen Wert */
 export const MCP_VMIN = 2.7, MCP_FLOW = 1.35e6, MCP_F5 = 3.6e6;
+/** MAX7219: Versorgung ab 4,0 V, HIGH ab 3,5 V, Takt höchstens 10 MHz; 74HCT125: Versorgung ab 4,5 V, HIGH ab 2,0 V */
+export const MAX_VMIN = 4, MAX_VIH = 3.5, MAX_FCLK = 10e6, HCT_VMIN = 4.5, HCT_VIH = 2;
+/** Strom, den der 5-V-Anschluss der Platine über USB liefert */
+export const I_MAX_5V = 0.5;
 /** erlaubte Spannung an einem Port-Pin (DS13867): −0,3 V bis 5,5 V (FT-Pins als Digitaleingang) */
 export const PIN_VMIN = -0.3, PIN_VMAX = 5.5;
 /** Steckbrett: 30 Spalten, Löcher a–j, Schienen o+ o− (oben) und u+ u− (unten) mit je 30 Löchern */
@@ -228,6 +236,7 @@ export function validPin(typ: PartType, pin: string): boolean {
 /** Knoten eines Bauteil-Anschlusses (Steckbrett: Streifen bzw. Schiene) */
 export function partNode(id: string, typ: PartType, pin: string): string {
   if (typ === 'siebenseg' && pin === 'COM2') return id + ':COM';   // beide COM-Pins sind innen verbunden
+  if (typ === 'max7219' && pin.endsWith('2')) return id + ':' + pin.slice(0, -1);   // Eingang und Ausgang des Moduls sind durchverbunden
   if (typ !== 'steckbrett') return id + ':' + pin;
   const m = /^([a-j])(\d{1,2})$/.exec(pin);
   if (m) return `${id}:S${Number(m[2])}${m[1] <= 'e' ? 'o' : 'u'}`;
@@ -639,35 +648,43 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
     external.set(pin, state[net] === 'offen' ? null : state[net] === 'kurz' ? false
       : x >= V_SW_UP ? true : x <= V_SW_DN ? false : typeof prev === 'boolean' ? prev : x >= VDD / 2);
   }
-  // Ströme an den Knoten (Strom, der aus Bauteilen/Quellen in den Knoten fließt) → Strom je Draht
-  const inj = new Map<string, number>();
-  const addInj = (node: string, i: number): void => { inj.set(node, (inj.get(node) ?? 0) + i); };
-  for (const e of elems) { const i = (VN(e.a) - VN(e.b)) * e.G; addInj(e.a, -i); addInj(e.b, i); }
-  for (const s of srcs) if (!short.has(gn(s.node))) addInj(s.node, (s.V - VN(s.node)) * s.G);
-  /** Strom durch zweipolige Teile a → b (Dioden, Transistor, Zweige) */
-  const two: Array<[string, string, number]> = [...ds.map((d) => [d.aNode, d.kNode, (d.semi ? semi : led).get(d.key)!] as [string, string, number]),
-    ...ts.map((t) => [t.id + ':C', t.id + ':E', semi.get(t.id + ':C')!] as [string, string, number]), ...br.map((b) => [b.a, b.b, branchI.get(b.id)!] as [string, string, number])];
-  for (const [a, b, i] of two) if (i !== 0) { addInj(a, -i); addInj(b, i); }
-  for (const k of caps) { const i = capI.get(k.id)!; addInj(k.a, -i); addInj(k.b, i); }
   if (dt === undefined || !(dt > 0)) for (const p of c.config.bauteile) if (p.typ === 'kondensator') {
     // ohne Zeitschritt offen: Spannung aus den Netzen, sonst bleibt der alte Stand
     const a = NN(p.id + ':1'), b = NN(p.id + ':2');
     capV.set(p.id, v[a] !== null && v[b] !== null ? v[a]! - v[b]! : inp.capV?.get(p.id) ?? 0); capI.set(p.id, 0);
   }
-  const wireCurrent = flowOnWires(c, contacts, inj);
-  // Strom je Bauteil: an jedem Anschluss aufsummieren, der größte Betrag zählt (Poti: zwei Teilwiderstände)
-  const pinI = new Map<string, number>();
-  const addPin = (node: string, i: number): void => { pinI.set(node, (pinI.get(node) ?? 0) + i); };
-  for (const e of elems) { const i = (VN(e.a) - VN(e.b)) * e.G; addPin(e.a, i); addPin(e.b, -i); }
-  for (const [a, b, i] of two) { addPin(a, i); addPin(b, -i); }
-  for (const k of caps) { const i = capI.get(k.id)!; addPin(k.a, i); addPin(k.b, -i); }
-  const partCurrent = new Map<string, number>();
-  for (const [node, i] of pinI) {
-    const id = node.slice(0, node.indexOf(':'));
-    if (!id || id === 'MCU') continue;
-    partCurrent.set(id, Math.max(partCurrent.get(id) ?? 0, Math.abs(i)));
-  }
-  return { semi, branchI, v, state, led, pinCurrent, external, pinVoltage, wireCurrent, capV, capI, partCurrent, ledOn: on };
+  /** Strom durch zweipolige Teile a → b (Dioden, Transistor, Zweige) */
+  const two = (): Array<[string, string, number]> => [...ds.map((d) => [d.aNode, d.kNode, (d.semi ? semi : led).get(d.key)!] as [string, string, number]),
+    ...ts.map((t) => [t.id + ':C', t.id + ':E', semi.get(t.id + ':C')!] as [string, string, number]), ...br.map((b) => [b.a, b.b, branchI.get(b.id)!] as [string, string, number])];
+  // Ströme je Draht und je Bauteil braucht nur die Ansicht: erst beim Abrufen rechnen (seit 0.24.0)
+  let wires: number[] | undefined, parts: Map<string, number> | undefined;
+  const wireFlow = (): number[] => {
+    // Ströme an den Knoten (Strom, der aus Bauteilen/Quellen in den Knoten fließt) → Strom je Draht
+    const inj = new Map<string, number>();
+    const addInj = (node: string, i: number): void => { inj.set(node, (inj.get(node) ?? 0) + i); };
+    for (const e of elems) { const i = (VN(e.a) - VN(e.b)) * e.G; addInj(e.a, -i); addInj(e.b, i); }
+    for (const s of srcs) if (!short.has(gn(s.node))) addInj(s.node, (s.V - VN(s.node)) * s.G);
+    for (const [a, b, i] of two()) if (i !== 0) { addInj(a, -i); addInj(b, i); }
+    for (const k of caps) { const i = capI.get(k.id)!; addInj(k.a, -i); addInj(k.b, i); }
+    return flowOnWires(c, contacts, inj);
+  };
+  const partFlow = (): Map<string, number> => {
+    // Strom je Bauteil: an jedem Anschluss aufsummieren, der größte Betrag zählt (Poti: zwei Teilwiderstände)
+    const pinI = new Map<string, number>();
+    const addPin = (node: string, i: number): void => { pinI.set(node, (pinI.get(node) ?? 0) + i); };
+    for (const e of elems) { const i = (VN(e.a) - VN(e.b)) * e.G; addPin(e.a, i); addPin(e.b, -i); }
+    for (const [a, b, i] of two()) { addPin(a, i); addPin(b, -i); }
+    for (const k of caps) { const i = capI.get(k.id)!; addPin(k.a, i); addPin(k.b, -i); }
+    const partCurrent = new Map<string, number>();
+    for (const [node, i] of pinI) {
+      const id = node.slice(0, node.indexOf(':'));
+      if (!id || id === 'MCU') continue;
+      partCurrent.set(id, Math.max(partCurrent.get(id) ?? 0, Math.abs(i)));
+    }
+    return partCurrent;
+  };
+  return { semi, branchI, v, state, led, pinCurrent, external, pinVoltage, capV, capI, ledOn: on,
+    get wireCurrent() { return (wires ??= wireFlow()); }, get partCurrent() { return (parts ??= partFlow()); } };
 }
 
 /** Ströme auf Drähten und Kontakten aus den Knotenströmen (Spannbaum je Netz; feste Quellen gleichen aus). */
@@ -710,6 +727,7 @@ function flowOnWires(c: Circuit, contacts: Array<[string, string]>, inj: Map<str
   return out;
 }
 
+const MATRIX = new Map<number, Float64Array[]>();
 /** Knotenanalyse über die Gruppen; liefert Spannungen der von Quellen erreichbaren Gruppen. */
 function linearSolve(
   conds: Array<{ a: number; b: number; G: number }>,
@@ -735,7 +753,10 @@ function linearSolve(
   const unknown = [...driven].filter((gr) => fixed(gr) === undefined);
   const col = new Map<number, number>(unknown.map((gr, i) => [gr, i]));
   const n = unknown.length;
-  const A = Array.from({ length: n }, () => new Float64Array(n + 1));
+  // Zeilen wiederverwenden: Bei jeder Taktflanke neu anlegen kostete mehr Zeit als das Rechnen
+  let rows = MATRIX.get(n);
+  if (!rows) MATRIX.set(n, rows = Array.from({ length: n }, () => new Float64Array(n + 1)));
+  const A = rows.map((x) => x.fill(0));
   const stamp = (a: number, b: number, G: number): void => {
     const ia = col.get(a), ib = col.get(b);
     const fa = fixed(a), fb = fixed(b);
@@ -894,6 +915,24 @@ export function checkAufbau(c: Circuit): Problem[] {
       if (partsIn(net(p, 'VREF')).length <= 1 && !isSource(net(p, 'VREF'))) out.push({ level: 'warnung', text: `${p.id}: VREF ist nicht angeschlossen.`, part: p.id, fix: 'VREF mit 3V3 verbinden.' });
       for (const q of c.config.bauteile.slice(0, c.config.bauteile.indexOf(p))) if (q.typ === 'mcp3008' && net(p, 'DOUT') === net(q, 'DOUT') && net(p, 'CS') === net(q, 'CS')) out.push({ level: 'fehler', text: `${q.id} und ${p.id} haben dieselbe CS-Leitung – beide antworten gleichzeitig.`, part: p.id, fix: `CS von ${p.id} an einen eigenen Pin des Controllers anschließen.` });
     }
+    if (p.typ === 'max7219') {
+      needs(p, 'VCC', 'GND', 'die LED-Matrix', true);
+      // 3,3-V-Signal direkt am Eingang; ein Pull-up nach 5 V (Open-Drain-Ausgang) ist in Ordnung
+      const up5 = (n: number): boolean => v5 !== null && partsIn(n).some((x) => typeOf(x) === 'widerstand' && net(c.config.bauteile.find((y) => y.id === x.split(':')[0])!, x.endsWith(':1') ? '2' : '1') === v5);
+      const low = ['DIN', 'CS', 'CLK'].filter((q) => { const n = net(p, q); return (mcuIn(n).length > 0 || n === v33) && !up5(n); });
+      if (low.length) out.push({ level: 'warnung', text: `${p.id}: ${low.join(', ')} ${low.length > 1 ? 'liegen' : 'liegt'} an 3,3 V – HIGH gilt erst ab 3,5 V, die Matrix bleibt dunkel.`, part: p.id, fix: 'Den Pegelwandler 74HCT125 (an 5V) zwischen Controller und Matrix setzen.' });
+      const o = mcuIn(net(p, 'DOUT'));
+      if (o.length && net(p, 'VCC') === v5) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${o.join('/')} – besser nicht verbinden.`, part: p.id, fix: 'DOUT nur mit DIN der nächsten Matrix verbinden.' });
+    }
+    if (p.typ === 'hct125') {
+      needs(p, 'VCC', 'GND', 'der Pegelwandler 74HCT125', true);
+      const Y = [1, 2, 3, 4].map((k) => k + 'Y'), o = [...new Set(Y.flatMap((q) => mcuIn(net(p, q))))];
+      if (o.length && net(p, 'VCC') === v5) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${o.join('/')} – der 74HCT125 wandelt nur von 3,3 V nach 5 V.`, part: p.id, fix: 'Den Ausgang Y nicht mit einem Pin des Controllers verbinden.' });
+      const E = [1, 2, 3, 4].flatMap((k) => [k + 'OE', k + 'A']);
+      const offen = E.filter((q) => { const n = net(p, q); return partsIn(n).length <= 1 && !isSource(n) && n !== gnd; });
+      if (offen.length) out.push({ level: 'warnung', text: `${p.id}: ${offen.length > 1 ? 'Eingänge' : 'Eingang'} ${offen.join(', ')} ${offen.length > 1 ? 'sind' : 'ist'} nicht angeschlossen.`, part: p.id, fix: 'Unbenutzte Eingänge mit GND oder 5V verbinden.' });
+      for (const [i, q] of Y.entries()) for (const r of Y.slice(0, i)) if (net(p, q) === net(p, r) && net(p, q[0] + 'OE') === gnd && net(p, r[0] + 'OE') === gnd) out.push({ level: 'fehler', text: `${p.id}: ${r} und ${q} liegen an einer Leitung – die Ausgänge stören sich.`, part: p.id, fix: `Einen der beiden Ausgänge abschalten (${q[0]}OE an 5V).` });
+    }
     if (p.typ === 'tmp36') needs(p, '+', '-', 'der Sensor');
     if (p.typ === 'bh1750') needs(p, 'VCC', 'GND', 'der Sensor');
     if (p.typ === 'servo') needs(p, 'V+', 'GND', 'der Servo', true);
@@ -926,7 +965,7 @@ export function checkAufbau(c: Circuit): Problem[] {
     if (p.typ === 'hc595' || p.typ === 'pcf8574' || p.typ === 'at24c02') needs(p, 'VCC', 'GND', `der Baustein ${p.typ === 'hc595' ? '74HC595' : p.typ === 'pcf8574' ? 'PCF8574' : '24C02'}`);
     if (p.typ === 'ds3231' && mcuIn(net(p, '32K')).length) out.push({ level: 'hinweis', text: `${p.id}: Der Ausgang 32K liefert in ELAM keinen Takt.`, part: p.id, fix: 'Den Ausgang SQW verwenden (1 Hz bis 8,192 kHz).' });
     // offene Eingänge an Bausteinen
-    const inputs = p.typ === 'hc165' ? ['PL', 'CP', 'CE', 'DS'] : p.typ === 'mcp3008' ? ['CS', 'CLK', 'DIN'] : p.typ === 'hc595' ? ['DS', 'SHCP', 'STCP', 'OE', 'MR'] : p.typ === 'pcf8574' ? ['A0', 'A1', 'A2', 'SDA', 'SCL'] : p.typ === 'at24c02' ? ['A0', 'A1', 'A2', 'WP', 'SDA', 'SCL'] : p.typ === 'tlc555' ? ['TRIG', 'THRES', 'RESET'] : p.typ === 'ultraschall' ? ['Trig'] : p.typ === 'schrittmotor' ? ['IN1', 'IN2', 'IN3', 'IN4']
+    const inputs = p.typ === 'max7219' ? ['DIN', 'CS', 'CLK'] : p.typ === 'hc165' ? ['PL', 'CP', 'CE', 'DS'] : p.typ === 'mcp3008' ? ['CS', 'CLK', 'DIN'] : p.typ === 'hc595' ? ['DS', 'SHCP', 'STCP', 'OE', 'MR'] : p.typ === 'pcf8574' ? ['A0', 'A1', 'A2', 'SDA', 'SCL'] : p.typ === 'at24c02' ? ['A0', 'A1', 'A2', 'WP', 'SDA', 'SCL'] : p.typ === 'tlc555' ? ['TRIG', 'THRES', 'RESET'] : p.typ === 'ultraschall' ? ['Trig'] : p.typ === 'schrittmotor' ? ['IN1', 'IN2', 'IN3', 'IN4']
       : p.typ === 'bh1750' || p.typ === 'ds3231' || (p.typ === 'lm75' && partsIn(net(p, 'OS')).length <= 1 && !mcuIn(net(p, 'OS')).length) ? ['SDA', 'SCL'] : [];   // LM75 allein als Thermostat (nur OS) ist erlaubt
     for (const q of inputs) {
       const n = net(p, q);

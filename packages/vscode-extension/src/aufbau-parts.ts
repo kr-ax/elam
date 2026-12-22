@@ -286,6 +286,25 @@ function lcd(): Art {
   return { svg: s, w: 200, h: 86, pins: { GND: [-18, 31], VCC: [-18, 43], SDA: [-18, 55], SCL: [-18, 67] }, scale: 1.5 };
 }
 
+/**
+ * LED-Matrix 8×8 mit MAX7219 (Modul FC-16, von vorn): Eingang rechts, Ausgang links. Zeile 0 (DIG0) oben, D7 links.
+ * `ae-px`: LED, data-r = Zeile, data-b = Bit.
+ */
+function matrix(): Art {
+  const names = PART_PINS.max7219, pins: Record<string, [number, number]> = {};
+  let s = '<rect x="12" y="1" width="132" height="110" rx="1.5" fill="#1d4fa8"/><rect x="12" y="1" width="132" height="110" rx="1.5" fill="url(#ae-shade)" opacity=".3"/>';
+  names.forEach((n, i) => {
+    const right = i < 5, y = 32 + (i % 5) * 12, x = right ? 156 : 0;
+    s += `<rect x="${right ? 142 : 0}" y="${y - 1.1}" width="14" height="2.2" rx="1.1" fill="url(#ae-lead)"/>`;
+    s += `<text x="${right ? 141.4 : 14.6}" y="${y + 1.4}" font-size="3.9" fill="#f1f5f9" text-anchor="${right ? 'end' : 'start'}">${n.replace('2', '')}</text>`;
+    pins[n] = [x, y];
+  });
+  s += '<rect x="25" y="3" width="106" height="106" rx="1.5" fill="#17181b"/><rect x="25" y="3" width="106" height="106" rx="1.5" fill="url(#ae-shade)" opacity=".25"/>';
+  for (let r = 0; r < 8; r++) for (let k = 0; k < 8; k++) s += `<circle cx="${32.5 + k * 13}" cy="${10.5 + r * 13}" r="5" fill="#3a3d42"/>`;
+  for (let r = 0; r < 8; r++) for (let k = 0; k < 8; k++) s += `<circle class="ae-px" data-r="${r}" data-b="${7 - k}" cx="${32.5 + k * 13}" cy="${10.5 + r * 13}" r="5" fill="#ff3b30" opacity="0"/>`;
+  return { svg: s, w: 156, h: 112, pins, scale: 1.5 };
+}
+
 export function artFor(p: AufbauPart): Art {
   switch (p.typ) {
     case 'widerstand': return resistor(p.id, Number(p.eig.ohm ?? 220) || 220);
@@ -326,6 +345,8 @@ export function artFor(p: AufbauPart): Art {
     case 'at24c02': return dip('24C02', PART_PINS.at24c02);
     case 'hc165': return dip('74HC165', PART_PINS.hc165);
     case 'mcp3008': return dip('MCP3008', PART_PINS.mcp3008, true);
+    case 'hct125': return dip('74HCT125', PART_PINS.hct125);
+    case 'max7219': return matrix();
     case 'spule': return coil(spule(p).mH);
   }
 }
@@ -384,6 +405,8 @@ export function partLabel(p: AufbauPart): string {
     case 'at24c02': return `${p.id} 24C02`;
     case 'hc165': return `${p.id} 74HC165`;
     case 'mcp3008': return `${p.id} MCP3008`;
+    case 'hct125': return `${p.id} 74HCT125`;
+    case 'max7219': return `${p.id} MAX7219`;
     case 'spule': return `${p.id} ${fmtMh(spule(p).mH)}`;
     default: return p.id;
   }

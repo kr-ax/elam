@@ -161,7 +161,7 @@ test('Beispiel sketches/aufbau-datenlogger: Messungen im EEPROM, LCD, Ausgabe mi
   assert.equal(mem(12), '01' + 'FF'.repeat(7) + '0A00002D');
   sim.sceneParam('t' + c.bauteile.findIndex((p) => p.id === 'TS1'), -3.5); run(10_000);
   assert.equal(mem(16), '02' + 'FF'.repeat(7) + '0A00002D' + '0A000AF9'); assert.deepEqual(v().chips.IC1.mark, [0]);
-  sim.reset(); sim.start(); run(100); assert.equal(v().chips.RTC1.time, '10:00:13', 'Uhr läuft weiter'); run(2000);
+  sim.reset(); sim.start(); now = Date.now() + 1; run(100); assert.equal(v().chips.RTC1.time, '10:00:13', 'Uhr läuft weiter'); run(2000);
   assert.equal(v().chips.LCD1.lines![1].trim(), 'Werte: 2', 'nach Reset');
   sim.sceneParam('B1', 1); run(300); sim.sceneParam('B1', 0); run(100);
   const txt = sim.snapshot().console!.items.map((x) => String.fromCharCode(x[2])).join('').trim().split(/\r?\n/);

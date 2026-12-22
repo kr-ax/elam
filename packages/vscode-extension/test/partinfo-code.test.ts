@@ -266,7 +266,7 @@ test('Ultraschall: Konsole zeigt den Abstand', () => {
 });
 
 test('Besonderheiten: eigener Abschnitt bei TLC555, allen Eingabe-Bauteilen und Aktoren', () => {
-  for (const typ of ['tlc555', 'dip8', 'endschalter', 'gabel', 'pir', 'drehgeber', 'ultraschall', 'bc547', 'diode', 'motor', 'drv8833', 'schrittmotor', 'lm75', 'bh1750', 'ds3231', 'at24c02', 'hc165', 'mcp3008', 'spule'] as PartType[]) {
+  for (const typ of ['tlc555', 'dip8', 'endschalter', 'gabel', 'pir', 'drehgeber', 'ultraschall', 'bc547', 'diode', 'motor', 'drv8833', 'schrittmotor', 'lm75', 'bh1750', 'ds3231', 'at24c02', 'hc165', 'mcp3008', 'spule', 'hct125', 'max7219'] as PartType[]) {
     const d = PART_DOCS[typ].besonderheiten; assert.ok(d && d.length, typ);
     assert.ok(partInfoHtml(typ, 'n', 'csp', '').includes('<h2>Besonderheiten</h2>'), typ);
   }
