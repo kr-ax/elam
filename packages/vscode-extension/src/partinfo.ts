@@ -537,6 +537,186 @@ void loop() {
 }
 `,
   },
+  dip8: {
+    kurz: 'Ein DIP-Schalter enthält acht kleine Schalter, z. B. zum Einstellen einer Adresse oder eines Startwerts.',
+    pins: [['1 … 8', 'unten: eine Seite der Schalter 1 … 8'], ['16 … 9', 'oben: Gegenseite, Schalter n liegt zwischen Pin n und Pin 17 − n']],
+    daten: ['8 einzelne Schließer im Gehäuse DIP-16', 'nur für kleine Ströme, zum Einstellen und nicht zum häufigen Schalten'],
+    funktion: ['Jeder Schieber verbindet in Stellung ON seine beiden Anschlüsse. Die acht Schalter sind voneinander unabhängig.', 'Liest man sie als Binärzahl, ergeben acht Schalter die Werte 0 … 255.'],
+    anschluss: ['Eine Reihe gemeinsam an GND, die andere an Eingänge, im Sketch INPUT_PULLUP: ON = LOW.'],
+    elam: ['Im Lauf auf einen Schieber klicken.', 'Start-Stellung beim Bearbeiten im Kontextmenü: Zahl 0 … 255, Schalter 1 hat den Wert 1.', 'Die Schalter prellen nicht.'],
+    code: `const uint32_t DIP[8] = {D2, D3, D4, D5, D6, D7, D8, D9};   // Schalter 1 … 8 gegen GND
+int alt = -1;
+
+void setup() {
+  Serial.begin(9600);
+  for (int i = 0; i < 8; i++) {
+    pinMode(DIP[i], INPUT_PULLUP);
+  }
+}
+
+void loop() {
+  int wert = 0;
+  for (int i = 0; i < 8; i++) {
+    if (digitalRead(DIP[i]) == LOW) {   // ON = LOW
+      wert = wert + (1 << i);           // Schalter 1 zählt 1, Schalter 2 zählt 2, dann 4 …
+    }
+  }
+  if (wert != alt) {
+    Serial.print("Wert: ");
+    Serial.println(wert);
+    alt = wert;
+  }
+  delay(20);
+}
+`,
+  },
+  endschalter: {
+    kurz: 'Ein Endschalter meldet, dass ein bewegtes Teil seine Endlage erreicht hat.',
+    pins: [['COM', 'gemeinsamer Anschluss'], ['NO', 'Schließer (normally open): betätigt mit COM verbunden'], ['NC', 'Öffner (normally closed): in Ruhe mit COM verbunden']],
+    daten: ['Mikroschalter mit Rollenhebel, 1 Umschalter', 'Kontakte prellen beim Umschalten einige Millisekunden'],
+    funktion: ['Drückt ein Teil auf den Hebel, springt der Kontakt um: COM–NC öffnet und COM–NO schließt.', 'Sicherheitsschaltungen benutzen den Öffner (NC). Bricht ein Draht, meldet der Eingang dasselbe wie „betätigt“, und die Maschine hält an.'],
+    anschluss: ['COM an GND, NC an den Eingang, im Sketch INPUT_PULLUP: in Ruhe LOW, betätigt oder Drahtbruch HIGH.', 'Mit NO statt NC ist es umgekehrt: betätigt = LOW.'],
+    elam: ['Im Lauf klicken: betätigen, noch einmal klicken: loslassen.', 'Startzustand beim Bearbeiten im Kontextmenü.', 'Der Endschalter prellt in ELAM nicht.'],
+    code: `const uint32_t ENDE = D2;       // Öffner (NC) gegen GND
+const uint32_t LED1 = D7;
+
+void setup() {
+  pinMode(ENDE, INPUT_PULLUP);
+  pinMode(LED1, OUTPUT);
+}
+
+void loop() {
+  if (digitalRead(ENDE) == HIGH) {   // betätigt (oder Draht gebrochen)
+    digitalWrite(LED1, HIGH);
+  } else {
+    digitalWrite(LED1, LOW);
+  }
+  delay(10);
+}
+`,
+  },
+  gabel: {
+    kurz: 'Eine Gabellichtschranke erkennt ohne Berührung, ob etwas in ihrem Spalt ist – z. B. zum Zählen oder für die Drehzahl.',
+    pins: [['VCC', 'Versorgung 3,3 V'], ['GND', 'Masse'], ['DO', 'Digitalausgang: unterbrochen = HIGH, frei = LOW']],
+    daten: ['Modul mit Infrarot-LED, Fototransistor und Komparator LM393', 'Versorgung 3,3 … 5 V; der Ausgang folgt der Versorgung, deshalb hier 3V3', 'Je nach Hersteller kann der Pegel umgekehrt sein – am echten Modul nachmessen'],
+    funktion: ['Auf einer Seite der Gabel sitzt eine Infrarot-LED, auf der anderen ein Fototransistor. Eine Blende im Spalt unterbricht das Licht.', 'Der Komparator macht daraus ein sauberes digitales Signal. Sein Ausgang hat einen offenen Kollektor, ein Pull-up von 10 kΩ sitzt auf dem Modul.'],
+    anschluss: ['VCC an 3V3, GND an GND, DO direkt an einen Eingang (INPUT).'],
+    elam: ['Im Lauf klicken: Die Blende kommt in den Spalt, noch einmal klicken: Sie geht heraus.', 'Die grüne LED auf dem Modul leuchtet, solange das Licht frei ist.'],
+    code: `const uint32_t SCHRANKE = D2;   // DO des Moduls
+int anzahl = 0;
+int alt = LOW;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(SCHRANKE, INPUT);
+}
+
+void loop() {
+  int neu = digitalRead(SCHRANKE);
+  if (neu == HIGH && alt == LOW) {   // steigende Flanke: Licht gerade unterbrochen
+    anzahl = anzahl + 1;
+    Serial.print("Anzahl: ");
+    Serial.println(anzahl);
+  }
+  alt = neu;
+}
+`,
+  },
+  pir: {
+    kurz: 'Der HC-SR501 meldet Bewegungen von Menschen und Tieren über deren Wärmestrahlung.',
+    pins: [['VCC', 'Versorgung 5 V'], ['OUT', 'Ausgang 3,3 V: Bewegung = HIGH'], ['GND', 'Masse']],
+    daten: ['Versorgung ab 4,5 V, Ausgangspegel 3,3 V', 'Reichweite einige Meter', 'Haltezeit am Einsteller von wenigen Sekunden bis etwa 5 Minuten'],
+    funktion: ['Ein pyroelektrischer Sensor (PIR) reagiert auf Änderungen der Infrarotstrahlung. Die weiße Linsenkuppel teilt das Sichtfeld in Zonen. Geht ein Mensch von Zone zu Zone, ändert sich das Signal.', 'Nach einer Bewegung bleibt OUT für die Haltezeit HIGH. Jede weitere Bewegung startet die Haltezeit neu.'],
+    anschluss: ['VCC an 5V, GND an GND, OUT direkt an einen Eingang (INPUT).'],
+    elam: ['Im Lauf klicken: eine Bewegung.', 'Haltezeit beim Bearbeiten im Kontextmenü (Vorgabe 3 s).', 'Nicht nachgebildet: die Einschaltzeit von etwa einer Minute und die kurze Sperrzeit nach der Haltezeit.'],
+    code: `const uint32_t MELDER = D2;     // OUT des HC-SR501
+const uint32_t LED1 = D7;
+
+void setup() {
+  pinMode(MELDER, INPUT);
+  pinMode(LED1, OUTPUT);
+}
+
+void loop() {
+  if (digitalRead(MELDER) == HIGH) {   // Bewegung
+    digitalWrite(LED1, HIGH);
+  } else {
+    digitalWrite(LED1, LOW);
+  }
+  delay(10);
+}
+`,
+  },
+  drehgeber: {
+    kurz: 'Der KY-040 ist ein Drehknopf ohne Anschlag. Er meldet jede Raste und die Drehrichtung; drücken kann man ihn auch.',
+    pins: [['CLK', 'Spur A'], ['DT', 'Spur B'], ['SW', 'Taster gegen GND'], ['+', 'Versorgung 3,3 V für die Pull-ups'], ['GND', 'Masse']],
+    daten: ['20 Rasten je Umdrehung', 'Pull-ups 10 kΩ für CLK und DT auf dem Modul, für SW keiner', 'mechanische Kontakte, prellen in Wirklichkeit'],
+    funktion: ['Zwei Kontakte schalten beim Drehen versetzt nach GND. In der Raste sind beide offen, also HIGH.', 'Rechts herum fällt zuerst CLK, links herum zuerst DT. Fällt CLK und ist DT noch HIGH, wurde also rechts gedreht.', 'So wird aus zwei Signalen mit Versatz (Quadratur) eine Position mit Richtung.'],
+    anschluss: ['+ an 3V3, GND an GND, CLK und DT an Eingänge (INPUT genügt), SW mit INPUT_PULLUP.', 'CLK am besten an einen Interrupt: Eine Raste dauert nur wenige Millisekunden.'],
+    elam: ['Im Lauf: Mausrad über dem Knopf dreht je Schritt um eine Raste, Maustaste halten drückt den Knopf.', 'Eine Raste dauert 8 ms, die Flanken liegen je 2 ms auseinander und prellen nicht.'],
+    code: `const uint32_t CLK = D2;
+const uint32_t DT = D3;
+const uint32_t SW = D4;
+volatile int stand = 0;
+int alt = 0;
+
+void drehen() {                   // bei jeder fallenden Flanke an CLK
+  if (digitalRead(DT) == HIGH) {
+    stand = stand + 1;            // rechts
+  } else {
+    stand = stand - 1;            // links
+  }
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(CLK, INPUT);
+  pinMode(DT, INPUT);
+  pinMode(SW, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(CLK), drehen, FALLING);
+}
+
+void loop() {
+  if (digitalRead(SW) == LOW) {   // Knopf gedrückt: auf 0 stellen
+    stand = 0;
+  }
+  if (stand != alt) {
+    alt = stand;
+    Serial.print("Stand: ");
+    Serial.println(alt);
+  }
+  delay(10);
+}
+`,
+  },
+  ultraschall: {
+    kurz: 'Der HC-SR04P misst Abstände mit Ultraschall. Er ist die Ausführung für 3,3 V.',
+    pins: [['VCC', 'Versorgung 3,3 V'], ['Trig', 'Eingang: HIGH-Puls von mindestens 10 µs startet eine Messung'], ['Echo', 'Ausgang: HIGH-Puls, so lang wie die Laufzeit des Schalls'], ['GND', 'Masse']],
+    daten: ['Messbereich etwa 2 … 400 cm', 'Ultraschall mit 40 kHz', 'Versorgung 3 … 5,5 V; Echo hat den Pegel der Versorgung, deshalb hier 3V3', 'Der ältere HC-SR04 (ohne P) braucht 5 V.'],
+    funktion: ['Nach dem Puls an Trig sendet der Sensor einen kurzen Ultraschall-Ton. Echo ist so lange HIGH, wie der Schall zum Hindernis und zurück braucht.', 'Schallgeschwindigkeit 343 m/s bei 20 °C: 1 cm Abstand sind 2 cm Weg, also etwa 58,3 µs. Abstand in cm = Pulsdauer in µs / 58,3.'],
+    anschluss: ['VCC an 3V3, GND an GND, Trig an einen Ausgang, Echo an einen Eingang.', 'Für pulseIn einen Pin mit Nummer 0 … 7 nehmen, z. B. D6 (PB5). An D7 (PA15) misst pulseIn mit STM32duino falsch.'],
+    elam: ['Im Lauf: Mausrad oder Ziehen verschiebt das Hindernis.', 'Abstand am Start beim Bearbeiten im Kontextmenü.', 'Echo beginnt 0,45 ms nach dem Trig-Puls. Streuung und Messungen ohne Echo sind nicht nachgebildet.'],
+    code: `const uint32_t TRIG = D5;
+const uint32_t ECHO = D6;       // PB5: pulseIn braucht einen Pin mit Nummer 0 … 7
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  digitalWrite(TRIG, LOW);
+}
+
+void loop() {
+  digitalWrite(TRIG, HIGH);     // Messung starten
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  unsigned long dauer = pulseIn(ECHO, HIGH, 30000);   // in µs, wartet höchstens 30 ms
+  Serial.print("Abstand: ");
+  Serial.println(dauer / 58.3);                       // in cm
+  delay(200);
+}
+`,
+  },
 };
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -559,8 +739,8 @@ export function partInfoSvg(typ: PartType): string {
     return dot + `<text x="${tx}" y="${ty}" font-size="9" font-weight="700" text-anchor="${left ? 'end' : 'middle'}" fill="currentColor">${esc(n)}</text>`;
   }).join('');
   const pad = dense ? (ent.some(([n]) => n.length > 4) ? 42 : 30) : 22;
-  // senkrechte Pinnamen der Zeichnung (TLC555) stehen hier schon groß daneben
-  const svg = a.svg.replace(/<text transform="[^"]*rotate\(-90\)" font-size="4\.8"[^>]*>[^<]*<\/text>/g, '');
+  // senkrechte Pinnamen der Zeichnung (TLC555, DIP-Schalter) stehen hier schon groß daneben
+  const svg = a.svg.replace(/<text (?:transform="[^"]*rotate\(-90\)"|x="[^"]*" y="[^"]*") font-size="4\.8"[^>]*>[^<]*<\/text>/g, '');
   const x0 = Math.min(0, ...xs) - 30, y0 = Math.min(0, ...ys) - pad, x1 = Math.max(a.w, ...xs) + 30, y1 = Math.max(a.h, ...ys) + pad + 4;
   return `<svg class="pi-img" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="${esc(PART_NAMES[typ])} mit Anschlüssen">${svg}${labels}</svg>`;
 }

@@ -30,6 +30,7 @@ import {
   type AufbauConfig, type AufbauPart, type Circuit, type ExtraSource, type McuPinState, type NetState, type Problem, type SolveResult,
   CAP_STEP, V_IL, V_IH, V_SW_UP, V_SW_DN, type SolveInput,
   t555Next, t555Roh, T555_RCONT, T555_RDIS, T555_RESET, T555_ROL, type T555In,
+  dipStart, usCm, R_MODUL, US_DELAY, US_S_PER_CM, US_TRIG,
 } from './aufbau-model.ts';
 const fmtV = (x: number): string => x.toFixed(2).replace('.', ',');
 
@@ -189,6 +190,8 @@ export class AufbauScene implements SimScene {
   // TLC555 (seit 0.22.0): Flipflop, zugleich Ausgang und (umgekehrt) Entladeschalter; Takt am Ausgang für den Summer
   private t555 = new Map<string, { q: boolean; pwm: PwmTrack }>();
   private queueDue = Infinity;
+  /** Ultraschall: Trig ist HIGH seit … (Zyklen) */
+  private trigAt = new Map<string, number>();
   // Spannungsverlauf aller Netze für Messspitzen (seit 0.22.0)
   private trace: number[] = [];
   private traceLast: Array<number | null> = [];
@@ -234,12 +237,17 @@ export class AufbauScene implements SimScene {
   }
 
   private initParts(): void {
-    this.closed.clear(); this.pos.clear(); this.held.clear(); this.queue = [];
+    this.closed.clear(); this.pos.clear(); this.held.clear(); this.queue = []; this.trigAt.clear();
     this.light.clear(); this.temp.clear();
     for (const p of this.cfg.bauteile) {
       if (p.typ === 'taster') this.closed.set(p.id, false);
       if (p.typ === 'reed') this.closed.set(p.id, !!p.eig.magnet);
       if (p.typ === 'schalter') this.closed.set(p.id, Number(p.eig.stellung) === 1);
+      if (p.typ === 'dip8') for (let n = 1; n <= 8; n++) this.closed.set(`${p.id}:${n}`, dipStart(p, n));
+      if (p.typ === 'endschalter') this.closed.set(p.id, !!p.eig.betaetigt);
+      if (p.typ === 'gabel' || p.typ === 'pir') this.closed.set(p.id, false);
+      if (p.typ === 'drehgeber') { this.pos.set(p.id, 0); for (const q of ['CLK', 'DT', 'SW']) this.closed.set(`${p.id}:${q}`, false); }
+      if (p.typ === 'ultraschall') this.pos.set(p.id, usCm(p.eig.abstand));
       if (p.typ === 'poti') this.pos.set(p.id, Math.min(100, Math.max(0, num(p.eig.start, 50))) / 100);
       if (p.typ === 'ldr') this.light.set(p.id, Math.min(100, Math.max(0, num(p.eig.hell, 50))) / 100);
       if (p.typ === 'tmp36') this.temp.set(p.id, Math.min(125, Math.max(-40, num(p.eig.temperatur, 20))));
@@ -319,6 +327,14 @@ export class AufbauScene implements SimScene {
         out.push({ node: this.node(p, 'OUT'), V: q ? vdd : 0, G: 1 / (q ? t555Roh(vdd) : T555_ROL) });
         if (!q) out.push({ node: this.node(p, 'DISCH'), V: 0, G: 1 / T555_RDIS });
       }
+      const sv = this.sensorOn(r, p);
+      if (sv !== null) {
+        const on = !!this.closed.get(p.id);
+        // Gabellichtschranke: LM393 mit offenem Kollektor und Pull-up; frei = LOW
+        if (p.typ === 'gabel') out.push(on ? { node: this.node(p, 'DO'), V: sv, G: 1 / R_MODUL } : { node: this.node(p, 'DO'), V: 0, G: 1 / 50 });
+        if (p.typ === 'pir') out.push({ node: this.node(p, 'OUT'), V: on ? 3.3 : 0, G: 1 / 1000 });
+        if (p.typ === 'ultraschall') out.push({ node: this.node(p, 'Echo'), V: this.closed.get(p.id + ':E') ? sv : 0, G: 1 / 100 });
+      }
       if (p.typ === 'pcf8574') {
         const s = this.pcf.get(p.id)!;
         const vcc = this.powered(r, p);
@@ -327,6 +343,34 @@ export class AufbauScene implements SimScene {
       }
     }
     return out;
+  }
+
+  /** Versorgungsspannung der Sensormodule (seit 0.22.0); null = arbeitet nicht (HC-SR501 ab 4,5 V, die anderen ab 3 V) */
+  private sensorOn(r: Pick<SolveResult, 'v'>, p: AufbauPart): number | null {
+    if (p.typ !== 'gabel' && p.typ !== 'pir' && p.typ !== 'ultraschall') return null;
+    const v = this.powered(r, p);
+    return v !== null && v >= (p.typ === 'pir' ? 4.5 : 3) ? v : null;
+  }
+  /** Schaltvorgänge vormerken (nach Zeit sortiert) */
+  private plan(ev: Array<{ at: number; id: string; closed: boolean }>): void {
+    this.queue.push(...ev);
+    this.queue.sort((a, b) => a.at - b.at);
+    this.queueDue = this.queue.length ? this.queue[0].at : Infinity;
+    this.setDue();
+  }
+  /** Ultraschall: Trig mindestens 10 µs HIGH, bei der fallenden Flanke beginnt die Messung (während einer Messung nicht) */
+  private trigger(r: SolveResult, now: number): void {
+    for (const p of this.cfg.bauteile) {
+      if (p.typ !== 'ultraschall') continue;
+      const hi = this.sensorOn(r, p) !== null && this.hi(r, this.node(p, 'Trig')), at = this.trigAt.get(p.id);
+      if (hi) { if (at === undefined) this.trigAt.set(p.id, now); continue; }
+      if (at === undefined) continue;
+      this.trigAt.delete(p.id);
+      const id = p.id + ':E';
+      if (now - at < US_TRIG * 0.95 * this.clockHz || this.closed.get(id) || this.queue.some((e) => e.id === id)) continue;
+      const t = now + Math.round(US_DELAY * this.clockHz);
+      this.plan([{ at: t, id, closed: true }, { at: t + Math.round(this.pos.get(p.id)! * US_S_PER_CM * this.clockHz), id, closed: false }]);
+    }
   }
 
   private t555In(v: Array<number | null>, p: AufbauPart): T555In | null {
@@ -516,6 +560,7 @@ export class AufbauScene implements SimScene {
         r = solve(this.circuit, inp, r.ledOn);
       }
       this.busDevices(r);
+      this.trigger(r, now);
       for (const p of pins) {
         const net = this.circuit.netOf.get('MCU:' + p)!;
         if (r.external.has(p) && r.state[net] === 'mid') { if (!this.midSince.has(p)) this.midSince.set(p, now); }
@@ -603,6 +648,35 @@ export class AufbauScene implements SimScene {
       } else { this.closed.set(part.id, on); this.update(); }
       return true;
     }
+    if (k === 'd' && part.typ === 'dip8') {   // Wert = 2 · Schalternummer + Stellung
+      const n = value >> 1;
+      if (n < 1 || n > 8) return false;
+      this.closed.set(`${part.id}:${n}`, (value & 1) === 1); this.update(); return true;
+    }
+    if (k === 'm' && part.typ === 'gabel') { this.closed.set(part.id, value !== 0); this.update(); return true; }
+    if (k === 'm' && part.typ === 'pir') {   // Bewegung: OUT bleibt für die Haltezeit HIGH, eine neue Bewegung verlängert
+      if (value === 0) return true;
+      if (!this.last || this.sensorOn(this.last, part) === null) return true;
+      this.queue = this.queue.filter((e) => e.id !== part.id);
+      this.closed.set(part.id, true);
+      this.plan([{ at: cycle + Math.round(Math.min(300, Math.max(0.3, num(part.eig.halte, 3))) * this.clockHz), id: part.id, closed: false }]);
+      this.update(); return true;
+    }
+    if (k === 'b' && part.typ === 'drehgeber') { this.closed.set(part.id + ':SW', value !== 0); this.update(); return true; }
+    if (k === 'e' && part.typ === 'drehgeber') {
+      // Je Raste eine volle Folge mit 2 ms Abstand: rechts fällt CLK zuerst, links DT; in der Raste sind beide offen
+      const n = Math.min(20, Math.abs(Math.trunc(value))), A = part.id + (value > 0 ? ':CLK' : ':DT'), B = part.id + (value > 0 ? ':DT' : ':CLK');
+      const wait = this.queue.filter((e) => e.id === A || e.id === B);
+      if (!n || wait.length > 160) return true;
+      const q = 0.002 * this.clockHz;
+      let at = wait.length ? wait[wait.length - 1].at + q : cycle;
+      const ev: Array<{ at: number; id: string; closed: boolean }> = [];
+      for (let i = 0; i < n; i++) for (const [id, closed] of [[A, true], [B, true], [A, false], [B, false]] as const) { ev.push({ at: Math.round(at), id, closed }); at += q; }
+      this.pos.set(part.id, this.pos.get(part.id)! + Math.sign(value) * n);
+      this.plan(ev); this.tick(); return true;
+    }
+    if (k === 'p' && part.typ === 'ultraschall') { this.pos.set(part.id, usCm(value)); return true; }
+    if (k === 's' && part.typ === 'endschalter') { this.closed.set(part.id, value !== 0); this.update(); return true; }
     if (k === 's' && part.typ === 'schalter') { this.closed.set(part.id, value !== 0); this.update(); return true; }
     if (k === 'm' && part.typ === 'reed') { this.closed.set(part.id, value !== 0); this.update(); return true; }
     if (k === 'p' && part.typ === 'poti') { this.pos.set(part.id, Math.min(100, Math.max(0, value)) / 100); this.update(); return true; }
@@ -690,6 +764,7 @@ export class AufbauScene implements SimScene {
       }
       if (p.typ === 'hc595') { const s = this.sr.get(p.id)!; chips[p.id] = { shift: s.shift, out: s.out, on: this.powered(r, p) !== null }; }
       if (p.typ === 'tlc555') chips[p.id] = { out: this.t555.get(p.id)!.q ? 1 : 0, on: this.powered(r, p, 'VDD') !== null };
+      if (p.typ === 'gabel' || p.typ === 'pir' || p.typ === 'ultraschall') chips[p.id] = { on: this.sensorOn(r, p) !== null };
       if (p.typ === 'pcf8574') { const s = this.pcf.get(p.id)!; chips[p.id] = { latch: s.latch, addr: s.dev.address, on: s.attached }; }
       if (p.typ === 'lcd1602') {
         const s = this.lcd.get(p.id)!;

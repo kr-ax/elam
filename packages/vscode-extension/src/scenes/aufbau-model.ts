@@ -79,7 +79,7 @@ export type PartType =
   | 'widerstand' | 'led' | 'rgb-led' | 'taster' | 'schalter' | 'poti' | 'verteiler'      // 0.17.0
   | 'steckbrett' | 'ldr' | 'tmp36' | 'reed' | 'summer' | 'servo' | 'relais' | 'siebenseg' | 'ledbalken'   // 0.17.2
   | 'hc595' | 'pcf8574' | 'lcd1602'                                                        // 0.17.4
-  | 'kondensator' | 'tlc555';                                                              // 0.22.0
+  | 'kondensator' | 'tlc555' | 'dip8' | 'endschalter' | 'gabel' | 'pir' | 'drehgeber' | 'ultraschall';                                                              // 0.22.0
 
 const SEG = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'];
 const BAR = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -95,6 +95,9 @@ export const PART_PINS: Readonly<Record<PartType, readonly string[]>> = {
   lcd1602: ['GND', 'VCC', 'SDA', 'SCL'],
   kondensator: ['1', '2'],
   tlc555: ['GND', 'TRIG', 'OUT', 'RESET', 'CONT', 'THRES', 'DISCH', 'VDD'],   // DIP-8, Pin 1 … 8
+  dip8: Array.from({ length: 16 }, (_, i) => String(i + 1)),   // Schalter n: Pin n ↔ Pin 17 − n
+  endschalter: ['COM', 'NO', 'NC'], gabel: ['VCC', 'GND', 'DO'], pir: ['VCC', 'OUT', 'GND'],
+  drehgeber: ['CLK', 'DT', 'SW', '+', 'GND'], ultraschall: ['VCC', 'Trig', 'Echo', 'GND'],
 };
 export const PART_NAMES: Readonly<Record<PartType, string>> = {
   widerstand: 'Widerstand', led: 'LED', 'rgb-led': 'RGB-LED', taster: 'Taster', schalter: 'Schiebeschalter', poti: 'Poti', verteiler: 'Verteiler',
@@ -102,6 +105,8 @@ export const PART_NAMES: Readonly<Record<PartType, string>> = {
   servo: 'Servo SG90', relais: 'Relais-Modul', siebenseg: '7-Segment-Anzeige', ledbalken: 'LED-Balken',
   hc595: 'Schieberegister 74HC595', pcf8574: 'Portexpander PCF8574', lcd1602: 'LCD 1602 (I2C)',
   kondensator: 'Kondensator', tlc555: 'Timer TLC555',
+  dip8: 'DIP-Schalter 8-fach', endschalter: 'Endschalter', gabel: 'Gabellichtschranke', pir: 'Bewegungsmelder HC-SR501',
+  drehgeber: 'Drehgeber KY-040', ultraschall: 'Ultraschallsensor HC-SR04P',
 };
 /** alle Typen, die das Rechenmodell kennt (die Datei darf sie enthalten) */
 export const MODEL_TYPES = Object.keys(PART_PINS) as PartType[];
@@ -109,6 +114,26 @@ export const MODEL_TYPES = Object.keys(PART_PINS) as PartType[];
 export const HIDDEN_TYPES: readonly PartType[] = [];
 /** Typen in der Bauteil-Bibliothek */
 export const PART_TYPES = MODEL_TYPES.filter((t) => !HIDDEN_TYPES.includes(t));
+/** Pull-up-Widerstände auf den Modulen (Gabellichtschranke DO, Drehgeber CLK/DT) */
+export const R_MODUL = 10_000;
+/** Ultraschall: Schalllaufzeit hin und zurück bei 343 m/s, Pause vom Trig-Ende bis Echo, Mindestlänge des Trig-Pulses */
+export const US_S_PER_CM = 0.02 / 343;
+export const US_DELAY = 450e-6;
+export const US_TRIG = 10e-6;
+export const US_MIN = 2, US_MAX = 400;
+export const usCm = (x: unknown): number => Math.min(US_MAX, Math.max(US_MIN, num(x, 20)));
+/** DIP-Schalter: Startstellung als Zahl, Bit 0 = Schalter 1 */
+export const dipStart = (p: AufbauPart, n: number): boolean => ((num(p.eig.stellung, 0) >> (n - 1)) & 1) === 1;
+/**
+ * Schaltkontakte der Eingabe-Bauteile (seit 0.22.0): Anschlusspaar und Name des Zustands in `closed`
+ * (`inv` = Öffner, geschlossen bei false).
+ */
+export function partContacts(p: AufbauPart): Array<{ a: string; b: string; key: string; inv?: boolean }> {
+  if (p.typ === 'dip8') return Array.from({ length: 8 }, (_, i) => ({ a: String(i + 1), b: String(16 - i), key: `${p.id}:${i + 1}` }));
+  if (p.typ === 'endschalter') return [{ a: 'COM', b: 'NO', key: p.id }, { a: 'COM', b: 'NC', key: p.id, inv: true }];
+  if (p.typ === 'drehgeber') return ['CLK', 'DT', 'SW'].map((q) => ({ a: q, b: 'GND', key: `${p.id}:${q}` }));
+  return [];
+}
 /** Kapazität in F aus `eig.uf` (µF, Vorgabe 10 µF) */
 export const capFarad = (p: AufbauPart): number => Math.max(1e-12, num(p.eig.uf, 10) * 1e-6);
 /** Steckbrett: 30 Spalten, Löcher a–j, Schienen o+ o− (oben) und u+ u− (unten) mit je 30 Löchern */
@@ -371,6 +396,7 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
     const n = (pin: string): string => p.id + ':' + pin;
     if ((p.typ === 'taster' || p.typ === 'reed') && inp.closed.get(p.id)) contacts.push([n('1'), n('2')]);
     if (p.typ === 'schalter') contacts.push(inp.closed.get(p.id) ? [n('2'), n('3')] : [n('1'), n('2')]);
+    for (const k of partContacts(p)) if (!!inp.closed.get(k.key) !== !!k.inv) contacts.push([n(k.a), n(k.b)]);
   }
   if (inp.closed.get('B1')) contacts.push(['MCU:PC13', 'GND']);
   for (const [a, b] of contacts) uf.u(NN(a), NN(b));
@@ -399,6 +425,7 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
       cond(n('1'), n('S'), R * x); cond(n('S'), n('2'), R * (1 - x));
     }
     if (p.typ === 'ldr') cond(n('1'), n('2'), ldrOhm(inp.light?.get(p.id) ?? num(p.eig.hell, 50) / 100));
+    if (p.typ === 'drehgeber') { cond(n('CLK'), n('+'), R_MODUL); cond(n('DT'), n('+'), R_MODUL); }
     if (p.typ === 'relais') cond(n('S'), n('-'), 1000);
     if (p.typ === 'summer') cond(n('+'), n('-'), 2000);
     if (p.typ === 'lcd1602') { cond(n('SDA'), n('VCC'), 4700); cond(n('SCL'), n('VCC'), 4700); }
@@ -656,6 +683,23 @@ export function checkAufbau(c: Circuit): Problem[] {
       if (others.includes(v5 ?? -1)) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${pin} – besser 3,3 V verwenden.`, part: p.id, fix: `${p.id} an 3V3 statt an 5V anschließen.` });
     }
   }
+  // DIP-Schalter, Endschalter, Taster des Drehgebers (seit 0.22.0): je Bauteil ein Hinweis mit allen betroffenen Pins
+  for (const p of c.config.bauteile) {
+    const up = new Set<string>(), down = new Set<string>(), five = new Set<string>();
+    for (const k of partContacts(p)) {
+      if (p.typ === 'drehgeber' && k.a !== 'SW') continue;   // CLK/DT haben Pull-ups auf dem Modul
+      const na = net(p, k.a), nb = net(p, k.b);
+      for (const [x, y] of [[na, nb], [nb, na]]) for (const m of mcuIn(x)) {
+        if (y === v5) five.add(m);
+        if (hasType(x, 'widerstand')) continue;
+        if (y === gnd) up.add(m); else if (y === v33 || y === v5) down.add(m);
+      }
+    }
+    const l = (s: Set<string>): string => [...s].join(', ');
+    if (up.size) out.push({ level: 'hinweis', text: `${p.id} an ${l(up)} schaltet gegen GND ohne Pull-up-Widerstand → im Sketch INPUT_PULLUP.`, part: p.id, fix: `Im Sketch pinMode(…, INPUT_PULLUP) für ${l(up)} schreiben.` });
+    if (down.size) out.push({ level: 'hinweis', text: `${p.id} an ${l(down)} schaltet gegen 3,3 V ohne Pull-down-Widerstand → im Sketch INPUT_PULLDOWN.`, part: p.id, fix: `Im Sketch pinMode(…, INPUT_PULLDOWN) für ${l(down)} schreiben.` });
+    if (five.size) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${l(five)} – besser 3,3 V verwenden.`, part: p.id, fix: `${p.id} an 3V3 statt an 5V anschließen.` });
+  }
   // Verteiler-Schienen ohne Versorgung
   for (const p of c.config.bauteile) {
     if (p.typ !== 'verteiler') continue;
@@ -676,6 +720,13 @@ export function checkAufbau(c: Circuit): Problem[] {
     if (p.typ === 'servo') needs(p, 'V+', 'GND', 'der Servo', true);
     if (p.typ === 'relais') needs(p, '+', '-', 'das Relais-Modul', true);
     if (p.typ === 'lcd1602') needs(p, 'VCC', 'GND', 'die Anzeige', true);
+    if (p.typ === 'pir') needs(p, 'VCC', 'GND', 'der Bewegungsmelder', true);
+    const mod = p.typ === 'gabel' ? ['VCC', 'die Lichtschranke', 'DO'] : p.typ === 'drehgeber' ? ['+', 'der Drehgeber', 'CLK', 'DT'] : p.typ === 'ultraschall' ? ['VCC', 'der Sensor', 'Echo'] : null;
+    if (mod) {
+      needs(p, mod[0], 'GND', mod[1]);
+      const o = mod.slice(2).flatMap((q) => mcuIn(net(p, q)));
+      if (v5 !== null && net(p, mod[0]) === v5 && o.length) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${o.join('/')} – besser 3,3 V verwenden.`, part: p.id, fix: `${mod[0]} an 3V3 statt an 5V anschließen.` });
+    }
     if (p.typ === 'tlc555') {
       needs(p, 'VDD', 'GND', 'der Timer TLC555');
       const o = mcuIn(net(p, 'OUT'));
@@ -683,7 +734,7 @@ export function checkAufbau(c: Circuit): Problem[] {
     }
     if (p.typ === 'hc595' || p.typ === 'pcf8574') needs(p, 'VCC', 'GND', `der Baustein ${p.typ === 'hc595' ? '74HC595' : 'PCF8574'}`);
     // offene Eingänge an Bausteinen
-    const inputs = p.typ === 'hc595' ? ['DS', 'SHCP', 'STCP', 'OE', 'MR'] : p.typ === 'pcf8574' ? ['A0', 'A1', 'A2', 'SDA', 'SCL'] : p.typ === 'tlc555' ? ['TRIG', 'THRES', 'RESET'] : [];
+    const inputs = p.typ === 'hc595' ? ['DS', 'SHCP', 'STCP', 'OE', 'MR'] : p.typ === 'pcf8574' ? ['A0', 'A1', 'A2', 'SDA', 'SCL'] : p.typ === 'tlc555' ? ['TRIG', 'THRES', 'RESET'] : p.typ === 'ultraschall' ? ['Trig'] : [];
     for (const q of inputs) {
       const n = net(p, q);
       if (partsIn(n).length <= 1 && !mcuIn(n).length && n !== gnd && n !== v33 && n !== v5) out.push({ level: 'warnung', text: `${p.id}: Eingang ${q} ist nicht angeschlossen.`, part: p.id, fix: `${q} mit einem Pin des Controllers, mit GND oder mit 3V3 verbinden.` });

@@ -2,7 +2,7 @@
  * „Eigener Aufbau“ (seit 0.17.0): aus einer Aufbau-Datei das Paket für das Webview (Zeichnung, Prüfungen,
  * Beschreibung der Ein-/Ausgänge) und die Konfiguration für den Simulator. Ohne VS-Code-Abhängigkeit (testbar).
  */
-import { buildCircuit, checkAufbau, parseAufbau, pinLabel, partNode, PART_NAMES, PART_PINS, type AufbauConfig, type AufbauPart, type PartType, type Problem } from './scenes/aufbau-model.ts';
+import { partContacts, buildCircuit, checkAufbau, parseAufbau, pinLabel, partNode, PART_NAMES, PART_PINS, type AufbauConfig, type AufbauPart, type PartType, type Problem } from './scenes/aufbau-model.ts';
 import { renderAufbau, partLabel, library, type AufbauRender, type LibEntry } from './aufbau-art.ts';
 export { library, type LibEntry };
 import type { InfoIo, ScenarioInfo } from './scenarios.ts';
@@ -31,6 +31,10 @@ const PIN_ROLE: Partial<Record<PartType, Record<string, ['in' | 'out', string]>>
   hc595: { DS: ['out', 'Daten (SER)'], SHCP: ['out', 'Schiebetakt, steigende Flanke'], STCP: ['out', 'Übernahme, steigende Flanke'], OE: ['out', 'LOW = Ausgänge an'], MR: ['out', 'LOW = löschen'] },
   tlc555: { OUT: ['in', 'Ausgang des Timers'], TRIG: ['out', 'LOW-Puls = Start'], RESET: ['out', 'LOW = zurücksetzen'] },
   kondensator: { '1': ['in', 'Kondensatorspannung (analogRead)'], '2': ['in', 'Kondensatorspannung (analogRead)'] },
+  gabel: { DO: ['in', 'unterbrochen = HIGH, frei = LOW'] },
+  pir: { OUT: ['in', 'Bewegung = HIGH'] },
+  drehgeber: { CLK: ['in', 'Spur A, fällt beim Rechtsdrehen zuerst'], DT: ['in', 'Spur B'], SW: ['in', 'gedrückt = LOW'] },
+  ultraschall: { Trig: ['out', 'HIGH-Puls ab 10 µs = Messung starten'], Echo: ['in', 'Pulsdauer etwa 58 µs je cm (pulseIn)'] },
   pcf8574: { SDA: ['out', 'I2C-Daten'], SCL: ['out', 'I2C-Takt'] },
   lcd1602: { SDA: ['out', 'I2C-Daten'], SCL: ['out', 'I2C-Takt'] },
 };
@@ -79,6 +83,15 @@ export function aufbauInfo(cfg: AufbauConfig): ScenarioInfo {
         if (p.eig.prellt) level += (level ? ', ' : '') + 'prellt etwa 5 ms';
         continue;
       }
+      if (p.typ === 'dip8' || p.typ === 'endschalter') {
+        dir = 'in';
+        for (const k of partContacts(p)) {
+          if (k.a !== pinName && k.b !== pinName) continue;
+          const o = c.netOf.get(p.id + ':' + (k.a === pinName ? k.b : k.a)), w = p.typ === 'dip8' ? 'ON' : k.inv ? 'nicht betätigt' : 'betätigt';
+          if (o === c.fixedNet.gnd) level = w + ' = LOW'; else if (o === c.fixedNet.v33) level = w + ' = HIGH';
+        }
+        continue;
+      }
       if (p.typ === 'siebenseg') { level = String(p.eig.gemeinsam ?? '').toLowerCase().startsWith('a') ? 'LOW = Segment an (gem. Anode)' : 'HIGH = Segment an (gem. Kathode)'; continue; }
       if (p.typ === 'ledbalken') { level = pinName.startsWith('A') ? 'HIGH = an' : 'LOW = an'; continue; }
       if (p.typ === 'pcf8574' && /^P\d$/.test(pinName)) { level = 'Portexpander-Ausgang'; continue; }
@@ -90,7 +103,7 @@ export function aufbauInfo(cfg: AufbauConfig): ScenarioInfo {
   }
   const timing = [
     { object: 'Schaltung', text: 'ELAM rechnet die Schaltung vereinfacht: Drähte verbinden ohne Widerstand, LEDs leiten ab ihrer Flussspannung (rot etwa 1,9 V), ein Port-Pin hat etwa 40 Ω Innenwiderstand, Pull-up/-down im Controller etwa 40 kΩ.' },
-    { object: 'Bedienung', text: 'Taster gedrückt halten, Schalter und Reedkontakt anklicken, Poti, LDR und TMP36 mit dem Mausrad einstellen oder nach oben/unten ziehen. B1 auf der Platine schaltet PC13 gegen GND, B2 setzt zurück. Im Lauf zeigen die Leitungen ihren Pegel und auf Wunsch den Stromfluss.' },
+    { object: 'Bedienung', text: 'Taster gedrückt halten, Schalter, Endschalter, Lichtschranke, Bewegungsmelder und Reedkontakt anklicken, Poti, Drehgeber, Ultraschallsensor, LDR und TMP36 mit dem Mausrad einstellen oder nach oben/unten ziehen. B1 auf der Platine schaltet PC13 gegen GND, B2 setzt zurück. Im Lauf zeigen die Leitungen ihren Pegel und auf Wunsch den Stromfluss.' },
   ];
   const kinds = [...new Set(cfg.bauteile.map((p) => PART_NAMES[p.typ]))];
   return { io, timing, notes: kinds.length ? [`Bauteile: ${kinds.join(', ')}.`] : [] };
@@ -129,7 +142,7 @@ export function pinBlock(cfg: AufbauConfig, file: string): string {
         if (behind) { cand = behind.id; break; }
         continue;
       }
-      const multi = ['tlc555', 'hc595', 'pcf8574', 'lcd1602', 'rgb-led', 'siebenseg', 'ledbalken', 'servo', 'tmp36', 'poti', 'relais'].includes(p.typ);
+      const multi = ['dip8', 'drehgeber', 'ultraschall', 'tlc555', 'hc595', 'pcf8574', 'lcd1602', 'rgb-led', 'siebenseg', 'ledbalken', 'servo', 'tmp36', 'poti', 'relais'].includes(p.typ);
       cand = multi ? `${id}_${pn.replace('+', 'PLUS').replace('-', 'MINUS').replace('COM2', 'COM')}` : id;
       break;
     }

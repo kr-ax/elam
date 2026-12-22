@@ -10,7 +10,8 @@
  * (Relais-LED/Lampe), `ae-lcd` (Textzeilen data-row), `ae-val` (Wertanzeige, z. B. Temperatur).
  * Entwurf: Projekt-Docs `claude/steckbrett/p2-bauteile.py`.
  */
-import { normColor, capFarad, PART_PINS, BB_COLS, type AufbauPart, type PartType } from './scenes/aufbau-model.ts';
+import { dipswitch, limitswitch, lightgate, pir, encoder, ultrasonic } from './aufbau-parts-ein.ts';
+import { num, usCm, normColor, capFarad, PART_PINS, BB_COLS, type AufbauPart, type PartType } from './scenes/aufbau-model.ts';
 
 export interface Art { svg: string; w: number; h: number; pins: Record<string, [number, number]>; scale: number;
   /** sichtbare Ausdehnung, falls größer als 0 … w × 0 … h (Beschriftung der Beine) – für Name, Wertanzeige, Auswahl */
@@ -294,6 +295,12 @@ export function artFor(p: AufbauPart): Art {
     case 'lcd1602': return lcd();
     case 'kondensator': return capacitor(capFarad(p) * 1e6);
     case 'tlc555': return dip('TLC555', PART_PINS.tlc555, true);
+    case 'dip8': return dipswitch(num(p.eig.stellung, 0));
+    case 'endschalter': return limitswitch(!!p.eig.betaetigt);
+    case 'gabel': return lightgate();
+    case 'pir': return pir();
+    case 'drehgeber': return encoder();
+    case 'ultraschall': return ultrasonic(usCm(p.eig.abstand));
   }
 }
 
@@ -332,11 +339,18 @@ export function partLabel(p: AufbauPart): string {
     case 'pcf8574': return `${p.id} PCF8574`;
     case 'kondensator': return `${p.id} ${fmtUf(capFarad(p) * 1e6)}`;
     case 'tlc555': return `${p.id} TLC555`;
+    case 'dip8': return `${p.id} DIP-Schalter`;
+    case 'endschalter': return `${p.id} Endschalter`;
+    case 'gabel': return `${p.id} Gabellichtschranke`;
+    case 'pir': return `${p.id} Bewegungsmelder`;
+    case 'drehgeber': return `${p.id} Drehgeber`;
+    case 'ultraschall': return `${p.id} Ultraschall`;
     case 'lcd1602': return `${p.id} LCD 1602`;
     default: return p.id;
   }
 }
 /** Typ für die Bibliothek (Vorschau) */
 export function partThumb(typ: PartType): Art {
+  if (typ === 'ultraschall') return ultrasonic(null);
   return artFor({ id: 'T', typ, x: 0, y: 0, drehung: 0, eig: typ === 'led' ? { farbe: 'rot' } : typ === 'verteiler' ? { laenge: 200 } : {} });
 }

@@ -216,3 +216,51 @@ test('TLC555: pulseIn misst die berechnete Frequenz', () => {
   assert.ok(v.length >= 3, s.console());
   assert.ok(v.every((x) => Math.abs(x - f) < 0.02 * f), `${v.join(' ')} statt ${f}`);
 });
+
+// ---- seit 0.22.0: Eingabe-Bauteile ----
+const LEDW = [['Platine:D7', 'R1:1'], ['R1:2', 'LED1:A'], ['LED1:K', 'Platine:GND']];
+const zahl = (s: ReturnType<typeof start>, head: string): number[] => lines(s, head).map((l) => Number(l.slice(head.length)));
+
+test('DIP-Schalter: Konsole zeigt den Wert', () => {
+  const s = start('dip8', { bauteile: [P('dip8', 'S1')], 'drähte': [2, 3, 4, 5, 6, 7, 8, 9].flatMap((d, i) => [['Platine:D' + d, 'S1:' + (i + 1)], ['S1:' + (16 - i), 'Platine:GND']]) });
+  s.run(200); s.sim.sceneParam('d0', 3); s.run(200); s.sim.sceneParam('d0', 17); s.run(300);
+  assert.deepEqual(zahl(s, 'Wert: '), [0, 1, 129]);
+});
+
+test('Endschalter (Öffner): LED an, wenn betätigt', () => {
+  const s = start('endschalter', { bauteile: [P('endschalter', 'ES1'), R('R1'), P('led', 'LED1', {}, 800)], 'drähte': [['ES1:COM', 'Platine:GND'], ['ES1:NC', 'Platine:D2'], ...LEDW] });
+  s.run(300); s.view(); s.run(100); const off = s.view().led.LED1 ?? 0;
+  s.sim.sceneParam('s0', 1); s.run(300); const on = s.view().led.LED1 ?? 0;
+  assert.ok(on > 0 && off < on / 10, `aus ${off}, an ${on}`);
+});
+
+test('Gabellichtschranke: zählt Unterbrechungen', () => {
+  const s = start('gabel', { bauteile: [P('gabel', 'GL1')], 'drähte': [['GL1:VCC', 'Platine:3V3'], ['GL1:GND', 'Platine:GND'], ['GL1:DO', 'Platine:D2']] });
+  s.run(200);
+  for (let i = 0; i < 3; i++) { s.sim.sceneParam('m0', 1); s.run(100); s.sim.sceneParam('m0', 0); s.run(100); }
+  assert.deepEqual(zahl(s, 'Anzahl: '), [1, 2, 3]);
+});
+
+test('Bewegungsmelder: LED an für die Haltezeit', () => {
+  const s = start('pir', { bauteile: [P('pir', 'BM1', { halte: 1 }), R('R1'), P('led', 'LED1', {}, 800)], 'drähte': [['BM1:VCC', 'Platine:5V'], ['BM1:GND', 'Platine:GND'], ['BM1:OUT', 'Platine:D2'], ...LEDW] });
+  s.run(300); s.sim.sceneParam('m0', 1);
+  const v = sample(s, 7, 250, (x) => (x.led.LED1 ?? 0) > 0.05) as boolean[];
+  assert.deepEqual([v[1], v[2], v[5], v[6]], [true, true, false, false], v.join(','));
+});
+
+test('Drehgeber: Stand folgt den Rasten, Knopf setzt auf 0', () => {
+  const s = start('drehgeber', { bauteile: [P('drehgeber', 'DG1')], 'drähte': [['DG1:+', 'Platine:3V3'], ['DG1:GND', 'Platine:GND'], ['DG1:CLK', 'Platine:D2'], ['DG1:DT', 'Platine:D3'], ['DG1:SW', 'Platine:D4']] });
+  s.run(200); for (let i = 0; i < 5; i++) s.sim.sceneParam('e0', 1);
+  s.run(300); assert.equal(zahl(s, 'Stand: ').at(-1), 5);
+  s.sim.sceneParam('e0', -7); s.run(300); assert.equal(zahl(s, 'Stand: ').at(-1), -2);
+  s.sim.sceneParam('b0', 1); s.run(100); s.sim.sceneParam('b0', 0); s.run(100); assert.equal(zahl(s, 'Stand: ').at(-1), 0);
+});
+
+test('Ultraschall: Konsole zeigt den Abstand', () => {
+  const s = start('ultraschall', { bauteile: [P('ultraschall', 'US1', { abstand: 20 })], 'drähte': [['US1:VCC', 'Platine:3V3'], ['US1:GND', 'Platine:GND'], ['US1:Trig', 'Platine:D5'], ['US1:Echo', 'Platine:D6']] });
+  for (const cm of [20, 85, 2, 400]) {
+    s.sim.sceneParam('p0', cm); s.run(700);
+    const x = zahl(s, 'Abstand: ').at(-2)!;
+    assert.ok(Math.abs(x - cm) < Math.max(0.5, cm * 0.02), `${cm} cm: ${x}`);
+  }
+});

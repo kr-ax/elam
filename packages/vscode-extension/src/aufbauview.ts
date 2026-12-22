@@ -94,7 +94,7 @@ export const AUFBAU_CSS = String.raw`
   #ae-lib .ae-tile svg { display: block; margin: 0 auto; width: 64px; height: 46px; pointer-events: none; }
   #ae-lib input { width: 100%; box-sizing: border-box; margin-bottom: 4px; }
   .ae-part { cursor: default; }
-  .ae-part.ae-click { cursor: pointer; }
+  .ae-part.ae-click, .ae-hit.ae-click { cursor: pointer; }
   .ae-editing .ae-part, .ae-editing .ae-text { cursor: move; }
   .ae-editing .ae-hit { cursor: crosshair; }
   .ae-pin { cursor: help; }
@@ -150,8 +150,8 @@ export const AUFBAU_JS = String.raw`
   const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, autoFit: false, stageInit: false, b1Held: false, b1Up: null, probes: {} };
   try { const st0 = vscode.getState() || {}; AE.flow = !!st0.aeFlow; if (st0.aeZoom2) AE.zoom = Math.max(0.2, Math.min(4, Number(st0.aeZoom2) || 0)); if (st0.aeLib === false) AE.libOpen = false; } catch (x) {}
   const AE_HI = '#f97316', AE_LO = '#3b82f6', AE_MID = '#a855f7', AE_OFF = '#6b7280', AE_SHORT = '#ef4444';
-  const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', pcf8574: 'IC', tlc555: 'IC', kondensator: 'C', lcd1602: 'LCD' };
-  const AE_DEFAULT = { widerstand: { ohm: 220 }, led: { farbe: 'rot' }, poti: { ohm: 10000, start: 50 }, verteiler: { laenge: 600 }, ldr: { hell: 50 }, tmp36: { temperatur: 20 }, siebenseg: { farbe: 'rot', gemeinsam: 'kathode' }, lcd1602: { adresse: '0x27' }, kondensator: { uf: 10 } };
+  const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', pcf8574: 'IC', tlc555: 'IC', kondensator: 'C', dip8: 'S', endschalter: 'ES', gabel: 'GL', pir: 'BM', drehgeber: 'DG', ultraschall: 'US', lcd1602: 'LCD' };
+  const AE_DEFAULT = { widerstand: { ohm: 220 }, led: { farbe: 'rot' }, poti: { ohm: 10000, start: 50 }, verteiler: { laenge: 600 }, ldr: { hell: 50 }, tmp36: { temperatur: 20 }, siebenseg: { farbe: 'rot', gemeinsam: 'kathode' }, lcd1602: { adresse: '0x27' }, kondensator: { uf: 10 }, pir: { halte: 3 }, ultraschall: { abstand: 20 } };
   const AE_MODE = { input: 'Eingang', output: 'Ausgang', af: 'Alternativfunktion', analog: 'Analog' };
   function aeNum(x, d) { const n = Number(x); return isFinite(n) ? n : d; }
   const AE_NET_WORD = { high: 'HIGH', low: 'LOW', mid: 'Zwischenpegel', kurz: 'Kurzschluss!', offen: 'offen (kein fester Pegel)' };
@@ -328,7 +328,7 @@ export const AUFBAU_JS = String.raw`
     const cfgPart = (id) => A.config.bauteile.find((x) => x.id === id);
     function wheelOf(pg, name, idx, cur, step, lo, hi) {
       const setV = (x) => { const v = Math.max(lo, Math.min(hi, Math.round(x))); post('sceneParam', { name: name + idx, value: v }); return v; };
-      pg.addEventListener('wheel', (e) => { if (editing() || e.ctrlKey || e.metaKey) return; e.preventDefault(); setV(cur() + (e.deltaY < 0 ? step : -step)); }, { passive: false });
+      pg.addEventListener('wheel', (e) => { if (editing() || e.ctrlKey || e.metaKey) return; e.preventDefault(); const d = typeof step === 'function' ? step(cur(), e.deltaY < 0) : step; setV(cur() + (e.deltaY < 0 ? d : -d)); }, { passive: false });
       let drag = null;
       pg.addEventListener('pointerdown', (e) => { if (editing() || e.button !== 0) return; e.preventDefault(); try { pg.setPointerCapture(e.pointerId); } catch (x) {} drag = { y: e.clientY, v: cur() }; });
       pg.addEventListener('pointermove', (e) => { if (drag) setV(drag.v + (drag.y - e.clientY) * (hi - lo) / 200); });
@@ -348,10 +348,36 @@ export const AUFBAU_JS = String.raw`
         lt.setAttribute('class', 'ae-lab'); lt.setAttribute('data-id', p.id); P.lab = lt;
         lt.addEventListener('pointerdown', (e) => labelDrag(e, p.id, lt));
       }
-      if (p.typ === 'ldr' || p.typ === 'tmp36') P.valT = text(labelG, p.box[2] + 6, (p.box[1] + p.box[3]) / 2 + 4, '', 10.5, '#fde68a', 600, 'start');
+      if (p.typ === 'ldr' || p.typ === 'tmp36' || p.typ === 'gabel' || p.typ === 'pir' || p.typ === 'ultraschall') P.valT = text(labelG, p.box[2] + 6, (p.box[1] + p.box[3]) / 2 + 4, '', 10.5, '#fde68a', 600, 'start');
       else if (p.typ === 'hc595' || p.typ === 'pcf8574' || p.typ === 'tlc555' || p.typ === 'summer' || p.typ === 'lcd1602') P.valT = text(labelG, p.lx, p.box[3] + 16, '', 10, '#fde68a', 600);
       if (P.valT) P.valT.setAttribute('class', 'ae-valt');
       const tip = (t) => { el('title', {}, pg).textContent = t; };
+      if (p.typ === 'dip8') pg.querySelectorAll('.ae-hit').forEach((h) => {
+        h.classList.add('ae-click');
+        const k = Number(h.getAttribute('data-k'));
+        h.addEventListener('click', () => { if (!editing()) post('sceneParam', { name: 'd' + p.idx, value: 2 * k + (P.dip && P.dip[k] ? 0 : 1) }); });
+        el('title', {}, h).textContent = 'Schalter ' + k + ': klicken zum Umschalten';
+      });
+      if (p.typ === 'endschalter' || p.typ === 'gabel') {
+        pg.classList.add('ae-click');
+        pg.addEventListener('click', () => { if (!editing()) post('sceneParam', { name: (p.typ === 'gabel' ? 'm' : 's') + p.idx, value: P.closed ? 0 : 1 }); });
+        tip(p.typ === 'gabel' ? 'Klicken: Lichtstrahl unterbrechen / freigeben' : 'Klicken: betätigen / loslassen');
+      }
+      if (p.typ === 'pir') {
+        pg.classList.add('ae-click');
+        pg.addEventListener('click', () => { if (!editing()) post('sceneParam', { name: 'm' + p.idx, value: 1 }); });
+        tip('Klicken: Bewegung');
+      }
+      if (p.typ === 'drehgeber') {
+        pg.classList.add('ae-click');
+        const press = (on) => { if (!editing()) post('sceneParam', { name: 'b' + p.idx, value: on ? 1 : 0 }); };
+        pg.addEventListener('wheel', (e) => { if (editing() || e.ctrlKey || e.metaKey || !e.deltaY) return; e.preventDefault(); post('sceneParam', { name: 'e' + p.idx, value: e.deltaY < 0 ? 1 : -1 }); }, { passive: false });
+        pg.addEventListener('pointerdown', (e) => { if (editing() || e.button !== 0) return; e.preventDefault(); try { pg.setPointerCapture(e.pointerId); } catch (x) {} press(true); });
+        pg.addEventListener('pointerup', (e) => { if (e.button === 0) press(false); });
+        pg.addEventListener('pointercancel', () => press(false));
+        tip('Drehen: Mausrad · Drücken: Maustaste halten');
+      }
+      if (p.typ === 'ultraschall') { pg.classList.add('ae-click'); wheelOf(pg, 'p', p.idx, () => (P.pos === null ? 20 : P.pos), (v, up) => (up ? v < 20 : v <= 20) ? 1 : (up ? v < 100 : v <= 100) ? 5 : 20, 2, 400); tip('Abstand: Mausrad oder ziehen'); }
       if (p.typ === 'taster') {
         pg.classList.add('ae-click');
         const press = (on) => { if (!editing()) post('sceneParam', { name: 'b' + p.idx, value: on ? 1 : 0 }); };
@@ -962,6 +988,10 @@ export const AUFBAU_JS = String.raw`
       if (p.typ === 'taster') { const c = ctxField(m, 'prellt', inputEl('checkbox', e.prellt)); c.onchange = () => set('prellt', c.checked); }
       if (p.typ === 'schalter') { const s = ctxField(m, 'Start-Stellung', selectEl([['0', '1–2 verbunden'], ['1', '2–3 verbunden']], String(aeNum(e.stellung, 0)))); s.onchange = () => set('stellung', Number(s.value)); }
       if (p.typ === 'reed') { const c = ctxField(m, 'Magnet am Start', inputEl('checkbox', e.magnet)); c.onchange = () => set('magnet', c.checked); }
+      if (p.typ === 'dip8') { const n = ctxField(m, 'Start-Stellung (0 … 255, Schalter 1 = 1)', inputEl('number', aeNum(e.stellung, 0))); n.min = 0; n.max = 255; n.onchange = () => set('stellung', Math.max(0, Math.min(255, Math.round(Number(n.value) || 0)))); }
+      if (p.typ === 'endschalter') { const c = ctxField(m, 'Am Start betätigt', inputEl('checkbox', e.betaetigt)); c.onchange = () => set('betaetigt', c.checked); }
+      if (p.typ === 'pir') { const n = ctxField(m, 'Haltezeit s', inputEl('number', aeNum(e.halte, 3))); n.min = 0.3; n.max = 300; n.step = 0.1; n.onchange = () => set('halte', Math.max(0.3, Math.min(300, Number(n.value) || 3))); }
+      if (p.typ === 'ultraschall') { const n = ctxField(m, 'Abstand am Start cm', inputEl('number', aeNum(e.abstand, 20))); n.min = 2; n.max = 400; n.onchange = () => set('abstand', Math.max(2, Math.min(400, Number(n.value) || 20))); }
       if (p.typ === 'poti') {
         const s = ctxField(m, 'Widerstand', selectEl([[1000, '1 kΩ'], [10000, '10 kΩ'], [100000, '100 kΩ']], String(aeNum(e.ohm, 10000)))); s.onchange = () => set('ohm', Number(s.value));
         const n = ctxField(m, 'Start-Stellung %', inputEl('number', aeNum(e.start, 50))); n.min = 0; n.max = 100; n.onchange = () => set('start', Math.max(0, Math.min(100, Number(n.value) || 0)));
@@ -1322,6 +1352,30 @@ export const AUFBAU_JS = String.raw`
         if (typ === 'taster' && P.cap) { const on = !!(sc && sc.closed[id]); P.cap.setAttribute('r', on ? 12.8 : 14); if (P.hl) P.hl.setAttribute('opacity', on ? 0.05 : 0.18); P.closed = on; }
         if (typ === 'schalter' && P.sl) { P.closed = !!(sc && sc.closed[id]); P.sl.setAttribute('transform', P.closed ? 'translate(20,0)' : ''); }
         if (typ === 'reed') { P.closed = !!(sc && sc.closed[id]); if (P.mag) P.mag.setAttribute('opacity', P.closed ? 1 : 0); }
+        if (typ === 'dip8' && sc && sc.closed[id + ':1'] !== undefined) {
+          P.dip = P.dip || {};
+          P.g.querySelectorAll('.ae-sl').forEach((e) => { const k = e.getAttribute('data-k'), on = !!sc.closed[id + ':' + k]; P.dip[k] = on; e.setAttribute('transform', on ? 'translate(0,-8.4)' : ''); });
+        }
+        if (typ === 'endschalter' && sc && sc.closed[id] !== undefined) { P.closed = sc.closed[id]; P.g.querySelector('.ae-lever').setAttribute('transform', P.closed ? 'rotate(10 8 22)' : ''); }
+        if (typ === 'gabel' || typ === 'pir' || typ === 'ultraschall') {
+          const c = live && sc.chips[id], on = !!(c && c.on);
+          if (P.valT) P.valT.textContent = c && !c.on ? 'nicht versorgt' : '';
+          if (typ === 'gabel') {
+            P.closed = !!(sc && sc.closed[id]);
+            P.mag.setAttribute('opacity', P.closed ? 1 : 0);
+            P.g.querySelector('.ae-beam').setAttribute('opacity', on && !P.closed ? 1 : 0);
+            P.relon.forEach((r) => r.setAttribute('opacity', on && !P.closed ? 1 : 0));
+          }
+          if (typ === 'pir') { const mv = on && !!sc.closed[id]; P.mag.setAttribute('opacity', mv ? 1 : 0); P.relon.forEach((r) => r.setAttribute('opacity', mv ? 0.35 : 0)); }
+          if (typ === 'ultraschall' && sc && sc.pos[id] !== undefined) {
+            P.pos = sc.pos[id];
+            const y = -12 - 38 * Math.sqrt((P.pos - 2) / 398);   // wie obstY/obstArrow in aufbau-parts-ein.ts
+            P.g.querySelector('.ae-obst').setAttribute('transform', 'translate(0,' + y.toFixed(1) + ')');
+            P.g.querySelector('.ae-obarr').setAttribute('d', y > -16 ? '' : 'M72,-1 V' + (y + 7).toFixed(1) + ' M69.5,' + (y + 10).toFixed(1) + ' L72,' + (y + 7).toFixed(1) + ' L74.5,' + (y + 10).toFixed(1) + ' M69.5,-4 L72,-1 L74.5,-4');
+            if (on) P.valT.textContent = P.pos + ' cm';
+          }
+        }
+        if (typ === 'drehgeber' && sc && sc.pos[id] !== undefined) { aeRot(P, sc.pos[id] * 18); if (P.cap) P.cap.setAttribute('r', sc.closed[id + ':SW'] ? 12.8 : 14); }
         if (typ === 'poti' && sc && sc.pos[id] !== undefined) { P.pos = sc.pos[id]; aeRot(P, aeMap(P, P.pos)); }
         if (typ === 'ldr' && sc && sc.light[id] !== undefined) { P.pos = sc.light[id]; if (P.valT) P.valT.textContent = '☀ ' + Math.round(P.pos * 100) + ' % hell'; }
         if (typ === 'tmp36' && sc && sc.temp[id] !== undefined) { P.pos = sc.temp[id]; if (P.valT) P.valT.textContent = '🌡 ' + P.pos + ' °C'; }
