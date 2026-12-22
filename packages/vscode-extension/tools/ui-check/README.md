@@ -13,7 +13,7 @@ Nur für die Entwicklung; im VSIX nicht enthalten (siehe .vscodeignore).
 Seit 0.13.3 öffnet die Webview mit der **Startseite** (Elam). `gen.ts` schaltet in `page_dark/light.html` nach dem Laden
 auf „Hardwareaufbau“ um (die übrigen Skripte erwarten das) und schreibt zusätzlich `page_start_dark/light.html`:
 ```
-node tools/ui-check/gen.ts /tmp/m0-ui && M0_UI=/tmp/m0-ui python3 tools/ui-check/start.py   # Startseite, Kopfzeile, Urheberhinweis
+node tools/ui-check/gen.ts /tmp/m0-ui && node tools/ui-check/gen-aufbau.ts /tmp/m0-ui && M0_UI=/tmp/m0-ui python3 tools/ui-check/start.py   # Startseite, Kopfzeile, Urheberhinweis
 ```
 
 Seit 0.14.0 hat die Oberfläche links eine Leiste mit **Start | Sketch | Timing | Prozessor** (IDs `nav-start`, `nav-sketch`,

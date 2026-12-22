@@ -84,102 +84,120 @@ export const ELAM_CSS = `
   svg .eh-body { fill: #ffd27a; stroke: #d99a2b; stroke-width: 2; }
   svg .eh-grip { fill: #d99a2b; }
   svg .eh-pin { fill: #d99a2b; }
-  .startpage { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: flex-start; max-width: 980px; }
-  .startpage .elam { width: 250px; height: auto; flex: none; }
-  .startpage .menu { flex: 1 1 380px; min-width: 300px; }
-  .startpage h3 { margin: 6px 0 4px; font-size: 1.25em; }
-  .startpage .sub { margin: 0 0 12px; opacity: .7; }
-  .startpage h4 { margin: 14px 0 6px; font-size: 1em; }
-  .startpage ol { margin: 0; padding-left: 22px; line-height: 1.6; }
-  .startpage .area { border: 1px solid var(--vscode-panel-border, #444); border-radius: 8px; padding: 8px 12px; margin: 6px 0; }
-  .startpage .area b { display: block; margin-bottom: 4px; }
-  .startpage .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
-  .startpage .chips button { padding: 2px 10px; border-radius: 12px; }
-  .startpage .small { opacity: .75; font-size: .92em; margin: 4px 0 0; }
-  .startpage .stfold { margin: 12px 0 0; border-radius: 8px; }
-  .startpage .stfold > h3 { font-size: 1em; margin: 0; }
-  .startpage .stfold.open > h3 { margin: 0 0 8px; }
-  .startpage .stfold .area:first-of-type { margin-top: 0; }
-  .startpage ol.sttips { margin: 0; padding-left: 22px; line-height: 1.5; }
-  .startpage ol.sttips li { margin: 0 0 10px; }
-  .startpage ol.sttips li > b { display: inline; }
-  .startpage ol.sttips .tmcode { margin: 4px 0 2px; }
-  .startpage ol.sttips .small { display: block; margin: 2px 0 0; }
-  .startpage .go { margin-top: 14px; }
-  .toolsw { display: flex; flex-wrap: wrap; gap: 0; }
+  /* ---- Startseite (seit 0.24.0): Elam in der Werkstatt ---- */
+  .startpage { --o: #475569; --box: #2b3340; --glass: #1b2433; --lab: #b9c6da; --ttl: #f4f7fc; --fl1: #2d3b52; --fl2: #222b3a; --fll: #3b4c68; --sw: #141b28; --swl: #3b4c68; --swon: #3a4a66; --swt: #aab7cb; --swton: #fff;
+    --bub: #f4f7fc; --bubt: #1d2736; --arm: #f1f5f9;
+    container-type: inline-size; position: relative; isolation: isolate; overflow: hidden; box-sizing: border-box; padding: 26px 18px 34px;
+    flex: 1 0 auto; display: flex; flex-direction: column; align-items: center;
+    background: radial-gradient(75% 75% at 50% 42%, #27364f 0, #1f2838 60%, #1b1f28 100%); color: var(--ttl); }
+  body.vscode-light .startpage, body.vscode-high-contrast-light .startpage { --o: #64748b; --glass: #fff; --lab: #42526b; --ttl: #1d2736; --fl1: #d3dfee; --fl2: #e3ebf5; --fll: #b4c5da; --sw: #fff; --swl: #b9c7d9; --swon: #dbe7f7; --swt: #4b5b73; --swton: #14233a;
+    --bub: #fff; --arm: #fff; background: radial-gradient(75% 75% at 50% 42%, #fff 0, #eef4fc 60%, #e2ebf7 100%); }
+  /* Die Werkstatt füllt den ganzen Bereich; der Urheberhinweis steht auf ihrem Boden */
+  body:has(#main.on-start) { padding-bottom: 0; display: flex; flex-direction: column; }
+  body:has(#main.on-start) .shell { flex: 1 0 auto; align-items: stretch; } body:has(#main.on-start) nav.side { min-height: 0; }
+  #main.on-start { padding: 0; display: flex; flex-direction: column; } #main.on-start > #tab-start { flex: 1 0 auto; display: flex; flex-direction: column; }
+  body:has(#main.on-start) .credit { z-index: 1; opacity: .7; }
+  body.vscode-dark:has(#main.on-start) .credit, body.vscode-high-contrast:has(#main.on-start) .credit { color: #b9c6da; }
+  .startpage h3 { margin: 0 0 18px; font-size: 32px; line-height: 1.15; font-weight: 700; text-align: center; }
+  .startpage #st-go { margin-top: 16px; padding: 11px 44px; border: 0; border-radius: 25px; font-size: 17px; font-weight: 700; background: #0a6fe0; color: #fff; }
+  .startpage #st-go:hover { background: #0a62c4; }
+  .startpage button:focus-visible { outline: 2px solid var(--vscode-focusBorder, #4aa3ff); outline-offset: 3px; }
+  .toolsw { display: inline-flex; padding: 3px; border-radius: 21px; background: var(--sw); border: 1px solid var(--swl); }
   .toolsw > input { position: absolute; opacity: 0; pointer-events: none; }
-  .toolsw > label { display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px; cursor: pointer;
-    border: 1px solid var(--vscode-panel-border, #444); font-size: .95em; user-select: none; }
-  .toolsw > label[for="st-tool-pio"] { border-radius: 14px 0 0 14px; }
-  .toolsw > label[for="st-tool-ard"] { border-radius: 0 14px 14px 0; border-left: none; }
-  .toolsw > input:checked + label { background: var(--vscode-button-background); color: var(--vscode-button-foreground); border-color: var(--vscode-button-background); }
-  .toolsw > input:focus-visible + label { outline: 1px solid var(--vscode-focusBorder, #4aa3ff); outline-offset: 2px; }
-  .toolsw .tico { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: 12px; font-weight: 700; }
-  .toolsw .tico.pio { background: #f5822a; color: #fff; }
-  .toolsw .tico.ard { background: #00979d; color: #fff; font-size: 14px; }
-  .toolsw > ol.tl { flex: 0 0 100%; box-sizing: border-box; min-width: 0; }
-  .toolsw > ol.tl { margin-top: 8px; }
-  .toolsw > .tl-ard, #st-tool-ard:checked ~ .tl-pio { display: none; }
-  #st-tool-ard:checked ~ .tl-ard { display: block; }
-  .startpage .nw { white-space: nowrap; }
+  .toolsw > label { display: inline-flex; align-items: center; gap: 7px; padding: 6px 15px 6px 8px; border-radius: 18px; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--swt); user-select: none; white-space: nowrap; }
+  .toolsw > input:checked + label { background: var(--swon); color: var(--swton); }
+  .toolsw > input:focus-visible + label { outline: 2px solid var(--vscode-focusBorder, #4aa3ff); outline-offset: 1px; }
+  .toolsw .tico { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; font-weight: 700; color: #fff; }
+  .toolsw .tico.pio { background: #f5822a; } .toolsw .tico.ard { background: #00979d; font-size: 14px; }
+  /* Szene: Breiten im Verhältnis der Zeichnungen, damit alle denselben Maßstab haben */
+  .stscene { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 1.2%; width: 100%; margin-top: auto; padding-top: 22px;
+    max-width: clamp(560px, calc((100vh - 372px) * 2.72), 1500px); }
+  .stscene::before { content: ''; flex: 34 1 0; }   /* Ausgleich, damit Elam mittig unter der Überschrift steht */
+  .stscene > * { min-width: 0; box-sizing: border-box; }
+  .stscene svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .stthing { display: flex; flex-direction: column; background: none; border: 0; padding: 0; color: var(--lab); border-radius: 12px; cursor: pointer; font: inherit; }
+  .startpage .stthing:hover { background: none; color: var(--ttl); }
+  .stthing > span { height: 34px; line-height: 34px; font-size: 15px; font-weight: 600; white-space: nowrap; align-self: center; }
+  .stthing > svg { transition: transform .16s ease-out; transform-origin: 50% 100%; }
+  .stthing:hover > svg, .stthing:focus-visible > svg { transform: scale(1.05); }
+  @media (prefers-reduced-motion: reduce) { .stthing > svg { transition: none; } }
+  .stthing.t-ampel { flex: 130 1 0; } .stthing.t-tank { flex: 190 1 0; } .stthing.t-schranke { flex: 190 1 0; } .stthing.t-matrix { flex: 160 1 0; }
+  .stelam { position: relative; flex: 393 1 0; padding-bottom: 26px; }
+  .stfloor { position: absolute; z-index: -1; left: 50%; bottom: -1400px; width: 3200px; height: calc(1400px + 26px + 17cqw); max-height: 1520px; margin-left: -1600px; border-radius: 50% 50% 0 0 / 70px 70px 0 0;
+    background: linear-gradient(var(--fl1) 0, var(--fl2) 190px); border-top: 2px solid var(--fll); }
+  .startpage .s-o { stroke: var(--o); } .startpage .f-o { fill: var(--o); } .startpage .f-box { fill: var(--box); } .startpage .f-glass { fill: var(--glass); } .startpage .f-arm { fill: var(--arm); }
+  /* Sprechblase mit den drei Schritten: rechts oben neben dem Kopf, über der zeigenden Hand; schmal über Elam */
+  .stbub { position: absolute; z-index: 2; left: 86%; bottom: 84%; width: max-content; max-width: min(340px, 34cqw); box-sizing: border-box; padding: 12px 18px 12px 12px; border-radius: 16px;
+    background: var(--bub); color: var(--bubt); font-size: 14.5px; line-height: 1.45; box-shadow: 0 8px 26px rgba(0,0,0,.28); }
+  .stbub::before { content: ''; position: absolute; left: 14px; bottom: -13px; border: 9px solid transparent; border-top: 14px solid var(--bub); border-bottom: 0; }
+  .stbub ol { margin: 0; padding-left: 24px; } .stbub li + li { margin-top: 5px; }
+  .startpage:not(.ard) .tl-ard, .startpage.ard .tl-pio { display: none; }
+  @container (max-width: 640px) {
+    .startpage h3 { font-size: 26px; }
+    .stscene { flex-wrap: wrap; max-width: 430px; gap: 0 7%; margin-top: 0; }
+    .stscene::before { display: none; }
+    .stelam { order: -1; flex: 0 0 100%; padding: 0 16% 18px; }
+    .stthing.t-ampel, .stthing.t-tank, .stthing.t-schranke, .stthing.t-matrix { flex: 0 0 auto; }
+    .stthing.t-ampel { width: 24%; margin-right: 11%; } .stthing.t-tank { width: 35%; } .stthing.t-schranke { width: 35%; } .stthing.t-matrix { width: 29.5%; margin-left: 5%; }
+    .stfloor { height: calc(1400px + 18px + 9cqw); }
+    .stbub { position: relative; left: auto; bottom: auto; width: auto; max-width: none; margin: 0 -20% 22px; }
+    .stbub::before { left: 50%; margin-left: -9px; }
+  }
   .kbd { font-family: var(--vscode-editor-font-family, monospace); font-size: .85em; padding: 0 5px; border-radius: 4px;
     border: 1px solid var(--vscode-panel-border, #444); opacity: .85; white-space: nowrap; }
   .fwsrc { display: inline-block; font-size: .85em; font-weight: 600; padding: 0 8px; border-radius: 9px; margin-right: 8px; color: #fff; opacity: 1; }
   .fwsrc.pio { background: #f5822a; } .fwsrc.ard { background: #00979d; } .fwsrc.sol { background: #6b5bd2; } .fwsrc.own { background: #6b7487; }
 `;
 
+// Werkstatt (seit 0.24.0, Entwurf 3 vom Nutzer freigegeben 22.12.2026): Ampel, Wassertank, Schranke und LED-Matrix
+// im selben Maßstab; Unterkante der Zeichnungen gemeinsam bei y = 655. Farben, die im hellen Design wechseln, als Klassen.
+const shade = (x: number, y: number, r: number): string => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${(r * 0.13).toFixed(1)}" fill="#0b0f16" opacity=".28"/>`;
+const T_AMPEL = `<svg viewBox="55 345 130 310" aria-hidden="true"><defs><radialGradient id="st-gl"><stop offset=".45" stop-color="#34d399" stop-opacity=".6"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></radialGradient></defs>`
+  + shade(120, 640, 60) + `<rect class="f-o" x="114" y="520" width="12" height="118" rx="5"/><rect class="f-box s-o" x="82" y="350" width="76" height="184" rx="22" stroke-width="5"/>`
+  + `<circle cx="120" cy="388" r="20" fill="#5a2a30"/><circle cx="120" cy="442" r="20" fill="#574a22"/><circle cx="120" cy="496" r="44" fill="url(#st-gl)"/><circle cx="120" cy="496" r="20" fill="#34d399"/></svg>`;
+const T_TANK = `<svg viewBox="222 430 190 225" aria-hidden="true">` + shade(305, 642, 72)
+  + `<path class="f-glass s-o" d="M247,476 V620 Q247,638 265,638 H345 Q363,638 363,620 V476" stroke-width="6" stroke-linecap="round"/>`
+  + `<path d="M251,548 q18,-12 36,0 t36,0 t36,0 V618 Q359,634 343,634 H267 Q251,634 251,618 Z" fill="#3b9bff"/>`
+  + `<path class="s-o" d="M325,440 H393 V640" fill="none" stroke-width="11" stroke-linejoin="round"/><path class="s-o" d="M325,436 v24" stroke-width="11"/>`
+  + `<path d="M325,470 v68" stroke="#7cc0ff" stroke-width="6" stroke-linecap="round"/><circle cx="279" cy="590" r="6" fill="#8ccaff"/><circle cx="299" cy="608" r="4" fill="#8ccaff"/></svg>`;
+const T_SCHRANKE = `<svg viewBox="730 405 190 250" aria-hidden="true">` + shade(806, 642, 70)
+  + `<rect x="780" y="560" width="52" height="80" rx="10" fill="#3a7be0" stroke="#24509b" stroke-width="4"/><g transform="rotate(-58 806 566)"><rect class="f-arm s-o" x="788" y="556" width="198" height="19" rx="9.5" stroke-width="1"/>`
+  + [0, 1, 2, 3].map((i) => `<rect x="${828 + i * 42}" y="556" width="22" height="19" fill="#ef4444"/>`).join('') + `</g><circle class="s-o" cx="806" cy="566" r="15" fill="#e2e8f0" stroke-width="4"/></svg>`;
+const HERZ = [0, 0x66, 0xff, 0xff, 0x7e, 0x3c, 0x18, 0];
+const T_MATRIX = `<svg viewBox="905 465 160 190" aria-hidden="true">` + shade(985, 642, 72)
+  + `<rect x="917" y="470" width="136" height="136" rx="14" fill="#1d4fa8"/><rect x="925" y="478" width="120" height="120" rx="8" fill="#14171d"/><path d="M951,606 v32 M1019,606 v32" stroke="#d99a2b" stroke-width="9" stroke-linecap="round"/>`
+  + HERZ.map((z, r) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => `<circle cx="${936 + k * 14}" cy="${489 + r * 14}" r="5.2" fill="${z >> (7 - k) & 1 ? '#ff5148' : '#2b3038'}"/>`).join('')).join('') + `</svg>`;
+/** Elam ohne Leerraum am Rand, gleicher Maßstab wie die anderen Teile */
+const ELAM_START = ELAM_SVG.replace('viewBox="0 0 300 285"', 'viewBox="12 15 280 266"').replace('>', `>` + shade(146, 274, 78));
+const thing = (cls: string, go: string, label: string, svg: string): string => `<button type="button" class="stthing ${cls}" data-go="${go}">${svg}<span>${label}</span></button>`;
+
 export const START_HTML = `<section id="tab-start" hidden>
-<div class="startpage">
-  ${ELAM_SVG}
-  <div class="menu">
-    <h3>Hallo, ich bin Elam!</h3>
-    <p class="sub">Dein Programm läuft hier auf einem simulierten NUCLEO-C031C6 – ohne echte Platine.</p>
-    <h4>So geht’s</h4>
-    <div class="toolsw" role="radiogroup" aria-label="Womit baust du dein Programm?">
-      <input type="radio" name="st-tool" id="st-tool-pio" checked><label for="st-tool-pio"><span class="tico pio">🐜</span>PlatformIO</label>
-      <input type="radio" name="st-tool" id="st-tool-ard"><label for="st-tool-ard"><span class="tico ard">∞</span>Arduino IDE</label>
-      <ol class="tl tl-pio">
-        <li>Arbeitsvorlage öffnen und mit <b>✓ Build</b> bauen.</li>
-        <li>Oben eine <b>Lernsituation</b> wählen.</li>
-        <li><b>▶ Start</b> drücken.</li>
-      </ol>
-      <ol class="tl tl-ard">
-        <li>Board <b>Nucleo-64 / Nucleo C031C6</b> wählen.</li>
-        <li><b title="Strg+Alt+S">Sketch → Kompilierte Binärdatei exportieren</b>, Ordner in VS Code öffnen.</li>
-        <li><b>Lernsituation</b> wählen, <b>▶ Start</b> drücken.</li>
-      </ol>
-    </div>
-    <div class="tmcard tmfold stfold" data-ifold="st-tips">
-      <h3><button type="button" class="tmfb" data-info="st-tips" aria-expanded="false">Tipps für den Simulator</button></h3>
-      <ol class="sttips">
-        <li><b>Kurze Pause am Ende von loop().</b> Der Simulator springt über Pausen hinweg – ein Programm, das ohne
-          Pause nur Taster abfragt oder misst, läuft bloß mit etwa einem Fünftel der echten Geschwindigkeit.
-          <div class="tmcode">void loop() {
-  // Taster abfragen, messen, schalten …
-  delay(10);   // Abtastzeit 10 ms
-}</div>
-          <span class="small">Ausnahme: Wenn du das Prellen eines Tasters beobachten willst, frag ohne Pause ab.</span></li>
-        <li><b>Warten mit delay() oder millis(), nicht mit Zählschleifen.</b> Eine Zählschleife muss der Simulator Befehl
-          für Befehl ausrechnen (über 100-mal langsamer als delay) – und ohne <code>volatile</code> löscht der Compiler sie
-          ganz, dann wartet sie überhaupt nicht.
-          <div class="tmcode">delay(500);                             // gut
-for (long i = 0; i &lt; 100000; i++) { }   // schlecht</div></li>
-        <li><b>analogRead() braucht Zeit.</b> Jeder Aufruf dauert etwa 0,3 ms, weil der ADC jedes Mal neu eingerichtet
-          wird – also auch hier eine Abtastzeit einbauen.
-          <div class="tmcode">int x = analogRead(A0);
-delay(20);</div></li>
-        <li><b>Serial mit 9600 Baud.</b> Ausgaben erscheinen in der Konsole; gib nicht in jedem Durchlauf ohne Pause aus.
-          <div class="tmcode">Serial.begin(9600);   // in setup()</div></li>
-        <li><b>Nur die Pins der Lernsituation benutzen.</b> PA2/PA3 (Serial zum PC) und PA13/PA14 (Programmier­anschluss)
-          sind belegt. <code>analogWrite</code> erzeugt PWM nur an Timer-Pins, am besten D3, D5, D6, D9, D10, D11.</li>
-        <li><b>Servo mit 50 Hz.</b> Bei den üblichen 1 kHz erkennt der Servo keine Pulse.
-          <div class="tmcode">analogWriteFrequency(50);   // oder Servo.h benutzen</div></li>
-        <li><b>Bauen und laden.</b> <i>PlatformIO:</i> mit der Arbeitsvorlage <code>vorlage-blinkly</code> starten und
-          bauen. <i>Arduino IDE:</i> Board „Nucleo-64 / Nucleo C031C6“ wählen und „Kompilierte Binärdatei exportieren“.
-          ELAM findet <code>firmware.elf</code> bzw. <code>build/…/Sketch.ino.elf</code> selbst (sonst „Eigenes Programm ▾ → Anderes Programm laden …“)
-          und lädt sie nach jedem neuen Bauen automatisch neu (danach ▶ Start drücken).</li>
-      </ol>
-    </div>
+<div class="startpage" id="st-page">
+  <h3>Hallo, ich bin Elam!</h3>
+  <div class="toolsw" role="radiogroup" aria-label="Womit baust du dein Programm?">
+    <input type="radio" name="st-tool" id="st-tool-pio" checked><label for="st-tool-pio"><span class="tico pio">🐜</span>PlatformIO</label>
+    <input type="radio" name="st-tool" id="st-tool-ard"><label for="st-tool-ard"><span class="tico ard">∞</span>Arduino IDE</label>
+  </div>
+  <button type="button" id="st-go" aria-expanded="false" aria-controls="st-bub">Los geht’s</button>
+  <div class="stscene">
+    ${thing('t-ampel', 'ampel', 'Ampel', T_AMPEL)}
+    ${thing('t-tank', 'wassertank', 'Wassertank', T_TANK)}
+    <div class="stelam"><div class="stfloor"></div>
+      <div class="stbub" id="st-bub" role="status" hidden>
+        <ol class="tl-pio">
+          <li>Arbeitsvorlage öffnen und mit <b>✓ Build</b> bauen.</li>
+          <li>Oben eine <b>Lernsituation</b> wählen.</li>
+          <li><b>▶ Start</b> drücken.</li>
+        </ol>
+        <ol class="tl-ard">
+          <li>Board <b>Nucleo-64 / Nucleo C031C6</b> wählen.</li>
+          <li><b title="Strg+Alt+S">Sketch → Kompilierte Binärdatei exportieren</b>, Ordner in VS Code öffnen.</li>
+          <li><b>Lernsituation</b> wählen, <b>▶ Start</b> drücken.</li>
+        </ol>
+      </div>
+      ${ELAM_START}</div>
+    ${thing('t-schranke', 'servo-schranke', 'Schranke', T_SCHRANKE)}
+    ${thing('t-matrix', 'aufbau', 'Versuchsaufbau', T_MATRIX)}
   </div>
 </div>
 </section>`;

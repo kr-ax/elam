@@ -1264,8 +1264,24 @@ ${CONSOLE_JS}
   function saveState(patch) { vscode.setState(Object.assign({}, vscode.getState() || {}, patch)); }
 
   // ---------- Startseite: PlatformIO oder Arduino IDE (seit 0.17.8), Auswahl bleibt gemerkt ----------
-  if ((vscode.getState() || {}).tool === 'ard') $('st-tool-ard').checked = true;
-  for (const id of ['st-tool-pio', 'st-tool-ard']) $(id).addEventListener('change', () => saveState({ tool: id === 'st-tool-ard' ? 'ard' : 'pio' }));
+  const stTool = (t) => $('st-page').classList.toggle('ard', t === 'ard');
+  if ((vscode.getState() || {}).tool === 'ard') { $('st-tool-ard').checked = true; stTool('ard'); }
+  for (const id of ['st-tool-pio', 'st-tool-ard']) $(id).addEventListener('change', () => { const t = id === 'st-tool-ard' ? 'ard' : 'pio'; stTool(t); saveState({ tool: t }); });
+  // Seit 0.24.0: „Los geht’s“ öffnet Elams Sprechblase mit den drei Schritten; Ampel, Wassertank, Schranke und
+  // Versuchsaufbau öffnen sich direkt. Versuchsaufbau = zuletzt benutzter, sonst der erste, sonst ein neuer.
+  function stBub(on) { $('st-bub').hidden = !on; $('st-go').setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  $('st-go').onclick = () => stBub($('st-bub').hidden);
+  $('st-page').addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('st-bub').hidden) { e.preventDefault(); stBub(false); $('st-go').focus(); } });
+  document.querySelectorAll('#st-page [data-go]').forEach((b) => b.addEventListener('click', () => {
+    let id = b.dataset.go;
+    if (id === 'aufbau') {
+      const all = DATA.scenarios.filter((s) => s.id.indexOf('aufbau:') === 0), last = (vscode.getState() || {}).aufbau;
+      if (!all.length) { post('aufbauNew'); return; }
+      id = (all.find((s) => s.id === last) || all[0]).id;
+    }
+    if (id !== curScenario) choose(id);
+    showArea('sketch');
+  }));
 
   // ---------- Erklärungen auf Wunsch (seit 0.14.2) ----------
   // Knöpfe mit data-info="k" schalten alle .ibox[data-ibox="k"] und Karten [data-ifold="k"]; offene Schlüssel bleiben im Zustand.
@@ -1318,7 +1334,7 @@ ${CONSOLE_JS}
     curScenario = s.id;
     sel.value = s.id;
     solSync();
-    saveState({ scenario: s.id });
+    saveState(s.id.indexOf('aufbau:') === 0 ? { scenario: s.id, aufbau: s.id } : { scenario: s.id });
     render(s);
     navScenario(s);
   }
@@ -1374,7 +1390,7 @@ ${CONSOLE_JS}
     list.forEach((a) => { const o = document.createElement('option'); o.value = 'aufbau:' + a.key; o.textContent = 'Versuchsaufbau: ' + a.title + (a.mem ? (a.dirty ? ' ● nicht gespeichert' : ' (außerhalb des Projekts)') : ''); aeGroup.appendChild(o); });
     const neu = document.createElement('option'); neu.value = 'aufbau:+'; neu.textContent = '＋ Neuen Versuchsaufbau anlegen …'; aeGroup.appendChild(neu);
     sel.appendChild(aeGroup);
-    if (select && list.some((a) => a.key === select)) { AE.edit = true; AE.key = null; choose('aufbau:' + select); return; }
+    if (select && list.some((a) => a.key === select)) { AE.edit = true; AE.key = null; choose('aufbau:' + select); if (curArea === 'start') showArea('sketch'); return; }
     const want = (vscode.getState() || {}).scenario;
     if (curScenario && curScenario.indexOf('aufbau:') === 0) choose(DATA.scenarios.some((s) => s.id === curScenario) ? curScenario : DATA.fallback);
     else if (want && want.indexOf('aufbau:') === 0 && DATA.scenarios.some((s) => s.id === want)) choose(want);
@@ -1382,6 +1398,7 @@ ${CONSOLE_JS}
   sel.onchange = () => {
     if (sel.value === 'aufbau:+') { sel.value = curScenario; post('aufbauNew'); return; }
     choose(sel.value);
+    if (curArea === 'start') showArea('sketch');   // seit 0.24.0: Auswahl oben führt von der Startseite zur Lernsituation
   };
   const want0 = (vscode.getState() || {}).scenario;
   choose(want0 && want0.indexOf('aufbau:') === 0 ? DATA.fallback : want0 || DATA.fallback);
@@ -1536,7 +1553,6 @@ ${CONSOLE_JS}
     if (e.key === 'Escape' && FOCUS.on && $('psheet').hidden && $('more-menu').hidden && $('split-menu').hidden) { e.preventDefault(); focusSet(false); }
     else if ((e.key === 'f' || e.key === 'F') && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) focusSet(!FOCUS.on);
   });
-  // Startseite (seit 0.13.3; seit 0.19.1 ohne Struktur-Karte, Gruppen-Chips und „Los geht’s“ – reiner Text, keine Bedienelemente außer den Tipps)
 
   // ---------- Debug-Ansicht ----------
   let funcs = [], listing = null, follow = true, lastReq = 0, wantAddr = null;

@@ -3,12 +3,15 @@
 # Seit 0.15.2: aufklappbarer Kasten „So läuft dein Sketch gut im Simulator“ (st-tips); seit 0.18.0 Strukturkarte (.stmap) statt „Was du hier findest“.
 # Seit 0.19.1: Startseite entlastet – keine Strukturkarte, keine Gruppen-Chips, kein „Los geht’s“, je drei Schritte, Tipps
 # „Tipps für den Simulator“, keine Firmware-Zeile auf der Startseite.
-# Aufruf: node tools/ui-check/gen.ts /tmp/m0-ui && M0_UI=/tmp/m0-ui python3 tools/ui-check/start.py
+# Seit 0.24.0: Elam in der Werkstatt – „Los geht’s“ öffnet die Sprechblase mit den drei Schritten; Ampel, Wassertank, Schranke
+# und Versuchsaufbau öffnen sich direkt. Tipps stehen im Handbuch.
+# Aufruf: node tools/ui-check/gen.ts /tmp/m0-ui && node tools/ui-check/gen-aufbau.ts /tmp/m0-ui && M0_UI=/tmp/m0-ui python3 tools/ui-check/start.py
 import os, json, tempfile
 VER = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'package.json')))['version']
 from playwright.sync_api import sync_playwright
 OUT = os.environ.get('M0_UI', os.path.join(tempfile.gettempdir(), 'm0-ui'))
 snaps = json.load(open(os.path.join(OUT, 'snaps.json')))
+_ae = json.load(open(os.path.join(OUT, 'aufbau-data.json'))); AUFBAU, LIB = _ae['list'][0], _ae['lib']   # aus gen-aufbau.ts
 fails = []
 def check(ok, msg):
     if not ok: fails.append(msg)
@@ -43,20 +46,24 @@ with sync_playwright() as p:
             check(pg.locator('#tab-start svg.elam .ep').count() == 48, 'nicht 48 Pins')
             ew = pg.eval_on_selector('#tab-start svg.elam', 'e => e.getBoundingClientRect().width')
             check(ew > 150, 'Elam zu klein: %r' % ew)
-            # Seit 0.15.2: zwei Klappkästen, anfangs zu, Reihenfolge So geht’s → Übersicht → Tipps → Los geht’s
-            # Seit 0.18.0: Karte der Struktur (immer sichtbar, gleiche Begriffe wie die Leiste) statt „Was du hier findest“
-            check(pg.locator('#tab-start .stfold').count() == 1, 'nicht ein Klappkasten (Tipps)')
-            check(not pg.evaluate('() => document.querySelector("[data-ifold=st-tips]").classList.contains("open")'), 'Tipps anfangs offen')
-            check(pg.locator('#start-groups, .stmap, #start-go, .tl-note').count() == 0, 'Strukturkarte, Chips, Hinweis oder „Los geht’s“ noch da')
+            # Werkstatt: vier Teile zum Anklicken, nichts Erklärendes, Schritte erst nach „Los geht’s“
+            check(pg.locator('#tab-start .stthing').all_inner_texts() == ['Ampel', 'Wassertank', 'Schranke', 'Versuchsaufbau'], 'Teile der Werkstatt: %r' % pg.locator('#tab-start .stthing').all_inner_texts())
+            check(pg.locator('.sttips, .stfold, .stmap, #tab-start .sub, #tab-start h4').count() == 0, 'alte Texte der Startseite noch da')
             check(not pg.is_visible('#sim-det'), '„Details“ auf der Startseite sichtbar')
-            check(pg.inner_text('#tab-start .sub') == 'Dein Programm läuft hier auf einem simulierten NUCLEO-C031C6 – ohne echte Platine.', 'Untertitel: ' + pg.inner_text('#tab-start .sub'))
             check(pg.locator('ol.tl-pio > li').count() == 3 and pg.locator('ol.tl-ard > li').count() == 3, 'nicht je drei Schritte')
-            check(not pg.is_visible('ol.sttips'), 'Tipps sichtbar, obwohl eingeklappt')
             check(pg.is_visible('text=Hallo, ich bin Elam!'), 'Begrüßung nicht sichtbar')
-            order = pg.evaluate('() => [...document.querySelectorAll("#tab-start h4, #tab-start [data-ifold]")].map(e => e.dataset.ifold || e.textContent.trim())')
-            check(order == ['So geht’s', 'st-tips'], 'Reihenfolge: %r' % order)
-            heads = pg.locator('#tab-start .stfold .tmfb').all_inner_texts()
-            check(heads == ['Tipps für den Simulator'], 'Überschriften: %r' % heads)
+            check(not pg.is_visible('#st-bub') and pg.get_attribute('#st-go', 'aria-expanded') == 'false', 'Schritte anfangs sichtbar')
+            geo = pg.evaluate('() => [...document.querySelectorAll(".stthing > svg, svg.elam")].map(e => { const r = e.getBoundingClientRect(); return [r.width / e.viewBox.baseVal.width, r.left, r.right]; })')
+            if w == 1100:
+                th = [g[0] for i, g in enumerate(geo) if i != 2]
+                check(max(th) / min(th) < 1.02, 'Teile nicht im selben Maßstab: %r' % th)
+                check(pg.evaluate('() => document.documentElement.scrollHeight <= innerHeight'), 'Startseite scrollt senkrecht')
+            check(min(g[1] for g in geo) >= 188 and max(g[2] for g in geo) <= w, 'Szene ragt hinaus: %r' % geo)
+            pg.screenshot(path=os.path.join(OUT, f'start_{theme}_{w}.png'), full_page=True)
+            pg.click('#st-go'); pg.wait_for_timeout(60)
+            check(pg.is_visible('#st-bub') and pg.get_attribute('#st-go', 'aria-expanded') == 'true', '„Los geht’s“ öffnet die Schritte nicht')
+            bb = pg.eval_on_selector('#st-bub', 'e => { const r = e.getBoundingClientRect(); return [r.left, r.right]; }')
+            check(bb[0] >= 188 and bb[1] <= w, 'Sprechblase ragt hinaus: %r' % bb)
             # Seit 0.17.8: Umschalter PlatformIO | Arduino IDE, anfangs PlatformIO, Auswahl gemerkt
             check(pg.is_checked('#st-tool-pio') and pg.is_visible('ol.tl-pio') and not pg.is_visible('ol.tl-ard'), f'{theme}/{w}: Start nicht mit PlatformIO')
             check('Build' in pg.inner_text('ol.tl-pio') and 'Lernsituation' in pg.inner_text('ol.tl-pio'), 'PlatformIO-Schritte unvollständig')
@@ -75,39 +82,43 @@ with sync_playwright() as p:
                 pg.evaluate("m => window.postMessage(m, '*')", {'type': 'state', 'snapshot': snaps['blink'], 'file': f, 'speedValue': '1'}); pg.wait_for_timeout(60)
                 check(pg.text_content('#file .fwsrc') == lab, 'Etikett für %s: %r' % (f, pg.text_content('#file .fwsrc')))
             check('Musterlösung: ' not in pg.text_content('#file'), 'Musterlösung doppelt in der Firmware-Zeile')
-            pg.click('[data-info="st-tips"]'); pg.wait_for_timeout(60)
-            check(pg.is_visible('ol.sttips'), 'Tipps klappen nicht auf')
-            check(pg.locator('ol.sttips > li').count() == 7, 'nicht 7 Tipps')
-            tips = pg.inner_text('ol.sttips')
-            for t in ['delay(10);', 'volatile', 'analogRead(A0)', 'Serial.begin(9600)', 'PA13/PA14', 'analogWriteFrequency(50)', 'vorlage-blinkly', 'Kompilierte Binärdatei exportieren']:
-                check(t in tips, 'Tipp fehlt: ' + t)
-            sx = pg.evaluate('() => document.documentElement.scrollWidth - document.documentElement.clientWidth')
-            check(sx <= 1, f'{theme}/{w}: Seite scrollt waagrecht ({sx} px)')
-            check(pg.evaluate('() => (window.__st.info || {})["st-tips"] === true'), 'Tipps offen nicht gemerkt')
-            pg.screenshot(path=os.path.join(OUT, f'start_tips_{theme}_{w}.png'), full_page=True)
-            pg.click('[data-info="st-tips"]'); pg.wait_for_timeout(60)
-            check(not pg.is_visible('ol.sttips') and not pg.evaluate('() => !!(window.__st.info || {})["st-tips"]'), 'Tipps klappen nicht zu')
-            pg.screenshot(path=os.path.join(OUT, f'start_{theme}_{w}.png'), full_page=True)
+            pg.screenshot(path=os.path.join(OUT, f'start_schritte_{theme}_{w}.png'), full_page=True)
+            pg.click('#st-go'); pg.wait_for_timeout(40)
+            check(not pg.is_visible('#st-bub'), 'zweiter Klick schließt die Schritte nicht')
+            pg.click('#st-go'); pg.keyboard.press('Escape'); pg.wait_for_timeout(40)
+            check(not pg.is_visible('#st-bub'), 'Esc schließt die Schritte nicht')
+            # Klick (und Tastatur) auf ein Teil öffnet die Lernsituation
+            for go, name in [('ampel', 'Ampel'), ('wassertank', 'Wassertank mit Füllstandssensor (ADC)'), ('servo-schranke', 'Schranke mit Servo (PWM)')]:
+                if go == 'ampel': pg.focus('[data-go=ampel]'); pg.keyboard.press('Enter')
+                else: pg.click(f'[data-go={go}]')
+                pg.wait_for_timeout(80)
+                check(pg.is_visible('#view-parts') and pg.input_value('#scenario') == go and pg.inner_text('#nav-ls-name') == name, f'{theme}/{w}: Klick auf {go}')
+                pg.click('#nav-start'); pg.wait_for_timeout(40)
+            # Versuchsaufbau: ohne Aufbau „neu“, sonst der zuletzt benutzte
+            n0 = pg.evaluate('() => window.__posted.filter(m => m.cmd === "aufbauNew").length')
+            pg.click('[data-go=aufbau]'); pg.wait_for_timeout(40)
+            check(pg.evaluate('() => window.__posted.filter(m => m.cmd === "aufbauNew").length') == n0 + 1 and pg.is_visible('#tab-start'), 'ohne Aufbau: nicht „Neuer Versuchsaufbau“')
+            AE = lambda k: {**AUFBAU, 'key': k, 'title': k}
+            pg.evaluate("m => window.postMessage(m, '*')", {'type': 'aufbau', 'lib': LIB, 'list': [AE('a.elam'), AE('b.elam')]}); pg.wait_for_timeout(80)
+            pg.click('[data-go=aufbau]'); pg.wait_for_timeout(80)
+            check(pg.input_value('#scenario') == 'aufbau:a.elam' and not pg.is_visible('#tab-start'), 'erster Aufbau nicht geöffnet: ' + pg.input_value('#scenario'))
+            pg.select_option('#scenario', 'aufbau:b.elam'); pg.select_option('#scenario', 'ampel'); pg.click('#nav-start'); pg.click('[data-go=aufbau]'); pg.wait_for_timeout(80)
+            check(pg.input_value('#scenario') == 'aufbau:b.elam', 'zuletzt benutzter Aufbau nicht geöffnet: ' + pg.input_value('#scenario'))
+            # Auswahl oben führt von der Startseite weg
+            pg.click('#nav-start'); pg.select_option('#scenario', 'ampel'); pg.wait_for_timeout(60)
+            check(pg.is_visible('#view-parts') and not pg.is_visible('#tab-start'), 'Auswahl oben zeigt die Lernsituation nicht')
+            pg.click('#nav-start'); pg.wait_for_timeout(40)
             # Weiter zur Lernsituation über die Leiste; dort ist die Firmware-Zeile wieder da
             pg.click('#nav-sketch'); pg.wait_for_timeout(100)
             check(pg.is_visible('#view-parts') and not pg.is_visible('#tab-start') and pg.is_visible('#sim-det > summary'), 'Leiste öffnet die Lernsituation nicht (mit „Details“)')
             pg.click('#nav-start'); pg.wait_for_timeout(80)
             check(pg.is_visible('#tab-start') and not pg.is_visible('#sim-det'), 'Bereich Start geht nicht')
             pg.close()
-    # Zustand gemerkt: Seite mit gespeichertem Zustand öffnen → Übersicht offen, Tipps zu
     html = open(os.path.join(OUT, 'page_start_dark.html'), encoding='utf-8').read()
-    open(os.path.join(OUT, 'start_state.html'), 'w', encoding='utf-8').write(html.replace('window.__st={};', 'window.__st={info:{"st-tips":true}};', 1))
-    pg = b.new_page(viewport={'width': 1100, 'height': 900})
-    pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto('file://' + os.path.join(OUT, 'start_state.html'))
-    pg.evaluate("m => window.postMessage(m, '*')", {'type': 'state', 'snapshot': snaps['blink'], 'file': 'firmware.elf', 'speedValue': '1'})
-    pg.wait_for_timeout(150)
-    check(pg.is_visible('ol.sttips'), 'Gemerkt: Tipps nicht offen')
-    pg.close()
     open(os.path.join(OUT, 'start_state2.html'), 'w', encoding='utf-8').write(html.replace('window.__st={};', 'window.__st={tool:"ard"};', 1))
     pg = b.new_page(viewport={'width': 1100, 'height': 900})
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto('file://' + os.path.join(OUT, 'start_state2.html')); pg.wait_for_timeout(150)
+    pg.goto('file://' + os.path.join(OUT, 'start_state2.html')); pg.wait_for_timeout(150); pg.click('#st-go')
     check(pg.is_visible('ol.tl-ard') and not pg.is_visible('ol.tl-pio'), 'Gemerkt: Arduino IDE nicht wieder gewählt')
     pg.close()
     check(not errs, 'Fehler: %r' % errs)
