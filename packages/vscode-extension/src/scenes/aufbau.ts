@@ -76,7 +76,16 @@ export interface AufbauView {
   pins: AufbauPinView[];
   live: Problem[];
   checks: Problem[];
+  /** Strom je Bauteil (mA, Betrag), seit 0.22.0 für den Tooltip */
+  partMa: Record<string, number>;
+  /** Spannungsverlauf seit der letzten Ansicht: [Zyklus, Netz, Volt (−1 = offen)] hintereinander; Epoche wechselt beim Neustart */
+  trace: number[];
+  traceEpoch: number;
 }
+
+/** Messspitzen-Aufzeichnung: neuer Punkt erst ab dieser Änderung (V) */
+export const TRACE_DV = 0.02;
+const TRACE_MAX = 60000;
 
 interface PwmTrack { lastRise: number; lastFall: number; period: number; high: number }
 
@@ -165,6 +174,10 @@ export class AufbauScene implements SimScene {
   private capT = 0;
   private capDue = Infinity;
   private queueDue = Infinity;
+  // Spannungsverlauf aller Netze für Messspitzen (seit 0.22.0)
+  private trace: number[] = [];
+  private traceLast: Array<number | null> = [];
+  private traceEpoch = 0;
   /** Eingang liegt seit … (Zyklen) zwischen V_IL und V_IH */
   private midSince = new Map<string, number>();
   // Bausteine
@@ -235,12 +248,24 @@ export class AufbauScene implements SimScene {
     const now = this.io ? this.io.now() : 0;
     this.ledSince = now; this.viewSince = now;
     this.capV.clear(); this.capT = now; this.capDue = Infinity; this.midSince.clear();
+    this.trace = []; this.traceLast = []; this.traceEpoch++;
     this.queueDue = Infinity; this.setDue();
     this.update();
   }
 
   private now(): number { return this.io ? this.io.now() : 0; }
   private node(p: AufbauPart, pin: string): string { return partNode(p.id, p.typ, pin); }
+  /** Netzspannungen aufzeichnen, wenn sie sich merklich geändert haben (Messspitzen) */
+  private record(t: number, v: Array<number | null>): void {
+    for (let n = 0; n < v.length; n++) {
+      const x = v[n], y = this.traceLast[n];
+      if (y === undefined || (x === null) !== (y === null) || (x !== null && y !== null && Math.abs(x - y) >= TRACE_DV)) {
+        this.traceLast[n] = x;
+        this.trace.push(Math.round(t), n, x === null ? -1 : Math.round(x * 1000) / 1000);
+      }
+    }
+    if (this.trace.length > TRACE_MAX * 3) this.trace.splice(0, this.trace.length - TRACE_MAX * 3);
+  }
   private netV(r: SolveResult, node: string): number | null { const n = this.circuit.netOf.get(node); return n === undefined ? null : r.v[n]; }
   private hi(r: SolveResult, node: string): boolean { return (this.netV(r, node) ?? 0) >= VDD / 2; }
   /** Baustein versorgt? (VCC ≥ 2 V, GND bei 0 V) */
@@ -339,6 +364,7 @@ export class AufbauScene implements SimScene {
         while (rest > CAP_STEP * 1.5 && k++ < 5000) {
           const q = solve(this.circuit, { ...inp, dt: CAP_STEP }, this.ledOn);
           inp.capV = q.capV; this.ledOn = q.ledOn; rest -= CAP_STEP;
+          this.record(this.capT + (elapsed - rest) * this.clockHz, q.v);
         }
         inp.dt = Math.max(rest, 1e-9);
       }
@@ -372,6 +398,7 @@ export class AufbauScene implements SimScene {
       this.ledLevel = new Map([...r.led].map(([k, i]) => [k, i > 0 ? Math.min(1, 0.25 + i / 0.008) : 0]));
       this.ledOn = r.ledOn;
       this.last = r;
+      this.record(now, r.v);
       for (const p of pins) {
         // Treibt der Controller den Pin selbst, bleibt der Pegel von außen stehen (seit 0.18.2): Er gilt, sobald ein
         // Open-Drain-Ausgang (I2C) loslässt. Vorher fiel er weg, die Leitung blieb nach dem Loslassen LOW, es gab keine
@@ -542,6 +569,9 @@ export class AufbauScene implements SimScene {
       light: Object.fromEntries(this.light), temp: Object.fromEntries(this.temp),
       servo, buzz, relay, chips, b1: !!this.closed.get('B1'),
       pins, live, checks: this.checks,
+      partMa: r ? Object.fromEntries([...r.partCurrent].map(([k, i]) => [k, Math.round(i * 1e6) / 1000])) : {},
+      // abgeholt = geleert: view() ruft nur der Worker für die Ansicht ab
+      trace: this.trace.splice(0), traceEpoch: this.traceEpoch,
     };
   }
 }

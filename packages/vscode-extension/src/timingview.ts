@@ -120,7 +120,10 @@ export const TIMING_JS = String.raw`
     act: String((vscode.getState() || {}).tact || ''), mark: null, markUp: true, rows: [],
     // Cursor (Zeitmarke, seit 0.14.2, nicht gemerkt): „Letzte Flanke“ sucht vor dieser Zeit; markCur = Flanke kam vom Cursor
     cur: null, markCur: false, geo: null,
+    // Versuchsaufbau (seit 0.22.0): Spannungsverlauf je Netz [Zyklus, Volt, …], Messspitzen-Zeilen, Bauteile je Pin
+    tr: {}, trEpoch: -1, probes: {}, aeLab: {},
   };
+  const T_PROBE = '#f472b6';
   const T_W = 760, T_LBL = 176, T_R = 34, T_TOP = 8, T_LANE = 40, T_AX = 30, T_DEC = 30;
   const MODE_SHORT = { input: 'Eingang', output: 'Ausgang', af: 'Alternativfunktion', analog: 'Analog' };
 
@@ -132,7 +135,7 @@ export const TIMING_JS = String.raw`
     }
     return null;
   }
-  function timingColor(name) { const p = timingPart(name); return p ? p.color : '#4aa3ff'; }
+  function timingColor(name) { if (T.probes[name]) return T_PROBE; const p = timingPart(name); return p ? p.color : '#4aa3ff'; }
   /** Name der Alternativfunktion (z. B. I2C1_SCL), wenn der Pin gerade als AF läuft (seit 0.13.4). */
   function timingAf(name) {
     const pins = T.snap && T.snap.pins ? T.snap.pins : [];
@@ -140,10 +143,13 @@ export const TIMING_JS = String.raw`
     return '';
   }
   function timingLabel(name) {
+    if (T.probes[name]) return T.probes[name].label;
+    if (T.aeLab[name]) return name + ' · ' + T.aeLab[name];
     const p = timingPart(name); if (p) return name + ' · ' + p.label;
     const af = timingAf(name); return af ? name + ' · ' + af : name;
   }
   function timingMode(name) {
+    if (T.probes[name]) return 'Messspitze (0–3,3 V)';
     const pins = T.snap && T.snap.pins ? T.snap.pins : [];
     for (let i = 0; i < pins.length; i++) if (pins[i].name === name) return MODE_SHORT[pins[i].mode] || pins[i].mode;
     return '';
@@ -153,6 +159,8 @@ export const TIMING_JS = String.raw`
   function timingUpdate(s) {
     T.snap = s;
     T.running = s.state === 'running';
+    // Versuchsaufbau: Spannungsverlauf auch bei geschlossener Ansicht sammeln (der Simulator gibt ihn nur einmal heraus)
+    timingAufbau(s.scene && s.scene.id === 'aufbau' ? s.scene : null);
     const t = s.timing;
     if (!t) return;
     T.clockHz = t.clockHz || T.clockHz;
@@ -169,20 +177,59 @@ export const TIMING_JS = String.raw`
     }
     const now = s.cycles / T.clockHz;
     if (now !== T.now) { T.now = now; T.dirty = true; }
+
     // Eingänge, die im Aufbau nicht vorkommen (z. B. von MODER = 0x1555 mitverstellte Pins), nicht als Zeile zeigen
     // Seit 0.13.11 ausgeblendet: Konsole (USART2 an PA2/PA3, im Simulator ohne Pinsignal) und Alternativfunktions-Pins,
     // auf denen sich nie etwas tut (z. B. unbenutztes SPI1_MISO, USART1_TX ohne Senden).
     const hidden = [];
     const lanes = t.used.filter((n) => {
-      if (!timingPart(n) && timingMode(n) === 'Eingang') return false;
+      if (!timingPart(n) && !T.aeLab[n] && timingMode(n) === 'Eingang') return false;
       const af = timingAf(n);
       if (af && !timingPart(n) && (af.indexOf('USART2') === 0 || (T.ev[n] || []).length <= 2)) { hidden.push(n + ' · ' + af); return false; }
       return true;
     });
+    Object.keys(T.probes).forEach((k) => lanes.push(k));
     if (lanes.join(',') !== T.used.join(',')) T.dirty = true;
     T.used = lanes; T.hidden = hidden;
     T.dropped = t.dropped;
     T.bus = t.bus || null;
+  }
+
+  /** Versuchsaufbau: Spannungsverlauf übernehmen, Messspitzen-Zeilen und Bauteil-Beschriftung der Pins bestimmen. */
+  function timingAufbau(sc) {
+    T.probes = {}; T.aeLab = {};
+    if (!sc) return;
+    if (sc.traceEpoch !== T.trEpoch) { T.trEpoch = sc.traceEpoch; T.tr = {}; }
+    const tr = sc.trace || [];
+    for (let i = 0; i + 2 < tr.length; i += 3) {
+      const a = T.tr[tr[i + 1]] || (T.tr[tr[i + 1]] = []);
+      a.push(tr[i], tr[i + 2]);
+      if (a.length > 200000) a.splice(0, a.length - 160000);
+      T.dirty = true;
+    }
+    // Netz → Bauteile (ohne Steckbrett/Verteiler) und Controller-Pins
+    const parts = {}, pins = {};
+    Object.keys(sc.netOf).forEach((node) => {
+      const n = sc.netOf[node], c = node.indexOf(':'), id = node.slice(0, c), pin = node.slice(c + 1);
+      if (id === 'MCU') { (pins[n] || (pins[n] = [])).push(pin); return; }
+      if (/^(BB|V)\d+$/.test(id)) return;
+      const L = parts[n] || (parts[n] = []); if (L.indexOf(id) < 0) L.push(id);
+    });
+    (sc.pins || []).forEach((p) => { const n = sc.netOf['MCU:' + p.pin]; if (n !== undefined && parts[n]) T.aeLab[p.pin] = parts[n].join(', '); });
+    const list = typeof AE !== 'undefined' && AE.key && AE.probes ? AE.probes[AE.key] || [] : [];
+    list.forEach((pr, k) => {
+      const n = sc.netOf[pr.node]; if (n === undefined) return;
+      const where = pins[n] ? pins[n].join('/') : pr.node.replace(':', '.');
+      T.probes['@' + (k + 1)] = { net: n, label: 'Spitze ' + (k + 1) + ' · ' + where };
+    });
+  }
+  /** Spannung eines Netzes zum Zyklus c (null = noch nichts / offen). */
+  function timingVoltAt(net, c) {
+    const a = T.tr[net];
+    if (!a || !a.length) return null;
+    const k = timingUpper(a, c);
+    const v = k === 0 ? null : a[(k - 1) * 2 + 1];
+    return v === null || v < 0 ? null : v;
   }
 
   /** Index des ersten Eintrags mit Zyklus > c. */
@@ -445,8 +492,37 @@ export const TIMING_JS = String.raw`
       // seit 0.20.0 ohne zweite Zeile „Ausgang/Eingang“: steht im Tooltip des Pin-Namens
       const lg = el('g', {}, svg); lg.appendChild(l1);
       const l1t = el('title', {}, lg); l1t.textContent = timingLabel(name) + ' · ' + timingMode(name);
-      const h = el('text', { class: 't01', x: T_LBL - 6, y: yHi + 3, 'text-anchor': 'end' }, svg); h.textContent = '1';
-      const l = el('text', { class: 't01', x: T_LBL - 6, y: yLo + 3, 'text-anchor': 'end' }, svg); l.textContent = '0';
+      const pr = T.probes[name];
+      const h = el('text', { class: 't01', x: T_LBL - 6, y: yHi + 3, 'text-anchor': 'end' }, svg); h.textContent = pr ? '3,3 V' : '1';
+      const l = el('text', { class: 't01', x: T_LBL - 6, y: yLo + 3, 'text-anchor': 'end' }, svg); l.textContent = pr ? '0 V' : '0';
+      if (pr) {
+        // Messspitze: Kurve 0–3,3 V, Wert gilt bis zum nächsten Punkt; offen = Lücke
+        el('line', { class: 'tg', x1: T_LBL, x2: T_LBL + pw, y1: yHi, y2: yHi }, svg);
+        el('line', { class: 'tg', x1: T_LBL, x2: T_LBL + pw, y1: yLo, y2: yLo }, svg);
+        const a = T.tr[pr.net] || [], tEnd = Math.min(t1, T.now);
+        if (tEnd <= t0) return;
+        const Y = (v) => (yLo - (Math.min(3.3, Math.max(0, v)) / 3.3) * (yLo - yHi)).toFixed(1);
+        let d = '', v = timingVoltAt(pr.net, t0 * clk), x0 = X(t0);
+        if (v !== null) d = 'M' + x0.toFixed(1) + ' ' + Y(v);
+        // höchstens Anfang/Min/Max/Ende je Bildpunkt (schnelle PWM hätte sonst zehntausende Punkte)
+        const n = a.length / 2;
+        for (let k = timingUpper(a, t0 * clk); k < n && a[k * 2] / clk <= tEnd;) {
+          const x = X(a[k * 2] / clk), px = Math.floor(x), xs = x.toFixed(1);
+          if (v !== null) d += ' L' + xs + ' ' + Y(v);
+          let lo = Infinity, hi = -Infinity, first = null;
+          for (; k < n && a[k * 2] / clk <= tEnd && Math.floor(X(a[k * 2] / clk)) === px; k++) {
+            const nv = a[k * 2 + 1] < 0 ? null : a[k * 2 + 1];
+            if (nv !== null) { if (first === null) first = nv; lo = Math.min(lo, nv); hi = Math.max(hi, nv); }
+            const was = v; v = nv;
+            if (was === null && nv !== null && first === nv) d += (d ? ' M' : 'M') + xs + ' ' + Y(nv);
+          }
+          if (first !== null) { d += ' L' + xs + ' ' + Y(first); if (lo !== hi) d += ' L' + xs + ' ' + Y(lo) + ' L' + xs + ' ' + Y(hi); }
+          if (v !== null) d += ' L' + xs + ' ' + Y(v);
+        }
+        if (v !== null) d += ' L' + X(tEnd).toFixed(1) + ' ' + Y(v);
+        if (d) { el('path', { class: 'tu', d: d }, svg); el('path', { class: 'tw', d: d, stroke: T_PROBE }, svg); }
+        return;
+      }
       el('line', { class: 'tg', x1: T_LBL, x2: T_LBL + pw, y1: yHi, y2: yHi }, svg);
       el('line', { class: 'tg', x1: T_LBL, x2: T_LBL + pw, y1: yLo, y2: yLo }, svg);
       const a = T.ev[name] || [], tEnd = Math.min(t1, T.now);
@@ -500,7 +576,11 @@ export const TIMING_JS = String.raw`
     let s;
     if (cursorT !== null && cursorT <= T.now) {
       s = 't = ' + fmtT(cursorT, T.win < 0.1 ? 0.000001 : 0.001);
-      lanes.forEach((name) => { s += ' · ' + name + ' = ' + timingLevelAt(T.ev[name], cursorT * T.clockHz); });
+      lanes.forEach((name) => {
+        const pr = T.probes[name];
+        if (pr) { const v = timingVoltAt(pr.net, cursorT * T.clockHz); s += ' · ' + name.slice(1) + ' = ' + (v === null ? 'offen' : v.toFixed(2).replace('.', ',') + ' V'); }
+        else s += ' · ' + name + ' = ' + timingLevelAt(T.ev[name], cursorT * T.clockHz);
+      });
     } else {
       s = 'Fenster ' + fmtT(w.t0, T.win < 0.1 ? 0.000001 : 0.01) + ' bis ' + fmtT(w.t1, T.win < 0.1 ? 0.000001 : 0.01) + ' · ' + lanes.length + (lanes.length === 1 ? ' Pin' : ' Pins') +
         ' · ' + T.total.toLocaleString('de-DE') + ' Pegelwechsel' + (T.live ? ' · live' : ' · angehalten');

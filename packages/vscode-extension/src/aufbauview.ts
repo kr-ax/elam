@@ -147,7 +147,7 @@ export const AUFBAU_JS = String.raw`
   // ---------- Eigener Aufbau ----------
   let AUFBAU = {};
   let AE_LIB = [];
-  const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, autoFit: false, stageInit: false, b1Held: false, b1Up: null };
+  const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, autoFit: false, stageInit: false, b1Held: false, b1Up: null, probes: {} };
   try { const st0 = vscode.getState() || {}; AE.flow = !!st0.aeFlow; if (st0.aeZoom2) AE.zoom = Math.max(0.2, Math.min(4, Number(st0.aeZoom2) || 0)); if (st0.aeLib === false) AE.libOpen = false; } catch (x) {}
   const AE_HI = '#f97316', AE_LO = '#3b82f6', AE_MID = '#a855f7', AE_OFF = '#6b7280', AE_SHORT = '#ef4444';
   const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', pcf8574: 'IC', lcd1602: 'LCD' };
@@ -622,6 +622,64 @@ export const AUFBAU_JS = String.raw`
     const ghostG = el('g', { 'pointer-events': 'none' }, g);
     const selG = el('g', { 'pointer-events': 'none' }, g);
     const handleG = el('g', {}, g);
+    // ---------- Messspitzen (seit 0.22.0) ----------
+    // je Aufbau gemerkt (nur in dieser Sitzung): Netz-Knoten der Leitung + Klickpunkt; Nummer = Reihenfolge
+    const probeG = el('g', {}, g);
+    const probeList = () => AE.probes[part.key] || (AE.probes[part.key] = []);
+    const PROBE_COL = '#f472b6';
+    function probeNear(q, pts) {
+      let best = null;
+      for (let k = 0; k + 1 < pts.length; k++) {
+        const a = pts[k], b = pts[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+        const u = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 0;
+        const x = a[0] + u * dx, y = a[1] + u * dy, d = Math.hypot(q[0] - x, q[1] - y);
+        if (!best || d < best.d) best = { d: d, p: [x, y] };
+      }
+      return best;
+    }
+    function probeAdd(wi, q) {
+      const W = wires[wi]; if (!W || W.hidden) return;
+      const pts = W.w.points, list = probeList();
+      if (!q) q = pts[Math.floor(pts.length / 2)];
+      if (list.length >= 8 || list.some((p) => p.node === W.w.node)) return;
+      list.push({ node: W.w.node, x: q[0], y: q[1] });
+      probeDraw(); probeSync();
+    }
+    function probeDel(k) { probeList().splice(k, 1); probeDraw(); probeSync(); }
+    function probeSync() { if (typeof T !== 'undefined') T.dirty = true; if (lastS) update(lastOut, lastS); }
+    function probeDraw() {
+      probeG.textContent = '';
+      const list = probeList();
+      // Spitzen ohne Leitung (gelöscht) fallen weg
+      for (let k = list.length - 1; k >= 0; k--) if (!wires.some((W) => !W.hidden && W.w.node === list[k].node)) list.splice(k, 1);
+      list.forEach((pr, k) => {
+        let best = null;
+        wires.forEach((W) => { if (W.hidden || W.w.node !== pr.node) return; const c = probeNear([pr.x, pr.y], W.w.points); if (c && (!best || c.d < best.d)) best = c; });
+        const G = el('g', { class: 'ae-probe', transform: 'translate(' + best.p[0].toFixed(1) + ',' + best.p[1].toFixed(1) + ')' }, probeG);
+        el('line', { x1: 0, y1: 0, x2: 9, y2: -13, stroke: PROBE_COL, 'stroke-width': 1.8 }, G);
+        el('circle', { r: 3.6, fill: PROBE_COL, stroke: '#111827', 'stroke-width': 1 }, G);
+        const r = el('rect', { x: 9, y: -27, width: 62, height: 16, rx: 3, fill: '#1f2937', stroke: PROBE_COL, 'stroke-width': 1.2 }, G);
+        const t = text(G, 15, -15.5, String(k + 1), 10.5, PROBE_COL, 700, 'start');
+        const v = text(G, 26, -15.5, '', 10.5, '#f9fafb', 600, 'start');
+        el('title', {}, G).textContent = 'Messspitze ' + (k + 1) + ' · Rechtsklick: entfernen';
+        G.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); probeDel(k); });
+        G.addEventListener('pointerdown', (e) => { if (e.button === 0) e.stopPropagation(); });
+        pr.r = r; pr.v = v; pr.t = t;
+      });
+    }
+    function probeShow(sc, live) {
+      probeList().forEach((pr) => {
+        if (!pr.v) return;
+        const net = sc ? sc.netOf[pr.node] : undefined;
+        const v = net === undefined ? null : sc.v[net];
+        const st = net === undefined ? 'offen' : sc.nets[net];
+        const s = !live ? '' : st === 'kurz' ? '⚡' : v === null || v === undefined ? 'offen' : v.toFixed(2).replace('.', ',') + ' V';
+        pr.v.textContent = s;
+        pr.r.setAttribute('width', s ? 22 + s.length * 6.2 : 17);
+      });
+    }
+    probeDraw();
+    if (editing()) probeG.setAttribute('pointer-events', 'none');
     function unfocus() { const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); }
     function svgPt(e) {
       const m = g.getScreenCTM(); if (!m) return [0, 0];
@@ -949,6 +1007,7 @@ export const AUFBAU_JS = String.raw`
         s.onchange = () => { const cfg = aeClone(A.config); cfg.draehte[c.ref].farbe = s.value; commit(cfg); };
         if (AE.lastWireMa && AE.lastWireMa[c.ref] !== undefined) { const n = document.createElement('div'); n.className = 'ae-cn'; n.textContent = 'Strom zuletzt: ' + Math.abs(AE.lastWireMa[c.ref]).toFixed(2).replace('.', ',') + ' mA'; m.appendChild(n); }
         ctxSep(m);
+        ctxItem(m, 'Messspitze setzen', '', () => { aeCloseCtx(); probeAdd(c.ref, AE.ctxPt || null); });
         ctxItem(m, 'Knickpunkte entfernen', '', () => { const cfg = aeClone(A.config); cfg.draehte[c.ref].punkte = []; commit(cfg); });
         ctxItem(m, 'Löschen', 'Entf', () => deleteSel({ kind: 'wire', i: c.ref }));
       } else if (c.kind === 'text') {
@@ -969,9 +1028,12 @@ export const AUFBAU_JS = String.raw`
     function ctxOn(target, kind, refFn) {
       target.addEventListener('contextmenu', (e) => {
         e.preventDefault(); e.stopPropagation();
+        // seit 0.22.0: im Lauf setzt der Rechtsklick auf eine Leitung eine Messspitze
+        if (kind === 'wire' && !editing()) { if (!wiring) probeAdd(refFn(), svgPt(e)); return; }
         if (kind !== 'part' && !editing()) return;
         if (wiring) return;
         const ref = refFn();
+        AE.ctxPt = svgPt(e);
         if (editing()) { AE.sel = kind === 'part' ? { kind: 'part', id: ref } : kind === 'wire' ? { kind: 'wire', i: ref } : { kind: 'text', i: ref }; showSel(); }
         AE.ctx = { kind: kind, ref: ref, x: e.clientX, y: e.clientY };
         openCtx();
@@ -1229,6 +1291,21 @@ export const AUFBAU_JS = String.raw`
         if (!W.speed) W.flow.setAttribute('opacity', 0);
       });
       if (wires.some((W) => W.speed) && !AE.raf) AE.raf = requestAnimationFrame(flowTick);
+      probeShow(sc, live && !editing());
+      // Strom im Tooltip des Bauteils (seit 0.22.0)
+      Object.keys(parts).forEach((id) => {
+        const P = parts[id];
+        const ma = live && !editing() && sc.partMa ? sc.partMa[id] : undefined;
+        const s = ma === undefined ? '' : id + ': ' + (ma < 0.01 ? '0' : ma < 10 ? ma.toFixed(2).replace('.', ',') : ma.toFixed(0)) + ' mA';
+        if (P.iTipText === s) return;
+        P.iTipText = s;
+        if (!P.iTip) {
+          P.iTip = P.g.querySelector(':scope > title');
+          P.iBase = P.iTip ? P.iTip.textContent : '';
+          if (!P.iTip) { P.iTip = document.createElementNS('http://www.w3.org/2000/svg', 'title'); P.g.insertBefore(P.iTip, P.g.firstChild); }
+        }
+        P.iTip.textContent = P.iBase && s ? P.iBase + ' · ' + s : P.iBase || s;
+      });
       Object.keys(parts).forEach((id) => {
         const P = parts[id], typ = P.p.typ;
         const L = (k) => (live ? (sc.led[k] || 0) : 0);

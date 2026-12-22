@@ -300,6 +300,8 @@ export interface SolveResult {
   wireCurrent: number[];
   /** Spannung je Kondensator (1 − 2) am Ende dieses Schritts */
   capV: Map<string, number>;
+  /** Strom durch jedes Bauteil (A, Betrag; größter Strom an einem seiner Anschlüsse), seit 0.22.0 */
+  partCurrent: Map<string, number>;
   /** Strom je Kondensator (A, positiv = von 1 nach 2, lädt) */
   capI: Map<string, number>;
 }
@@ -466,7 +468,19 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
     capV.set(p.id, v[a] !== null && v[b] !== null ? v[a]! - v[b]! : inp.capV?.get(p.id) ?? 0); capI.set(p.id, 0);
   }
   const wireCurrent = flowOnWires(c, contacts, inj);
-  return { v, state, led, pinCurrent, external, pinVoltage, wireCurrent, capV, capI, ledOn: on };
+  // Strom je Bauteil: an jedem Anschluss aufsummieren, der größte Betrag zählt (Poti: zwei Teilwiderstände)
+  const pinI = new Map<string, number>();
+  const addPin = (node: string, i: number): void => { pinI.set(node, (pinI.get(node) ?? 0) + i); };
+  for (const e of elems) { const i = (VN(e.a) - VN(e.b)) * e.G; addPin(e.a, i); addPin(e.b, -i); }
+  for (const d of ds) { const i = led.get(d.key)!; addPin(d.aNode, i); addPin(d.kNode, -i); }
+  for (const k of caps) { const i = capI.get(k.id)!; addPin(k.a, i); addPin(k.b, -i); }
+  const partCurrent = new Map<string, number>();
+  for (const [node, i] of pinI) {
+    const id = node.slice(0, node.indexOf(':'));
+    if (!id || id === 'MCU') continue;
+    partCurrent.set(id, Math.max(partCurrent.get(id) ?? 0, Math.abs(i)));
+  }
+  return { v, state, led, pinCurrent, external, pinVoltage, wireCurrent, capV, capI, partCurrent, ledOn: on };
 }
 
 /** Ströme auf Drähten und Kontakten aus den Knotenströmen (Spannbaum je Netz; feste Quellen gleichen aus). */

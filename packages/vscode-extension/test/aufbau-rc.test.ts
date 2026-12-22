@@ -91,3 +91,27 @@ test('Szene: Kondensator lädt in Simulationszeit, Eingang schaltet bei ≈ 1,75
   near(sc.analogVoltage('PA1', now), 3.3 * (1 - Math.exp(-10)), 0.01, 'ADC nach 10 τ');
   assert.equal(sc.due, Infinity, 'eingeschwungen: keine weiteren Schritte');
 });
+
+test('Stufe 2: Verlauf für Messspitzen folgt der Ladekurve, wird einmal abgeholt; Strom je Bauteil', () => {
+  const clockHz = 48e6;
+  let now = 0;
+  const pins = (ps: readonly string[]): PinConfig[] => ps.map((p) => (p === 'PA0'
+    ? { mode: 'output', pull: 'none', driven: true, level: true } : { mode: 'input', pull: 'none', driven: false, level: false }) as PinConfig);
+  const sc = new AufbauScene({ clockHz, config: rc(1), pins });     // τ = 10 ms
+  sc.attach({ drive: () => {}, now: () => now });
+  sc.reset();
+  while (now < 0.01 * clockHz) { now = Math.min(0.01 * clockHz, sc.due); sc.tick(); }
+  const a = sc.view(), net = a.netOf['C1:1'];
+  let last = -1, n = 0;
+  for (let k = 0; k < a.trace.length; k += 3) {
+    assert.ok(a.trace[k] >= last, 'Zeit steigt'); last = a.trace[k];
+    if (a.trace[k + 1] !== net) continue;
+    n++; near(a.trace[k + 2], 3.3 * (1 - Math.exp(-a.trace[k] / clockHz / 0.01)), 0.04, 'Ladekurve');
+  }
+  assert.ok(n > 50, `genug Punkte: ${n}`);
+  near(a.partMa.R1, 0.33 * Math.exp(-1), 0.005, 'Strom R1 nach τ (mA)');
+  near(a.partMa.C1, a.partMa.R1, 0.001, 'gleicher Strom in Reihe');
+  assert.equal(sc.view().trace.length, 0, 'Verlauf nur einmal');
+  sc.reset();
+  assert.notEqual(sc.view().traceEpoch, a.traceEpoch, 'Neustart = neue Epoche');
+});
