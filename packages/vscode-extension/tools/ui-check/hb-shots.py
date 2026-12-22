@@ -1,6 +1,7 @@
 # Bilder für das Handbuch (seit 0.18.0): helles Theme, 950 px breit, doppelte Auflösung, orange Nummern.
 # Vorher: node tools/ui-check/gen.ts D && node tools/ui-check/gen-{adc,timing,nav,timer,weather,aufbau,555,pk,uhr,hb,hbspi}.ts D
-# Aufruf: M0_UI=D python3 tools/ui-check/hb-shots.py ZIELORDNER
+# Aufruf: M0_UI=D python3 tools/ui-check/hb-shots.py ZIELORDNER [en]
+# Englisch (seit 0.25.0): alle gen-Skripte mit `node --import ./tools/ui-check/en.ts` in einen eigenen Ordner, dann mit „en“ aufrufen.
 import json, os, sys, tempfile
 from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw, ImageFont
@@ -8,7 +9,19 @@ from PIL import Image, ImageDraw, ImageFont
 OUT = os.environ.get('M0_UI', os.path.join(tempfile.gettempdir(), 'm0-ui'))
 DST = sys.argv[1] if len(sys.argv) > 1 else os.path.join(OUT, 'hb')
 os.makedirs(DST, exist_ok=True)
-J = lambda n: json.load(open(os.path.join(OUT, n)))
+EN = sys.argv[2:] == ['en']
+L = lambda de, en: en if EN else de   # Beschriftung, nach der gesucht wird
+# Titel und Aufgaben aus den Beispieldateien (die Dateien selbst sind deutsch)
+TEXTE = [('LEDs, Taster und Poti', 'LEDs, push button and pot'), ('Takt mit dem Timer TLC555', 'Clock with the timer TLC555'), ('Datenlogger', 'Data logger'), ('Matrixanzeige', 'Matrix display'), ('Schwingkreis', 'Resonant circuit'), ('Fehlersuche', 'Troubleshooting'),
+    ('Finde die Fehler im Aufbau.', 'Find the errors in the circuit.'), ('LED1 blinkt im Sekundentakt. Solange S1 gedrückt ist, leuchtet LED2; ihre Helligkeit stellt man am Poti P1 ein.', 'LED1 blinks once per second. LED2 is on as long as S1 is pressed; the pot P1 sets its brightness.'),
+    ('Der Timer TLC555 erzeugt einen Takt. Der Sketch misst mit pulseIn die Zeiten für HIGH und LOW und gibt Frequenz und Tastgrad auf der Konsole aus.', 'The timer TLC555 generates a clock signal. The sketch measures the HIGH and LOW times with pulseIn and prints frequency and duty cycle to the console.'),
+    ('Alle 10 s speichert der Controller Uhrzeit und Temperatur im EEPROM 24C02. Das LCD zeigt die aktuellen Werte. B1 auf dem NUCLEO gibt alle gespeicherten Werte auf der Konsole aus. Temperatur ändern: Zeiger auf den LM75 setzen, dann den Regler verschieben.', 'Every 10 s the controller saves time and temperature in the EEPROM 24C02. The LCD shows the current values. B1 on the NUCLEO prints all saved values to the console. To change the temperature, point at the LM75 and move the slider.'),
+    ('Das Poti liefert über den MCP3008 einen Wert, die LED-Matrix zeigt ihn an. DIP-Schalter 1 und 2 wählen die Ansicht: Balken, Punkt, Zahl oder Verlauf. DIP-Schalter 3 und 4 wählen die Helligkeit. Der 74HC165 liest die Schalter ein, der 74HCT125 hebt die Signale für die Matrix auf 5 V an.', 'The pot supplies a value through the MCP3008, the LED matrix displays it. DIP switches 1 and 2 select the view: bar, dot, number or curve. DIP switches 3 and 4 select the brightness. The 74HC165 reads the switches, the 74HCT125 raises the signals for the matrix to 5 V.')]
+def J(n):
+    t = open(os.path.join(OUT, n), encoding='utf-8').read()
+    if EN and n.endswith('.json'):
+        for a, b in TEXTE: t = t.replace(a, b)
+    return json.loads(t)
 HB, TS, SN, NV, TM, WX, AU, PK = J('hb-snaps.json'), J('timing-snaps.json'), J('snaps.json'), J('nav-snaps.json'), J('timer-snaps.json'), J('weather-snaps.json'), J('aufbau-data.json'), J('pk-data.json')
 OR = (232, 98, 20)
 FONT = next((f for f in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf') if os.path.exists(f)), None)
@@ -85,7 +98,7 @@ def shot(pg, name, marks=(), clip=None, full=True, move=True, vp=False):
     print('ok  ', name)
 
 with sync_playwright() as P:
-    B = P.chromium.launch(args=['--lang=de-DE'], env={**os.environ, 'LANGUAGE': 'de', 'LANG': 'de_DE.UTF-8'})   # Datumsfeld deutsch
+    B = P.chromium.launch(args=['--lang=' + L('de-DE', 'en-US')], env={**os.environ, 'LANGUAGE': L('de', 'en'), 'LANG': L('de_DE', 'en_US') + '.UTF-8'})   # Datumsfeld deutsch
 
     # Abb. 1: Startseite (seit 0.24.0 mit offener Sprechblase und Nummern)
     pg = new('page_start_light.html', 1150, 700)
@@ -153,7 +166,7 @@ with sync_playwright() as P:
     shot(pg, 'abb08_stack', [(bb(pg, '#s-tab'), 1, 'l'), (bb(pg, '#s-calls'), 2, 'l')], clip={'x': 0, 'y': 0, 'width': 950, 'height': 700})
     pg = cpu(HB['loop'], 'pipe')
     for s in NV['pipe'][:12]: state(pg, s, 'ampel.elf')
-    shot(pg, 'abb09_pipeline', [(pbx(pg, pg.locator('#sub-pipe button', has_text='Takt').first), 1, 'l'), (pbx(pg, pg.locator('#sub-pipe button', has_text='Einfach').first), 2, 'b')], clip={'x': 0, 'y': 0, 'width': 950, 'height': 900})
+    shot(pg, 'abb09_pipeline', [(pbx(pg, pg.locator('#sub-pipe button', has_text=L('Takt', 'Cycle')).first), 1, 'l'), (pbx(pg, pg.locator('#sub-pipe button', has_text=L('Einfach', 'Simple')).first), 2, 'b')], clip={'x': 0, 'y': 0, 'width': 950, 'height': 900})
 
     # Abb. 10: Timer (Bahnübergang)
     pg = new(w=1250, h=1000)
@@ -167,6 +180,34 @@ with sync_playwright() as P:
     pg.select_option('#scenario', 'wetterstation-mqtt')
     state(pg, WX['run']); pg.click('#nav-mqtt'); state(pg, WX['run'])
     shot(pg, 'abb11_mqtt', [(bb(pg, '#nav-mqtt'), 1, 'r')], clip={'x': 0, 'y': 0, 'width': 950, 'height': 860})
+
+    # MQTT, vier Bilder (seit 0.25.0 aus dem Skript): Ablauf, Pakete, Broker, AT-Befehle
+    pg = new(w=1010, h=1100)
+    pg.select_option('#scenario', 'wetterstation-mqtt'); state(pg, WX['run']); pg.click('#nav-mqtt'); state(pg, WX['run'])
+    def mclip(bottom):
+        t = bb(pg, '#tab-mqtt'); return {'x': t['x'] - 45, 'y': t['y'] - 6, 'width': t['width'] + 52, 'height': bottom - t['y'] + 14}
+    def roll(row, box, top=4):   # Zeile an den oberen Rand rollen
+        pg.evaluate('([r, b, t]) => { const R = document.evaluate(r, document, null, 9).singleNodeValue, B = document.querySelector(b); B.scrollTop += R.getBoundingClientRect().top - B.getBoundingClientRect().top - t; }', [row, box, top]); pg.wait_for_timeout(100)
+    pg.uncheck('#mq-follow')
+    roll('//*[@id="mq-flow"]//*[local-name()="g"][contains(@class,"row") and starts-with(*[local-name()="text"][1], "' + L('1,849', '1.849') + '")]', '#mq-flow .mqscroll', 30)
+    pg.evaluate('document.querySelector("#mq-flow .mqscroll").style.maxHeight = "430px"')
+    ws = pg.evaluate('''() => { const g = [...document.querySelectorAll('#mq-flow g.row')], t = (e) => e.querySelectorAll('text')[1].textContent, b = document.querySelector('#mq-flow .mqscroll').getBoundingClientRect();
+        const vis = g.map((e, i) => i).filter((i) => g[i].getBoundingClientRect().top > b.top - 2); const f = (re, k) => vis.filter((i) => re.test(t(g[i])))[k]; return [f(/^CONNECT/, 0), f(/^PUBLISH .*status/, 0), f(/^PUBLISH .*status/, 1), f(/^SUBSCRIBE/, 0)]; }''')
+    fl = bb(pg, '#mq-flow')
+    shot(pg, 'mqtt1', [(pbx(pg, pg.locator('#mq-flow g.row').nth(i)), k + 1, 'l') for k, i in enumerate(ws)], clip=mclip(fl['y'] + fl['height']))
+    pg.set_viewport_size({'width': 1140, 'height': 1100}); pg.click('#msub-pkts-btn'); pg.wait_for_timeout(100)
+    pg.locator('#mq-list tbody tr', has_text='wetter/temperatur').first.click(); pg.wait_for_timeout(100)
+    roll('//*[@id="mq-list"]//tr[@class="sel"]', '#mq-list', 130)
+    flds = pg.locator('#mq-det .mqtree .f'); flds.nth(4).scroll_into_view_if_needed(); pg.locator('#mq-det .mqtree .f', has_text='wetter/temperatur').click(); pg.evaluate('scrollTo(0, 0)')
+    fb = lambda i: pbx(pg, pg.locator('#mq-det .mqtree .f').nth(i))
+    n = pg.locator('#mq-det .mqtree .f').count(); dt = bb(pg, '#mq-det')
+    top = next(i for i in range(n) if 'wetter/temperatur' in pg.locator('#mq-det .mqtree .f').nth(i).inner_text())
+    shot(pg, 'mqtt2', [(bb(pg, '#mq-type'), 1, 'r'), (fb(0), 2, 'r'), (fb(1), 3, 'r'), (fb(top), 4, 'r'), (fb(n - 1), 5, 'r'), (bb(pg, '.mqhex'), 6, 't')], clip=mclip(dt['y'] + dt['height']))
+    pg.set_viewport_size({'width': 1010, 'height': 1100}); pg.click('#msub-broker-btn'); pg.wait_for_timeout(100); rt = bb(pg, '#mq-ret')
+    shot(pg, 'mqtt3', [(bb(pg, '#mq-clients'), 1, 'l'), (bb(pg, '#mq-subs'), 2, 'l'), (rt, 3, 'l')], clip=mclip(rt['y'] + rt['height']))
+    pg.click('#msub-at-btn'); pg.wait_for_timeout(100); pg.evaluate('document.getElementById("mq-at").scrollTop = 0')
+    ar = lambda t: pbx(pg, pg.locator('#mq-at tr', has_text=t).first); at = bb(pg, '#mq-at')
+    shot(pg, 'mqtt4', [(ar('AT+CWJAP'), 1, 'l'), (ar('AT+MQTTCONN='), 2, 'l'), (ar('"wetter/temperatur"'), 3, 'l'), (ar('+MQTTSUBRECV'), 4, 'in')], clip=mclip(at['y'] + at['height']))
 
     # Nebeneinander: Lernsituation + Signale (Ampel)
     pg = new(w=1400, h=860)
@@ -185,7 +226,7 @@ with sync_playwright() as P:
         pg.select_option('#scenario', 'aufbau:' + key); pg.wait_for_timeout(150)
         if snap: state(pg, snap, 'aufbau.elf'); pg.wait_for_timeout(200)
         if edit: pg.click('#ae-tb .ae-editbtn'); pg.wait_for_timeout(150)
-        pg.click('#ae-tb button[data-tip="Ganzen Aufbau einpassen"]'); pg.wait_for_timeout(150)
+        pg.click(f'#ae-tb button[data-tip="{L("Ganzen Aufbau einpassen", "Fit the whole circuit")}"]'); pg.wait_for_timeout(150)
         return pg
     def clipu(pg, *sels, pad=8, extra=0):
         u = union(*[bb(pg, x) for x in sels])
@@ -217,16 +258,16 @@ with sync_playwright() as P:
     pg = aufbau(UH, 'dl.elam', su, w=1250)
     st, v = bb(pg, '#stage'), bb(pg, '#stage .ae-part[data-id="V1"]')
     shot(pg, 'neu_datenlogger', [], clip={'x': st['x'], 'y': st['y'], 'width': st['width'], 'height': v['y'] + v['height'] + 24 - st['y']})
-    for _ in range(3): pg.click('#ae-tb button[data-tip^="Vergrößern"]')
+    for _ in range(3): pg.click(f'#ae-tb button[data-tip^="{L("Vergrößern", "Zoom in")}"]')
     pg.evaluate("() => { const s = document.getElementById('stage'), r = document.querySelector('#stage .ae-part[data-id=\"TS1\"]').getBoundingClientRect(), q = s.getBoundingClientRect(); s.scrollLeft += r.x - q.x - 300; s.scrollTop += r.y - q.y - 260; }")
     pg.wait_for_timeout(150); pin(pg, 'TS1'); state(pg, su, 'aufbau.elf')
     u = union(bb(pg, '.ae-bub[data-b="TS1"]'), bb(pg, '#stage .ae-part[data-id="TS1"]')); q = '.ae-bub[data-b="TS1"] '
-    shot(pg, 'neu_wertanzeige', [(bb(pg, q + '.bv b'), 1, 'l'), (bb(pg, q + '.bv small'), 2, 'l'), (bb(pg, q + '[aria-label="Beschreibung"]'), 3, 'r'),
-        (bb(pg, q + '[aria-label="Kleiner"]'), 4, 'b'), (bb(pg, q + 'input'), 5, 'b'), (bb(pg, q + '[aria-label="Größer"]'), 6, 'r')],
+    shot(pg, 'neu_wertanzeige', [(bb(pg, q + '.bv b'), 1, 'l'), (bb(pg, q + '.bv small'), 2, 'l'), (bb(pg, q + f'[aria-label="{L("Beschreibung", "Description")}"]'), 3, 'r'),
+        (bb(pg, q + f'[aria-label="{L("Kleiner", "Lower")}"]'), 4, 'b'), (bb(pg, q + 'input'), 5, 'b'), (bb(pg, q + f'[aria-label="{L("Größer", "Higher")}"]'), 6, 'r')],
         clip={'x': u['x'] - 90, 'y': u['y'] - 24, 'width': u['width'] + 180, 'height': u['height'] + 48}, vp=True)
     pg = aufbau(UH, 'dl.elam', su, w=1250)
     r = bb(pg, '#stage .ae-part[data-id="IC1"]'); pg.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); pg.wait_for_timeout(420)
-    pg.locator('.ae-bub[data-b="IC1"]').get_by_label('Inhalt ansehen').click(); state(pg, su, 'aufbau.elf'); pg.wait_for_timeout(150)
+    pg.locator('.ae-bub[data-b="IC1"]').get_by_label(L('Inhalt ansehen', 'View contents')).click(); state(pg, su, 'aufbau.elf'); pg.wait_for_timeout(150)
     h = bb(pg, '#ae-hex'); shot(pg, 'neu_hextabelle', [], clip={'x': h['x'] - 10, 'y': h['y'] - 10, 'width': h['width'] + 20, 'height': h['height'] + 20}, vp=True)
     pg = aufbau(UH, 'dl.elam', su, w=1250, edit=True)
     r = bb(pg, '#stage .ae-part[data-id="RTC1"]'); pg.mouse.click(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2, button='right'); pg.wait_for_timeout(200)
@@ -270,25 +311,23 @@ with sync_playwright() as P:
     shot(pg, 'neu_messspitze', [], clip={'x': st['x'] + st['width'] * 0.55, 'y': st['y'] + st['height'] * 0.265, 'width': st['width'] * 0.45, 'height': st['height'] * 0.445}, move=False)
     pg.click('#nav-timing'); pg.wait_for_timeout(100); state(pg, s5, 'aufbau.elf'); pg.select_option('#t-win', '5'); pg.wait_for_timeout(200)
     lab = lambda x: pbx(pg, pg.locator('svg.timing text.tl', has_text=x).first)
-    shot(pg, 'neu_kurve', [(lab('IC1'), 1, 'r'), (lab('Spitze 1'), 2, 'r')],
+    shot(pg, 'neu_kurve', [(lab('IC1'), 1, 'r'), (lab(L('Spitze 1', 'Probe 1')), 2, 'r')],
         clip={'x': 0, 'y': 0, 'width': 1100, 'height': bb(pg, 'svg.timing')['y'] + bb(pg, 'svg.timing')['height'] + 50})
 
     # Menüleiste beim Bearbeiten (mit Warndreieck)
     pg = aufbau(PK, 'fehler.elam', edit=True, w=1100)
-    pg.click('#ae-tb button[data-tip^="Bauteilbibliothek"]'); pg.wait_for_timeout(150)
+    pg.click(f'#ae-tb button[data-tip^="{L("Bauteilbibliothek", "Show/hide parts library")}"]'); pg.wait_for_timeout(150)
     btn = pg.locator('#ae-tb button')
     tips = btn.evaluate_all('e => e.map(x => x.dataset.tip || "")')
     mk = []
     n = 1
     for i, t in enumerate(tips):
         if not pg.locator('#ae-tb button').nth(i).is_visible(): continue
-        if t.startswith('Verkleinern'): z0 = i
-        if t.startswith('Zoom') or t.startswith('Vergrößern') or t.startswith('Ganzen'): continue
-        if t.startswith('Verkleinern'):
+        if t.startswith(L('Verkleinern', 'Zoom out')):
             mk.append((union(pbx(pg, btn.nth(i)), pbx(pg, btn.nth(i + 3))), 11, 'a')); continue
-        num = {'Stromfluss': 12, 'Pins in Sketch': 13}.get(t.split(' ')[0] if not t.startswith('Pins') else 'Pins in Sketch', None)
-        if t.startswith('Stromfluss'): num = 12   # seit 0.21.0 ohne Taste Auswählen (eine Nummer weniger)
-        elif t.startswith('Pins in Sketch'): num = 13
+        if t.startswith(('Zoom', 'Vergrößern', 'Ganzen', 'Fit')): continue
+        if t.startswith(L('Stromfluss', 'Show current flow')): num = 12   # seit 0.21.0 ohne Taste Auswählen (eine Nummer weniger)
+        elif t.startswith(L('Pins in Sketch', 'Copy pins')): num = 13
         elif 'Probleme' in t or 'Problem' in t: num = 14   # seit 0.20.0 ohne Statuszeile
         else: num = n; n += 1
         mk.append((pbx(pg, btn.nth(i)), num, 'a'))
@@ -327,7 +366,7 @@ with sync_playwright() as P:
     r1 = bb(pg, '#stage .ae-part[data-id="R1"]')
     c = {'x': max(0, f['x'] - 60), 'y': max(0, f['y'] - 50), 'width': f['width'] + 160, 'height': r1['y'] + r1['height'] - f['y'] + 140}
     shot(pg, 'neu_werkzeugleiste', [(f, 1, 'tl'), (r1, 2, 'b')], clip=c, move=False)
-    pg.locator('#ae-ftb button', has_text='Eigenschaften').click(); pg.wait_for_timeout(150)
+    pg.locator('#ae-ftb button', has_text=L('Eigenschaften', 'Properties')).click(); pg.wait_for_timeout(150)
     m = bb(pg, '#ae-ctx'); print('   ctx', pg.locator('#ae-ctx').count(), m)
     shot(pg, 'abb57_eigenschaften', [], clip={'x': m['x'] - 30, 'y': m['y'] - 30, 'width': m['width'] + 60, 'height': m['height'] + 60}, move=False, vp=True)
 

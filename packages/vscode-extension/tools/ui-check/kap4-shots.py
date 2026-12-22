@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw, ImageFont
 
 OUT = os.environ.get('M0_UI', os.path.join(tempfile.gettempdir(), 'm0-ui'))
-DST = sys.argv[1]; ONLY = sys.argv[2:]
+DST = sys.argv[1]; ONLY = sys.argv[2:]   # Englisch: Daten mit en.ts erzeugen, sonst wie Deutsch
 os.makedirs(DST, exist_ok=True)
 K = json.load(open(os.path.join(OUT, 'kap4-snaps.json')))
 OR = (232, 98, 20)

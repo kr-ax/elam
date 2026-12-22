@@ -4,13 +4,14 @@ import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { getWebviewHtml } from '../../src/webview.ts';
+import { getLang } from '../../src/i18n.ts';
 import { Simulator, pinOutputs } from '../../src/simulator.ts';
 import { createStm32c031Bus, attachStm32c031Gpio, packagePinStates, GPIO_PORTS, GPIO_REG, STM32C031_GPIO } from '../../../core/src/index.ts';
 
 const OUT = process.argv[2] ?? join(tmpdir(), 'm0-ui');
 mkdirSync(OUT, { recursive: true });
 const VER = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
-let html = getWebviewHtml('abc', 'vscode-resource:', VER);
+let html = getWebviewHtml('abc', 'vscode-resource:', VER, getLang());
 const stub = `<script nonce="abc">window.__st={};window.acquireVsCodeApi=()=>({postMessage:(m)=>{(window.__posted=window.__posted||[]).push(m)},getState:()=>window.__st,setState:(s)=>{window.__st=s}});</script>`;
 html = html.replace('<body>', '<body>' + stub);
 // Seit 0.13.3 öffnet die Seite mit der Startseite; die Prüfskripte erwarten den Hardwareaufbau.

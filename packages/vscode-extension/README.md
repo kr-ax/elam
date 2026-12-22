@@ -8,6 +8,9 @@ Signale, Pins, Timer, MQTT und den Prozessor. Im Versuchsaufbau steckt man eigen
 
 **Befehle:** ELAM: Simulator öffnen · ELAM: Neuen Versuchsaufbau anlegen
 
-Handbuch, Vorlagen und Quelltext: https://github.com/kr-ax/elam
+**English:** ELAM simulates the NUCLEO-C031C6 board in VS Code. The button with the globe at the bottom left switches the interface to
+English. More: https://github.com/kr-ax/elam/blob/main/README.en.md
+
+Handbuch (deutsch und englisch), Vorlagen und Quelltext: https://github.com/kr-ax/elam
 
 MIT-Lizenz, Copyright (c) 2026 Alexander Kramer (siehe `LICENSE.md`). Fremdcode in den Musterlösungen: `THIRD-PARTY-NOTICES.md`.

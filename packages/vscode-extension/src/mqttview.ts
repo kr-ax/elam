@@ -35,7 +35,7 @@ export const MQTT_CSS = `
   .mqlist tr { cursor: pointer; }
   .mqlist tr:hover td { background: rgba(74,163,255,.08); }
   .mqlist tr.sel td { background: rgba(74,163,255,.22); }
-  .mqlist thead th { position: sticky; top: 0; background: var(--vscode-editor-background); }
+  .mqlist thead th { position: sticky; top: 0; z-index: 1; opacity: 1; background: var(--vscode-editor-background); }
   .mqdet { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; align-items: flex-start; }
   .mqtree { flex: 1 1 380px; min-width: 300px; }
   .mqtree .sec { font-weight: 600; margin: 8px 0 2px; }

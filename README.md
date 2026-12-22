@@ -1,11 +1,13 @@
 # ELAM – Educational Lab for Automation and Microcontrollers
 
+🌐 [English](README.en.md)
+
 ELAM ist eine Erweiterung für Visual Studio Code, die Programme für das Board **NUCLEO-C031C6**
 (STM32C031C6, Arm Cortex-M0+) simuliert, ganz ohne echte Platine. Den Sketch schreibt man mit dem Arduino-Framework
 (STM32duino) in **PlatformIO** oder in der **Arduino IDE**, baut ihn und sieht in ELAM, was der Mikrocontroller und die
-angeschlossene Hardware damit tun. Die Oberfläche ist auf Deutsch.
+angeschlossene Hardware damit tun. Die Oberfläche gibt es auf Deutsch und Englisch.
 
-> ⬇️ **Download:** [**elam-0.24.0.vsix**](https://github.com/kr-ax/elam/raw/main/download/elam-0.24.0.vsix) ·
+> ⬇️ **Download:** [**elam-0.25.0.vsix**](https://github.com/kr-ax/elam/raw/main/download/elam-0.25.0.vsix) ·
 > Vorlagen: [PlatformIO](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-blinkly.zip) ·
 > [Arduino IDE](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-arduino.zip) ·
 > [Versuchsaufbau mit LCD](https://github.com/kr-ax/elam/raw/main/download/elam-aufbau-lcd.zip)
@@ -40,7 +42,7 @@ angeschlossene Hardware damit tun. Die Oberfläche ist auf Deutsch.
 
 ## Installation
 
-1. [elam-0.24.0.vsix](https://github.com/kr-ax/elam/raw/main/download/elam-0.24.0.vsix) herunterladen.
+1. [elam-0.25.0.vsix](https://github.com/kr-ax/elam/raw/main/download/elam-0.25.0.vsix) herunterladen.
 2. In VS Code **Erweiterungen → ⋯ → Aus VSIX installieren …** wählen.
 3. Vorlage öffnen, Programm bauen, dann `aufbau.elam` doppelklicken (oder **ELAM: Simulator öffnen**) und **▶** drücken.
    ELAM findet die Firmware selbst und lädt sie nach jedem Bauen neu.

@@ -2,6 +2,19 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.25.0 – 2026-12-23
+
+- **Deutsch und Englisch:** Der Knopf mit der Weltkugel unten in der linken Leiste schaltet die ganze Oberfläche um: Lernsituationen,
+  Beobachten, Prozessor, Versuchsaufbau, Bauteilbeschreibungen und Befehlspalette. Die Simulation läuft dabei weiter. ELAM startet
+  auf Deutsch und merkt sich die Wahl (Einstellung `m0plus.language`).
+- **Codes auf Englisch:** Beispielcodes der Bauteile, Quelltexte der Musterlösungen (`loesungen/quellen/en`) und Vorlagen
+  (`sketches/template-blinkly`, `sketches/template-arduino`). Übersetzt sind Kommentare und Ausgaben, die Variablennamen bleiben.
+- **Englisches Handbuch** `docs/ELAM-Manual.pdf` (Quelle `docs/ELAM-Manual.odt`) mit englischen Bildern und ein **englisches README**.
+- Deutsches Handbuch: Hinweis auf den Sprachknopf, Bilder erneuert.
+- **Fehler behoben:** Beim Wechsel zu einem Aufbau mit LM75 oder BH1750, während ein anderer lief, brach das Zeichnen ab. In der linken
+  Leiste blieb der alte Name stehen. Im Bereich MQTT schien in der Paketliste die Zeit durch die Kopfzeile.
+- Markierte Felder in Codespeicher, Stack und MQTT-Paket bleiben stehen, solange sich der Stand nicht ändert.
+
 ## 0.24.0 – 2026-12-22
 
 - **5 neue Bauteile im Versuchsaufbau** (jetzt 41): Schieberegister 74HC165 (8 Eingänge), A/D-Wandler MCP3008,

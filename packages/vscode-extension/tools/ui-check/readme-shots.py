@@ -1,13 +1,16 @@
 # Bilder für README.md (seit 0.18.1): dunkles Theme, 1280 × 860.
 # Vorher: node tools/ui-check/gen.ts D && node tools/ui-check/gen-{timing,weather,readme}.ts D …
 # Aufruf: M0_UI=D python3 tools/ui-check/readme-shots.py ../../docs/bilder
+# Englisch: ../../docs/bilder/en en (vorher gen-readme.ts … en)
 import json, os, sys, tempfile
 from playwright.sync_api import sync_playwright
 
 OUT = os.environ.get('M0_UI', os.path.join(tempfile.gettempdir(), 'm0-ui'))
 DST = sys.argv[1]
+EN = sys.argv[2:] == ['en']; PRE = 'readme-en-' if EN else 'readme-'
+os.makedirs(DST, exist_ok=True)
 J = lambda n: json.load(open(os.path.join(OUT, n)))
-TS, SN, WX, LCD = J('timing-snaps.json'), J('snaps.json'), J('weather-snaps.json'), J('readme-lcd.json')
+TS, SN, WX, LCD = J('timing-snaps.json'), J('snaps.json'), J('weather-snaps.json'), J(PRE + 'lcd.json')
 SOL = ['blinkly', 'ampel', 'wassertank', 'bahnuebergang', 'wetterstation-mqtt']
 errors = []
 
@@ -15,6 +18,7 @@ def new(page='page_dark.html', w=1280, h=860):
     pg = B.new_page(viewport={'width': w, 'height': h})
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto('file://' + os.path.join(OUT, page))
+    if EN: pg.evaluate('() => window.postMessage({ type: "lang", lang: "en" }, "*")'); pg.wait_for_timeout(80)
     return pg
 
 def state(pg, s, f='firmware.elf', sv='1'):
@@ -38,7 +42,7 @@ with sync_playwright() as P:
     pg.click('#nav-pins'); pg.evaluate("n => chipSelect(n)", 'PA5'); state(pg, SN['blink']); shot(pg, 'pins')
 
     # Geteilte Ansicht: I2C-Ampel und Signale mit Bytes
-    I2C = J('readme-i2c.json')
+    I2C = J(PRE + 'i2c.json')
     pg = new(w=1600, h=860); pg.select_option('#scenario', 'i2c-ampel')
     for s in I2C: state(pg, s)
     pg.click('#nav-sketch'); pg.wait_for_timeout(200)
@@ -59,7 +63,7 @@ with sync_playwright() as P:
     pg.select_option('#scenario', 'aufbau:aufbau.elam'); pg.wait_for_timeout(150)
     state(pg, dict(LCD['snap'], state='paused')); pg.wait_for_timeout(150)
     pg.click('#ae-tb .ae-editbtn'); pg.wait_for_timeout(150)
-    pg.click('#ae-tb button[data-tip="Ganzen Aufbau einpassen"]'); pg.wait_for_timeout(150)
+    pg.click('#ae-tb button[data-tip="' + ('Fit the whole circuit' if EN else 'Ganzen Aufbau einpassen') + '"]'); pg.wait_for_timeout(150)
     r = pg.locator('#stage .ae-part[data-id="LCD1"]').bounding_box(); pg.mouse.click(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2)
     pg.wait_for_timeout(300); pg.screenshot(path=os.path.join(DST, 'versuchsaufbau.png')); print('ok   versuchsaufbau')
     B.close()
