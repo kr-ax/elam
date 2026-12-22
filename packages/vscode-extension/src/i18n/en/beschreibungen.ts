@@ -2,7 +2,6 @@
  *  Kurze Wörter, die auch in den Zeichnungen vorkommen, stehen in szenen.ts. */
 export const BESCHREIBUNGEN: Readonly<Record<string, string>> = {
   // mehrfach verwendet
-  'Hinweis': 'Note',
   'Datenblatt': 'Datasheet',
   'Bedienung': 'Operation',
   'Beispiele': 'Examples',
@@ -78,7 +77,6 @@ export const BESCHREIBUNGEN: Readonly<Record<string, string>> = {
   'Übliche Schrittmotoren haben {0} Schritte je Umdrehung ({1}°); das Prinzip ist dasselbe.': 'Typical stepper motors have {0} steps per revolution ({1}°); the principle is the same.',
   'Vollschritt-Folge (je eine Spule bestromt)': 'Full-step sequence (one coil energized at a time)',
   'Schritt': 'Step',
-  'Strom': 'Current',
   'Rotor (Nordpol)': 'Rotor (north pole)',
   '0° (oben)': '0° (up)',
   '90° (rechts)': '90° (right)',

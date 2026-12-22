@@ -1566,7 +1566,8 @@ ${CONSOLE_JS}
       const inputs = inputLevels, keep = updaters.map((u) => (u.keep ? u.keep() : null));
       if (m.aufbau) { AE_LIB = m.aufbau.lib || AE_LIB; aufbauList(m.aufbau.list || [], null); }
       const s = DATA.scenarios.find((q) => q.id === curScenario);
-      if (!isAe(s)) { render(s); navScenario(s); updaters.forEach((u, i) => { if (keep[i]) u.restore(keep[i]); }); }
+      if (!isAe(s)) { render(s); navScenario(s); }
+      updaters.forEach((u, i) => { if (keep[i] && u.restore) u.restore(keep[i]); });
       inputLevels = inputs;
       RELANG.forEach((f) => f());
       T.dirty = true;

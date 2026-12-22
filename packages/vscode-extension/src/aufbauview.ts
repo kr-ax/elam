@@ -109,6 +109,7 @@ export const AUFBAU_CSS = String.raw`
   #ae-lib h4 { margin: 8px 0 4px; font-size: .8em; letter-spacing: .5px; opacity: .85; color: var(--ae-libt); }
   #ae-lib .ae-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
   #ae-lib .ae-tile { background: var(--ae-tile); border: 1px solid var(--ae-tileb); border-radius: 6px; padding: 2px 2px 4px; text-align: center; cursor: grab; user-select: none; color: var(--ae-tilet); font-size: 10.5px; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
+  html[lang=en] #ae-lib .ae-tile { padding: 2px 0 4px; }   /* „Potentiometer“ passt in eine Zeile */
   #ae-lib .ae-tile:hover { border-color: #4ea1f3; }
   #ae-lib .ae-tile svg { display: block; margin: 0 auto; width: 64px; height: 46px; pointer-events: none; }
   #ae-lib input { width: 100%; box-sizing: border-box; margin-bottom: 4px; }
@@ -170,13 +171,17 @@ export const AUFBAU_JS = String.raw`
   try { const st0 = vscode.getState() || {}; AE.flow = !!st0.aeFlow; if (st0.aeZoom2) AE.zoom = Math.max(0.2, Math.min(4, Number(st0.aeZoom2) || 0)); if (st0.aeLib === false) AE.libOpen = false; } catch (x) {}
   const AE_HI = '#f97316', AE_LO = '#3b82f6', AE_MID = '#a855f7', AE_OFF = '#6b7280', AE_SHORT = '#ef4444';
   const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', hc165: 'IC', mcp3008: 'IC', hct125: 'IC', max7219: 'MX', spule: 'L', pcf8574: 'IC', tlc555: 'IC', kondensator: 'C', dip8: 'S', endschalter: 'ES', gabel: 'GL', pir: 'BM', drehgeber: 'DG', ultraschall: 'US', lcd1602: 'LCD', bc547: 'T', diode: 'D', motor: 'M', drv8833: 'IC', schrittmotor: 'SM', lm75: 'TS', bh1750: 'LS', ds3231: 'RTC', at24c02: 'IC' };
+  // Namen neuer Bauteile auf Englisch, wo die deutsche Abkürzung nicht passt (Verteiler: wie newAufbauText)
+  const AE_PREFIX_EN = { verteiler: 'PR', endschalter: 'LSW', gabel: 'OPT', pir: 'PIR', drehgeber: 'ENC' };
   const AE_DEFAULT = { widerstand: { ohm: 220 }, led: { farbe: 'rot' }, poti: { ohm: 10000, start: 50 }, verteiler: { laenge: 600 }, ldr: { hell: 50 }, tmp36: { temperatur: 20 }, siebenseg: { farbe: 'rot', gemeinsam: 'kathode' }, lcd1602: { adresse: '0x27' }, kondensator: { uf: 10 }, spule: { mh: 10 }, pir: { halte: 3 }, ultraschall: { abstand: 20 }, lm75: { temperatur: 20, adresse: '0x48' }, bh1750: { lux: 300 }, ds3231: { startzeit: 'pc' } };
-  const AE_MODE = { input: 'Eingang', output: 'Ausgang', af: 'Alternativfunktion', analog: 'Analog' };
+  const aeMode = (m) => ({ input: TR('Eingang'), output: TR('Ausgang'), af: TR('Alternativfunktion'), analog: TR('Analog') })[m];
+  // Kennungen im Zustand der Bauteile (data-val), nirgends angezeigt
+  const AE_NV = 'nicht versorgt', AE_NB = 'nicht am I2C-Bus';
   function aeNum(x, d) { const n = Number(x); return isFinite(n) ? n : d; }
-  const AE_NET_WORD = { high: 'HIGH', low: 'LOW', mid: 'Zwischenpegel', kurz: 'Kurzschluss!', offen: 'offen (kein fester Pegel)' };
+  const aeNetWord = (st) => ({ high: 'HIGH', low: 'LOW', mid: TR('Zwischenpegel'), kurz: TR('Kurzschluss!'), offen: TR('offen (kein fester Pegel)') })[st] || st;
   function aeLevelText(p) {
     if (p.pwm) return 'PWM ' + (p.pwm.hz >= 1000 ? (p.pwm.hz / 1000).toFixed(2).replace('.', DEC) + ' kHz' : Math.round(p.pwm.hz) + ' Hz') + ' · ' + Math.round(p.pwm.duty * 100) + ' %';
-    if (p.mode === 'analog') return p.v === null ? 'offen' : p.v.toFixed(2).replace('.', DEC) + ' V';
+    if (p.mode === 'analog') return p.v === null ? TR('offen') : p.v.toFixed(2).replace('.', DEC) + ' V';
     return p.level ? 'HIGH' : 'LOW';
   }
   function aeClone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -326,7 +331,7 @@ export const AUFBAU_JS = String.raw`
     const keepScroll = AE.scroll.slice();
     if (!A || !A.render) {
       box.classList.remove('ae-edit');
-      text(g, 500, 60, 'Aufbau-Datei nicht lesbar', 18, '#fca5a5', 700);
+      text(g, 500, 60, TR('Aufbau-Datei nicht lesbar'), 18, '#fca5a5', 700);
       (A && A.errors || []).slice(0, 14).forEach((e, i) => text(g, 20, 100 + i * 22, e, 13, '#e8edf5', 400, 'start'));
       return { update() {}, init() { post('scene', { id: null }); } };
     }
@@ -398,9 +403,9 @@ export const AUFBAU_JS = String.raw`
       const d = document.createElement('div'); d.className = 'ae-bub' + (pinned[id] ? ' pin' : ''); d.setAttribute('data-b', id);
       const btn = (cls, label, html, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.setAttribute('aria-label', label); b.title = label; b.innerHTML = html; if (fn) b.onclick = fn; return b; };
       const h = document.createElement('div'); h.className = 'bh'; d.appendChild(h);
-      h.appendChild(btn('bv', 'Festhalten', '<b></b><small></small>', () => bubPin(id)));
-      if (p.typ === 'at24c02') h.appendChild(btn('bi', 'Inhalt ansehen', '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M4 14.5h16M10 10v9"/></svg>', () => { const r = P.g.getBoundingClientRect(); AE.hex = { key: part.key, id: id, x: r.left, y: r.top }; hexShow(); }));
-      h.appendChild(btn('bi', 'Beschreibung', FTB_ICON.info, () => post('partInfo', { typ: p.typ })));
+      h.appendChild(btn('bv', TR('Festhalten'), '<b></b><small></small>', () => bubPin(id)));
+      if (p.typ === 'at24c02') h.appendChild(btn('bi', TR('Inhalt ansehen'), '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M4 14.5h16M10 10v9"/></svg>', () => { const r = P.g.getBoundingClientRect(); AE.hex = { key: part.key, id: id, x: r.left, y: r.top }; hexShow(); }));
+      h.appendChild(btn('bi', TR('Beschreibung'), FTB_ICON.info, () => post('partInfo', { typ: p.typ })));
       // Taste gedrückt halten wiederholt den Schritt
       const rep = (label, sign, up) => {
         const b = btn('bi', label, sign); let t = 0;
@@ -412,15 +417,15 @@ export const AUFBAU_JS = String.raw`
       };
       if (P.ctl) {
         const r = document.createElement('div'); r.className = 'bs';
-        r.appendChild(rep(P.ctl.turn ? 'Links drehen' : 'Kleiner', P.ctl.turn ? '↺' : '−', false));
+        r.appendChild(rep(P.ctl.turn ? TR('Links drehen') : TR('Kleiner'), P.ctl.turn ? '↺' : '−', false));
         if (!P.ctl.turn) {
-          const x = document.createElement('input'); x.type = 'range'; x.min = 0; x.max = 1000; x.step = 1; x.setAttribute('aria-label', 'Wert');
+          const x = document.createElement('input'); x.type = 'range'; x.min = 0; x.max = 1000; x.step = 1; x.setAttribute('aria-label', TR('Wert'));
           x.oninput = () => P.ctl.set(x.value / 1000);
           x.onkeydown = (e) => { const up = e.key === 'ArrowUp' || e.key === 'ArrowRight'; if (up || e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); P.ctl.go(up); } };
           x.onpointerdown = () => { P.slide = true; }; x.onpointerup = x.onpointercancel = () => { P.slide = false; if (!d.matches(':hover')) bubLeave(id); };
           r.appendChild(x);
         }
-        r.appendChild(rep(P.ctl.turn ? 'Rechts drehen' : 'Größer', P.ctl.turn ? '↻' : '+', true));
+        r.appendChild(rep(P.ctl.turn ? TR('Rechts drehen') : TR('Größer'), P.ctl.turn ? '↻' : '+', true));
         d.appendChild(r);
       }
       d.addEventListener('pointerenter', () => { if (bubHov === id) clearTimeout(AE.bubT); });
@@ -432,7 +437,7 @@ export const AUFBAU_JS = String.raw`
     /** Text aus dem Zustand: Adresse und Name klein, der Rest ist der Wert */
     function bubFill(id) {
       const d = bubEl(id), P = parts[id]; if (!d) return;
-      const w = (P.g.getAttribute('data-val') || '').split(' · ').filter((t) => t && t.indexOf('nicht ') !== 0);
+      const w = (P.g.getAttribute('data-val') || '').split(' · ').filter((t) => t && t !== AE_NV && t !== AE_NB);
       const adr = w.filter((t) => /^(I2C )?0x/.test(t)).map((t) => '0x' + t.replace(/^.*0x/, '').toUpperCase()), v = w.filter((t) => !/^(I2C )?0x/.test(t)).join(' · ').replace(/^(🌡|☀|🕒|♪) /u, '');
       const nm = (P.p.label || id).replace(id + ' ', '');
       const b = d.querySelector('.bv'); b.classList.toggle('lang', v.length > 14);
@@ -469,7 +474,7 @@ export const AUFBAU_JS = String.raw`
         h.classList.add('ae-click');
         const k = Number(h.getAttribute('data-k'));
         h.addEventListener('click', () => { if (!editing()) post('sceneParam', { name: 'd' + p.idx, value: 2 * k + (P.dip && P.dip[k] ? 0 : 1) }); });
-        el('title', {}, h).textContent = 'Schalter ' + k + ': klicken zum Umschalten';
+        el('title', {}, h).textContent = TR('Schalter {0}: klicken zum Umschalten', k);
       });
       if (p.typ === 'endschalter' || p.typ === 'gabel') {
         pg.classList.add('ae-click');
@@ -562,7 +567,7 @@ export const AUFBAU_JS = String.raw`
     }
     if (b1) {
       b1.style.cursor = 'pointer';
-      const t1 = document.createElementNS('http://www.w3.org/2000/svg', 'title'); t1.textContent = 'B1 USER: gedrückt = PC13 an GND (im Sketch INPUT_PULLUP)'; b1.appendChild(t1);
+      const t1 = document.createElementNS('http://www.w3.org/2000/svg', 'title'); t1.textContent = TR('B1 USER: gedrückt = PC13 an GND (im Sketch INPUT_PULLUP)'); b1.appendChild(t1);
       // Seit 0.18.0: gedrückt bleibt B1, bis die Maustaste irgendwo losgelassen wird (window-pointerup). Zustandsmeldungen
       // oder ein Neuaufbau der Zeichnung während des Haltens ändern daran nichts (AE.b1Held überlebt den Neuaufbau).
       const press = (on) => {
@@ -580,7 +585,7 @@ export const AUFBAU_JS = String.raw`
     }
     if (b2) {
       b2.style.cursor = 'pointer';
-      const t2 = document.createElementNS('http://www.w3.org/2000/svg', 'title'); t2.textContent = 'B2 RESET: Controller neu starten'; b2.appendChild(t2);
+      const t2 = document.createElementNS('http://www.w3.org/2000/svg', 'title'); t2.textContent = TR('B2 RESET: Controller neu starten'); b2.appendChild(t2);
       b2.addEventListener('click', () => { if (!editing()) post('reset'); });
       b2.addEventListener('pointerdown', (e) => { if (e.button === 0 && !editing()) aeBtnDown(b2, true); });
       ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => b2.addEventListener(t, () => aeBtnDown(b2, false)));
@@ -598,53 +603,53 @@ export const AUFBAU_JS = String.raw`
       if (cls) b.className = cls;
       b.onclick = fn; tb.appendChild(b); return b;
     };
-    const docBtn = tbBtn('tag', 'Name und Aufgabe', () => { const r = docBtn.getBoundingClientRect(); AE.ctx = { kind: 'aufbau', ref: part.key, x: r.left, y: r.bottom + 4 }; openCtx(); }, 'ae-docbtn');
-    const editBtn = tbBtn(editing() ? 'done' : 'edit', editing() ? 'Bearbeiten beenden' : 'Versuchsaufbau bearbeiten (hält die Simulation an)', () => {
+    const docBtn = tbBtn('tag', TR('Name und Aufgabe'), () => { const r = docBtn.getBoundingClientRect(); AE.ctx = { kind: 'aufbau', ref: part.key, x: r.left, y: r.bottom + 4 }; openCtx(); }, 'ae-docbtn');
+    const editBtn = tbBtn(editing() ? 'done' : 'edit', editing() ? TR('Bearbeiten beenden') : TR('Versuchsaufbau bearbeiten (hält die Simulation an)'), () => {
       if (!editing() && running) post('pause');
       AE.edit = !editing(); AE.sel = null; AE.tool = 'select'; AE.ctx = null;
       choose(curScenario);
     }, 'ae-editbtn ae-main');
     tb.insertBefore(editBtn, docBtn);
-    const saveAsBtn = tbBtn('saveas', 'Speichern unter … (Kopie, z. B. als Vorlage)', () => post('aufbauSaveAs', { key: part.key }), 'ae-saveasbtn');
-    const openBtn = tbBtn('open', 'Versuchsaufbau öffnen … (z. B. eine Vorlage)', () => post('aufbauOpen'), 'ae-openbtn');
+    const saveAsBtn = tbBtn('saveas', TR('Speichern unter … (Kopie, z. B. als Vorlage)'), () => post('aufbauSaveAs', { key: part.key }), 'ae-saveasbtn');
+    const openBtn = tbBtn('open', TR('Versuchsaufbau öffnen … (z. B. eine Vorlage)'), () => post('aufbauOpen'), 'ae-openbtn');
     tb.insertBefore(openBtn, docBtn.nextSibling);
     tb.insertBefore(saveAsBtn, openBtn.nextSibling);
-    const delAufbauBtn = tbBtn('delaufbau', A.mem ? 'Versuchsaufbau schließen …' : 'Versuchsaufbau löschen …', () => post('aufbauDelete', { key: part.key }), 'ae-delbtn');
+    const delAufbauBtn = tbBtn('delaufbau', A.mem ? TR('Versuchsaufbau schließen …') : TR('Versuchsaufbau löschen …'), () => post('aufbauDelete', { key: part.key }), 'ae-delbtn');
     tb.insertBefore(delAufbauBtn, saveAsBtn.nextSibling);
     let selBtn = null, wireBtn = null, textBtn = null, rotBtn = null, delBtn = null, undoBtn = null, libBtn = null;
     if (editing()) {
       sep();
       // seit 0.21.0 keine Taste „Auswählen und verschieben“ mehr: Auswählen ist der Grundzustand, Bauteile lassen sich in
       // jedem Werkzeug ziehen; Verdrahten/Text noch einmal anklicken oder Esc schaltet zurück
-      wireBtn = tbBtn('wire', 'Verdrahten (W, Esc beendet)', () => setTool(AE.tool === 'wire' ? 'select' : 'wire'));
-      textBtn = tbBtn('text', 'Beschriftung setzen (T, Esc beendet)', () => setTool(AE.tool === 'text' ? 'select' : 'text'));
+      wireBtn = tbBtn('wire', TR('Verdrahten (W, Esc beendet)'), () => setTool(AE.tool === 'wire' ? 'select' : 'wire'));
+      textBtn = tbBtn('text', TR('Beschriftung setzen (T, Esc beendet)'), () => setTool(AE.tool === 'text' ? 'select' : 'text'));
       sep();
-      rotBtn = tbBtn('rotate', 'Drehen um 90° (R)', () => rotateSel());
+      rotBtn = tbBtn('rotate', TR('Drehen um 90° (R)'), () => rotateSel());
       // seit 0.20.0 kein Papierkorb mehr in der Menüleiste: Löschen über die Leiste am Bauteil, das Kontextmenü oder Entf
-      undoBtn = tbBtn('undo', 'Rückgängig (Strg+Z)', () => undo());
+      undoBtn = tbBtn('undo', TR('Rückgängig (Strg+Z)'), () => undo());
       sep();
-      libBtn = tbBtn('lib', 'Bauteilbibliothek ein-/ausblenden (B)', () => toggleLib());
+      libBtn = tbBtn('lib', TR('Bauteilbibliothek ein-/ausblenden (B)'), () => toggleLib());
       libBtn.classList.toggle('on', AE.libOpen);
     }
     sep();
-    tbBtn('zout', 'Verkleinern (Strg + Mausrad)', () => aeSetZoom(AE.zoom / 1.25));
-    const zl = tbBtn('fit', '', () => aeSetZoom(1), 'ae-zoom'); zl.id = 'ae-zoomlbl'; zl.setAttribute('data-tip', 'Zoom 100 % (Originalgröße)'); zl.textContent = Math.round((AE.zoom || 1) * 100) + ' %';
-    tbBtn('zin', 'Vergrößern (Strg + Mausrad)', () => aeSetZoom(AE.zoom * 1.25));
-    tbBtn('fit', 'Ganzen Aufbau einpassen', () => aeFit());
+    tbBtn('zout', TR('Verkleinern (Strg + Mausrad)'), () => aeSetZoom(AE.zoom / 1.25));
+    const zl = tbBtn('fit', '', () => aeSetZoom(1), 'ae-zoom'); zl.id = 'ae-zoomlbl'; zl.setAttribute('data-tip', TR('Zoom 100 % (Originalgröße)')); zl.textContent = Math.round((AE.zoom || 1) * 100) + ' %';
+    tbBtn('zin', TR('Vergrößern (Strg + Mausrad)'), () => aeSetZoom(AE.zoom * 1.25));
+    tbBtn('fit', TR('Ganzen Aufbau einpassen'), () => aeFit());
     sep();
-    const flowBtn = tbBtn('flow', 'Stromfluss zeigen (gelbe Punkte)', () => { AE.flow = !AE.flow; flowBtn.classList.toggle('on', AE.flow); saveState({ aeFlow: AE.flow }); if (lastS) update(lastOut, lastS); }, 'ae-flowbtn');
+    const flowBtn = tbBtn('flow', TR('Stromfluss zeigen (gelbe Punkte)'), () => { AE.flow = !AE.flow; flowBtn.classList.toggle('on', AE.flow); saveState({ aeFlow: AE.flow }); if (lastS) update(lastOut, lastS); }, 'ae-flowbtn');
     flowBtn.classList.toggle('on', AE.flow);
-    tbBtn('pins', 'Pins in Sketch übernehmen (Konstanten in src/main.cpp bzw. Sketch.ino)', () => post('aufbauPins', { key: part.key }), 'tip-r ae-pinsbtn');
+    tbBtn('pins', TR('Pins in Sketch übernehmen (Konstanten in src/main.cpp bzw. Sketch.ino)'), () => post('aufbauPins', { key: part.key }), 'tip-r ae-pinsbtn');
     // seit 0.20.0 ohne Hinweistext rechts in der Menüleiste (Bedienung steht im Handbuch); das Element bleibt unsichtbar
     const status = document.createElement('span'); status.className = 'ae-status';
     // ohne Projekt bzw. außerhalb des Projekts: nur im Speicher, gespeichert wird mit „Speichern unter …“ (seit 0.17.6)
     if (A.mem) {
       const un = document.createElement('span'); un.className = 'ae-unsaved' + (A.dirty ? ' dirty' : '');
-      un.textContent = A.dirty ? '● nicht gespeichert' : '✓ gespeichert' + (A.saved ? ' in ' + A.saved : '');
-      un.title = 'Dieser Versuchsaufbau liegt nicht im geöffneten Projekt. Gespeichert wird nur mit „Speichern unter …“.';
+      un.textContent = A.dirty ? TR('● nicht gespeichert') : A.saved ? TR('✓ gespeichert in {0}', A.saved) : TR('✓ gespeichert');
+      un.title = TR('Dieser Versuchsaufbau liegt nicht im geöffneten Projekt. Gespeichert wird nur mit „Speichern unter …“.');
       tb.appendChild(un);
       saveAsBtn.classList.toggle('on', !!A.dirty);
-      saveAsBtn.setAttribute('data-tip', 'Speichern unter … (nicht im Projekt: nur so wird gespeichert)');
+      saveAsBtn.setAttribute('data-tip', TR('Speichern unter … (nicht im Projekt: nur so wird gespeichert)'));
     }
 
     // ---------- Prüfleiste (unter dem Aufbau), Pins live und Bedienung (im Beschreibungsfeld) ----------
@@ -661,14 +666,14 @@ export const AUFBAU_JS = String.raw`
       const s = document.createElement('summary'); s.textContent = title; d.appendChild(s);
       info.appendChild(d); return d;
     };
-    const pinsBox = mkDet('pins', 'Pins live: Pegel, Werte und Ströme');
+    const pinsBox = mkDet('pins', TR('Pins live: Pegel, Werte und Ströme'));
     // seit 0.20.0: „Bedienung“ steht nur noch im Handbuch (Kapitel 5)
     let lastBar = '', lastPins = '';
     const AE_TRI = '<svg class="tri" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 21h21z" fill="#f2b705" stroke="#8a5a00" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 9v5.5" stroke="#3b2a00" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.3" fill="#3b2a00"/></svg>';
     const AE_OK = '<svg class="tri" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1f9d55"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const AE_ERR = '<svg class="tri" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#e5534b"/><path d="M8.5 8.5l7 7m0-7-7 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>';
     const AE_INF = '<svg class="tri" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#3b82f6"/><path d="M12 11v6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.4" r="1.4" fill="#fff"/></svg>';
-    const LV = { fehler: ['✖ Fehler', 'Fehler'], warnung: ['! Warnung', 'Warnung'], hinweis: ['i Hinweis', 'Hinweis'] };
+    const LV = { fehler: '✖ ' + TR('Fehler'), warnung: '! ' + TR('Warnung'), hinweis: 'i ' + TR('Hinweis') };
     function showBar(probs) {
       const key = JSON.stringify(probs);
       if (key === lastBar) return;
@@ -681,10 +686,10 @@ export const AUFBAU_JS = String.raw`
       // seit 0.21.0: zugeklappt nur Symbole mit Anzahl (✓ bzw. ✕ Fehler, ⚠ Warnungen, ⓘ Hinweise); Text im Tooltip, Details aufgeklappt
       const sum = document.createElement('summary');
       const parts = [];
-      if (n.fehler) parts.push(n.fehler + ' Fehler');
-      if (n.warnung) parts.push(n.warnung + (n.warnung === 1 ? ' Warnung' : ' Warnungen'));
-      if (n.hinweis) parts.push(n.hinweis + (n.hinweis === 1 ? ' Hinweis' : ' Hinweise'));
-      const label = 'Prüfung des Aufbaus: ' + (probs.length ? parts.join(', ') : 'in Ordnung');
+      if (n.fehler) parts.push(n.fehler === 1 ? TR('1 Fehler') : TR('{0} Fehler', n.fehler));
+      if (n.warnung) parts.push(n.warnung === 1 ? TR('1 Warnung') : TR('{0} Warnungen', n.warnung));
+      if (n.hinweis) parts.push(n.hinweis === 1 ? TR('1 Hinweis') : TR('{0} Hinweise', n.hinweis));
+      const label = TR('Prüfung des Aufbaus: {0}', probs.length ? parts.join(', ') : TR('in Ordnung'));
       sum.title = label; sum.setAttribute('aria-label', label);
       const ico = (svg, num, cls) => { const sp = document.createElement('span'); sp.className = 'pk-i ' + cls; sp.innerHTML = svg; if (num !== null) sp.appendChild(document.createTextNode(String(num))); sum.appendChild(sp); };
       if (!probs.length) ico(AE_OK, null, 'ok');
@@ -692,14 +697,14 @@ export const AUFBAU_JS = String.raw`
       if (n.warnung) ico(AE_TRI, n.warnung, 'w');
       if (n.hinweis) ico(AE_INF, n.hinweis, 'h');
       bar.appendChild(sum);
-      if (!probs.length) { const row = document.createElement('div'); row.className = 'ae-okrow'; row.textContent = 'Aufbau in Ordnung: kein Kurzschluss, LEDs mit Vorwiderstand, keine belegten Pins.'; bar.appendChild(row); }
+      if (!probs.length) { const row = document.createElement('div'); row.className = 'ae-okrow'; row.textContent = TR('Aufbau in Ordnung: kein Kurzschluss, LEDs mit Vorwiderstand, keine belegten Pins.'); bar.appendChild(row); }
       probs.forEach((p) => {
         const row = document.createElement('div'); row.className = 'ae-pr lv-' + p.level;
-        const lv = document.createElement('span'); lv.className = 'lv ' + p.level; lv.textContent = (LV[p.level] || ['', ''])[0]; row.appendChild(lv);
+        const lv = document.createElement('span'); lv.className = 'lv ' + p.level; lv.textContent = LV[p.level] || ''; row.appendChild(lv);
         const tx = document.createElement('div'); tx.textContent = p.text;
-        if (p.fix) { const fx = document.createElement('span'); fx.className = 'fx'; fx.textContent = 'So behebst du es: ' + p.fix; tx.appendChild(fx); }
+        if (p.fix) { const fx = document.createElement('span'); fx.className = 'fx'; fx.textContent = TR('So behebst du es: {0}', p.fix); tx.appendChild(fx); }
         row.appendChild(tx);
-        if (p.part) { const go = document.createElement('button'); go.type = 'button'; go.className = 'ae-go'; go.textContent = 'Zeigen ›'; go.title = (p.part === 'Platine' ? (p.pin || 'Platine') : p.part) + ' in der Zeichnung zeigen'; go.onclick = () => aeShow(p); row.appendChild(go); }
+        if (p.part) { const go = document.createElement('button'); go.type = 'button'; go.className = 'ae-go'; go.textContent = TR('Zeigen ›'); go.title = TR('{0} in der Zeichnung zeigen', p.part === 'Platine' ? p.pin || TR('Platine') : p.part); go.onclick = () => aeShow(p); row.appendChild(go); }
         else row.appendChild(document.createElement('span'));
         bar.appendChild(row);
       });
@@ -741,17 +746,17 @@ export const AUFBAU_JS = String.raw`
     }
     const pinsBody = document.createElement('div'); pinsBox.appendChild(pinsBody);
     function showPins(sc) {
-      const rows = (sc ? sc.pins : []).map((p) => [p.pin + ' · ' + (p.arduino || ''), AE_MODE[p.mode] + (p.mode === 'input' && p.pull !== 'none' ? ', Pull-' + (p.pull === 'up' ? 'up' : 'down') : ''), aeLevelText(p), p.ma === null ? '' : Math.abs(p.ma).toFixed(1).replace('.', DEC) + ' mA']);
+      const rows = (sc ? sc.pins : []).map((p) => [p.pin + ' · ' + (p.arduino || ''), aeMode(p.mode) + (p.mode === 'input' && p.pull !== 'none' ? ', Pull-' + (p.pull === 'up' ? 'up' : 'down') : ''), aeLevelText(p), p.ma === null ? '' : Math.abs(p.ma).toFixed(1).replace('.', DEC) + ' mA']);
       const key = JSON.stringify(rows);
       if (key === lastPins) return;
       lastPins = key;
       pinsBody.innerHTML = '';
       const h = document.createElement('div'); h.className = 'ae-legend';
-      h.innerHTML = '<span class="ae-c-hi">━ H = HIGH</span><span class="ae-c-lo">━ L = LOW</span><span class="ae-c-hi">╍ PWM</span><span class="ae-c-mid">━ ~ = dazwischen/analog</span><span class="ae-c-off">┄ offen</span><span class="ae-c-flow">• Strom</span>';
+      h.innerHTML = '<span class="ae-c-hi">━ H = HIGH</span><span class="ae-c-lo">━ L = LOW</span><span class="ae-c-hi">╍ PWM</span><span class="ae-c-mid">━ ~ = ' + TR('dazwischen/analog') + '</span><span class="ae-c-off">┄ ' + TR('offen') + '</span><span class="ae-c-flow">• ' + TR('Strom') + '</span>';
       pinsBody.appendChild(h);
-      if (!rows.length) { const n = document.createElement('p'); n.textContent = 'Werte erscheinen, sobald die Simulation läuft.'; pinsBody.appendChild(n); return; }
+      if (!rows.length) { const n = document.createElement('p'); n.textContent = TR('Werte erscheinen, sobald die Simulation läuft.'); pinsBody.appendChild(n); return; }
       const t = document.createElement('table'); t.className = 'ae-pins';
-      const hr = document.createElement('tr'); ['Pin', 'Modus', 'Wert', 'Strom'].forEach((x) => { const th = document.createElement('th'); th.textContent = x; hr.appendChild(th); }); t.appendChild(hr);
+      const hr = document.createElement('tr'); [TR('Pin'), TR('Modus'), TR('Wert'), TR('Strom')].forEach((x) => { const th = document.createElement('th'); th.textContent = x; hr.appendChild(th); }); t.appendChild(hr);
       rows.forEach((r) => { const tr = document.createElement('tr'); r.forEach((x) => { const td = document.createElement('td'); td.textContent = x; tr.appendChild(td); }); t.appendChild(tr); });
       pinsBody.appendChild(t);
     }
@@ -802,7 +807,7 @@ export const AUFBAU_JS = String.raw`
         const r = el('rect', { x: 9, y: -27, width: 62, height: 16, rx: 3, fill: '#1f2937', stroke: PROBE_COL, 'stroke-width': 1.2 }, G);
         const t = text(G, 15, -15.5, String(k + 1), 10.5, PROBE_COL, 700, 'start');
         const v = text(G, 26, -15.5, '', 10.5, '#f9fafb', 600, 'start');
-        el('title', {}, G).textContent = 'Messspitze ' + (k + 1) + ' · Rechtsklick: entfernen';
+        el('title', {}, G).textContent = TR('Messspitze {0} · Rechtsklick: entfernen', k + 1);
         G.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); probeDel(k); });
         G.addEventListener('pointerdown', (e) => { if (e.button === 0) e.stopPropagation(); });
         pr.r = r; pr.v = v; pr.t = t;
@@ -814,7 +819,7 @@ export const AUFBAU_JS = String.raw`
         const net = sc ? sc.netOf[pr.node] : undefined;
         const v = net === undefined ? null : sc.v[net];
         const st = net === undefined ? 'offen' : sc.nets[net];
-        const s = !live ? '' : st === 'kurz' ? '⚡' : v === null || v === undefined ? 'offen' : v.toFixed(2).replace('.', DEC) + ' V';
+        const s = !live ? '' : st === 'kurz' ? '⚡' : v === null || v === undefined ? TR('offen') : v.toFixed(2).replace('.', DEC) + ' V';
         pr.v.textContent = s;
         pr.r.setAttribute('width', s ? 22 + s.length * 6.2 : 17);
       });
@@ -830,18 +835,18 @@ export const AUFBAU_JS = String.raw`
     }
     function helpText() {
       [selBtn, wireBtn, textBtn].forEach((b) => { if (b) b.classList.remove('on'); });
-      if (!editing()) { status.textContent = running ? '' : 'Rechtsklick auf ein Bauteil: Infos'; return; }
+      if (!editing()) { status.textContent = running ? '' : TR('Rechtsklick auf ein Bauteil: Infos'); return; }
       const on = AE.tool === 'wire' ? wireBtn : AE.tool === 'text' ? textBtn : selBtn;
       if (on) on.classList.add('on');
-      status.textContent = AE.tool === 'wire' ? (wiring ? 'Knickpunkte setzen, Ziel-Pin anklicken · Esc bricht ab' : 'Start-Pin anklicken')
-        : AE.tool === 'text' ? 'Auf die Fläche klicken, um einen Text zu setzen'
-        : AE.sel && AE.sel.kind === 'wire' ? 'Punkte ziehen · Doppelklick entfernt Knick · Rechtsklick: Farbe'
-        : 'Ziehen = verschieben · Rechtsklick = Eigenschaften';
+      status.textContent = AE.tool === 'wire' ? (wiring ? TR('Knickpunkte setzen, Ziel-Pin anklicken · Esc bricht ab') : TR('Start-Pin anklicken'))
+        : AE.tool === 'text' ? TR('Auf die Fläche klicken, um einen Text zu setzen')
+        : AE.sel && AE.sel.kind === 'wire' ? TR('Punkte ziehen · Doppelklick entfernt Knick · Rechtsklick: Farbe')
+        : TR('Ziehen = verschieben · Rechtsklick = Eigenschaften');
     }
     function setTool(t) { AE.tool = t; wiring = null; ghostG.textContent = ''; if (t !== 'select') { AE.sel = null; showSel(); } helpText(); hitG.style.display = t === 'wire' ? '' : 'none'; }
     function toggleLib() { AE.libOpen = !AE.libOpen; saveState({ aeLib: AE.libOpen }); const l = $('ae-lib'); if (l) l.hidden = !AE.libOpen; if (libBtn) libBtn.classList.toggle('on', AE.libOpen); }
     function newId(typ) {
-      const pre = AE_PREFIX[typ] || 'X';
+      const pre = (LANG === 'en' && AE_PREFIX_EN[typ]) || AE_PREFIX[typ] || 'X';
       for (let n = 1; ; n++) { const id = pre + n; if (!A.config.bauteile.some((p) => p.id === id)) return id; }
     }
     /** Beine, die auf Steckbrett-Löchern liegen, mit unsichtbaren Drähten verbinden */
@@ -902,7 +907,7 @@ export const AUFBAU_JS = String.raw`
     function ftbShow(id, items, elx) {
       ftbClose();
       const rpG = elx || (parts[id] && parts[id].g); if (!rpG) return;
-      const f = document.createElement('div'); f.id = 'ae-ftb'; f.setAttribute('role', 'toolbar'); f.setAttribute('aria-label', 'Werkzeuge für ' + id);
+      const f = document.createElement('div'); f.id = 'ae-ftb'; f.setAttribute('role', 'toolbar'); f.setAttribute('aria-label', TR('Werkzeuge für {0}', id));
       items.forEach((it) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = it[3] || ''; b.title = it[1];
         b.innerHTML = FTB_ICON[it[0]]; const sp = document.createElement('span'); sp.textContent = it[1]; b.appendChild(sp);
@@ -930,7 +935,7 @@ export const AUFBAU_JS = String.raw`
       const lt = parts[id] && parts[id].lab; if (!lt) return;
       AE.sel = { kind: 'part', id: id }; showSel();
       lt.classList.add('ae-lab-hl');
-      status.textContent = 'Bezeichnung von ' + id + ' mit der Maus an die gewünschte Stelle ziehen';
+      status.textContent = TR('Bezeichnung von {0} mit der Maus an die gewünschte Stelle ziehen', id);
     }
     function labelDrag(e, id, lt) {
       if (!editing() || AE.tool !== 'select' || e.button !== 0) return;
@@ -950,13 +955,13 @@ export const AUFBAU_JS = String.raw`
       selG.textContent = ''; handleG.textContent = '';
       if (editing() && AE.sel && AE.sel.kind === 'part' && parts[AE.sel.id]) {
         const id = AE.sel.id;
-        ftbShow(id, [['prop', 'Eigenschaften …', () => ftbProps('part', id)], ['info', 'Beschreibung', () => { const p = cfgPart(id); if (p) post('partInfo', { typ: p.typ }); }],
-          ['rot', 'Drehen (R)', () => rotateSel(id)], ['lab', 'Bezeichnung', () => labelHint(id)], ['del', 'Löschen', () => deleteSel({ kind: 'part', id: id }), 'dg']]);
+        ftbShow(id, [['prop', TR('Eigenschaften …'), () => ftbProps('part', id)], ['info', TR('Beschreibung'), () => { const p = cfgPart(id); if (p) post('partInfo', { typ: p.typ }); }],
+          ['rot', TR('Drehen (R)'), () => rotateSel(id)], ['lab', TR('Bezeichnung'), () => labelHint(id)], ['del', TR('Löschen'), () => deleteSel({ kind: 'part', id: id }), 'dg']]);
       } else if (editing() && AE.sel && AE.sel.kind === 'wire' && wires[AE.sel.i] && wires[AE.sel.i].line) {
         const wi = AE.sel.i;
-        const items = [['prop', 'Farbe …', () => ftbProps('wire', wi)]];
-        if ((A.config.draehte[wi].punkte || []).length) items.push(['bend', 'Knicke weg', () => { const cfg = aeClone(A.config); cfg.draehte[wi].punkte = []; commit(cfg); }]);
-        items.push(['del', 'Löschen', () => deleteSel({ kind: 'wire', i: wi }), 'dg']);
+        const items = [['prop', TR('Farbe …'), () => ftbProps('wire', wi)]];
+        if ((A.config.draehte[wi].punkte || []).length) items.push(['bend', TR('Knicke weg'), () => { const cfg = aeClone(A.config); cfg.draehte[wi].punkte = []; commit(cfg); }]);
+        items.push(['del', TR('Löschen'), () => deleteSel({ kind: 'wire', i: wi }), 'dg']);
         ftbShow('wire' + wi, items, wires[wi].line);
       } else if (editing() || !$('ae-ftb') || !AE.ftbHover) ftbClose();
       if (!editing() || !AE.sel) { helpText(); return; }
@@ -1002,17 +1007,17 @@ export const AUFBAU_JS = String.raw`
         const a = pts[k], b = pts[k + 1];
         if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 20) continue;
         const h = el('circle', { class: 'ae-h ae-h-mid', cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2, r: 4 }, handleG);
-        el('title', {}, h).textContent = 'Ziehen: Knick einfügen bzw. Teilstück verschieben';
+        el('title', {}, h).textContent = TR('Ziehen: Knick einfügen bzw. Teilstück verschieben');
         h.addEventListener('pointerdown', (e) => handleDrag(e, W, pts, 'seg', k));
         ctxOn(h, 'wire', () => W.i);
       }
       pts.forEach((q, k) => {
         const end = k === 0 || k === n - 1;
         let h;
-        if (end) { h = el('circle', { class: 'ae-h ae-h-end', cx: q[0], cy: q[1], r: 5.5 }, handleG); el('title', {}, h).textContent = 'Ende auf einen anderen Pin ziehen'; }
+        if (end) { h = el('circle', { class: 'ae-h ae-h-end', cx: q[0], cy: q[1], r: 5.5 }, handleG); el('title', {}, h).textContent = TR('Ende auf einen anderen Pin ziehen'); }
         else {
           h = el('rect', { class: 'ae-h ae-h-pt', x: q[0] - 4.5, y: q[1] - 4.5, width: 9, height: 9, rx: 1.5 }, handleG);
-          el('title', {}, h).textContent = 'Knickpunkt ziehen · Doppelklick entfernt ihn';
+          el('title', {}, h).textContent = TR('Knickpunkt ziehen · Doppelklick entfernt ihn');
           h.addEventListener('dblclick', (e) => { e.stopPropagation(); const np = pts.slice(); np.splice(k, 1); saveWirePts(W.i, tidy(np)); });
         }
         h.addEventListener('pointerdown', (e) => handleDrag(e, W, pts, end ? (k === 0 ? 'from' : 'to') : 'pt', k));
@@ -1077,12 +1082,12 @@ export const AUFBAU_JS = String.raw`
     // ---------- Kontextmenü (Rechtsklick): Eigenschaften und Befehle ----------
     function ctxField(m, label, input) { const l = document.createElement('label'); l.appendChild(document.createTextNode(label)); l.appendChild(input); m.appendChild(l); return input; }
     function inputEl(type, value) { const i = document.createElement('input'); i.type = type; if (type === 'checkbox') i.checked = !!value; else i.value = value; return i; }
-    function selectEl(opts, value) { const s = document.createElement('select'); opts.forEach((o) => { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; s.appendChild(op); }); s.value = value; return s; }
+    function selectEl(opts, value) { const s = document.createElement('select'); opts.forEach((o) => { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1].replace(/(\d),(\d)/g, '$1' + DEC + '$2'); s.appendChild(op); }); s.value = value; return s; }
     function ctxItem(m, label, key, fn) { const d = document.createElement('div'); d.className = 'ae-ci'; d.setAttribute('role', 'menuitem'); const s = document.createElement('span'); s.textContent = label; d.appendChild(s); if (key) { const k = document.createElement('kbd'); k.textContent = key; d.appendChild(k); } d.onclick = () => fn(); m.appendChild(d); return d; }
     function ctxSep(m) { const d = document.createElement('div'); d.className = 'ae-cs'; m.appendChild(d); }
     function ctxHead(m, title, sub) { const d = document.createElement('div'); d.className = 'ae-ch'; d.textContent = title; if (sub) { const s = document.createElement('small'); s.textContent = sub; d.appendChild(s); } m.appendChild(d); }
     function partProps(m, p) {
-      const idIn = ctxField(m, 'Name', inputEl('text', p.id));
+      const idIn = ctxField(m, TR('Name'), inputEl('text', p.id));
       idIn.onchange = () => {
         const nid = idIn.value.trim();
         if (!/^[A-Za-z][A-Za-z0-9_]{0,11}$/.test(nid) || nid.toLowerCase() === 'platine' || A.config.bauteile.some((q) => q.id === nid)) { idIn.value = p.id; return; }
@@ -1092,103 +1097,103 @@ export const AUFBAU_JS = String.raw`
       };
       const set = (k, v) => { const cfg = aeClone(A.config); const q = cfg.bauteile.find((x) => x.id === p.id); q.eig = q.eig || {}; q.eig[k] = v; commit(cfg); };
       const e = p.eig || {};
-      if (p.typ === 'widerstand') { const s = ctxField(m, 'Widerstand', selectEl([[100, '100 Ω'], [150, '150 Ω'], [220, '220 Ω'], [330, '330 Ω'], [470, '470 Ω'], [680, '680 Ω'], [1000, '1 kΩ'], [2200, '2,2 kΩ'], [4700, '4,7 kΩ'], [10000, '10 kΩ'], [22000, '22 kΩ'], [47000, '47 kΩ'], [100000, '100 kΩ']], String(aeNum(e.ohm, 220)))); s.onchange = () => set('ohm', Number(s.value)); }
+      if (p.typ === 'widerstand') { const s = ctxField(m, TR('Widerstand'), selectEl([[100, '100 Ω'], [150, '150 Ω'], [220, '220 Ω'], [330, '330 Ω'], [470, '470 Ω'], [680, '680 Ω'], [1000, '1 kΩ'], [2200, '2,2 kΩ'], [4700, '4,7 kΩ'], [10000, '10 kΩ'], [22000, '22 kΩ'], [47000, '47 kΩ'], [100000, '100 kΩ']], String(aeNum(e.ohm, 220)))); s.onchange = () => set('ohm', Number(s.value)); }
       if (p.typ === 'kondensator') {
         const C = [[0.001, '1 nF'], [0.0047, '4,7 nF'], [0.01, '10 nF'], [0.047, '47 nF'], [0.1, '100 nF'], [0.47, '470 nF'], [1, '1 µF'], [4.7, '4,7 µF'], [10, '10 µF'], [47, '47 µF'], [100, '100 µF'], [470, '470 µF'], [1000, '1000 µF']], v = aeNum(e.uf, 10);
         if (!C.some((c) => c[0] === v)) C.push([v, String(v).replace('.', DEC) + ' µF']);
-        const s = ctxField(m, 'Kapazität', selectEl(C, String(v))); s.onchange = () => set('uf', Number(s.value));
+        const s = ctxField(m, TR('Kapazität'), selectEl(C, String(v))); s.onchange = () => set('uf', Number(s.value));
       }
       if (p.typ === 'spule') {
-        const s = ctxField(m, 'Induktivität', selectEl([[0.1, '100 µH'], [0.22, '220 µH'], [0.47, '470 µH'], [1, '1 mH'], [2.2, '2,2 mH'], [4.7, '4,7 mH'], [10, '10 mH'], [22, '22 mH'], [47, '47 mH'], [100, '100 mH']], String(aeNum(e.mh, 10)))); s.onchange = () => set('mh', Number(s.value));
+        const s = ctxField(m, TR('Induktivität'), selectEl([[0.1, '100 µH'], [0.22, '220 µH'], [0.47, '470 µH'], [1, '1 mH'], [2.2, '2,2 mH'], [4.7, '4,7 mH'], [10, '10 mH'], [22, '22 mH'], [47, '47 mH'], [100, '100 mH']], String(aeNum(e.mh, 10)))); s.onchange = () => set('mh', Number(s.value));
       }
-      if (p.typ === 'led' || p.typ === 'siebenseg') { const s = ctxField(m, 'Farbe', selectEl([['rot', 'rot'], ['gruen', 'grün'], ['gelb', 'gelb'], ['blau', 'blau'], ['weiss', 'weiß']], String(e.farbe || 'rot').replace('ü', 'ue').replace('ß', 'ss'))); s.onchange = () => set('farbe', s.value); }
-      if (p.typ === 'siebenseg') { const s = ctxField(m, 'Gemeinsamer Anschluss', selectEl([['kathode', 'Kathode (COM an GND)'], ['anode', 'Anode (COM an 3,3 V)']], String(e.gemeinsam || 'kathode'))); s.onchange = () => set('gemeinsam', s.value); }
-      if (p.typ === 'taster') { const c = ctxField(m, 'prellt', inputEl('checkbox', e.prellt)); c.onchange = () => set('prellt', c.checked); }
-      if (p.typ === 'schalter') { const s = ctxField(m, 'Start-Stellung', selectEl([['0', '1–2 verbunden'], ['1', '2–3 verbunden']], String(aeNum(e.stellung, 0)))); s.onchange = () => set('stellung', Number(s.value)); }
-      if (p.typ === 'reed') { const c = ctxField(m, 'Magnet am Start', inputEl('checkbox', e.magnet)); c.onchange = () => set('magnet', c.checked); }
-      if (p.typ === 'dip8') { const n = ctxField(m, 'Start-Stellung (0 … 255, Schalter 1 = 1)', inputEl('number', aeNum(e.stellung, 0))); n.min = 0; n.max = 255; n.onchange = () => set('stellung', Math.max(0, Math.min(255, Math.round(Number(n.value) || 0)))); }
-      if (p.typ === 'endschalter') { const c = ctxField(m, 'Am Start betätigt', inputEl('checkbox', e.betaetigt)); c.onchange = () => set('betaetigt', c.checked); }
-      if (p.typ === 'pir') { const n = ctxField(m, 'Haltezeit s', inputEl('number', aeNum(e.halte, 3))); n.min = 0.3; n.max = 300; n.step = 0.1; n.onchange = () => set('halte', Math.max(0.3, Math.min(300, Number(n.value) || 3))); }
-      if (p.typ === 'ultraschall') { const n = ctxField(m, 'Abstand am Start cm', inputEl('number', aeNum(e.abstand, 20))); n.min = 2; n.max = 400; n.onchange = () => set('abstand', Math.max(2, Math.min(400, Number(n.value) || 20))); }
+      if (p.typ === 'led' || p.typ === 'siebenseg') { const s = ctxField(m, TR('Farbe'), selectEl([['rot', TR('rot')], ['gruen', TR('grün')], ['gelb', TR('gelb')], ['blau', TR('blau')], ['weiss', TR('weiß')]], String(e.farbe || 'rot').replace('ü', 'ue').replace('ß', 'ss'))); s.onchange = () => set('farbe', s.value); }
+      if (p.typ === 'siebenseg') { const s = ctxField(m, TR('Gemeinsamer Anschluss'), selectEl([['kathode', TR('Kathode (COM an GND)')], ['anode', TR('Anode (COM an 3,3 V)')]], String(e.gemeinsam || 'kathode'))); s.onchange = () => set('gemeinsam', s.value); }
+      if (p.typ === 'taster') { const c = ctxField(m, TR('prellt'), inputEl('checkbox', e.prellt)); c.onchange = () => set('prellt', c.checked); }
+      if (p.typ === 'schalter') { const s = ctxField(m, TR('Start-Stellung'), selectEl([['0', TR('1–2 verbunden')], ['1', TR('2–3 verbunden')]], String(aeNum(e.stellung, 0)))); s.onchange = () => set('stellung', Number(s.value)); }
+      if (p.typ === 'reed') { const c = ctxField(m, TR('Magnet am Start'), inputEl('checkbox', e.magnet)); c.onchange = () => set('magnet', c.checked); }
+      if (p.typ === 'dip8') { const n = ctxField(m, TR('Start-Stellung (0 … 255, Schalter 1 = 1)'), inputEl('number', aeNum(e.stellung, 0))); n.min = 0; n.max = 255; n.onchange = () => set('stellung', Math.max(0, Math.min(255, Math.round(Number(n.value) || 0)))); }
+      if (p.typ === 'endschalter') { const c = ctxField(m, TR('Am Start betätigt'), inputEl('checkbox', e.betaetigt)); c.onchange = () => set('betaetigt', c.checked); }
+      if (p.typ === 'pir') { const n = ctxField(m, TR('Haltezeit s'), inputEl('number', aeNum(e.halte, 3))); n.min = 0.3; n.max = 300; n.step = 0.1; n.onchange = () => set('halte', Math.max(0.3, Math.min(300, Number(n.value) || 3))); }
+      if (p.typ === 'ultraschall') { const n = ctxField(m, TR('Abstand am Start cm'), inputEl('number', aeNum(e.abstand, 20))); n.min = 2; n.max = 400; n.onchange = () => set('abstand', Math.max(2, Math.min(400, Number(n.value) || 20))); }
       if (p.typ === 'poti') {
-        const s = ctxField(m, 'Widerstand', selectEl([[1000, '1 kΩ'], [10000, '10 kΩ'], [100000, '100 kΩ']], String(aeNum(e.ohm, 10000)))); s.onchange = () => set('ohm', Number(s.value));
-        const n = ctxField(m, 'Start-Stellung %', inputEl('number', aeNum(e.start, 50))); n.min = 0; n.max = 100; n.onchange = () => set('start', Math.max(0, Math.min(100, Number(n.value) || 0)));
+        const s = ctxField(m, TR('Widerstand'), selectEl([[1000, '1 kΩ'], [10000, '10 kΩ'], [100000, '100 kΩ']], String(aeNum(e.ohm, 10000)))); s.onchange = () => set('ohm', Number(s.value));
+        const n = ctxField(m, TR('Start-Stellung %'), inputEl('number', aeNum(e.start, 50))); n.min = 0; n.max = 100; n.onchange = () => set('start', Math.max(0, Math.min(100, Number(n.value) || 0)));
       }
-      if (p.typ === 'ldr') { const n = ctxField(m, 'Helligkeit am Start %', inputEl('number', aeNum(e.hell, 50))); n.min = 0; n.max = 100; n.onchange = () => set('hell', Math.max(0, Math.min(100, Number(n.value) || 0))); }
-      if (p.typ === 'tmp36') { const n = ctxField(m, 'Temperatur am Start °C', inputEl('number', aeNum(e.temperatur, 20))); n.min = -40; n.max = 125; n.onchange = () => set('temperatur', Math.max(-40, Math.min(125, Number(n.value) || 0))); }
+      if (p.typ === 'ldr') { const n = ctxField(m, TR('Helligkeit am Start %'), inputEl('number', aeNum(e.hell, 50))); n.min = 0; n.max = 100; n.onchange = () => set('hell', Math.max(0, Math.min(100, Number(n.value) || 0))); }
+      if (p.typ === 'tmp36') { const n = ctxField(m, TR('Temperatur am Start °C'), inputEl('number', aeNum(e.temperatur, 20))); n.min = -40; n.max = 125; n.onchange = () => set('temperatur', Math.max(-40, Math.min(125, Number(n.value) || 0))); }
       if (p.typ === 'lm75') {
-        const n = ctxField(m, 'Temperatur am Start °C', inputEl('number', aeNum(e.temperatur, 20))); n.min = -55; n.max = 125; n.step = 0.5; n.onchange = () => set('temperatur', Math.max(-55, Math.min(125, Number(n.value) || 0)));
-        const s = ctxField(m, 'I2C-Adresse', selectEl([0, 1, 2, 3, 4, 5, 6, 7].map((k) => ['0x4' + (8 + k).toString(16).toUpperCase(), '0x4' + (8 + k).toString(16).toUpperCase() + ' (A2 A1 A0 = ' + k.toString(2).padStart(3, '0') + ')']), String(e.adresse || '0x48'))); s.onchange = () => set('adresse', s.value);
+        const n = ctxField(m, TR('Temperatur am Start °C'), inputEl('number', aeNum(e.temperatur, 20))); n.min = -55; n.max = 125; n.step = 0.5; n.onchange = () => set('temperatur', Math.max(-55, Math.min(125, Number(n.value) || 0)));
+        const s = ctxField(m, TR('I2C-Adresse'), selectEl([0, 1, 2, 3, 4, 5, 6, 7].map((k) => ['0x4' + (8 + k).toString(16).toUpperCase(), '0x4' + (8 + k).toString(16).toUpperCase() + ' (A2 A1 A0 = ' + k.toString(2).padStart(3, '0') + ')']), String(e.adresse || '0x48'))); s.onchange = () => set('adresse', s.value);
       }
-      if (p.typ === 'bh1750') { const n = ctxField(m, 'Helligkeit am Start lx', inputEl('number', aeNum(e.lux, 300))); n.min = 0; n.max = 100000; n.onchange = () => set('lux', Math.max(0, Math.min(100000, Number(n.value) || 0))); }
+      if (p.typ === 'bh1750') { const n = ctxField(m, TR('Helligkeit am Start lx'), inputEl('number', aeNum(e.lux, 300))); n.min = 0; n.max = 100000; n.onchange = () => set('lux', Math.max(0, Math.min(100000, Number(n.value) || 0))); }
       if (p.typ === 'ds3231') {
         const v = String(e.startzeit || 'pc'), fest = /^\d/.test(v);
-        const s = ctxField(m, 'Startzeit', selectEl([['pc', 'PC-Zeit'], ['fest', 'feste Zeit'], ['ungestellt', 'nicht gestellt']], fest ? 'fest' : v));
+        const s = ctxField(m, TR('Startzeit'), selectEl([['pc', TR('PC-Zeit')], ['fest', TR('feste Zeit')], ['ungestellt', TR('nicht gestellt')]], fest ? 'fest' : v));
         s.onchange = () => { set('startzeit', s.value === 'fest' ? new Date().getFullYear() + '-01-01T08:00:00' : s.value); openCtx(); };
-        if (fest) { const d = inputEl('datetime-local', v); d.step = 1; d.min = '2000-01-01T00:00:00'; d.max = '2099-12-31T23:59:59'; ctxField(m, 'Zeit', d); d.onchange = () => { if (d.value && d.checkValidity()) set('startzeit', d.value); else d.value = v; }; }
-        const n = ctxField(m, 'Temperatur °C', inputEl('number', aeNum(e.temperatur, 20))); n.min = -40; n.max = 85; n.step = 0.25; n.onchange = () => set('temperatur', Math.max(-40, Math.min(85, Number(n.value) || 0)));
+        if (fest) { const d = inputEl('datetime-local', v); d.step = 1; d.min = '2000-01-01T00:00:00'; d.max = '2099-12-31T23:59:59'; ctxField(m, TR('Zeit'), d); d.onchange = () => { if (d.value && d.checkValidity()) set('startzeit', d.value); else d.value = v; }; }
+        const n = ctxField(m, TR('Temperatur °C'), inputEl('number', aeNum(e.temperatur, 20))); n.min = -40; n.max = 85; n.step = 0.25; n.onchange = () => set('temperatur', Math.max(-40, Math.min(85, Number(n.value) || 0)));
       }
-      if (p.typ === 'verteiler') { const n = ctxField(m, 'Länge (px)', inputEl('number', aeNum(e.laenge, 600))); n.min = 120; n.step = 18; n.onchange = () => set('laenge', Math.max(120, Number(n.value) || 600)); }
-      if (p.typ === 'lcd1602') { const s = ctxField(m, 'I2C-Adresse', selectEl([['0x27', '0x27'], ['0x3F', '0x3F']], String(e.adresse || '0x27'))); s.onchange = () => set('adresse', s.value); }
+      if (p.typ === 'verteiler') { const n = ctxField(m, TR('Länge (px)'), inputEl('number', aeNum(e.laenge, 600))); n.min = 120; n.step = 18; n.onchange = () => set('laenge', Math.max(120, Number(n.value) || 600)); }
+      if (p.typ === 'lcd1602') { const s = ctxField(m, TR('I2C-Adresse'), selectEl([['0x27', '0x27'], ['0x3F', '0x3F']], String(e.adresse || '0x27'))); s.onchange = () => set('adresse', s.value); }
     }
-    const WIRE_COLORS = [['', 'automatisch'], ['schwarz', 'schwarz'], ['rot', 'rot'], ['gruen', 'grün'], ['gelb', 'gelb'], ['blau', 'blau'], ['orange', 'orange'], ['weiss', 'weiß'], ['violett', 'violett'], ['pink', 'pink'], ['grau', 'grau'], ['braun', 'braun'], ['tuerkis', 'türkis']]; // Werte seit 0.18.2 ASCII
+    const wireColors = () => [['', TR('automatisch')], ['schwarz', TR('schwarz')], ['rot', TR('rot')], ['gruen', TR('grün')], ['gelb', TR('gelb')], ['blau', TR('blau')], ['orange', 'orange'], ['weiss', TR('weiß')], ['violett', TR('violett')], ['pink', 'pink'], ['grau', TR('grau')], ['braun', TR('braun')], ['tuerkis', TR('türkis')]]; // Werte seit 0.18.2 ASCII
     function openCtx() {
       const c = AE.ctx; if (!c) return;
       const old = $('ae-ctx'); if (old) old.remove();
       const m = document.createElement('div'); m.id = 'ae-ctx'; m.setAttribute('role', 'menu');
       m.addEventListener('contextmenu', (e) => e.preventDefault());
       if (c.kind === 'aufbau') {
-        ctxHead(m, 'Versuchsaufbau', A.mem ? (A.dirty ? 'nicht gespeichert' : 'außerhalb des Projekts' + (A.saved ? ': ' + A.saved : '')) : String(part.key));
-        const nm = ctxField(m, 'Name', inputEl('text', A.config.titel || ''));
+        ctxHead(m, TR('Versuchsaufbau'), A.mem ? (A.dirty ? TR('nicht gespeichert') : TR('außerhalb des Projekts') + (A.saved ? ': ' + A.saved : '')) : String(part.key));
+        const nm = ctxField(m, TR('Name'), inputEl('text', A.title));
         nm.className = 'ae-name'; nm.maxLength = 60;
-        nm.onchange = () => { const v = nm.value.trim(); if (!v) { nm.value = A.config.titel || ''; return; } const cfg = aeClone(A.config); cfg.titel = v; commit(cfg); };
+        nm.onchange = () => { const v = nm.value.trim(); if (!v) { nm.value = A.title; return; } const cfg = aeClone(A.config); cfg.titel = v; commit(cfg); };
         const au = document.createElement('textarea'); au.className = 'ae-aufgabe'; au.rows = 3; au.value = A.config.aufgabe || '';
-        const al = document.createElement('label'); al.className = 'ae-col'; al.appendChild(document.createTextNode('Aufgabe')); al.appendChild(au); m.appendChild(al);
+        const al = document.createElement('label'); al.className = 'ae-col'; al.appendChild(document.createTextNode(TR('Aufgabe'))); al.appendChild(au); m.appendChild(al);
         au.onchange = () => { const cfg = aeClone(A.config); cfg.aufgabe = au.value.trim(); commit(cfg); };
-        if (running && !editing()) { nm.disabled = true; au.disabled = true; const n = document.createElement('div'); n.className = 'ae-cn'; n.textContent = 'Zum Ändern die Simulation anhalten.'; m.appendChild(n); }
+        if (running && !editing()) { nm.disabled = true; au.disabled = true; const n = document.createElement('div'); n.className = 'ae-cn'; n.textContent = TR('Zum Ändern die Simulation anhalten.'); m.appendChild(n); }
         // seit 0.20.0: Speichern unter und Löschen nur noch über die eigenen Symbole in der Menüleiste
       } else if (c.kind === 'part') {
         const p = cfgPart(c.ref); if (!p) { AE.ctx = null; return; }
         const lib = (aeLibEntry(p.typ) || {}).name || p.typ;
         ctxHead(m, p.id, lib);
         if (p.typ === 'at24c02' && AE.memOf && AE.memOf[p.id]) {
-          ctxItem(m, 'Inhalt ansehen', '', () => { const x = c.x, y = c.y; aeCloseCtx(); AE.hex = { key: part.key, id: p.id, x: x, y: y }; hexShow(); });
-          ctxItem(m, 'Inhalt löschen', '', () => { aeCloseCtx(); post('sceneParam', { name: 'x' + A.config.bauteile.findIndex((q) => q.id === p.id), value: 0 }); });
+          ctxItem(m, TR('Inhalt ansehen'), '', () => { const x = c.x, y = c.y; aeCloseCtx(); AE.hex = { key: part.key, id: p.id, x: x, y: y }; hexShow(); });
+          ctxItem(m, TR('Inhalt löschen'), '', () => { aeCloseCtx(); post('sceneParam', { name: 'x' + A.config.bauteile.findIndex((q) => q.id === p.id), value: 0 }); });
           ctxSep(m);
         }
         if (editing()) {
           partProps(m, p);
           ctxSep(m);
-          ctxItem(m, 'Beschreibung …', '', () => { aeCloseCtx(); post('partInfo', { typ: p.typ }); });
-          ctxItem(m, 'Drehen um 90°', 'R', () => rotateSel(p.id));
-          ctxItem(m, 'Bezeichnung verschieben', '', () => { aeCloseCtx(); labelHint(p.id); });
-          if (p.bez) ctxItem(m, 'Bezeichnung zurücksetzen', '', () => { aeCloseCtx(); const cfg = aeClone(A.config); delete cfg.bauteile.find((x) => x.id === p.id).bez; commit(cfg); });
-          ctxItem(m, 'Löschen', 'Entf', () => deleteSel({ kind: 'part', id: p.id }));
+          ctxItem(m, TR('Beschreibung …'), '', () => { aeCloseCtx(); post('partInfo', { typ: p.typ }); });
+          ctxItem(m, TR('Drehen um 90°'), 'R', () => rotateSel(p.id));
+          ctxItem(m, TR('Bezeichnung verschieben'), '', () => { aeCloseCtx(); labelHint(p.id); });
+          if (p.bez) ctxItem(m, TR('Bezeichnung zurücksetzen'), '', () => { aeCloseCtx(); const cfg = aeClone(A.config); delete cfg.bauteile.find((x) => x.id === p.id).bez; commit(cfg); });
+          ctxItem(m, TR('Löschen'), TR('Entf'), () => deleteSel({ kind: 'part', id: p.id }));
         } else {
-          ctxItem(m, 'Beschreibung …', '', () => { aeCloseCtx(); post('partInfo', { typ: p.typ }); });
-          const n = document.createElement('div'); n.className = 'ae-cn'; n.textContent = 'Eigenschaften ändern: erst bearbeiten.'; m.appendChild(n);
+          ctxItem(m, TR('Beschreibung …'), '', () => { aeCloseCtx(); post('partInfo', { typ: p.typ }); });
+          const n = document.createElement('div'); n.className = 'ae-cn'; n.textContent = TR('Eigenschaften ändern: erst bearbeiten.'); m.appendChild(n);
           ctxSep(m);
-          ctxItem(m, 'Versuchsaufbau bearbeiten', '', () => { if (running) post('pause'); AE.edit = true; AE.sel = { kind: 'part', id: p.id }; choose(curScenario); });
+          ctxItem(m, TR('Versuchsaufbau bearbeiten'), '', () => { if (running) post('pause'); AE.edit = true; AE.sel = { kind: 'part', id: p.id }; choose(curScenario); });
         }
       } else if (c.kind === 'wire') {
         const w = A.config.draehte[c.ref]; if (!w) { AE.ctx = null; return; }
-        ctxHead(m, 'Draht', w.from + ' → ' + w.to);
-        const s = ctxField(m, 'Farbe', selectEl(WIRE_COLORS, (w.farbe || '').replace(/ü/g, 'ue').replace(/ß/g, 'ss')));
+        ctxHead(m, TR('Draht'), (w.from + ' → ' + w.to).replace(/Platine:/g, TR('Platine') + ':'));
+        const s = ctxField(m, TR('Farbe'), selectEl(wireColors(), (w.farbe || '').replace(/ü/g, 'ue').replace(/ß/g, 'ss')));
         s.onchange = () => { const cfg = aeClone(A.config); cfg.draehte[c.ref].farbe = s.value; commit(cfg); };
-        if (AE.lastWireMa && AE.lastWireMa[c.ref] !== undefined) { const n = document.createElement('div'); n.className = 'ae-cn'; n.textContent = 'Strom zuletzt: ' + Math.abs(AE.lastWireMa[c.ref]).toFixed(2).replace('.', DEC) + ' mA'; m.appendChild(n); }
+        if (AE.lastWireMa && AE.lastWireMa[c.ref] !== undefined) { const n = document.createElement('div'); n.className = 'ae-cn'; n.textContent = TR('Strom zuletzt: {0} mA', Math.abs(AE.lastWireMa[c.ref]).toFixed(2).replace('.', DEC)); m.appendChild(n); }
         ctxSep(m);
-        ctxItem(m, 'Messspitze setzen', '', () => { aeCloseCtx(); probeAdd(c.ref, AE.ctxPt || null); });
-        ctxItem(m, 'Knickpunkte entfernen', '', () => { const cfg = aeClone(A.config); cfg.draehte[c.ref].punkte = []; commit(cfg); });
-        ctxItem(m, 'Löschen', 'Entf', () => deleteSel({ kind: 'wire', i: c.ref }));
+        ctxItem(m, TR('Messspitze setzen'), '', () => { aeCloseCtx(); probeAdd(c.ref, AE.ctxPt || null); });
+        ctxItem(m, TR('Knickpunkte entfernen'), '', () => { const cfg = aeClone(A.config); cfg.draehte[c.ref].punkte = []; commit(cfg); });
+        ctxItem(m, TR('Löschen'), TR('Entf'), () => deleteSel({ kind: 'wire', i: c.ref }));
       } else if (c.kind === 'text') {
         const t = A.config.texte[c.ref]; if (!t) { AE.ctx = null; return; }
-        ctxHead(m, 'Beschriftung');
-        const tx = ctxField(m, 'Text', inputEl('text', t.text));
+        ctxHead(m, TR('Beschriftung'));
+        const tx = ctxField(m, TR('Text'), inputEl('text', t.text));
         tx.onchange = () => { const v = tx.value.trim(); const cfg = aeClone(A.config); if (v) cfg.texte[c.ref].text = v; else { cfg.texte.splice(c.ref, 1); AE.sel = null; aeCloseCtx(); } commit(cfg); };
-        const sz = ctxField(m, 'Größe', selectEl([[10, '10'], [12, '12'], [14, '14'], [16, '16'], [20, '20'], [24, '24'], [32, '32']], String(t.groesse))); sz.onchange = () => { const cfg = aeClone(A.config); cfg.texte[c.ref].groesse = Number(sz.value); commit(cfg); };
-        const col = ctxField(m, 'Farbe', inputEl('color', t.farbe)); col.onchange = () => { const cfg = aeClone(A.config); cfg.texte[c.ref].farbe = col.value; commit(cfg); };
+        const sz = ctxField(m, TR('Größe'), selectEl([[10, '10'], [12, '12'], [14, '14'], [16, '16'], [20, '20'], [24, '24'], [32, '32']], String(t.groesse))); sz.onchange = () => { const cfg = aeClone(A.config); cfg.texte[c.ref].groesse = Number(sz.value); commit(cfg); };
+        const col = ctxField(m, TR('Farbe'), inputEl('color', t.farbe)); col.onchange = () => { const cfg = aeClone(A.config); cfg.texte[c.ref].farbe = col.value; commit(cfg); };
         ctxSep(m);
-        ctxItem(m, 'Löschen', 'Entf', () => deleteSel({ kind: 'text', i: c.ref }));
+        ctxItem(m, TR('Löschen'), TR('Entf'), () => deleteSel({ kind: 'text', i: c.ref }));
       }
       document.body.appendChild(m);
       const W = window.innerWidth, H = window.innerHeight;
@@ -1204,9 +1209,9 @@ export const AUFBAU_JS = String.raw`
         d = document.createElement('div'); d.id = 'ae-hex'; d.setAttribute('role', 'dialog');
         const hd = document.createElement('div'); hd.className = 'ae-hh';
         const t = document.createElement('span'); hd.appendChild(t);
-        const x = document.createElement('button'); x.className = 'secondary'; x.textContent = '✕'; x.title = 'Schließen'; x.setAttribute('aria-label', 'Schließen'); x.onclick = hexClose; hd.appendChild(x);
+        const x = document.createElement('button'); x.className = 'secondary'; x.textContent = '✕'; x.title = TR('Schließen'); x.setAttribute('aria-label', TR('Schließen')); x.onclick = hexClose; hd.appendChild(x);
         d.appendChild(hd);
-        const tb = document.createElement('table'); tb.title = 'orange = zuletzt geschrieben, grau = leer (FF)';
+        const tb = document.createElement('table'); tb.title = TR('orange = zuletzt geschrieben, grau = leer (FF)');
         for (let r = 0; r < 16; r++) { const tr = tb.insertRow(); const th = document.createElement('th'); th.textContent = (r * 16).toString(16).toUpperCase().padStart(2, '0'); tr.appendChild(th); for (let k = 0; k < 16; k++) tr.insertCell(); }
         d.appendChild(tb); $('stage-box').appendChild(d);   // verschwindet mit der Ansicht
         fresh = true;
@@ -1253,14 +1258,14 @@ export const AUFBAU_JS = String.raw`
       // Bibliothek (einklappbar)
       const lib = document.createElement('div'); lib.id = 'ae-lib'; lib.hidden = !AE.libOpen;
       const lh = document.createElement('div'); lh.className = 'ae-libhead';
-      const lt = document.createElement('span'); lt.textContent = 'Bauteilbibliothek'; lh.appendChild(lt);
-      const lc = document.createElement('button'); lc.textContent = '«'; lc.title = 'Bibliothek einklappen (B)'; lc.onclick = () => toggleLib(); lh.appendChild(lc);
+      const lt = document.createElement('span'); lt.textContent = TR('Bauteilbibliothek'); lh.appendChild(lt);
+      const lc = document.createElement('button'); lc.textContent = '«'; lc.title = TR('Bibliothek einklappen (B)'); lc.onclick = () => toggleLib(); lh.appendChild(lc);
       lib.appendChild(lh);
-      const search = document.createElement('input'); search.type = 'search'; search.placeholder = '🔍 Bauteil suchen …'; lib.appendChild(search);
+      const search = document.createElement('input'); search.type = 'search'; search.placeholder = TR('🔍 Bauteil suchen …'); lib.appendChild(search);
       const groups = {};
       AE_LIB.forEach((L) => {
         if (!groups[L.group]) { const h = document.createElement('h4'); h.textContent = L.group.toUpperCase(); lib.appendChild(h); groups[L.group] = document.createElement('div'); groups[L.group].className = 'ae-tiles'; lib.appendChild(groups[L.group]); }
-        const t = document.createElement('div'); t.className = 'ae-tile'; t.title = L.name + ' – auf die Fläche ziehen'; t.dataset.typ = L.typ;
+        const t = document.createElement('div'); t.className = 'ae-tile'; t.title = TR('{0} – auf die Fläche ziehen', L.name); t.dataset.typ = L.typ; t.dataset.alt = L.alt || '';
         const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         const pad = 6, bx = Object.values(L.pins).reduce((a, q) => [Math.min(a[0], q[0]), Math.min(a[1], q[1]), Math.max(a[2], q[0]), Math.max(a[3], q[1])], [0, 0, L.w, L.h]);
         sv.setAttribute('viewBox', (bx[0] - pad) + ' ' + (bx[1] - pad - 8) + ' ' + (bx[2] - bx[0] + 2 * pad) + ' ' + (bx[3] - bx[1] + 2 * pad + 8));
@@ -1272,7 +1277,13 @@ export const AUFBAU_JS = String.raw`
         t.addEventListener('pointerdown', (e) => { e.preventDefault(); startDrop(L, e); });
         groups[L.group].appendChild(t);
       });
-      search.oninput = () => { const q = search.value.toLowerCase(); lib.querySelectorAll('.ae-tile').forEach((t) => { t.hidden = q && t.title.toLowerCase().indexOf(q) < 0; }); };
+      search.oninput = () => {
+        const q = search.value.toLowerCase(), tiles = [].slice.call(lib.querySelectorAll('.ae-tile'));
+        let hit = (t) => t.title.toLowerCase().indexOf(q) >= 0;
+        // seit 0.25.0: ohne Treffer gilt der Name in der anderen Sprache (Suchtext bleibt beim Umschalten stehen)
+        if (!tiles.some(hit)) hit = (t) => (t.dataset.alt || '').toLowerCase().indexOf(q) >= 0;
+        tiles.forEach((t) => { t.hidden = !!q && !hit(t); });
+      };
       box.insertBefore(lib, tb.nextSibling);
       g.classList.add('ae-editing');
     }
@@ -1337,7 +1348,7 @@ export const AUFBAU_JS = String.raw`
         if (AE.tool === 'wire') return;
         e.stopPropagation(); unfocus(); AE.sel = { kind: 'wire', i: W.i }; showSel();
       });
-      W.hit.appendChild(Object.assign(document.createElementNS('http://www.w3.org/2000/svg', 'title'), { textContent: 'Klicken: Leitung bearbeiten (Knickpunkte, Farbe, Löschen)' }));
+      W.hit.appendChild(Object.assign(document.createElementNS('http://www.w3.org/2000/svg', 'title'), { textContent: TR('Klicken: Leitung bearbeiten (Knickpunkte, Farbe, Löschen)') }));
       ctxOn(W.hit, 'wire', () => W.i);
     });
     // Verdrahten
@@ -1375,7 +1386,7 @@ export const AUFBAU_JS = String.raw`
       if (AE.tool === 'wire' && wiring) { wiring.pts.push(snapPt(q, wiring.pts[wiring.pts.length - 1])); drawWiring(null); return; }
       if (AE.tool === 'text') {
         const cfg = aeClone(A.config);
-        cfg.texte.push({ text: 'Beschriftung', x: Math.round(q[0]), y: Math.round(q[1]), groesse: 16, farbe: '#e5e7eb' });
+        cfg.texte.push({ text: TR('Beschriftung'), x: Math.round(q[0]), y: Math.round(q[1]), groesse: 16, farbe: '#e5e7eb' });
         AE.sel = { kind: 'text', i: cfg.texte.length - 1 }; AE.tool = 'select';
         AE.ctx = { kind: 'text', ref: cfg.texte.length - 1, x: e.clientX + 8, y: e.clientY + 8 };
         commit(cfg); return;
@@ -1472,8 +1483,8 @@ export const AUFBAU_JS = String.raw`
           if (live && !editing()) {
             const net = sc.netOf[W.w.node];
             const st = net === undefined ? 'offen' : sc.nets[net];
-            tip = 'Leitung: ' + (dashOn ? 'PWM' : AE_NET_WORD[st] || st);
-            (sc.pins || []).forEach((p) => { if (net !== undefined && sc.netOf['MCU:' + p.pin] === net) tip += ' · ' + p.pin + (p.arduino ? ' (' + p.arduino + ')' : '') + ': ' + AE_MODE[p.mode] + ', ' + aeLevelText(p) + (p.v !== null && p.mode !== 'analog' ? ', ' + p.v.toFixed(2).replace('.', DEC) + ' V' : '') + (p.ma === null ? '' : ', ' + Math.abs(p.ma).toFixed(1).replace('.', DEC) + ' mA'); });
+            tip = TR('Leitung: {0}', dashOn ? 'PWM' : aeNetWord(st));
+            (sc.pins || []).forEach((p) => { if (net !== undefined && sc.netOf['MCU:' + p.pin] === net) tip += ' · ' + p.pin + (p.arduino ? ' (' + p.arduino + ')' : '') + ': ' + aeMode(p.mode) + ', ' + aeLevelText(p) + (p.v !== null && p.mode !== 'analog' ? ', ' + p.v.toFixed(2).replace('.', DEC) + ' V' : '') + (p.ma === null ? '' : ', ' + Math.abs(p.ma).toFixed(1).replace('.', DEC) + ' mA'); });
           }
           if (W.tipText !== tip) {
             W.tipText = tip;
@@ -1516,7 +1527,7 @@ export const AUFBAU_JS = String.raw`
         if (typ === 'endschalter' && sc && sc.closed[id] !== undefined) { P.closed = sc.closed[id]; P.g.querySelector('.ae-lever').setAttribute('transform', P.closed ? 'rotate(10 8 22)' : ''); }
         if (typ === 'gabel' || typ === 'pir' || typ === 'ultraschall') {
           const c = live && sc.chips[id], on = !!(c && c.on);
-          if (P.valT) P.valT.textContent = c && !c.on ? 'nicht versorgt' : '';
+          if (P.valT) P.valT.textContent = c && !c.on ? AE_NV : '';
           if (typ === 'gabel') {
             P.closed = !!(sc && sc.closed[id]);
             P.mag.setAttribute('opacity', P.closed ? 1 : 0);
@@ -1539,13 +1550,14 @@ export const AUFBAU_JS = String.raw`
         if ((typ === 'lm75' || typ === 'bh1750') && sc) {
           const c = live && sc.chips[id], v = typ === 'lm75' ? sc.temp[id] : sc.light[id];
           if (v !== undefined) P.pos = v;
-          const w = typ === 'lm75' ? '🌡 ' + P.pos.toFixed(1).replace('.', DEC) + ' °C' : '☀ ' + String(P.pos).replace(/(\d)(?=\d{3}$)/, '$1 ') + ' lx';
-          P.valT.textContent = c && !c.on ? 'nicht versorgt' : w + (c && c.addr ? ' · 0x' + c.addr.toString(16).toUpperCase() : '');
+          // beim Wechsel zwischen zwei Aufbauten kommt noch ein Stand des vorigen: dann gibt es hier keinen Wert (bis 0.24.0 Abbruch)
+          const w = P.pos === null ? '' : typ === 'lm75' ? '🌡 ' + P.pos.toFixed(1).replace('.', DEC) + ' °C' : '☀ ' + String(P.pos).replace(/(\d)(?=\d{3}$)/, '$1 ') + ' lx';
+          P.valT.textContent = c && !c.on ? AE_NV : w + (c && c.addr ? ' · 0x' + c.addr.toString(16).toUpperCase() : '');
           P.relon.forEach((r, i) => r.setAttribute('opacity', c && c.out ? (i ? 1 : 0.55) : 0));
         }
         if (typ === 'ds3231' || typ === 'at24c02') {
           const c = live && sc.chips[id], a = c && c.addr ? '0x' + c.addr.toString(16).toUpperCase() : '';
-          P.valT.textContent = !c ? '' : !c.on ? 'nicht versorgt' : (typ === 'ds3231' ? '🕒 ' + c.time + (a ? ' · ' : '') : '') + a;
+          P.valT.textContent = !c ? '' : !c.on ? AE_NV : (typ === 'ds3231' ? '🕒 ' + c.time + (a ? ' · ' : '') : '') + a;
           P.relon.forEach((r, i) => r.setAttribute('opacity', c && c.on ? (i ? 1 : 0.55) : 0));
         }
         if (typ === 'servo') { const a = live ? sc.servo[id] : null; if (a !== null && a !== undefined) aeRot(P, aeMap(P, a / 180)); if (P.val) P.val.textContent = a === null || a === undefined ? '' : Math.round(a) + '°'; }
@@ -1557,37 +1569,37 @@ export const AUFBAU_JS = String.raw`
           P.g.querySelector('.ae-blade').setAttribute('opacity', (1 - 0.55 * s).toFixed(2));
           P.g.querySelector('.ae-blur').setAttribute('opacity', (0.28 * s).toFixed(2));
           aeDir(P.g.querySelector('.ae-dir'), n ? Math.sign(m.rpm) : 0);
-          if (P.val) P.val.textContent = m ? n + ' 1/min' : '';
+          if (P.val) P.val.textContent = m ? n + TR(' 1/min') : '';
         }
         if (typ === 'drv8833') {
           const c = live && sc.chips[id];
           P.g.querySelectorAll('.ae-dir').forEach((d, i) => { const a = L(id + ':R' + (i + 1)), b = L(id + ':L' + (i + 1)); aeDir(d, a >= b ? a : -b); });
-          if (P.valT) P.valT.textContent = !c ? '' : !c.on ? 'nicht versorgt' : c.latch ? '' : 'Schlafmodus';
+          if (P.valT) P.valT.textContent = !c ? '' : !c.on ? AE_NV : c.latch ? '' : TR('Schlafmodus');
         }
         if (typ === 'schrittmotor') {
           const m = live && sc.step ? sc.step[id] : null;
           if (m) aeRot(P, m.deg);
           P.segs.forEach((sg) => sg.setAttribute('opacity', (0.12 + 0.88 * L(id + ':' + sg.getAttribute('data-k'))).toFixed(2)));
           if (P.val) P.val.textContent = m ? m.deg.toFixed(1).replace('.', DEC) + '°' : '';
-          if (P.valT) P.valT.textContent = m && !m.on ? 'nicht versorgt' : '';
+          if (P.valT) P.valT.textContent = m && !m.on ? AE_NV : '';
         }
         if (typ === 'relais') { const on = live && !!sc.relay[id]; P.relon.forEach((r) => r.setAttribute('opacity', on ? 1 : 0)); }
-        if (typ === 'hc595' && P.valT) { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? 'Q7…Q0 = ' + c.out.toString(2).padStart(8, '0') : 'nicht versorgt') : ''; }
-        if (typ === 'hc165') { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? 'D7…D0 = ' + c.inp.toString(2).padStart(8, '0') : 'nicht versorgt') : ''; }
-        if (typ === 'hct125') { const c = live && sc.chips[id]; P.valT.textContent = c && !c.on ? 'nicht versorgt' : ''; }
+        if (typ === 'hc595' && P.valT) { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? 'Q7…Q0 = ' + c.out.toString(2).padStart(8, '0') : AE_NV) : ''; }
+        if (typ === 'hc165') { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? 'D7…D0 = ' + c.inp.toString(2).padStart(8, '0') : AE_NV) : ''; }
+        if (typ === 'hct125') { const c = live && sc.chips[id]; P.valT.textContent = c && !c.on ? AE_NV : ''; }
         if (typ === 'max7219') {
           const c = live && sc.chips[id], k = c ? c.rows.join() + '/' + c.hell : '';
-          P.valT.textContent = c ? (c.on ? c.mode : 'nicht versorgt') : '';
+          P.valT.textContent = c ? (c.on ? c.mode : AE_NV) : '';
           if (P.pxKey !== k) { P.pxKey = k; P.px.forEach((e) => e.setAttribute('opacity', c && (c.rows[e.getAttribute('data-r')] >> e.getAttribute('data-b')) & 1 ? c.hell : 0)); }
         }
-        if (typ === 'mcp3008') { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? c.ad : 'nicht versorgt') : ''; }
-        if (typ === 'tlc555' && P.valT) { const c = live && sc.chips[id]; P.valT.textContent = c && !c.on ? 'nicht versorgt' : ''; }
-        if (typ === 'pcf8574' && P.valT) { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? '0x' + c.addr.toString(16) + ' · P7…P0 = ' + c.latch.toString(2).padStart(8, '0') : 'nicht am I2C-Bus') : ''; }
+        if (typ === 'mcp3008') { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? c.ad : AE_NV) : ''; }
+        if (typ === 'tlc555' && P.valT) { const c = live && sc.chips[id]; P.valT.textContent = c && !c.on ? AE_NV : ''; }
+        if (typ === 'pcf8574' && P.valT) { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? '0x' + c.addr.toString(16) + ' · P7…P0 = ' + c.latch.toString(2).padStart(8, '0') : AE_NB) : ''; }
         if (typ === 'lcd1602') {
           const c = live && sc.chips[id];
           P.lcd.forEach((t) => { const r = Number(t.getAttribute('data-row')); t.textContent = c && c.display ? c.lines[r] : ''; });
           if (P.bl) P.bl.setAttribute('fill', c && c.light ? '#9ad14b' : c && c.display ? '#6f8a2c' : '#3d4a22');
-          if (P.valT) P.valT.textContent = c ? (c.on ? 'I2C 0x' + c.addr.toString(16) : 'nicht am I2C-Bus') : '';
+          if (P.valT) P.valT.textContent = c ? (c.on ? 'I2C 0x' + c.addr.toString(16) : AE_NB) : '';
         }
         const w = [P.val && P.val.textContent, P.valT.textContent].filter(Boolean).join(' · ');
         if (P.g.getAttribute('data-val') !== w) P.g.setAttribute('data-val', w);
@@ -1615,6 +1627,18 @@ export const AUFBAU_JS = String.raw`
           const st = $('stage'); if (st) { st.scrollLeft = keepScroll[0]; st.scrollTop = keepScroll[1]; }
           if (AE.ctx) openCtx();
         }, 0);
+      },
+      // Sprache umgeschaltet (seit 0.25.0): Suche, Rollstand der Bibliothek, angefangener Draht und Wertanzeige bleiben
+      keep() {
+        const l = $('ae-lib');
+        return { q: l ? l.querySelector('input').value : '', top: l ? l.scrollTop : 0, wiring: wiring, hov: bubHov };
+      },
+      restore(k) {
+        const l = $('ae-lib');
+        if (l) { const x = l.querySelector('input'); x.value = k.q; if (k.q) x.oninput(); l.scrollTop = k.top; }
+        if (k.wiring) { wiring = k.wiring; drawWiring(null); }
+        if (k.hov && parts[k.hov]) bubShow(k.hov);
+        if ($('ae-hex')) { $('ae-hex').remove(); hexShow(); }
       },
     };
   }

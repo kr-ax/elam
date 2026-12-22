@@ -29,7 +29,7 @@
  * Anzeige: Netzzustände, Strom je Draht, LED-Helligkeit (Zeitanteil seit dem letzten Bild), PWM je Port-Pin,
  * Servo-Winkel, Summer-Frequenz, Relais, Zustände der Bausteine, LCD-Text, Laufzeit-Hinweise.
  */
-import { DEC } from '../i18n.ts';
+import { DEC, T, getLang, type Lang } from '../i18n.ts';
 import type { SimScene, SceneCmd, SceneIO } from './scene.ts';
 import type { Stm32C031I2cModel, I2cDevice } from '@m0plus/core';
 import {
@@ -185,7 +185,9 @@ export class AufbauScene implements SimScene {
   private readonly clockHz: number;
   private readonly circuit: Circuit;
   private readonly cfg: AufbauConfig;
-  private readonly checks: Problem[];
+  private checks: Problem[] = [];
+  /** Sprache, in der `checks` steht */
+  private checksLang: Lang | null = null;
   private readonly pinCfg: PinConfigs;
   private readonly i2c: () => Stm32C031I2cModel | null;
   private io: SceneIO | null = null;
@@ -269,7 +271,6 @@ export class AufbauScene implements SimScene {
     this.tol = this.hasCoil ? COIL_TOL : CAP_TOL;
     this.cfg = opts.config;
     this.circuit = buildCircuit(opts.config);
-    this.checks = checkAufbau(this.circuit);
     this.pinCfg = opts.pins;
     this.i2c = opts.i2c ?? (() => null);
     this.ownedPins = [...this.circuit.mcuPins];
@@ -712,8 +713,8 @@ export class AufbauScene implements SimScene {
         if (this.mcp.get(p.id)!.step(this.mcpOn(r, p) !== null, H('CS'), H('CLK'), H('DIN'), (k) => u('CH' + k), () => u('VREF'), this.edgeAt >= 0 ? this.edgeAt : this.now())) changed = true;
       }
       if (p.typ === 'max7219') {
-        const M = (q: string): boolean => this.above(r, p, q, MAX_VIH);
-        if (this.mx.get(p.id)!.step(this.maxOn(r, p) !== null, M('CLK'), M('CS'), M('DIN'), this.edgeAt >= 0 ? this.edgeAt : this.now())) changed = true;
+        const hi = (q: string): boolean => this.above(r, p, q, MAX_VIH);
+        if (this.mx.get(p.id)!.step(this.maxOn(r, p) !== null, hi('CLK'), hi('CS'), hi('DIN'), this.edgeAt >= 0 ? this.edgeAt : this.now())) changed = true;
       }
       if (p.typ !== 'hc595') continue;
       const s = this.sr.get(p.id)!;
@@ -1012,6 +1013,7 @@ export class AufbauScene implements SimScene {
 
   view(): AufbauView {
     const now = this.now();
+    if (this.checksLang !== getLang()) { this.checks = checkAufbau(this.circuit); this.checksLang = getLang(); }   // Befunde folgen der Sprache, die Schaltung bleibt
     if (!this.last || (this.hasCaps && now > this.capT) || (this.mot.size && now > this.motT)) this.update();   // Kondensatorspannung bis zum Bild fortschreiben
     const r = this.last;
     const dt = Math.max(0, now - this.ledSince);
@@ -1035,19 +1037,19 @@ export class AufbauScene implements SimScene {
         pwmNet[this.circuit.netOf.get('MCU:' + p)!] = true;
       }
       const ma = c.driven && r ? (r.pinCurrent.get(p) ?? 0) * 1000 : null;
-      if (ma !== null && Math.abs(ma) > I_MAX_PIN * 1000) live.push({ level: 'fehler', text: `${p} ist überlastet (${Math.abs(ma).toFixed(0)} mA, erlaubt etwa ${I_MAX_PIN * 1000} mA) – Kurzschluss oder fehlender Widerstand?`, part: 'Platine', pin: p, fix: `Prüfen, was an ${p} hängt: Kurzschluss nach GND/3V3 entfernen oder einen Widerstand einbauen.` });
+      if (ma !== null && Math.abs(ma) > I_MAX_PIN * 1000) live.push({ level: 'fehler', text: T('{0} ist überlastet ({1} mA, erlaubt etwa {2} mA) – Kurzschluss oder fehlender Widerstand?', p, Math.abs(ma).toFixed(0), I_MAX_PIN * 1000), part: 'Platine', pin: p, fix: T('Prüfen, was an {0} hängt: Kurzschluss nach GND/3V3 entfernen oder einen Widerstand einbauen.', p) });
       const v = r ? r.pinVoltage.get(p) ?? null : null;
       const used = [...this.circuit.netOf].some(([n, x]) => x === this.circuit.netOf.get('MCU:' + p) && n !== 'MCU:' + p);
-      if (c.mode === 'input' && c.pull === 'none' && v === null && used) live.push({ level: 'warnung', text: `${p} ist ein Eingang ohne Pull-Widerstand und hängt in der Luft – er liest einen zufälligen Pegel.`, part: 'Platine', pin: p, fix: `Im Sketch pinMode(…, INPUT_PULLUP) für ${p} schreiben oder einen Pull-Widerstand einbauen.` });
+      if (c.mode === 'input' && c.pull === 'none' && v === null && used) live.push({ level: 'warnung', text: T('{0} ist ein Eingang ohne Pull-Widerstand und hängt in der Luft – er liest einen zufälligen Pegel.', p), part: 'Platine', pin: p, fix: T('Im Sketch pinMode(…, INPUT_PULLUP) für {0} schreiben oder einen Pull-Widerstand einbauen.', p) });
       const ms = this.midSince.get(p);
-      if (c.mode === 'input' && ms !== undefined && now - ms > 0.001 * this.clockHz && v !== null) live.push({ level: 'warnung', text: `${p}: Eingangsspannung ${v.toFixed(2).replace('.', DEC)} V liegt länger zwischen ${fmtV(V_IL)} V und ${fmtV(V_IH)} V – der Pegel ist nicht sicher.`, part: 'Platine', pin: p, fix: 'Die Spannung mit analogRead auswerten oder ein Signal mit steilen Flanken anlegen.' });
+      if (c.mode === 'input' && ms !== undefined && now - ms > 0.001 * this.clockHz && v !== null) live.push({ level: 'warnung', text: T('{0}: Eingangsspannung {1} V liegt länger zwischen {2} V und {3} V – der Pegel ist nicht sicher.', p, v.toFixed(2).replace('.', DEC), fmtV(V_IL), fmtV(V_IH)), part: 'Platine', pin: p, fix: T('Die Spannung mit analogRead auswerten oder ein Signal mit steilen Flanken anlegen.') });
       if (p === 'PC13' && !used && c.mode !== 'input') return;   // B1 nur zeigen, wenn der Sketch PC13 als Eingang nutzt
       pins.push({ pin: p, arduino: p === 'PC13' ? 'B1' : pinLabel(p), mode: c.mode, pull: c.pull, level: c.driven ? (this.lv.get(p) ?? c.level) : v !== null ? v >= 1.65 : c.level, v, pwm, ma });
     });
-    if (r) for (const [k, i] of r.led) if (i > 0.02) live.push({ level: 'warnung', text: `${k}: LED-Strom ${(i * 1000).toFixed(0)} mA – zu hoch, Vorwiderstand vergrößern.`, part: k.split(' ')[0], fix: 'Einen größeren Vorwiderstand nehmen (z. B. 220 Ω).' });
-    if (r) for (const p of this.cfg.bauteile) if (p.typ === 'kondensator' && num(p.eig.uf, 10) >= 1 && (this.capV.get(p.id) ?? 0) < -0.5) live.push({ level: 'warnung', text: `${p.id}: Elko ist verpolt – Anschluss 1 (+) liegt tiefer als Anschluss 2 (−).`, part: p.id, fix: 'Den Kondensator umdrehen: + an die höhere Spannung.' });
+    if (r) for (const [k, i] of r.led) if (i > 0.02) live.push({ level: 'warnung', text: T('{0}: LED-Strom {1} mA – zu hoch, Vorwiderstand vergrößern.', k, (i * 1000).toFixed(0)), part: k.split(' ')[0], fix: T('Einen größeren Vorwiderstand nehmen (z. B. 220 Ω).') });
+    if (r) for (const p of this.cfg.bauteile) if (p.typ === 'kondensator' && num(p.eig.uf, 10) >= 1 && (this.capV.get(p.id) ?? 0) < -0.5) live.push({ level: 'warnung', text: T('{0}: Elko ist verpolt – Anschluss 1 (+) liegt tiefer als Anschluss 2 (−).', p.id), part: p.id, fix: T('Den Kondensator umdrehen: + an die höhere Spannung.') });
     if (r) for (const p of this.cfg.bauteile) {
-      if (p.typ === 'diode') { const i = r.semi.get(p.id)!; if (i > D_IMAX) live.push({ level: 'warnung', text: `${p.id}: Diodenstrom ${(i * 1000).toFixed(0)} mA – erlaubt sind ${D_IMAX * 1000} mA.`, part: p.id, fix: 'Polung prüfen (Ring = Kathode) oder den Strom mit einem Widerstand begrenzen.' }); }
+      if (p.typ === 'diode') { const i = r.semi.get(p.id)!; if (i > D_IMAX) live.push({ level: 'warnung', text: T('{0}: Diodenstrom {1} mA – erlaubt sind {2} mA.', p.id, (i * 1000).toFixed(0), D_IMAX * 1000), part: p.id, fix: T('Polung prüfen (Ring = Kathode) oder den Strom mit einem Widerstand begrenzen.') }); }
       if (p.typ === 'motor') {
         const m = this.mot.get(p.id)!, rpm = span > 0.002 * this.clockHz ? ((m.rev - m.revView) / (span / this.clockHz)) * 60 : m.e / MOT_KE;
         m.revView = m.rev;
@@ -1056,28 +1058,28 @@ export class AufbauScene implements SimScene {
       if (p.typ === 'schrittmotor') {
         const s = this.stp.get(p.id)!;
         step[p.id] = { deg: (s.pos * 360) / ST_STEPS, coils: s.pat, on: this.stepOn(r, p) !== null };
-        if (s.lost >= 0 && now - s.lost < 0.5 * this.clockHz) live.push({ level: 'warnung', text: `${p.id} verliert Schritte: ${Math.round(s.lostF)} Schritte je Sekunde. Aus dem Stand gehen etwa ${ST_FSTART}, mit Beschleunigen etwa ${ST_FMAX}.`, part: p.id, fix: 'Zwischen den Schritten länger warten (mindestens 2 ms) oder langsam anfahren.' });
+        if (s.lost >= 0 && now - s.lost < 0.5 * this.clockHz) live.push({ level: 'warnung', text: T('{0} verliert Schritte: {1} Schritte je Sekunde. Aus dem Stand gehen etwa {2}, mit Beschleunigen etwa {3}.', p.id, Math.round(s.lostF), ST_FSTART, ST_FMAX), part: p.id, fix: T('Zwischen den Schritten länger warten (mindestens 2 ms) oder langsam anfahren.') });
       }
     }
     for (const [k, [at, x]] of this.over) if (now - at < 0.5 * this.clockHz) {
       const p = this.cfg.bauteile.find((q) => q.id === k);
-      if (p) live.push({ level: 'warnung', text: `${k}: Spulenstrom ${(x * 1000).toFixed(0)} mA – erlaubt sind ${Math.round(spule(p).Imax * 1000)} mA.`, part: k, fix: 'Den Strom mit einem Widerstand begrenzen oder eine Spule mit kleinerer Induktivität wählen.' });
-      else live.push({ level: 'warnung', text: `${k}: Spannung ${fmtV(x)} V liegt außerhalb der Grenzen (${fmtV(PIN_VMIN)} V bis ${fmtV(PIN_VMAX)} V) – der Controller kann zerstört werden.`, part: 'Platine', pin: k, fix: 'Bei Abschaltspitzen eine Freilaufdiode einbauen. Beim Schwingkreis die Amplitude verkleinern oder die Schwingung um eine mittlere Spannung legen.' });
+      if (p) live.push({ level: 'warnung', text: T('{0}: Spulenstrom {1} mA – erlaubt sind {2} mA.', k, (x * 1000).toFixed(0), Math.round(spule(p).Imax * 1000)), part: k, fix: T('Den Strom mit einem Widerstand begrenzen oder eine Spule mit kleinerer Induktivität wählen.') });
+      else live.push({ level: 'warnung', text: T('{0}: Spannung {1} V liegt außerhalb der Grenzen ({2} V bis {3} V) – der Controller kann zerstört werden.', k, fmtV(x), fmtV(PIN_VMIN), fmtV(PIN_VMAX)), part: 'Platine', pin: k, fix: T('Bei Abschaltspitzen eine Freilaufdiode einbauen. Beim Schwingkreis die Amplitude verkleinern oder die Schwingung um eine mittlere Spannung legen.') });
     }
     if (r) for (const p of this.cfg.bauteile) if (p.typ === 'mcp3008') {
       const m = this.mcp.get(p.id)!, vdd = this.mcpOn(r, p), max = vdd !== null && vdd >= 4.5 ? MCP_F5 : MCP_FLOW, hz = m.per > 0 ? this.clockHz / m.per : 0;
-      if (vdd !== null && hz > max * 1.01 && now - m.at < 0.5 * this.clockHz) live.push({ level: 'warnung', text: `${p.id}: SPI-Takt ${(hz / 1e6).toFixed(1).replace('.', DEC)} MHz ist zu schnell – das Datenblatt garantiert bei ${vdd >= 4.5 ? '5 V' : '2,7 V'} höchstens ${(max / 1e6).toString().replace('.', DEC)} MHz.`, part: p.id, fix: 'Im Sketch SPISettings(1000000, MSBFIRST, SPI_MODE0) verwenden.' });
+      if (vdd !== null && hz > max * 1.01 && now - m.at < 0.5 * this.clockHz) live.push({ level: 'warnung', text: T('{0}: SPI-Takt {1} MHz ist zu schnell – das Datenblatt garantiert bei {2} höchstens {3} MHz.', p.id, (hz / 1e6).toFixed(1).replace('.', DEC), vdd >= 4.5 ? '5 V' : T('2,7 V'), (max / 1e6).toString().replace('.', DEC)), part: p.id, fix: T('Im Sketch SPISettings(1000000, MSBFIRST, SPI_MODE0) verwenden.') });
     }
     if (r && this.mx.size) {
       let sum = 0; const an: string[] = [];
       for (const p of this.cfg.bauteile) if (p.typ === 'max7219' && this.maxOn(r, p) !== null) {
         const m = this.mx.get(p.id)!, hz = m.per > 0 ? this.clockHz / m.per : 0;
         if (this.circuit.netOf.get(this.node(p, 'VCC')) === this.circuit.fixedNet.v5) { sum += m.current(); an.push(p.id); }
-        if (hz > MAX_FCLK * 1.01 && now - m.at < 0.5 * this.clockHz) live.push({ level: 'warnung', text: `${p.id}: SPI-Takt ${(hz / 1e6).toFixed(1).replace('.', DEC)} MHz ist zu schnell – das Datenblatt erlaubt höchstens 10 MHz.`, part: p.id, fix: 'In SPISettings einen kleineren Takt angeben, z. B. 1000000.' });
+        if (hz > MAX_FCLK * 1.01 && now - m.at < 0.5 * this.clockHz) live.push({ level: 'warnung', text: T('{0}: SPI-Takt {1} MHz ist zu schnell – das Datenblatt erlaubt höchstens 10 MHz.', p.id, (hz / 1e6).toFixed(1).replace('.', DEC)), part: p.id, fix: T('In SPISettings einen kleineren Takt angeben, z. B. 1000000.') });
       }
-      if (sum > I_MAX_5V) live.push({ level: 'warnung', text: `${an.join(', ')}: zusammen ${(sum * 1000).toFixed(0)} mA aus dem 5-V-Anschluss – über USB sind höchstens ${I_MAX_5V * 1000} mA erlaubt.`, part: an[0], fix: 'Helligkeit (Register 0x0A) verringern oder weniger LEDs einschalten.' });
+      if (sum > I_MAX_5V) live.push({ level: 'warnung', text: T('{0}: zusammen {1} mA aus dem 5-V-Anschluss – über USB sind höchstens {2} mA erlaubt.', an.join(', '), (sum * 1000).toFixed(0), I_MAX_5V * 1000), part: an[0], fix: T('Helligkeit (Register 0x0A) verringern oder weniger LEDs einschalten.') });
     }
-    for (const [id, [at, , i]] of this.tOver) if (now - at < 0.5 * this.clockHz) live.push({ level: 'warnung', text: `${id}: Kollektorstrom ${(i * 1000).toFixed(0)} mA – der BC547 verträgt höchstens ${T_ICMAX * 1000} mA.`, part: id, fix: 'Verbraucher mit weniger Strom nehmen, für Motoren den Motortreiber DRV8833.' });
+    for (const [id, [at, , i]] of this.tOver) if (now - at < 0.5 * this.clockHz) live.push({ level: 'warnung', text: T('{0}: Kollektorstrom {1} mA – der BC547 verträgt höchstens {2} mA.', id, (i * 1000).toFixed(0), T_ICMAX * 1000), part: id, fix: T('Verbraucher mit weniger Strom nehmen, für Motoren den Motortreiber DRV8833.') });
     const servo: Record<string, number | null> = {}, buzz: Record<string, number> = {}, relay: Record<string, boolean> = {};
     const chips: Record<string, ChipView> = {};
     for (const p of this.cfg.bauteile) {
@@ -1107,7 +1109,7 @@ export class AufbauScene implements SimScene {
       if (p.typ === 'max7219') {
         const m = this.mx.get(p.id)!, on = this.maxOn(r, p) !== null;
         // Das Auge sieht Helligkeit nicht linear: schon 1/32 ist gut sichtbar
-        chips[p.id] = { on, rows: on ? m.rows() : Array(8).fill(0), hell: Math.round((0.3 + 0.7 * Math.sqrt(Math.min(1, m.duty() * 8))) * 100) / 100, mode: m.test ? 'Testbetrieb' : m.run ? 'Helligkeit ' + m.intensity : 'abgeschaltet' };
+        chips[p.id] = { on, rows: on ? m.rows() : Array(8).fill(0), hell: Math.round((0.3 + 0.7 * Math.sqrt(Math.min(1, m.duty() * 8))) * 100) / 100, mode: m.test ? T('Testbetrieb') : m.run ? T('Helligkeit {0}|Matrix', m.intensity) : T('abgeschaltet') };
       }
       if (p.typ === 'tlc555') chips[p.id] = { out: this.t555.get(p.id)!.q ? 1 : 0, on: this.powered(r, p, 'VDD') !== null };
       if (p.typ === 'gabel' || p.typ === 'pir' || p.typ === 'ultraschall') chips[p.id] = { on: this.sensorOn(r, p) !== null };
@@ -1134,7 +1136,7 @@ export class AufbauScene implements SimScene {
     for (const p of this.cfg.bauteile) {
       if (p.typ === 'relais' && r && !relay[p.id]) {
         const vs = this.netV(r, this.node(p, 'S')), vm = this.netV(r, this.node(p, '-')), vp = this.netV(r, this.node(p, '+'));
-        if (vs !== null && vm !== null && vs - vm > 1.5 && vp !== null && vp - vm < 4.5) live.push({ level: 'warnung', text: `${p.id}: Eingang S ist HIGH, aber das Relais zieht nicht an – das Modul braucht 5 V an +.`, part: p.id, fix: '+ des Moduls an 5V statt an 3V3 anschließen.' });
+        if (vs !== null && vm !== null && vs - vm > 1.5 && vp !== null && vp - vm < 4.5) live.push({ level: 'warnung', text: T('{0}: Eingang S ist HIGH, aber das Relais zieht nicht an – das Modul braucht 5 V an +.', p.id), part: p.id, fix: T('+ des Moduls an 5V statt an 3V3 anschließen.') });
       }
     }
     return {

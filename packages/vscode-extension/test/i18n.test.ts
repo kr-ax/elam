@@ -10,31 +10,31 @@ import { elamFileHtml, summarizeElam } from '../src/elamfile.ts';
 import { LQFP48_PINS, pinNote } from '@m0plus/core';
 import { RFID } from '../src/scenes/rfid.ts';
 import { Simulator } from '../src/simulator.ts';
+import { LOCKED } from '../src/scenes/nucleo-board.ts';
 import { FILES, read, scan, type Found } from './i18n-scan.ts';
 
 /** Noch nicht übersetzte Dateien und höchstens so viele offene Texte. Jede Stufe macht die Liste kürzer, in Stufe 7 ist sie leer. */
 const OPEN: Record<string, number> = {
-  'aufbau-art.ts': 11,
-  'aufbau-info.ts': 86,
-  'aufbau-parts-ein.ts': 2,
-  'aufbau-parts.ts': 17,
-  'aufbauview.ts': 167,
   'partinfo.ts': 769,
-  'scenes/aufbau-model.ts': 165,
-  'scenes/aufbau.ts': 36,
 };
 /** in beiden Sprachen gleich */
 const SAME = new Set(['Start', 'Pause', 'Reset', 'Simulation', 'Pins', 'Timer', 'MQTT', 'Details', 'Arduino IDE', 'Pinout', 'Pipeline', 'Stack', 'Hazards', 'Flash', 'Alexander Kramer{8}', 'Blinkly', 'Segment a', 'Segment b', 'Segment c', 'Segment d', 'Segment e', 'Segment f', 'Segment g', 'Forwarding', 'Bubble', 'Variable', 'SRAM', 'Cursor', 'Pin', 'Flag', 'Interrupt', 'Info', 'Pull-down', 'Pull-up', 'Pull', 'Open-Drain', 'Push-Pull', 'Stall + Forwarding',
   // MQTT: Namen aus der Norm
   'Fixed Header', 'Remaining Length', 'Variable Header', 'Payload', 'Connect Flags', 'Keepalive', 'Session Present', 'Packet Identifier', 'Last Will', 'Topic', 'Clients', 'Client', 'Broker', 'App']);
 /** Dateien, deren Texte erst beim Anzeigen durch T(variable) gehen: Hier genügt der Eintrag im Wörterbuch */
-const DATA = ['scenarios.ts', 'elamview.ts', 'scenes/conveyor.ts', 'scenes/crossing.ts', 'scenes/mqtt-broker.ts', 'scenes/rfid.ts', 'scenes/shiftreg.ts', 'scenes/weather.ts'];
+const DATA = ['aufbau-art.ts', 'aufbau-info.ts', 'aufbau-parts.ts', 'scenarios.ts', 'elamview.ts', 'scenes/aufbau-model.ts', 'scenes/conveyor.ts', 'scenes/crossing.ts', 'scenes/mqtt-broker.ts', 'scenes/rfid.ts', 'scenes/shiftreg.ts', 'scenes/weather.ts'];
 /** keine Anzeigetexte */
 const IGNORE: Record<string, string[]> = { 'extension.ts': ['(nicht gespeichert)/{0}{1}.elam', 'Documents'],
   'scenarios.ts': ['Port A', 'Port B', ...['A0', 'A1', 'A2', 'A3', 'A4', 'D11', 'D12', 'D13'].map((p) => 'Arduino ' + p)],   // pinNote, in beiden Sprachen gleich
   'webview.ts': ['Auf Deutsch umschalten', 'Switch to English', 'Deutsch', 'English', 'warn bold small', 'm bold small', 'm small pend'],   // Sprachknopf (immer in der anderen Sprache), CSS-Klassen
   'chipview.ts': ['die', 'Cortex-M0+ · LQFP48'],
   'timerview.ts': ['resume() / pause()'],
+  'aufbau-art.ts': ['{0} Pin {1}{2}'],
+  'aufbau-info.ts': ['// ---------- Pins (von ELAM aus der Aufbau-Datei) ----------'],   // Markierung im Sketch, in beiden Sprachen erkannt
+  'aufbau-parts-ein.ts': ['Trig', 'Echo'],   // Anschlüsse
+  'aufbauview.ts': ['nicht versorgt', 'nicht am I2C-Bus', 'keine', 'rotate(10 8 22)'],   // Kennungen, Drahtfarbe im Format
+  'scenes/aufbau-model.ts': ['Trig', 'Echo', 'Platine'],
+  'scenes/aufbau.ts': ['Trig', 'Echo', 'Platine'],
   'scenes/weather.ts': ['AT version:2.2.0.0 (ESP8266, Simulation in ELAM)'] };   // Antwort des Moduls auf der UART
 
 const scans = new Map(FILES.map((f) => [f, scan(read(f))]));
@@ -45,6 +45,8 @@ const isOpen = (f: string, x: Found): boolean => !SAME.has(x.text) && !kern(x.te
 /** Namen der Bauteile und Signale (label, pinNote) */
 const names = (o: unknown): string[] => (o && typeof o === 'object' ? Object.entries(o).flatMap(([k, v]) => ((k === 'label' || k === 'pinNote') && typeof v === 'string' ? [v] : names(v))) : []);
 const partNames = new Set(SCENARIOS.flatMap((s) => names(s.parts)));
+/** Tabellen, deren Texte erst über T(variable) laufen: Namen und Anschlüsse der Bauteile, belegte Stifte */
+const TABLES = new Set([...['scenes/aufbau-model.ts', 'aufbau-info.ts'].flatMap((f) => [...read(f).matchAll(/'([^'\n]+)'/g)].map((m) => m[1])), ...Object.values(LOCKED)]);
 
 test('jeder Schlüssel in T(), M() und TR() hat eine Übersetzung', () => {
   const missing = [...scans].flatMap(([f, s]) => [...s.keys].filter((k) => !Object.hasOwn(EN, k)).map((k) => `${f}: ${k}`));
@@ -57,7 +59,7 @@ test('Wörterbuch: nichts doppelt, Platzhalter und Auszeichnung gleich, nichts v
   const marks = (s: string): string[] => (s.match(/\{\d\}|<\/?(?:b|i|code|sub|sup|span|small|br)\b/g) ?? []).sort();
   for (const [k, v] of [...Object.entries(EN), ...Object.entries(KERN)]) { assert.ok(v.trim(), k); assert.deepEqual(marks(v), marks(k), k); }
   const used = new Set([...partNames, ...SCENARIOS.map((s) => s.title), ...RFID.cards.map((c) => c.name), ...[...scans.values()].flatMap((s) => [...s.keys, ...s.statics, ...s.found.map((x) => x.text)])]);
-  assert.deepEqual(Object.keys(EN).filter((k) => !used.has(k) && !/^[\d,]+×$/.test(k)), []);
+  assert.deepEqual(Object.keys(EN).filter((k) => !used.has(k) && !TABLES.has(k) && !/^[\d,]+×$/.test(k)), []);
 });
 
 test('keine deutschen Texte an T() vorbei (offene Dateien werden je Stufe weniger)', () => {

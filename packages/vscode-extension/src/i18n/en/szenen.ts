@@ -31,6 +31,8 @@ export const SZENEN = {
   'Segmente': 'Segments',
   'Warnleuchte': 'Warning light',
   'Warnung': 'Warning',
+  'Hinweis': 'Note',
+  'Strom': 'Current',
   'Bedienpult': 'Control panel',
   'Lichtsensor': 'Light sensor',
   'Anemometer': 'Anemometer',

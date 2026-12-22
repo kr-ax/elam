@@ -35,6 +35,7 @@
  *  - Strom je Draht (für die Stromfluss-Anzeige, seit 0.17.3): Ströme der Bauteile an ihren Anschlüssen, im Netz
  *    entlang eines Spannbaums der Drähte und Kontakte verteilt (bei Maschen nur ein Weg).
  */
+import { T } from '../i18n.ts';
 import { BOARD_PINS, LOCKED, findBoardPin, isPortPin } from './nucleo-board.ts';
 
 export const VDD = 3.3;
@@ -269,21 +270,24 @@ export function normColor(c: unknown): string {
   return s in LED_VF ? s : 'rot';
 }
 
+/** Titel einer Datei ohne Titel: gehört zum Format und steht so in der Datei; übersetzt wird er erst beim Anzeigen (`T`) */
+export const NO_TITLE = 'Ohne Titel';
+
 /** Liest die Datei. `errors` = Fehler, wegen derer der Aufbau nicht benutzt werden kann. */
 export function parseAufbau(text: string): { config: AufbauConfig | null; errors: string[] } {
   let raw: any;
-  try { raw = JSON.parse(text); } catch (e) { return { config: null, errors: [`Datei ist kein gültiges JSON: ${(e as Error).message}`] }; }
-  if (!raw || typeof raw !== 'object') return { config: null, errors: ['Datei enthält kein JSON-Objekt.'] };
+  try { raw = JSON.parse(text); } catch (e) { return { config: null, errors: [T('Datei ist kein gültiges JSON: {0}', (e as Error).message)] }; }
+  if (!raw || typeof raw !== 'object') return { config: null, errors: [T('Datei enthält kein JSON-Objekt.')] };
   const errors: string[] = [];
   const bauteile: AufbauPart[] = [];
   const ids = new Set<string>();
   for (const [i, p] of (Array.isArray(raw.bauteile) ? raw.bauteile : []).entries()) {
     const id = String(p?.id ?? '').trim();
     const typ = String(p?.typ ?? '').trim().toLowerCase() as PartType;
-    if (!id || !/^[A-Za-z][A-Za-z0-9_]{0,11}$/.test(id)) { errors.push(`Bauteil ${i + 1}: ungültige id „${id}“ (Buchstabe, dann Buchstaben/Ziffern, höchstens 12 Zeichen).`); continue; }
-    if (id.toLowerCase() === 'platine') { errors.push('Die id „Platine“ ist für das NUCLEO reserviert.'); continue; }
-    if (ids.has(id)) { errors.push(`Bauteil-id „${id}“ kommt doppelt vor.`); continue; }
-    if (!MODEL_TYPES.includes(typ)) { errors.push(`Bauteil ${id}: unbekannter Typ „${p?.typ}“ (möglich: ${PART_TYPES.join(', ')}).`); continue; }
+    if (!id || !/^[A-Za-z][A-Za-z0-9_]{0,11}$/.test(id)) { errors.push(T('Bauteil {0}: ungültige id „{1}“ (Buchstabe, dann Buchstaben/Ziffern, höchstens 12 Zeichen).', i + 1, id)); continue; }
+    if (id.toLowerCase() === 'platine') { errors.push(T('Die id „Platine“ ist für das NUCLEO reserviert.')); continue; }
+    if (ids.has(id)) { errors.push(T('Bauteil-id „{0}“ kommt doppelt vor.', id)); continue; }
+    if (!MODEL_TYPES.includes(typ)) { errors.push(T('Bauteil {0}: unbekannter Typ „{1}“ (möglich: {2}).', id, p?.typ, PART_TYPES.join(', '))); continue; }
     ids.add(id);
     const d = num(p.drehung, 0);
     const bez = Array.isArray(p.bez) && p.bez.length === 2 && p.bez.every((v: unknown) => Number.isFinite(Number(v))) ? [Number(p.bez[0]), Number(p.bez[1])] as [number, number] : undefined;
@@ -292,13 +296,13 @@ export function parseAufbau(text: string): { config: AufbauConfig | null; errors
   const draehte: AufbauWire[] = [];
   const list = Array.isArray(raw['drähte']) ? raw['drähte'] : Array.isArray(raw.draehte) ? raw.draehte : [];
   for (const [i, w] of list.entries()) {
-    if (!Array.isArray(w) || w.length < 2) { errors.push(`Draht ${i + 1}: erwartet [von, nach, farbe, punkte].`); continue; }
+    if (!Array.isArray(w) || w.length < 2) { errors.push(T('Draht {0}: erwartet [von, nach, farbe, punkte].', i + 1)); continue; }
     const from = String(w[0]).trim(), to = String(w[1]).trim();
     const pts: Array<[number, number]> = Array.isArray(w[3]) ? w[3].filter((q: unknown) => Array.isArray(q) && q.length === 2).map((q: number[]) => [num(q[0], 0), num(q[1], 0)] as [number, number]) : [];
     let ok = true;
     for (const t of [from, to]) {
       const msg = checkTerminal(t, bauteile);
-      if (msg) { errors.push(`Draht ${i + 1} (${from} → ${to}): ${msg}`); ok = false; }
+      if (msg) { errors.push(T('Draht {0} ({1} → {2}): {3}', i + 1, from, to, msg)); ok = false; }
     }
     if (ok) draehte.push({ from, to, farbe: String(w[2] ?? ''), punkte: pts });
   }
@@ -306,7 +310,7 @@ export function parseAufbau(text: string): { config: AufbauConfig | null; errors
     .filter((t: any) => t && typeof t === 'object' && String(t.text ?? '').trim())
     .map((t: any) => ({ text: String(t.text).slice(0, 200), x: num(t.x, 0), y: num(t.y, 0), groesse: Math.min(48, Math.max(8, num(t.groesse, 14))), farbe: /^#[0-9a-f]{6}$/i.test(String(t.farbe ?? '')) ? String(t.farbe) : '#e5e7eb' }));
   const config: AufbauConfig = {
-    titel: String(raw.titel ?? '').trim() || 'Ohne Titel',
+    titel: String(raw.titel ?? '').trim() || NO_TITLE,
     aufgabe: String(raw.aufgabe ?? '').trim(),
     bauteile, draehte, texte,
   };
@@ -315,22 +319,22 @@ export function parseAufbau(text: string): { config: AufbauConfig | null; errors
 
 function checkTerminal(t: string, parts: AufbauPart[]): string | null {
   const k = t.indexOf(':');
-  if (k < 0) return `Anschluss „${t}“ ohne Doppelpunkt (Bauteil:Pin).`;
+  if (k < 0) return T('Anschluss „{0}“ ohne Doppelpunkt (Bauteil:Pin).', t);
   const who = t.slice(0, k), pin = t.slice(k + 1);
   if (who.toLowerCase() === 'platine') {
     const bp = findBoardPin(pin);
-    if (!bp) return `Die Platine hat keinen Anschluss „${pin}“.`;
-    if (bp.signal === 'NC') return `${bp.id} ist nicht angeschlossen (NC).`;
-    if (bp.signal === 'UNKLAR') return `${bp.id} ist nicht verwendbar (Belegung im Handbuch UM2953 unklar).`;
-    if (LOCKED[bp.signal]) return `${bp.signal} ist belegt: ${LOCKED[bp.signal]}.`;
+    if (!bp) return T('Die Platine hat keinen Anschluss „{0}“.', pin);
+    if (bp.signal === 'NC') return T('{0} ist nicht angeschlossen (NC).', bp.id);
+    if (bp.signal === 'UNKLAR') return T('{0} ist nicht verwendbar (Belegung im Handbuch UM2953 unklar).', bp.id);
+    if (LOCKED[bp.signal]) return T('{0} ist belegt: {1}.', bp.signal, T(LOCKED[bp.signal]));
     return null;
   }
   const p = parts.find((x) => x.id === who);
-  if (!p) return `Bauteil „${who}“ gibt es nicht.`;
+  if (!p) return T('Bauteil „{0}“ gibt es nicht.', who);
   if (!validPin(p.typ, pin)) {
     return p.typ === 'steckbrett'
-      ? `Steckbrett ${who} hat kein Loch „${pin}“ (a1 … j${BB_COLS}, Schienen o+1, o-1, u+1, u-1 … ${BB_COLS}).`
-      : `${PART_NAMES[p.typ]} ${who} hat keinen Anschluss „${pin}“ (möglich: ${PART_PINS[p.typ].join(', ')}).`;
+      ? T('Steckbrett {0} hat kein Loch „{1}“ (a1 … j{2}, Schienen o+1, o-1, u+1, u-1 … {3}).', who, pin, BB_COLS, BB_COLS)
+      : T('{0} {1} hat keinen Anschluss „{2}“ (möglich: {3}).', T(PART_NAMES[p.typ]), who, pin, PART_PINS[p.typ].join(', '));
   }
   return null;
 }
@@ -810,8 +814,8 @@ export const I2C_SCL = ['PA9', 'PB6', 'PB7', 'PB8'];
 export function checkAufbau(c: Circuit): Problem[] {
   const out: Problem[] = [];
   const { gnd, v33, v5 } = c.fixedNet;
-  if (gnd !== null && (gnd === v33 || gnd === v5)) out.push({ level: 'fehler', text: 'Kurzschluss: Versorgung (3V3/5V) ist direkt mit GND verbunden.', part: 'Platine', pin: 'GND', fix: 'Den Draht entfernen, der 3V3 oder 5V direkt mit GND verbindet.' });
-  if (v33 !== null && v33 === v5) out.push({ level: 'fehler', text: 'Kurzschluss: 3V3 und 5V sind direkt verbunden.', part: 'Platine', pin: '3V3', fix: 'Die Verbindung zwischen 3V3 und 5V entfernen.' });
+  if (gnd !== null && (gnd === v33 || gnd === v5)) out.push({ level: 'fehler', text: T('Kurzschluss: Versorgung (3V3/5V) ist direkt mit GND verbunden.'), part: 'Platine', pin: 'GND', fix: T('Den Draht entfernen, der 3V3 oder 5V direkt mit GND verbindet.') });
+  if (v33 !== null && v33 === v5) out.push({ level: 'fehler', text: T('Kurzschluss: 3V3 und 5V sind direkt verbunden.'), part: 'Platine', pin: '3V3', fix: T('Die Verbindung zwischen 3V3 und 5V entfernen.') });
   const nodesIn = (net: number): string[] => [...c.netOf].filter(([, x]) => x === net).map(([n]) => n);
   const partsIn = (net: number): string[] => nodesIn(net).filter((n) => n.includes(':') && !n.startsWith('MCU:'));
   const typeOf = (node: string): PartType | undefined => c.config.bauteile.find((p) => p.id === node.split(':')[0])?.typ;
@@ -829,7 +833,7 @@ export function checkAufbau(c: Circuit): Problem[] {
       : p.typ === 'ledbalken' ? BAR.map((i) => ['A' + i, 'K' + i, ` (${i})`] as [string, string, string]) : [];
     const bad: string[] = [];
     for (const [a, k, lab] of legs) if (isSource(net(p, a)) && isSink(net(p, k))) bad.push(lab);
-    if (bad.length) out.push({ level: 'warnung', text: `${p.id}${bad.length < legs.length ? bad.join(',') : ''}: LED ohne Vorwiderstand – in Wirklichkeit fließt zu viel Strom.`, part: p.id, fix: 'Einen Widerstand (z. B. 220 Ω) zwischen Pin und LED setzen.' });
+    if (bad.length) out.push({ level: 'warnung', text: T('{0}{1}: LED ohne Vorwiderstand – in Wirklichkeit fließt zu viel Strom.', p.id, bad.length < legs.length ? bad.join(',') : ''), part: p.id, fix: T('Einen Widerstand (z. B. 220 Ω) zwischen Pin und LED setzen.') });
   }
   // Taster/Schalter/Reed an Port-Pins ohne Pull-Widerstand
   for (const pin of c.mcuPins) {
@@ -841,9 +845,9 @@ export function checkAufbau(c: Circuit): Problem[] {
       const others = pins.filter((x) => x !== pn);
       const toGnd = others.includes(gnd ?? -1), toVcc = others.includes(v33 ?? -1) || others.includes(v5 ?? -1);
       const pullR = hasType(pn, 'widerstand');
-      if (toGnd && !pullR) out.push({ level: 'hinweis', text: `${p.id} an ${pin} schaltet gegen GND ohne Pull-up-Widerstand → im Sketch INPUT_PULLUP.`, part: p.id, fix: `Im Sketch pinMode(…, INPUT_PULLUP) für ${pin} schreiben.` });
-      if (toVcc && !pullR) out.push({ level: 'hinweis', text: `${p.id} an ${pin} schaltet gegen 3,3 V ohne Pull-down-Widerstand → im Sketch INPUT_PULLDOWN.`, part: p.id, fix: `Im Sketch pinMode(…, INPUT_PULLDOWN) für ${pin} schreiben.` });
-      if (others.includes(v5 ?? -1)) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${pin} – besser 3,3 V verwenden.`, part: p.id, fix: `${p.id} an 3V3 statt an 5V anschließen.` });
+      if (toGnd && !pullR) out.push({ level: 'hinweis', text: T('{0} an {1} schaltet gegen GND ohne Pull-up-Widerstand → im Sketch INPUT_PULLUP.', p.id, pin), part: p.id, fix: T('Im Sketch pinMode(…, INPUT_PULLUP) für {0} schreiben.', pin) });
+      if (toVcc && !pullR) out.push({ level: 'hinweis', text: T('{0} an {1} schaltet gegen 3,3 V ohne Pull-down-Widerstand → im Sketch INPUT_PULLDOWN.', p.id, pin), part: p.id, fix: T('Im Sketch pinMode(…, INPUT_PULLDOWN) für {0} schreiben.', pin) });
+      if (others.includes(v5 ?? -1)) out.push({ level: 'warnung', text: T('{0} legt 5 V an {1} – besser 3,3 V verwenden.', p.id, pin), part: p.id, fix: T('{0} an 3V3 statt an 5V anschließen.', p.id) });
     }
   }
   // DIP-Schalter, Endschalter, Taster des Drehgebers (seit 0.22.0): je Bauteil ein Hinweis mit allen betroffenen Pins
@@ -859,126 +863,126 @@ export function checkAufbau(c: Circuit): Problem[] {
       }
     }
     const l = (s: Set<string>): string => [...s].join(', ');
-    if (up.size) out.push({ level: 'hinweis', text: `${p.id} an ${l(up)} schaltet gegen GND ohne Pull-up-Widerstand → im Sketch INPUT_PULLUP.`, part: p.id, fix: `Im Sketch pinMode(…, INPUT_PULLUP) für ${l(up)} schreiben.` });
-    if (down.size) out.push({ level: 'hinweis', text: `${p.id} an ${l(down)} schaltet gegen 3,3 V ohne Pull-down-Widerstand → im Sketch INPUT_PULLDOWN.`, part: p.id, fix: `Im Sketch pinMode(…, INPUT_PULLDOWN) für ${l(down)} schreiben.` });
-    if (five.size) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${l(five)} – besser 3,3 V verwenden.`, part: p.id, fix: `${p.id} an 3V3 statt an 5V anschließen.` });
+    if (up.size) out.push({ level: 'hinweis', text: T('{0} an {1} schaltet gegen GND ohne Pull-up-Widerstand → im Sketch INPUT_PULLUP.', p.id, l(up)), part: p.id, fix: T('Im Sketch pinMode(…, INPUT_PULLUP) für {0} schreiben.', l(up)) });
+    if (down.size) out.push({ level: 'hinweis', text: T('{0} an {1} schaltet gegen 3,3 V ohne Pull-down-Widerstand → im Sketch INPUT_PULLDOWN.', p.id, l(down)), part: p.id, fix: T('Im Sketch pinMode(…, INPUT_PULLDOWN) für {0} schreiben.', l(down)) });
+    if (five.size) out.push({ level: 'warnung', text: T('{0} legt 5 V an {1} – besser 3,3 V verwenden.', p.id, l(five)), part: p.id, fix: T('{0} an 3V3 statt an 5V anschließen.', p.id) });
   }
   // Verteiler-Schienen ohne Versorgung
   for (const p of c.config.bauteile) {
     if (p.typ !== 'verteiler') continue;
     const nm = net(p, '-'), np = net(p, '+');
     const used = (n: number): boolean => partsIn(n).some((x) => !x.startsWith(p.id + ':'));
-    if (used(nm) && nm !== gnd) out.push({ level: 'hinweis', text: `Verteiler ${p.id}: Schiene − ist nicht mit GND der Platine verbunden.`, part: p.id, fix: 'Einen Draht von GND der Platine zur blauen Schiene (−) ziehen.' });
-    if (used(np) && np !== v33 && np !== v5) out.push({ level: 'hinweis', text: `Verteiler ${p.id}: Schiene + ist nicht mit 3V3 der Platine verbunden.`, part: p.id, fix: 'Einen Draht von 3V3 der Platine zur roten Schiene (+) ziehen.' });
+    if (used(nm) && nm !== gnd) out.push({ level: 'hinweis', text: T('Verteiler {0}: Schiene − ist nicht mit GND der Platine verbunden.', p.id), part: p.id, fix: T('Einen Draht von GND der Platine zur blauen Schiene (−) ziehen.') });
+    if (used(np) && np !== v33 && np !== v5) out.push({ level: 'hinweis', text: T('Verteiler {0}: Schiene + ist nicht mit 3V3 der Platine verbunden.', p.id), part: p.id, fix: T('Einen Draht von 3V3 der Platine zur roten Schiene (+) ziehen.') });
   }
   // Versorgung der Module und Bausteine
   const needs = (p: AufbauPart, plus: string, minus: string, what: string, want5 = false): void => {
     const np = net(p, plus), nm = net(p, minus);
-    if (nm !== gnd) out.push({ level: 'hinweis', text: `${p.id}: ${minus} ist nicht mit GND verbunden – ${what} arbeitet nicht.`, part: p.id, fix: `${minus} mit GND verbinden (z. B. blaue Schiene des Verteilers).` });
-    if (!powered(np)) out.push({ level: 'hinweis', text: `${p.id}: ${plus} ist nicht mit 3V3/5V verbunden – ${what} arbeitet nicht.`, part: p.id, fix: `${plus} mit ${want5 ? '5V' : '3V3'} der Platine verbinden.` });
-    else if (want5 && np !== v5) out.push({ level: 'warnung', text: `${p.id}: ${what} braucht 5 V an ${plus} (liegt an 3,3 V).`, part: p.id, fix: `${plus} an 5V statt an 3V3 anschließen.` });
+    if (nm !== gnd) out.push({ level: 'hinweis', text: T('{0}: {1} ist nicht mit GND verbunden – {2} arbeitet nicht.', p.id, minus, what), part: p.id, fix: T('{0} mit GND verbinden (z. B. blaue Schiene des Verteilers).', minus) });
+    if (!powered(np)) out.push({ level: 'hinweis', text: T('{0}: {1} ist nicht mit 3V3/5V verbunden – {2} arbeitet nicht.', p.id, plus, what), part: p.id, fix: T('{0} mit {1} der Platine verbinden.', plus, want5 ? '5V' : '3V3') });
+    else if (want5 && np !== v5) out.push({ level: 'warnung', text: T('{0}: {1} braucht 5 V an {2} (liegt an 3,3 V).', p.id, what, plus), part: p.id, fix: T('{0} an 5V statt an 3V3 anschließen.', plus) });
   };
   // Freilaufdiode: Anode am geschalteten Ende (Kollektor), Kathode am anderen
   const freilauf = (p: AufbauPart): void => {
     const n1 = net(p, '1'), n2 = net(p, '2');
     const free = (k: number, o: number): boolean => c.config.bauteile.some((d) => d.typ === 'diode' && net(d, 'A') === k && net(d, 'K') === o);
-    for (const [k, o] of [[n1, n2], [n2, n1]]) if (k !== o && partsIn(k).some((x) => typeOf(x) === 'bc547' && x.endsWith(':C')) && !free(k, o)) out.push({ level: 'hinweis', text: `${p.id}: Freilaufdiode fehlt – beim Abschalten entsteht ${p.typ === 'motor' ? 'in Wirklichkeit ' : ''}eine hohe Spannungsspitze am Transistor.`, part: p.id, fix: `Eine Diode parallel ${p.typ === 'motor' ? 'zum Motor' : 'zur Spule'} setzen: Kathode (Ring) an die Versorgung, Anode an den Kollektor.` });
+    for (const [k, o] of [[n1, n2], [n2, n1]]) if (k !== o && partsIn(k).some((x) => typeOf(x) === 'bc547' && x.endsWith(':C')) && !free(k, o)) out.push({ level: 'hinweis', text: p.typ === 'motor' ? T('{0}: Freilaufdiode fehlt – beim Abschalten entsteht in Wirklichkeit eine hohe Spannungsspitze am Transistor.', p.id) : T('{0}: Freilaufdiode fehlt – beim Abschalten entsteht eine hohe Spannungsspitze am Transistor.', p.id), part: p.id, fix: p.typ === 'motor' ? T('Eine Diode parallel zum Motor setzen: Kathode (Ring) an die Versorgung, Anode an den Kollektor.') : T('Eine Diode parallel zur Spule setzen: Kathode (Ring) an die Versorgung, Anode an den Kollektor.') });
   };
   for (const p of c.config.bauteile) {
     if (p.typ === 'spule') freilauf(p);
     if (p.typ === 'hc165') {
-      needs(p, 'VCC', 'GND', 'der Baustein 74HC165');
+      needs(p, 'VCC', 'GND', T('der Baustein {0}', '74HC165'));
       const o = [...mcuIn(net(p, 'Q7')), ...mcuIn(net(p, '/Q7'))];
-      if (v5 !== null && net(p, 'VCC') === v5 && o.length) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${o.join('/')} – besser 3,3 V verwenden.`, part: p.id, fix: 'VCC an 3V3 statt an 5V anschließen.' });
+      if (v5 !== null && net(p, 'VCC') === v5 && o.length) out.push({ level: 'warnung', text: T('{0} legt 5 V an {1} – besser 3,3 V verwenden.', p.id, o.join('/')), part: p.id, fix: T('VCC an 3V3 statt an 5V anschließen.') });
       const D = Array.from({ length: 8 }, (_, i) => 'D' + i);
       const offen = D.filter((q) => { const n = net(p, q); return partsIn(n).length <= 1 && !isSource(n) && n !== gnd; });
-      if (offen.length) out.push({ level: 'warnung', text: `${p.id}: ${offen.length > 1 ? 'Eingänge' : 'Eingang'} ${offen.join(', ')} ${offen.length > 1 ? 'sind' : 'ist'} nicht angeschlossen.`, part: p.id, fix: 'Unbenutzte Eingänge mit GND verbinden.' });
+      if (offen.length) out.push({ level: 'warnung', text: offen.length > 1 ? T('{0}: Eingänge {1} sind nicht angeschlossen.', p.id, offen.join(', ')) : T('{0}: Eingang {1} ist nicht angeschlossen.', p.id, offen[0]), part: p.id, fix: T('Unbenutzte Eingänge mit GND verbinden.') });
       // nur Kontakte am Eingang: offener Kontakt = offener Eingang, der Baustein hat keine Pull-Widerstände
       const lose = D.filter((q) => {
         const n = net(p, q), rest = partsIn(n).filter((x) => !x.startsWith(p.id + ':'));
         const um = rest.some((x) => (typeOf(x) === 'schalter' && x.endsWith(':2')) || (typeOf(x) === 'endschalter' && x.endsWith(':COM')));
         return rest.length > 0 && !isSource(n) && n !== gnd && !um && rest.some((x) => ['taster', 'reed', 'dip8', 'schalter', 'endschalter'].includes(typeOf(x)!)) && rest.every((x) => ['taster', 'reed', 'dip8', 'schalter', 'endschalter', 'steckbrett'].includes(typeOf(x)!));
       });
-      if (lose.length) out.push({ level: 'warnung', text: `${p.id}: ${lose.join(', ')} ohne Pull-Widerstand – bei offenem Kontakt ist der Pegel zufällig.`, part: p.id, fix: 'Je Eingang einen Widerstand (z. B. 10 kΩ) nach 3V3 setzen, den Kontakt nach GND.' });
+      if (lose.length) out.push({ level: 'warnung', text: T('{0}: {1} ohne Pull-Widerstand – bei offenem Kontakt ist der Pegel zufällig.', p.id, lose.join(', ')), part: p.id, fix: T('Je Eingang einen Widerstand (z. B. 10 kΩ) nach 3V3 setzen, den Kontakt nach GND.') });
       // Q7 hat keinen Tri-State-Ausgang
       for (const q of ['Q7', '/Q7']) {
         const x = partsIn(net(p, q)).filter((y) => y !== `${p.id}:${q}` && ((typeOf(y) === 'mcp3008' && y.endsWith(':DOUT')) || (typeOf(y) === 'hc165' && /:\/?Q7$/.test(y) && c.config.bauteile.findIndex((z) => z.id === y.split(':')[0]) >= c.config.bauteile.indexOf(p)) || (typeOf(y) === 'hc595' && /:Q/.test(y))));
-        if (x.length) out.push({ level: 'fehler', text: `${p.id}: ${q} ist immer aktiv und liegt mit ${x.map((y) => y.replace(':', ' ')).join(', ')} an einer Leitung – die Ausgänge stören sich.`, part: p.id, fix: `${p.id} mit shiftIn an eigenen Pins lesen (${q} und CP nicht an den SPI-Pins).` });
+        if (x.length) out.push({ level: 'fehler', text: T('{0}: {1} ist immer aktiv und liegt mit {2} an einer Leitung – die Ausgänge stören sich.', p.id, q, x.map((y) => y.replace(':', ' ')).join(', ')), part: p.id, fix: T('{0} mit shiftIn an eigenen Pins lesen ({1} und CP nicht an den SPI-Pins).', p.id, q) });
       }
     }
     if (p.typ === 'mcp3008') {
-      needs(p, 'VDD', 'DGND', 'der Baustein MCP3008');
+      needs(p, 'VDD', 'DGND', T('der Baustein {0}', 'MCP3008'));
       const o = mcuIn(net(p, 'DOUT'));
-      if (v5 !== null && net(p, 'VDD') === v5 && o.length) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${o.join('/')} – besser 3,3 V verwenden.`, part: p.id, fix: 'VDD und VREF an 3V3 statt an 5V anschließen.' });
-      if (v5 !== null && net(p, 'VREF') === v5 && net(p, 'VDD') === v33) out.push({ level: 'warnung', text: `${p.id}: VREF liegt über VDD – erlaubt ist höchstens VDD.`, part: p.id, fix: 'VREF mit 3V3 verbinden.' });
-      if (net(p, 'AGND') !== gnd) out.push({ level: 'warnung', text: `${p.id}: AGND ist nicht mit GND verbunden.`, part: p.id, fix: 'AGND mit GND verbinden.' });
-      if (partsIn(net(p, 'VREF')).length <= 1 && !isSource(net(p, 'VREF'))) out.push({ level: 'warnung', text: `${p.id}: VREF ist nicht angeschlossen.`, part: p.id, fix: 'VREF mit 3V3 verbinden.' });
-      for (const q of c.config.bauteile.slice(0, c.config.bauteile.indexOf(p))) if (q.typ === 'mcp3008' && net(p, 'DOUT') === net(q, 'DOUT') && net(p, 'CS') === net(q, 'CS')) out.push({ level: 'fehler', text: `${q.id} und ${p.id} haben dieselbe CS-Leitung – beide antworten gleichzeitig.`, part: p.id, fix: `CS von ${p.id} an einen eigenen Pin des Controllers anschließen.` });
+      if (v5 !== null && net(p, 'VDD') === v5 && o.length) out.push({ level: 'warnung', text: T('{0} legt 5 V an {1} – besser 3,3 V verwenden.', p.id, o.join('/')), part: p.id, fix: T('VDD und VREF an 3V3 statt an 5V anschließen.') });
+      if (v5 !== null && net(p, 'VREF') === v5 && net(p, 'VDD') === v33) out.push({ level: 'warnung', text: T('{0}: VREF liegt über VDD – erlaubt ist höchstens VDD.', p.id), part: p.id, fix: T('VREF mit 3V3 verbinden.') });
+      if (net(p, 'AGND') !== gnd) out.push({ level: 'warnung', text: T('{0}: AGND ist nicht mit GND verbunden.', p.id), part: p.id, fix: T('AGND mit GND verbinden.') });
+      if (partsIn(net(p, 'VREF')).length <= 1 && !isSource(net(p, 'VREF'))) out.push({ level: 'warnung', text: T('{0}: VREF ist nicht angeschlossen.', p.id), part: p.id, fix: T('VREF mit 3V3 verbinden.') });
+      for (const q of c.config.bauteile.slice(0, c.config.bauteile.indexOf(p))) if (q.typ === 'mcp3008' && net(p, 'DOUT') === net(q, 'DOUT') && net(p, 'CS') === net(q, 'CS')) out.push({ level: 'fehler', text: T('{0} und {1} haben dieselbe CS-Leitung – beide antworten gleichzeitig.', q.id, p.id), part: p.id, fix: T('CS von {0} an einen eigenen Pin des Controllers anschließen.', p.id) });
     }
     if (p.typ === 'max7219') {
-      needs(p, 'VCC', 'GND', 'die LED-Matrix', true);
+      needs(p, 'VCC', 'GND', T('die LED-Matrix'), true);
       // 3,3-V-Signal direkt am Eingang; ein Pull-up nach 5 V (Open-Drain-Ausgang) ist in Ordnung
       const up5 = (n: number): boolean => v5 !== null && partsIn(n).some((x) => typeOf(x) === 'widerstand' && net(c.config.bauteile.find((y) => y.id === x.split(':')[0])!, x.endsWith(':1') ? '2' : '1') === v5);
       const low = ['DIN', 'CS', 'CLK'].filter((q) => { const n = net(p, q); return (mcuIn(n).length > 0 || n === v33) && !up5(n); });
-      if (low.length) out.push({ level: 'warnung', text: `${p.id}: ${low.join(', ')} ${low.length > 1 ? 'liegen' : 'liegt'} an 3,3 V – HIGH gilt erst ab 3,5 V, die Matrix bleibt dunkel.`, part: p.id, fix: 'Den Pegelwandler 74HCT125 (an 5V) zwischen Controller und Matrix setzen.' });
+      if (low.length) out.push({ level: 'warnung', text: low.length > 1 ? T('{0}: {1} liegen an 3,3 V – HIGH gilt erst ab 3,5 V, die Matrix bleibt dunkel.', p.id, low.join(', ')) : T('{0}: {1} liegt an 3,3 V – HIGH gilt erst ab 3,5 V, die Matrix bleibt dunkel.', p.id, low[0]), part: p.id, fix: T('Den Pegelwandler 74HCT125 (an 5V) zwischen Controller und Matrix setzen.') });
       const o = mcuIn(net(p, 'DOUT'));
-      if (o.length && net(p, 'VCC') === v5) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${o.join('/')} – besser nicht verbinden.`, part: p.id, fix: 'DOUT nur mit DIN der nächsten Matrix verbinden.' });
+      if (o.length && net(p, 'VCC') === v5) out.push({ level: 'warnung', text: T('{0} legt 5 V an {1} – besser nicht verbinden.', p.id, o.join('/')), part: p.id, fix: T('DOUT nur mit DIN der nächsten Matrix verbinden.') });
     }
     if (p.typ === 'hct125') {
-      needs(p, 'VCC', 'GND', 'der Pegelwandler 74HCT125', true);
+      needs(p, 'VCC', 'GND', T('der Pegelwandler 74HCT125'), true);
       const Y = [1, 2, 3, 4].map((k) => k + 'Y'), o = [...new Set(Y.flatMap((q) => mcuIn(net(p, q))))];
-      if (o.length && net(p, 'VCC') === v5) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${o.join('/')} – der 74HCT125 wandelt nur von 3,3 V nach 5 V.`, part: p.id, fix: 'Den Ausgang Y nicht mit einem Pin des Controllers verbinden.' });
+      if (o.length && net(p, 'VCC') === v5) out.push({ level: 'warnung', text: T('{0} legt 5 V an {1} – der 74HCT125 wandelt nur von 3,3 V nach 5 V.', p.id, o.join('/')), part: p.id, fix: T('Den Ausgang Y nicht mit einem Pin des Controllers verbinden.') });
       const E = [1, 2, 3, 4].flatMap((k) => [k + 'OE', k + 'A']);
       const offen = E.filter((q) => { const n = net(p, q); return partsIn(n).length <= 1 && !isSource(n) && n !== gnd; });
-      if (offen.length) out.push({ level: 'warnung', text: `${p.id}: ${offen.length > 1 ? 'Eingänge' : 'Eingang'} ${offen.join(', ')} ${offen.length > 1 ? 'sind' : 'ist'} nicht angeschlossen.`, part: p.id, fix: 'Unbenutzte Eingänge mit GND oder 5V verbinden.' });
-      for (const [i, q] of Y.entries()) for (const r of Y.slice(0, i)) if (net(p, q) === net(p, r) && net(p, q[0] + 'OE') === gnd && net(p, r[0] + 'OE') === gnd) out.push({ level: 'fehler', text: `${p.id}: ${r} und ${q} liegen an einer Leitung – die Ausgänge stören sich.`, part: p.id, fix: `Einen der beiden Ausgänge abschalten (${q[0]}OE an 5V).` });
+      if (offen.length) out.push({ level: 'warnung', text: offen.length > 1 ? T('{0}: Eingänge {1} sind nicht angeschlossen.', p.id, offen.join(', ')) : T('{0}: Eingang {1} ist nicht angeschlossen.', p.id, offen[0]), part: p.id, fix: T('Unbenutzte Eingänge mit GND oder 5V verbinden.') });
+      for (const [i, q] of Y.entries()) for (const r of Y.slice(0, i)) if (net(p, q) === net(p, r) && net(p, q[0] + 'OE') === gnd && net(p, r[0] + 'OE') === gnd) out.push({ level: 'fehler', text: T('{0}: {1} und {2} liegen an einer Leitung – die Ausgänge stören sich.', p.id, r, q), part: p.id, fix: T('Einen der beiden Ausgänge abschalten ({0}OE an 5V).', q[0]) });
     }
-    if (p.typ === 'tmp36') needs(p, '+', '-', 'der Sensor');
-    if (p.typ === 'bh1750') needs(p, 'VCC', 'GND', 'der Sensor');
-    if (p.typ === 'servo') needs(p, 'V+', 'GND', 'der Servo', true);
-    if (p.typ === 'relais') needs(p, '+', '-', 'das Relais-Modul', true);
-    if (p.typ === 'lcd1602') needs(p, 'VCC', 'GND', 'die Anzeige', true);
-    if (p.typ === 'schrittmotor') needs(p, '+', '-', 'der Schrittmotor', true);
-    if (p.typ === 'drv8833') needs(p, 'VCC', 'GND', 'der Motortreiber');
+    if (p.typ === 'tmp36') needs(p, '+', '-', T('der Sensor'));
+    if (p.typ === 'bh1750') needs(p, 'VCC', 'GND', T('der Sensor'));
+    if (p.typ === 'servo') needs(p, 'V+', 'GND', T('der Servo'), true);
+    if (p.typ === 'relais') needs(p, '+', '-', T('das Relais-Modul'), true);
+    if (p.typ === 'lcd1602') needs(p, 'VCC', 'GND', T('die Anzeige'), true);
+    if (p.typ === 'schrittmotor') needs(p, '+', '-', T('der Schrittmotor'), true);
+    if (p.typ === 'drv8833') needs(p, 'VCC', 'GND', T('der Motortreiber'));
     if (p.typ === 'bc547') {
       const b = net(p, 'B'), m = mcuIn(b);
-      if (m.length && isSink(net(p, 'E'))) out.push({ level: 'warnung', text: `${p.id}: Basis ohne Vorwiderstand an ${m.join('/')} – in Wirklichkeit fließt zu viel Strom.`, part: p.id, fix: 'Einen Widerstand (z. B. 1 kΩ) zwischen Pin und Basis setzen.' });
-      for (const q of ['C', 'B', 'E']) if (partsIn(net(p, q)).length <= 1 && !isSource(net(p, q)) && net(p, q) !== gnd) out.push({ level: 'warnung', text: `${p.id}: Anschluss ${q} ist nicht angeschlossen.`, part: p.id, fix: q === 'E' ? 'E mit GND verbinden.' : q === 'B' ? 'B über einen Widerstand (z. B. 1 kΩ) mit einem Pin des Controllers verbinden.' : 'Den Verbraucher zwischen Versorgung und C anschließen.' });
+      if (m.length && isSink(net(p, 'E'))) out.push({ level: 'warnung', text: T('{0}: Basis ohne Vorwiderstand an {1} – in Wirklichkeit fließt zu viel Strom.', p.id, m.join('/')), part: p.id, fix: T('Einen Widerstand (z. B. 1 kΩ) zwischen Pin und Basis setzen.') });
+      for (const q of ['C', 'B', 'E']) if (partsIn(net(p, q)).length <= 1 && !isSource(net(p, q)) && net(p, q) !== gnd) out.push({ level: 'warnung', text: T('{0}: Anschluss {1} ist nicht angeschlossen.', p.id, q), part: p.id, fix: q === 'E' ? T('E mit GND verbinden.') : q === 'B' ? T('B über einen Widerstand (z. B. 1 kΩ) mit einem Pin des Controllers verbinden.') : T('Den Verbraucher zwischen Versorgung und C anschließen.') });
     }
     if (p.typ === 'motor') {
       const n1 = net(p, '1'), n2 = net(p, '2'), m = [...new Set([...mcuIn(n1), ...mcuIn(n2)])];
-      if (m.length) out.push({ level: 'fehler', text: `${p.id} hängt direkt an ${m.join('/')} – der Pin liefert höchstens ${I_MAX_PIN * 1000} mA, der Motor braucht viel mehr.`, part: p.id, fix: 'Den Motor über einen Motortreiber DRV8833 anschließen.' });
+      if (m.length) out.push({ level: 'fehler', text: T('{0} hängt direkt an {1} – der Pin liefert höchstens {2} mA, der Motor braucht viel mehr.', p.id, m.join('/'), I_MAX_PIN * 1000), part: p.id, fix: T('Den Motor über einen Motortreiber DRV8833 anschließen.') });
       freilauf(p);
     }
-    if (p.typ === 'pir') needs(p, 'VCC', 'GND', 'der Bewegungsmelder', true);
-    const mod = p.typ === 'gabel' ? ['VCC', 'die Lichtschranke', 'DO'] : p.typ === 'drehgeber' ? ['+', 'der Drehgeber', 'CLK', 'DT'] : p.typ === 'ultraschall' ? ['VCC', 'der Sensor', 'Echo'] : p.typ === 'lm75' ? ['VCC', 'der Sensor', 'OS'] : p.typ === 'ds3231' ? ['VCC', 'die Uhr', 'SQW'] : null;
+    if (p.typ === 'pir') needs(p, 'VCC', 'GND', T('der Bewegungsmelder'), true);
+    const mod = p.typ === 'gabel' ? ['VCC', T('die Lichtschranke'), 'DO'] : p.typ === 'drehgeber' ? ['+', T('der Drehgeber'), 'CLK', 'DT'] : p.typ === 'ultraschall' ? ['VCC', T('der Sensor'), 'Echo'] : p.typ === 'lm75' ? ['VCC', T('der Sensor'), 'OS'] : p.typ === 'ds3231' ? ['VCC', T('die Uhr'), 'SQW'] : null;
     if (mod) {
       needs(p, mod[0], 'GND', mod[1]);
       const o = mod.slice(2).flatMap((q) => mcuIn(net(p, q)));
-      if (v5 !== null && net(p, mod[0]) === v5 && o.length) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${o.join('/')} – besser 3,3 V verwenden.`, part: p.id, fix: `${mod[0]} an 3V3 statt an 5V anschließen.` });
+      if (v5 !== null && net(p, mod[0]) === v5 && o.length) out.push({ level: 'warnung', text: T('{0} legt 5 V an {1} – besser 3,3 V verwenden.', p.id, o.join('/')), part: p.id, fix: T('{0} an 3V3 statt an 5V anschließen.', mod[0]) });
     }
     if (p.typ === 'tlc555') {
-      needs(p, 'VDD', 'GND', 'der Timer TLC555');
+      needs(p, 'VDD', 'GND', T('der Timer TLC555'));
       const o = mcuIn(net(p, 'OUT'));
-      if (v5 !== null && net(p, 'VDD') === v5 && o.length) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${o.join('/')} – besser 3,3 V verwenden.`, part: p.id, fix: 'VDD an 3V3 statt an 5V anschließen.' });
+      if (v5 !== null && net(p, 'VDD') === v5 && o.length) out.push({ level: 'warnung', text: T('{0} legt 5 V an {1} – besser 3,3 V verwenden.', p.id, o.join('/')), part: p.id, fix: T('VDD an 3V3 statt an 5V anschließen.') });
     }
-    if (p.typ === 'hc595' || p.typ === 'pcf8574' || p.typ === 'at24c02') needs(p, 'VCC', 'GND', `der Baustein ${p.typ === 'hc595' ? '74HC595' : p.typ === 'pcf8574' ? 'PCF8574' : '24C02'}`);
-    if (p.typ === 'ds3231' && mcuIn(net(p, '32K')).length) out.push({ level: 'hinweis', text: `${p.id}: Der Ausgang 32K liefert in ELAM keinen Takt.`, part: p.id, fix: 'Den Ausgang SQW verwenden (1 Hz bis 8,192 kHz).' });
+    if (p.typ === 'hc595' || p.typ === 'pcf8574' || p.typ === 'at24c02') needs(p, 'VCC', 'GND', T('der Baustein {0}', p.typ === 'hc595' ? '74HC595' : p.typ === 'pcf8574' ? 'PCF8574' : '24C02'));
+    if (p.typ === 'ds3231' && mcuIn(net(p, '32K')).length) out.push({ level: 'hinweis', text: T('{0}: Der Ausgang 32K liefert in ELAM keinen Takt.', p.id), part: p.id, fix: T('Den Ausgang SQW verwenden (1 Hz bis 8,192 kHz).') });
     // offene Eingänge an Bausteinen
     const inputs = p.typ === 'max7219' ? ['DIN', 'CS', 'CLK'] : p.typ === 'hc165' ? ['PL', 'CP', 'CE', 'DS'] : p.typ === 'mcp3008' ? ['CS', 'CLK', 'DIN'] : p.typ === 'hc595' ? ['DS', 'SHCP', 'STCP', 'OE', 'MR'] : p.typ === 'pcf8574' ? ['A0', 'A1', 'A2', 'SDA', 'SCL'] : p.typ === 'at24c02' ? ['A0', 'A1', 'A2', 'WP', 'SDA', 'SCL'] : p.typ === 'tlc555' ? ['TRIG', 'THRES', 'RESET'] : p.typ === 'ultraschall' ? ['Trig'] : p.typ === 'schrittmotor' ? ['IN1', 'IN2', 'IN3', 'IN4']
       : p.typ === 'bh1750' || p.typ === 'ds3231' || (p.typ === 'lm75' && partsIn(net(p, 'OS')).length <= 1 && !mcuIn(net(p, 'OS')).length) ? ['SDA', 'SCL'] : [];   // LM75 allein als Thermostat (nur OS) ist erlaubt
     for (const q of inputs) {
       const n = net(p, q);
-      if (partsIn(n).length <= 1 && !mcuIn(n).length && n !== gnd && n !== v33 && n !== v5) out.push({ level: 'warnung', text: `${p.id}: Eingang ${q} ist nicht angeschlossen.`, part: p.id, fix: `${q} mit einem Pin des Controllers, mit GND oder mit 3V3 verbinden.` });
+      if (partsIn(n).length <= 1 && !mcuIn(n).length && n !== gnd && n !== v33 && n !== v5) out.push({ level: 'warnung', text: T('{0}: Eingang {1} ist nicht angeschlossen.', p.id, q), part: p.id, fix: T('{0} mit einem Pin des Controllers, mit GND oder mit 3V3 verbinden.', q) });
     }
     if (I2C_TYPES.includes(p.typ)) {
       const sda = net(p, 'SDA'), scl = net(p, 'SCL');
       const mSda = mcuIn(sda), mScl = mcuIn(scl);
-      if (mSda.length && !mSda.some((x) => I2C_SDA.includes(x))) out.push({ level: 'warnung', text: `${p.id}: SDA hängt an ${mSda.join('/')} – dort gibt es kein I2C (SDA geht an PB9/D14, PB7, PA10).`, part: p.id, fix: 'SDA an PB9 (D14), PB7 oder PA10 anschließen.' });
-      if (mScl.length && !mScl.some((x) => I2C_SCL.includes(x))) out.push({ level: 'warnung', text: `${p.id}: SCL hängt an ${mScl.join('/')} – dort gibt es kein I2C (SCL geht an PB8/D15, PB6, PA9).`, part: p.id, fix: 'SCL an PB8 (D15), PB6 oder PA9 anschließen.' });
+      if (mSda.length && !mSda.some((x) => I2C_SDA.includes(x))) out.push({ level: 'warnung', text: T('{0}: SDA hängt an {1} – dort gibt es kein I2C (SDA geht an PB9/D14, PB7, PA10).', p.id, mSda.join('/')), part: p.id, fix: T('SDA an PB9 (D14), PB7 oder PA10 anschließen.') });
+      if (mScl.length && !mScl.some((x) => I2C_SCL.includes(x))) out.push({ level: 'warnung', text: T('{0}: SCL hängt an {1} – dort gibt es kein I2C (SCL geht an PB8/D15, PB6, PA9).', p.id, mScl.join('/')), part: p.id, fix: T('SCL an PB8 (D15), PB6 oder PA9 anschließen.') });
       if (p.typ === 'pcf8574' || p.typ === 'at24c02') {
         const pulled = (n: number): boolean => partsIn(n).some((x) => typeOf(x) === 'widerstand' || (typeOf(x) !== 'pcf8574' && typeOf(x) !== 'at24c02' && I2C_TYPES.includes(typeOf(x)!)));
-        if (!pulled(sda) || !pulled(scl)) out.push({ level: 'hinweis', text: `${p.id}: I2C braucht Pull-up-Widerstände (z. B. 4,7 kΩ nach 3V3) an SDA und SCL.`, part: p.id, fix: 'Je einen Widerstand 4,7 kΩ von SDA und von SCL nach 3V3 setzen.' });
+        if (!pulled(sda) || !pulled(scl)) out.push({ level: 'hinweis', text: T('{0}: I2C braucht Pull-up-Widerstände (z. B. 4,7 kΩ nach 3V3) an SDA und SCL.', p.id), part: p.id, fix: T('Je einen Widerstand 4,7 kΩ von SDA und von SCL nach 3V3 setzen.') });
       }
     }
   }
@@ -1006,8 +1010,8 @@ export function checkAufbau(c: Circuit): Problem[] {
     if (ps.length < 2 || (k.endsWith('/87') && ps.every((q) => q.typ === 'ds3231'))) continue;   // zwei Uhren: 0x68 genügt als Meldung
     if (ps[ps.length - 1].typ === 'ds3231' && ps[0].typ !== 'ds3231') ps.reverse();   // Adresse der Uhr ist fest, der andere Baustein muss ausweichen
     const p = ps[ps.length - 1];
-    out.push({ level: 'warnung', text: `${ps.slice(0, -1).map((q) => q.id).join(', ')} und ${p.id} haben dieselbe I2C-Adresse 0x${Number(k.split('/')[2]).toString(16).toUpperCase()}.`, part: p.id,
-      fix: p.typ === 'bh1750' ? `ADDR an einem Sensor mit 3V3 verbinden (Adresse 0x5C), am anderen offen lassen oder an GND.` : p.typ === 'ds3231' ? 'Die Adresse des DS3231 ist fest: nur eine Uhr je Bus.' : p.typ === 'pcf8574' || p.typ === 'at24c02' ? `A0 … A2 von ${p.id} anders beschalten.` : `Bei ${p.id} im Kontextmenü eine andere Adresse wählen.` });
+    out.push({ level: 'warnung', text: T('{0} und {1} haben dieselbe I2C-Adresse 0x{2}.', ps.slice(0, -1).map((q) => q.id).join(', '), p.id, Number(k.split('/')[2]).toString(16).toUpperCase()), part: p.id,
+      fix: p.typ === 'bh1750' ? T('ADDR an einem Sensor mit 3V3 verbinden (Adresse 0x5C), am anderen offen lassen oder an GND.') : p.typ === 'ds3231' ? T('Die Adresse des DS3231 ist fest: nur eine Uhr je Bus.') : p.typ === 'pcf8574' || p.typ === 'at24c02' ? T('A0 … A2 von {0} anders beschalten.', p.id) : T('Bei {0} im Kontextmenü eine andere Adresse wählen.', p.id) });
   }
   return out;
 }

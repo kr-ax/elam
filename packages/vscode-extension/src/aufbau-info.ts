@@ -2,7 +2,8 @@
  * „Eigener Aufbau“ (seit 0.17.0): aus einer Aufbau-Datei das Paket für das Webview (Zeichnung, Prüfungen,
  * Beschreibung der Ein-/Ausgänge) und die Konfiguration für den Simulator. Ohne VS-Code-Abhängigkeit (testbar).
  */
-import { partContacts, buildCircuit, checkAufbau, parseAufbau, pinLabel, partNode, PART_NAMES, PART_PINS, type AufbauConfig, type AufbauPart, type PartType, type Problem } from './scenes/aufbau-model.ts';
+import { T, getLang } from './i18n.ts';
+import { partContacts, buildCircuit, checkAufbau, parseAufbau, pinLabel, partNode, NO_TITLE, PART_NAMES, PART_PINS, type AufbauConfig, type AufbauPart, type PartType, type Problem } from './scenes/aufbau-model.ts';
 import { renderAufbau, partLabel, library, type AufbauRender, type LibEntry } from './aufbau-art.ts';
 export { library, type LibEntry };
 import type { InfoIo, ScenarioInfo } from './scenarios.ts';
@@ -30,9 +31,9 @@ const PIN_ROLE: Partial<Record<PartType, Record<string, ['in' | 'out', string]>>
   relais: { S: ['out', 'HIGH = Relais an'] },
   hc595: { DS: ['out', 'Daten (SER)'], SHCP: ['out', 'Schiebetakt, steigende Flanke'], STCP: ['out', 'Übernahme, steigende Flanke'], OE: ['out', 'LOW = Ausgänge an'], MR: ['out', 'LOW = löschen'] },
   hc165: { PL: ['out', 'LOW = Eingänge laden'], CP: ['out', 'Schiebetakt, steigende Flanke'], CE: ['out', 'LOW = Takt frei'], DS: ['out', 'Daten zum Verketten'], Q7: ['in', 'Daten, D7 zuerst'], '/Q7': ['in', 'Daten invertiert, D7 zuerst'] },
-  mcp3008: { CS: ['out', 'LOW = ausgewählt'], CLK: ['out', 'Takt'], DIN: ['out', 'Kanalwahl'], DOUT: ['in', 'Messwert, 10 Bit'] },
+  mcp3008: { CS: ['out', 'LOW = ausgewählt'], CLK: ['out', 'Takt|Leitung'], DIN: ['out', 'Kanalwahl'], DOUT: ['in', 'Messwert, 10 Bit'] },
   hct125: Object.fromEntries([1, 2, 3, 4].flatMap((k) => [[k + 'A', ['out', 'wird auf 5 V gewandelt']], [k + 'OE', ['out', 'LOW = Ausgang an']], [k + 'Y', ['in', '5-V-Ausgang']]])),
-  max7219: { DIN: ['out', 'Daten'], CLK: ['out', 'Takt'], CS: ['out', 'steigende Flanke = übernehmen'], DOUT: ['in', 'Daten zum Verketten'] },
+  max7219: { DIN: ['out', 'Daten'], CLK: ['out', 'Takt|Leitung'], CS: ['out', 'steigende Flanke = übernehmen'], DOUT: ['in', 'Daten zum Verketten'] },
   tlc555: { OUT: ['in', 'Ausgang des Timers'], TRIG: ['out', 'LOW-Puls = Start'], RESET: ['out', 'LOW = zurücksetzen'] },
   kondensator: { '1': ['in', 'Kondensatorspannung (analogRead)'], '2': ['in', 'Kondensatorspannung (analogRead)'] },
   spule: { '1': ['in', 'Spannung an der Spule (analogRead)'], '2': ['in', 'Spannung an der Spule (analogRead)'] },
@@ -62,7 +63,7 @@ export function aufbauInfo(cfg: AufbauConfig): ScenarioInfo {
     const net = c.netOf.get('MCU:' + pin)!;
     const direct = nodesIn(net).filter((n) => n.includes(':') && !n.startsWith('MCU:'));
     if (pin === 'PC13' && !direct.length) {
-      io.push({ pin, arduino: 'B1', dir: 'in', meaning: 'Taster B1 USER auf der Platine', level: 'gedrückt = LOW (INPUT_PULLUP)' });
+      io.push({ pin, arduino: 'B1', dir: 'in', meaning: T('Taster B1 USER auf der Platine'), level: T('gedrückt = LOW (INPUT_PULLUP)') });
       continue;
     }
     if (!direct.length) continue;
@@ -75,14 +76,14 @@ export function aufbauInfo(cfg: AufbauConfig): ScenarioInfo {
       const pinName = n.split(':')[1];
       if (p.typ === 'widerstand' || p.typ === 'ldr') {
         const other = c.netOf.get(p.id + ':' + (pinName === '1' ? '2' : '1'))!;
-        if (other === c.fixedNet.v33 || other === c.fixedNet.v5) { names.push(`${p.typ === 'ldr' ? 'LDR ' + p.id + ' nach 3,3 V' : 'Pull-up ' + partLabel(p)}`); if (p.typ === 'ldr') { dir = 'in'; level = 'heller = höhere Spannung (analogRead)'; } continue; }
-        if (other === c.fixedNet.gnd) { names.push(`${p.typ === 'ldr' ? 'LDR ' + p.id + ' nach GND' : 'Pull-down ' + partLabel(p)}`); if (p.typ === 'ldr') { dir = 'in'; level = 'heller = niedrigere Spannung (analogRead)'; } continue; }
+        if (other === c.fixedNet.v33 || other === c.fixedNet.v5) { names.push(p.typ === 'ldr' ? T('LDR {0} nach 3,3 V', p.id) : 'Pull-up ' + partLabel(p)); if (p.typ === 'ldr') { dir = 'in'; level = T('heller = höhere Spannung (analogRead)'); } continue; }
+        if (other === c.fixedNet.gnd) { names.push(p.typ === 'ldr' ? T('LDR {0} nach GND', p.id) : 'Pull-down ' + partLabel(p)); if (p.typ === 'ldr') { dir = 'in'; level = T('heller = niedrigere Spannung (analogRead)'); } continue; }
         const behind = nodesIn(other).map((m) => partOf(m)).filter((q) => q && q.id !== p.id && q.typ !== 'verteiler' && q.typ !== 'steckbrett');
         for (const q of new Set(behind)) {
-          names.push(`${partLabel(q!)} über ${partLabel(p)}`);
-          if (q!.typ === 'led' || q!.typ === 'ledbalken' || q!.typ === 'siebenseg' || q!.typ === 'rgb-led') level = 'HIGH = an';
-          if (q!.typ === 'bc547') level = 'HIGH = Transistor leitet';
-          if (q!.typ === 'ldr' || q!.typ === 'widerstand') { dir = 'in'; level = 'Spannungsteiler (analogRead)'; }
+          names.push(T('{0} über {1}', partLabel(q!), partLabel(p)));
+          if (q!.typ === 'led' || q!.typ === 'ledbalken' || q!.typ === 'siebenseg' || q!.typ === 'rgb-led') level = T('HIGH = an');
+          if (q!.typ === 'bc547') level = T('HIGH = Transistor leitet');
+          if (q!.typ === 'ldr' || q!.typ === 'widerstand') { dir = 'in'; level = T('Spannungsteiler (analogRead)'); }
         }
         continue;
       }
@@ -90,51 +91,55 @@ export function aufbauInfo(cfg: AufbauConfig): ScenarioInfo {
       if (p.typ === 'taster' || p.typ === 'schalter' || p.typ === 'reed') {
         dir = 'in';
         const others = pinsOf(p).map((q) => c.netOf.get(q)!).filter((x) => x !== net);
-        const what = p.typ === 'taster' ? 'gedrückt' : p.typ === 'reed' ? 'Magnet nah' : 'Stellung zur';
-        if (others.includes(c.fixedNet.gnd ?? -1)) level = p.typ === 'schalter' ? 'Stellung zur GND-Seite = LOW' : `${what} = LOW`;
-        else if (others.includes(c.fixedNet.v33 ?? -1)) level = p.typ === 'schalter' ? 'Stellung zur 3,3-V-Seite = HIGH' : `${what} = HIGH`;
-        if (p.eig.prellt) level += (level ? ', ' : '') + 'prellt etwa 5 ms';
+        const what = p.typ === 'taster' ? T('gedrückt') : T('Magnet nah');
+        if (others.includes(c.fixedNet.gnd ?? -1)) level = p.typ === 'schalter' ? T('Stellung zur GND-Seite = LOW') : `${what} = LOW`;
+        else if (others.includes(c.fixedNet.v33 ?? -1)) level = p.typ === 'schalter' ? T('Stellung zur 3,3-V-Seite = HIGH') : `${what} = HIGH`;
+        if (p.eig.prellt) level += (level ? ', ' : '') + T('prellt etwa 5 ms');
         continue;
       }
       if (p.typ === 'dip8' || p.typ === 'endschalter') {
         dir = 'in';
         for (const k of partContacts(p)) {
           if (k.a !== pinName && k.b !== pinName) continue;
-          const o = c.netOf.get(p.id + ':' + (k.a === pinName ? k.b : k.a)), w = p.typ === 'dip8' ? 'ON' : k.inv ? 'nicht betätigt' : 'betätigt';
+          const o = c.netOf.get(p.id + ':' + (k.a === pinName ? k.b : k.a)), w = p.typ === 'dip8' ? 'ON' : k.inv ? T('nicht betätigt') : T('betätigt');
           if (o === c.fixedNet.gnd) level = w + ' = LOW'; else if (o === c.fixedNet.v33) level = w + ' = HIGH';
         }
         continue;
       }
-      if (p.typ === 'siebenseg') { level = String(p.eig.gemeinsam ?? '').toLowerCase().startsWith('a') ? 'LOW = Segment an (gem. Anode)' : 'HIGH = Segment an (gem. Kathode)'; continue; }
-      if (p.typ === 'ledbalken') { level = pinName.startsWith('A') ? 'HIGH = an' : 'LOW = an'; continue; }
-      if (p.typ === 'pcf8574' && /^P\d$/.test(pinName)) { level = 'Portexpander-Ausgang'; continue; }
-      if (p.typ === 'hc595' && /^Q/.test(pinName)) { dir = 'in'; level = 'Ausgang des Schieberegisters'; continue; }
+      if (p.typ === 'siebenseg') { level = String(p.eig.gemeinsam ?? '').toLowerCase().startsWith('a') ? T('LOW = Segment an (gem. Anode)') : T('HIGH = Segment an (gem. Kathode)'); continue; }
+      if (p.typ === 'ledbalken') { level = pinName.startsWith('A') ? T('HIGH = an') : T('LOW = an'); continue; }
+      if (p.typ === 'pcf8574' && /^P\d$/.test(pinName)) { level = T('Portexpander-Ausgang'); continue; }
+      if (p.typ === 'hc595' && /^Q/.test(pinName)) { dir = 'in'; level = T('Ausgang des Schieberegisters'); continue; }
       const role = PIN_ROLE[p.typ]?.[pinName];
-      if (role) { dir = role[0]; level = role[1]; }
+      if (role) { dir = role[0]; level = T(role[1]); }
     }
-    io.push({ pin, arduino: pinLabel(pin), dir, meaning: names.join(', ') || 'nichts angeschlossen', level: level || '–' });
+    io.push({ pin, arduino: pinLabel(pin), dir, meaning: names.join(', ') || T('nichts angeschlossen'), level: level || '–' });
   }
   const timing = [
-    { object: 'Schaltung', text: 'ELAM rechnet die Schaltung vereinfacht: Drähte verbinden ohne Widerstand, LEDs leiten ab ihrer Flussspannung (rot etwa 1,9 V), ein Port-Pin hat etwa 40 Ω Innenwiderstand, Pull-up/-down im Controller etwa 40 kΩ.' },
-    { object: 'Bedienung', text: 'Taster gedrückt halten, Schalter, Endschalter, Lichtschranke, Bewegungsmelder und Reedkontakt anklicken, Poti, Drehgeber, Ultraschallsensor, LDR, BH1750, TMP36 und LM75 mit dem Zeiger ansteuern und am Regler einstellen. B1 auf der Platine schaltet PC13 gegen GND, B2 setzt zurück. Im Lauf zeigen die Leitungen ihren Pegel und auf Wunsch den Stromfluss.' },
+    { object: T('Schaltung'), text: T('ELAM rechnet die Schaltung vereinfacht: Drähte verbinden ohne Widerstand, LEDs leiten ab ihrer Flussspannung (rot etwa 1,9 V), ein Port-Pin hat etwa 40 Ω Innenwiderstand, Pull-up/-down im Controller etwa 40 kΩ.') },
+    { object: T('Bedienung'), text: T('Taster gedrückt halten, Schalter, Endschalter, Lichtschranke, Bewegungsmelder und Reedkontakt anklicken, Poti, Drehgeber, Ultraschallsensor, LDR, BH1750, TMP36 und LM75 mit dem Zeiger ansteuern und am Regler einstellen. B1 auf der Platine schaltet PC13 gegen GND, B2 setzt zurück. Im Lauf zeigen die Leitungen ihren Pegel und auf Wunsch den Stromfluss.') },
   ];
-  const kinds = [...new Set(cfg.bauteile.map((p) => PART_NAMES[p.typ]))];
-  return { io, timing, notes: kinds.length ? [`Bauteile: ${kinds.join(', ')}.`] : [] };
+  const kinds = [...new Set(cfg.bauteile.map((p) => T(PART_NAMES[p.typ])))];
+  return { io, timing, notes: kinds.length ? [T('Bauteile: {0}.', kinds.join(', '))] : [] };
 }
+
+const title = (c: AufbauConfig): string => (c.titel === NO_TITLE ? T(NO_TITLE) : c.titel);
 
 export function loadAufbauText(key: string, file: string, text: string): AufbauEntry {
   const { config, errors } = parseAufbau(text);
   if (!config || errors.length) {
-    return { key, file, title: config?.titel ?? key, aufgabe: config?.aufgabe ?? '', config: null, errors, checks: [], render: null, info: { io: [], timing: [] } };
+    return { key, file, title: config ? title(config) : key, aufgabe: config?.aufgabe ?? '', config: null, errors, checks: [], render: null, info: { io: [], timing: [] } };
   }
   const checks = checkAufbau(buildCircuit(config));
-  return { key, file, title: config.titel, aufgabe: config.aufgabe, config, errors: [], checks, render: renderAufbau(config), info: aufbauInfo(config) };
+  return { key, file, title: title(config), aufgabe: config.aufgabe, config, errors: [], checks, render: renderAufbau(config), info: aufbauInfo(config) };
 }
 
 // ------------------------------------------------------------------ Pins in Sketch übernehmen (seit 0.17.1)
 
 export const PIN_BLOCK_START = '// ---------- Pins (von ELAM aus der Aufbau-Datei) ----------';
 export const PIN_BLOCK_END = '// ---------- Ende Pins ----------';
+/** Markierungen in beiden Sprachen: Ein vorhandener Block wird auch nach dem Umschalten ersetzt */
+const PIN_BLOCK_EN = ['// ---------- Pins (by ELAM from the circuit file) ----------', '// ---------- End of pins ----------'];
 
 /** Konstanten-Block für die Pinbelegung im Stil der Arbeitsvorlage (`const uint32_t PIN_LED = PA5; // D13, …`) */
 export function pinBlock(cfg: AufbauConfig, file: string): string {
@@ -168,15 +173,16 @@ export function pinBlock(cfg: AufbauConfig, file: string): string {
   const rows = info.io.filter((r) => r.pin !== 'PC13' || r.arduino !== 'B1' || r.meaning.indexOf('B1') >= 0);
   const lines = rows.map((r) => {
     const name = nameFor(r.pin);
-    const comment = `${r.arduino}, ${/I2C/.test(r.level ?? '') ? 'I2C' : r.dir === 'in' ? 'Eingang' : 'Ausgang'}: ${r.meaning}${r.level && r.level !== '–' ? ' – ' + r.level : ''}`;
+    const comment = `${r.arduino}, ${/I2C/.test(r.level ?? '') ? 'I2C' : r.dir === 'in' ? T('Eingang') : T('Ausgang')}: ${r.meaning}${r.level && r.level !== '–' ? ' – ' + r.level : ''}`;
     return { code: `const uint32_t ${name} = ${r.pin};`, comment };
   });
   const width = Math.max(30, ...lines.map((l) => l.code.length + 2));
+  const mark = getLang() === 'en' ? PIN_BLOCK_EN : [PIN_BLOCK_START, PIN_BLOCK_END];
   return [
-    PIN_BLOCK_START,
-    `// Aufbau: ${file}, „${cfg.titel}“ – bei Änderungen im Aufbau neu übernehmen`,
+    mark[0],
+    T('// Aufbau: {0}, „{1}“ – bei Änderungen im Aufbau neu übernehmen', file, cfg.titel),
     ...lines.map((l) => l.code.padEnd(width) + '// ' + l.comment),
-    PIN_BLOCK_END,
+    mark[1],
   ].join('\n');
 }
 
@@ -184,8 +190,10 @@ export function pinBlock(cfg: AufbauConfig, file: string): string {
 export function applyPinBlock(source: string, block: string): string {
   const nl = source.includes('\r\n') ? '\r\n' : '\n';
   const b = block.split('\n').join(nl);
-  const s = source.indexOf(PIN_BLOCK_START), e = source.indexOf(PIN_BLOCK_END);
-  if (s >= 0 && e > s) return source.slice(0, s) + b + source.slice(e + PIN_BLOCK_END.length);
+  for (const [start, end] of [[PIN_BLOCK_START, PIN_BLOCK_END], PIN_BLOCK_EN]) {
+    const s = source.indexOf(start), e = source.indexOf(end);
+    if (s >= 0 && e > s) return source.slice(0, s) + b + source.slice(e + end.length);
+  }
   const lines = source.split(/\r?\n/);
   let at = -1;
   lines.forEach((l, i) => { if (/^\s*#include\b/.test(l)) at = i; });
@@ -195,11 +203,12 @@ export function applyPinBlock(source: string, block: string): string {
 
 /** Neue, leere Aufbau-Datei (Verteiler mit GND und 3V3) */
 export function newAufbauText(titel: string): string {
+  const v = getLang() === 'en' ? 'PR1' : 'V1';   // wie AE_PREFIX in aufbauview.ts
   return asciiOnly(JSON.stringify({
     elam: ELAM_FORMAT, titel, aufgabe: '',
     // Seit 0.18.0 auf dem Raster (18): Verteiler-Löcher, Stifte und Knickpunkte, damit beide Leitungen rechtwinklig laufen
-    bauteile: [{ id: 'V1', typ: 'verteiler', x: 44, y: 688, eig: { laenge: 990 } }],
-    draehte: [['Platine:CN10-20', 'V1:-', 'schwarz', [[612, 432]]], ['Platine:CN7-16', 'V1:+', 'rot', [[90, 396]]]],
+    bauteile: [{ id: v, typ: 'verteiler', x: 44, y: 688, eig: { laenge: 990 } }],
+    draehte: [['Platine:CN10-20', v + ':-', 'schwarz', [[612, 432]]], ['Platine:CN7-16', v + ':+', 'rot', [[90, 396]]]],
     texte: [],
   }, null, 2)) + '\n';
 }
@@ -247,5 +256,6 @@ export function aufbauFileText(raw: { titel?: unknown; aufgabe?: unknown; bautei
 export function aufbauFileBase(title: string): string {
   const s = title.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
-  return s ? (s.includes('aufbau') ? s : `aufbau-${s}`) : 'aufbau';
+  const w = getLang() === 'en' ? 'circuit' : 'aufbau';
+  return s ? (s.includes('aufbau') || s.includes(w) ? s : `${w}-${s}`) : w;
 }

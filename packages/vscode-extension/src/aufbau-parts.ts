@@ -10,7 +10,7 @@
  * (Relais-LED/Lampe), `ae-lcd` (Textzeilen data-row), `ae-val` (Wertanzeige, z. B. Temperatur).
  * Entwurf: Projekt-Docs `claude/steckbrett/p2-bauteile.py`.
  */
-import { DEC } from './i18n.ts';
+import { DEC, T } from './i18n.ts';
 import { dipswitch, limitswitch, lightgate, pir, encoder, ultrasonic } from './aufbau-parts-ein.ts';
 import { lm75, bh1750, ds3231 } from './aufbau-parts-i2c.ts';
 import { transistor, diode, dcmotor, drv8833, stepper } from './aufbau-parts-akt.ts';
@@ -180,7 +180,7 @@ function relay(): Art {
   let s = '<rect x="0" y="0" width="100" height="64" rx="3" fill="url(#ae-pcbb)"/>';
   s += '<rect x="6" y="6" width="44" height="36" rx="2" fill="#1f4fd0"/><rect x="6" y="6" width="44" height="36" rx="2" fill="url(#ae-shade)" opacity=".6"/>';
   s += '<text x="28" y="22" font-size="6" fill="#e8efff" text-anchor="middle" font-weight="700">SRD-05VDC</text><text x="28" y="31" font-size="5.5" fill="#cdd9ff" text-anchor="middle">-SL-C</text>';
-  s += '<rect x="58" y="6" width="36" height="34" rx="3" fill="#2b2d31"/><circle cx="76" cy="20" r="9" fill="#555" class="ae-lamp"/><circle class="ae-relon" cx="76" cy="20" r="9" fill="#ffd23f" opacity="0"/><path d="M71,26 h10 v6 h-10 Z" fill="#8a8f96"/><text x="76" y="38.5" font-size="4.5" fill="#cbd5e1" text-anchor="middle">Lampe</text>';
+  s += '<rect x="58" y="6" width="36" height="34" rx="3" fill="#2b2d31"/><circle cx="76" cy="20" r="9" fill="#555" class="ae-lamp"/><circle class="ae-relon" cx="76" cy="20" r="9" fill="#ffd23f" opacity="0"/><path d="M71,26 h10 v6 h-10 Z" fill="#8a8f96"/><text x="76" y="38.5" font-size="4.5" fill="#cbd5e1" text-anchor="middle">' + T('Lampe') + '</text>';
   s += '<circle class="ae-relon" cx="10" cy="54" r="2.6" fill="#ef4444" opacity="0"/><circle cx="10" cy="54" r="2.6" fill="none" stroke="#7f1d1d"/>';
   s += [28, 40, 52].map((x) => `<rect x="${x - 3}" y="52" width="6" height="6" fill="#d4a72c"/>` + leadv(x, 58, 64)).join('');
   s += pinLabel(28, 50, 'S', 5) + pinLabel(40, 50, '+', 5) + pinLabel(52, 50, '−', 5);
@@ -283,7 +283,7 @@ function lcd(): Art {
   s += '<text class="ae-lcd" data-row="0" x="31.5" y="37" font-size="13.4" font-family="DejaVu Sans Mono,Consolas,monospace" fill="#1f3d0c" xml:space="preserve"></text>';
   s += '<text class="ae-lcd" data-row="1" x="31.5" y="57" font-size="13.4" font-family="DejaVu Sans Mono,Consolas,monospace" fill="#1f3d0c" xml:space="preserve"></text>';
   s += '<rect x="-12" y="25" width="12" height="48" fill="#1a1a1a"/>' + ['GND', 'VCC', 'SDA', 'SCL'].map((n, i) => leadh(31 + i * 12, -18, -12) + pinLabel(-1, 33 + i * 12, n, 4.2, 'middle')).join('');
-  s += '<text x="100" y="83" font-size="5" fill="#a7f3d0" text-anchor="middle">LCD 1602 · I2C-Modul (PCF8574)</text>';
+  s += '<text x="100" y="83" font-size="5" fill="#a7f3d0" text-anchor="middle">' + T('LCD 1602 · I2C-Modul (PCF8574)') + '</text>';
   return { svg: s, w: 200, h: 86, pins: { GND: [-18, 31], VCC: [-18, 43], SDA: [-18, 55], SCL: [-18, 67] }, scale: 1.5 };
 }
 
@@ -371,35 +371,35 @@ export const fmtMh = (mh: number): string => (mh >= 1 ? String(mh).replace('.', 
 export function partLabel(p: AufbauPart): string {
   switch (p.typ) {
     case 'widerstand': return `${p.id} ${fmtOhm(Number(p.eig.ohm ?? 220) || 220)}`;
-    case 'led': return `${p.id} ${COLOR_NAME[normColor(p.eig.farbe)]}`;
-    case 'poti': return `${p.id} Poti ${fmtOhm(Number(p.eig.ohm ?? 10000) || 10000)}`;
-    case 'taster': return `${p.id} Taster${p.eig.prellt ? ' (prellt)' : ''}`;
-    case 'schalter': return `${p.id} Schalter`;
+    case 'led': return `${p.id} ${T(COLOR_NAME[normColor(p.eig.farbe)])}`;
+    case 'poti': return T('{0} Poti {1}', p.id, fmtOhm(Number(p.eig.ohm ?? 10000) || 10000));
+    case 'taster': return p.id + ' ' + T('Taster') + (p.eig.prellt ? T(' (prellt)') : '');
+    case 'schalter': return p.id + ' ' + T('Schalter');
     case 'verteiler': case 'steckbrett': return '';
     case 'ldr': return `${p.id} LDR`;
     case 'tmp36': return `${p.id} TMP36`;
-    case 'reed': return `${p.id} Reedkontakt`;
-    case 'summer': return `${p.id} Summer`;
-    case 'servo': return `${p.id} Servo`;
-    case 'relais': return `${p.id} Relais-Modul`;
-    case 'siebenseg': return `${p.id} 7-Segment (${String(p.eig.gemeinsam ?? 'kathode').toLowerCase().startsWith('a') ? 'gem. Anode' : 'gem. Kathode'})`;
-    case 'ledbalken': return `${p.id} LED-Balken`;
+    case 'reed': return p.id + ' ' + T('Reedkontakt');
+    case 'summer': return p.id + ' ' + T('Summer');
+    case 'servo': return p.id + ' ' + T('Servo');
+    case 'relais': return p.id + ' ' + T('Relais-Modul');
+    case 'siebenseg': return p.id + ' ' + (String(p.eig.gemeinsam ?? 'kathode').toLowerCase().startsWith('a') ? T('7-Segment (gem. Anode)') : T('7-Segment (gem. Kathode)'));
+    case 'ledbalken': return p.id + ' ' + T('LED-Balken');
     case 'hc595': return `${p.id} 74HC595`;
     case 'pcf8574': return `${p.id} PCF8574`;
     case 'kondensator': return `${p.id} ${fmtUf(capFarad(p) * 1e6)}`;
     case 'tlc555': return `${p.id} TLC555`;
-    case 'dip8': return `${p.id} DIP-Schalter`;
-    case 'endschalter': return `${p.id} Endschalter`;
-    case 'gabel': return `${p.id} Gabellichtschranke`;
-    case 'pir': return `${p.id} Bewegungsmelder`;
-    case 'drehgeber': return `${p.id} Drehgeber`;
-    case 'ultraschall': return `${p.id} Ultraschall`;
+    case 'dip8': return p.id + ' ' + T('DIP-Schalter|Bauteil');
+    case 'endschalter': return p.id + ' ' + T('Endschalter');
+    case 'gabel': return p.id + ' ' + T('Gabellichtschranke');
+    case 'pir': return p.id + ' ' + T('Bewegungsmelder');
+    case 'drehgeber': return p.id + ' ' + T('Drehgeber');
+    case 'ultraschall': return p.id + ' ' + T('Ultraschall');
     case 'lcd1602': return `${p.id} LCD 1602`;
     case 'bc547': return `${p.id} BC547`;
     case 'diode': return `${p.id} 1N4148`;
-    case 'motor': return `${p.id} Motor`;
+    case 'motor': return p.id + ' ' + T('Motor');
     case 'drv8833': return `${p.id} DRV8833`;
-    case 'schrittmotor': return `${p.id} Schrittmotor`;
+    case 'schrittmotor': return p.id + ' ' + T('Schrittmotor');
     case 'lm75': return `${p.id} LM75`;
     case 'bh1750': return `${p.id} BH1750`;
     case 'ds3231': return `${p.id} DS3231`;

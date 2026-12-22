@@ -7,6 +7,8 @@
  * opacity), `ae-cap` (Tasterkappe gedrückt), `ae-ptr` (Poti-Zeiger, rotate), `ae-sl` (Schieber, translate).
  * Entwurf der Zeichnungen: Projekt-Docs `claude/steckbrett/p2-bauteile.py`, `nucleo-platine.py`.
  */
+import { T, getLang } from './i18n.ts';
+import { EN } from './i18n/en/index.ts';
 import { BOARD, BOARD_PINS, COL, GRID, LOCKED, findBoardPin, isPortPin, rowY } from './scenes/nucleo-board.ts';
 import { PART_PINS, PART_NAMES, PART_TYPES, terminalNode, type AufbauConfig, type AufbauPart, type PartType } from './scenes/aufbau-model.ts';
 import { artFor, partLabel, partThumb, PART_DEFS, type Art } from './aufbau-parts.ts';
@@ -99,7 +101,7 @@ export function boardSvg(wiredOuter: Set<string>): string {
     o.push(`<rect class="ae-ld4" x="${f(lx + 1)}" y="${f(ly + 1)}" width="8" height="5" rx="1" fill="#14532d" stroke="#166534" stroke-width=".5"/>`);
     o.push(`<rect x="${f(lx - 9)}" y="${f(ly + 11)}" width="28" height="9" rx="2" fill="#fff" stroke="#cbd5e1" stroke-width=".6"/><text x="${f(lx + 5)}" y="${f(ly + 17.5)}" font-size="6.2" font-weight="700" text-anchor="middle" fill="#1e3a8a">LD4 USER</text>`);
   }
-  o.push(hdr(X(355), Y(304), 4, 2, true, true), `<text x="${f(X(355))}" y="${f(Y(352))}" font-size="6" fill="#1e3a8a">JP5 (5-V-Auswahl)</text>`);
+  o.push(hdr(X(355), Y(304), 4, 2, true, true), `<text x="${f(X(355))}" y="${f(Y(352))}" font-size="6" fill="#1e3a8a">${T('JP5 (5-V-Auswahl)')}</text>`);
   o.push(hdr(X(272), Y(325), 2, 1, true, true), `<text x="${f(X(272))}" y="${f(Y(360))}" font-size="6" fill="#1e3a8a">IDD JP6</text>`);
   o.push(`<rect x="${f(X(160))}" y="${f(Y(318))}" width="${f(K * 50)}" height="${f(K * 40)}" fill="#374151"/><rect x="${f(X(170))}" y="${f(Y(306))}" width="${f(K * 30)}" height="${f(K * 14)}" fill="#9ca3af"/>`);
   o.push(`<circle cx="${f(X(285))}" cy="${f(Y(405))}" r="${f(K * 22)}" fill="#d7dad6" stroke="#c3c7c1" stroke-width=".8"/>`); // seit 0.18.2 neutral grau, ohne Markenschrift
@@ -116,13 +118,13 @@ export function boardSvg(wiredOuter: Set<string>): string {
   // Stifte (Morpho) und Buchsen (Arduino); data-pin für Mauszeiger-Hinweis
   const tip = (p: (typeof BOARD_PINS)[number]): string => {
     const where = `${p.header} Pin ${p.num}${p.header === 'CN7' || p.header === 'CN10' ? ' (ST morpho)' : ' (Arduino)'}`;
-    if (p.signal === 'UNKLAR') return `${where}: nicht verwendbar – Belegung im Handbuch UM2953 unklar`;
-    if (p.signal === 'NC') return `${where}: nicht angeschlossen`;
+    if (p.signal === 'UNKLAR') return T('{0}: nicht verwendbar – Belegung im Handbuch UM2953 unklar', where);
+    if (p.signal === 'NC') return T('{0}: nicht angeschlossen', where);
     const name = p.arduino ? `${p.signal} · ${p.arduino}` : p.signal;
     const also = BOARD_PINS.filter((q) => q.signal === p.signal && q.id !== p.id && isPortPin(p.signal)).map((q) => q.arduino ? `${q.header} ${q.arduino}` : q.id);
     // A4/A5: Werkseinstellung SB8/SB9 ein, SB7/SB10 aus → PA11/PA12 (ADC); umgelötet wären es PB9/PB8 (I2C), UM2953 Tab. 10/11
-    const sb = p.header === 'CN8' && (p.num === 5 || p.num === 6) ? ` – ab Werk ${p.signal} (ADC); nach Umlöten von SB7–SB10 wäre es ${p.num === 5 ? 'PB9 (SDA)' : 'PB8 (SCL)'}` : '';
-    return `${name} – ${where}${LOCKED[p.signal] ? ' – belegt: ' + LOCKED[p.signal] : ''}${also.length ? ' – auch an ' + also.join(', ') : ''}${sb}`;
+    const sb = p.header === 'CN8' && (p.num === 5 || p.num === 6) ? T(' – ab Werk {0} (ADC); nach Umlöten von SB7–SB10 wäre es {1}', p.signal, p.num === 5 ? 'PB9 (SDA)' : 'PB8 (SCL)') : '';
+    return `${name} – ${where}${LOCKED[p.signal] ? T(' – belegt: {0}', T(LOCKED[p.signal])) : ''}${also.length ? T(' – auch an {0}', also.join(', ')) : ''}${sb}`;
   };
   for (const p of BOARD_PINS) {
     const lock = !!LOCKED[p.signal], dead = p.signal === 'NC' || p.signal === 'UNKLAR';
@@ -149,7 +151,7 @@ export function boardSvg(wiredOuter: Set<string>): string {
   for (const p of BOARD_PINS) {
     const outerL = p.header === 'CN7' && p.num % 2 === 1, outerR = p.header === 'CN10' && p.num % 2 === 0;
     if (!outerL && !outerR) continue;
-    let l = p.signal === 'UNKLAR' ? '? (unklar)' : p.signal;
+    let l = p.signal === 'UNKLAR' ? T('? (unklar)') : p.signal;
     // Farben für die dunkle Fläche; im hellen Theme setzt CSS (Klassen ae-o-…) dunkle Töne (seit 0.18.0)
     let c = l === 'NC' ? '#7d8aa3' : l === 'VDD' ? '#f87171' : l === 'GND' || l === 'AGND' ? '#9ca3af' : '#cbd5e1';
     let k = l === 'NC' ? 'ae-o-nc' : l === 'VDD' ? 'ae-o-vdd' : l === 'GND' || l === 'AGND' ? 'ae-o-gnd' : 'ae-o';
@@ -289,7 +291,7 @@ export function renderAufbau(cfg: AufbauConfig): AufbauRender {
 }
 
 /** Bibliothek für den Editor: je Typ Zeichnung, Größe auf der Fläche und Anschlüsse */
-export interface LibEntry { typ: PartType; name: string; group: string; svg: string; w: number; h: number; scale: number; pins: Record<string, [number, number]> }
+export interface LibEntry { typ: PartType; name: string; /** Name in der anderen Sprache (Suche) */ alt: string; group: string; svg: string; w: number; h: number; scale: number; pins: Record<string, [number, number]> }
 const GROUPS: Array<[string, PartType[]]> = [
   ['Grundlagen', ['widerstand', 'led', 'rgb-led', 'taster', 'schalter', 'dip8', 'poti', 'drehgeber', 'kondensator', 'spule', 'diode', 'bc547']],
   ['Versorgung', ['verteiler', 'steckbrett']],
@@ -302,7 +304,7 @@ export function library(): LibEntry[] {
   const out: LibEntry[] = [];
   for (const [group, types] of GROUPS) for (const typ of types) {
     const a: Art = partThumb(typ);
-    out.push({ typ, name: PART_NAMES[typ], group, svg: a.svg, w: a.w, h: a.h, scale: a.scale, pins: typ === 'steckbrett' ? {} : a.pins });
+    out.push({ typ, name: T(PART_NAMES[typ]), alt: getLang() === 'en' ? PART_NAMES[typ] : EN[PART_NAMES[typ]] ?? '', group: T(group), svg: a.svg, w: a.w, h: a.h, scale: a.scale, pins: typ === 'steckbrett' ? {} : a.pins });
   }
   return out;
 }

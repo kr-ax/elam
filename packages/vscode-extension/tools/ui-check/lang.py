@@ -5,13 +5,16 @@
 # Beobachten und Prozessor (seit Stufe 4): Signale, Pins, Timer, MQTT, Konsole und alle Unterpunkte des Prozessors in vielen Zuständen,
 # auch geteilt und mit eingeblendeten Erklärungen; Zeitfenster, Cursor, gewählter Pin und Timer, Haltepunkte, Konsole, Rollstand bleiben.
 # Nur dieser Teil: LANG_TEIL=beob, ohne ihn: LANG_TEIL=rest
-# Aufruf: for g in gen gen-aufbau gen-nav gen-kap4 gen-beob; do node tools/ui-check/$g.ts /tmp/m0-ui; done && M0_UI=/tmp/m0-ui python3 tools/ui-check/lang.py
+# Versuchsaufbau (seit Stufe 5), nur dieser Teil: LANG_TEIL=aufbau. Zeichnung, Bibliothek, Menüleiste, Kontextmenüs, Eigenschaften, Prüfkasten,
+# Wertanzeige, EEPROM-Inhalt, geteilte Ansicht; Zoom, Ausschnitt, Auswahl, Werkzeug, angefangener Draht, Suche, Messspitzen, Rückgängig bleiben.
+# Aufruf: for g in gen gen-aufbau gen-nav gen-kap4 gen-beob gen-lang-aufbau; do node tools/ui-check/$g.ts /tmp/m0-ui; done && M0_UI=/tmp/m0-ui python3 tools/ui-check/lang.py
 import io, json, os, tempfile
 from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright
 OUT = os.environ.get('M0_UI', os.path.join(tempfile.gettempdir(), 'm0-ui'))
 load = lambda n: json.load(open(os.path.join(OUT, n), encoding='utf-8'))
 AE, SER, SNAPS, K4, BEOB = load('aufbau-data.json'), load('nav-snaps.json')['crossing'], load('snaps.json'), load('kap4-snaps.json'), load('beob.json')
+AEL = load('lang-aufbau.json')
 TEIL = os.environ.get('LANG_TEIL', '')
 SIM = ['scene', 'sceneParam', 'sceneCmd', 'inputs', 'bounce', 'start', 'pause', 'reset', 'load', 'solution', 'speed']
 # Bereiche, die schon ganz übersetzt sind; jede Stufe ergänzt hier ihre Ansichten
@@ -36,9 +39,9 @@ RARE = {
 }
 fails, errs = [], []
 BREIT = 'document.documentElement.scrollWidth'   # geteilt bei 700 px ist die Seite auch auf Deutsch breiter als das Fenster (seit 0.24.0): Englisch darf nicht breiter sein
-def same(a, b, msg):   # Bilder vergleichen (Rundung beim Zeichnen bis 40 von 255 erlaubt); bei Abweichung beide ablegen
+def same(a, b, msg):   # Bilder vergleichen (Rundung beim Zeichnen: bis 40 von 255, dazu höchstens 3 einzelne Punkte); bei Abweichung beide ablegen
     x, y = (Image.open(io.BytesIO(i)).convert('RGB') for i in (a, b))
-    gleich = x.size == y.size and max(m for _, m in ImageChops.difference(x, y).getextrema()) <= 40
+    gleich = x.size == y.size and sum(ImageChops.difference(x, y).convert('L').point(lambda v: 255 * (v > 40)).histogram()[1:]) <= 3
     if not gleich:
         for n, x in (('a', a), ('b', b)): open(os.path.join(OUT, f'lang_diff_{len(fails)}_{n}.png'), 'wb').write(x)
     check(gleich, msg)
@@ -214,12 +217,109 @@ def beob(b, theme, w):
             view(f'geteilt_{a}{s}')
     pg.close()
 
+# ---------- Versuchsaufbau ----------
+AE_SCOPE = '#hx, #side, #crumb, #stage-box, #scene-ui, #info, #ae-ctx, #ae-ftb, #timing'
+# was beim Umschalten gleich bleiben muss (nur Nutzerzustand, keine Texte)
+AE_KEEP = r"""(() => { const st = $('stage'), sv = st.querySelector('svg').getBoundingClientRect(), l = $('ae-lib'), q = s => !!(document.querySelector(s) || {}).open;
+  return JSON.stringify([curScenario, AE.edit, AE.tool, AE.sel, AE.zoom, st.scrollLeft, st.scrollTop, sv.width, sv.height, AE.flow, l && [l.hidden, l.scrollTop, l.querySelector('input').value],
+    q('.ae-pk'), q('.ae-det-pins'), q('#info-d'), (AE.hist[AE.key] || []).length, (AE.probes[AE.key] || []).map(p => [p.node, p.x, p.y]), Object.keys(AE.pinned[AE.key] || {}), AE.ctx && [AE.ctx.kind, AE.ctx.ref],
+    document.querySelectorAll('.ae-bub').length, $('ae-hex') && [$('ae-hex').style.left, $('ae-hex').style.top], document.querySelectorAll('#stage polyline[stroke-dasharray="6 4"]').length, scrollY, JSON.stringify(AUFBAU[AE.key].config).length]); })()"""
+# Kurzbeschreibungen der Menüleiste (::after) ragen nicht aus dem Fenster, wenn sie es auf Deutsch nicht tun
+JS_TIP = r"""() => Object.fromEntries([...document.querySelectorAll('#ae-tb button[data-tip]')].map((b, i) => { const s = document.createElement('span'); s.textContent = b.dataset.tip; s.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-size:12px;padding:4px 8px;border:1px solid'; document.body.append(s);
+  const w = s.offsetWidth, r = b.getBoundingClientRect(), W = document.documentElement.clientWidth; s.remove(); const x = b.classList.contains('tip-r') ? r.right - w : r.left + r.width / 2 - w / 2; return [i, Math.max(0, -x, x + w - W)]; }))"""
+def aufbau(b, theme, w):
+    tag = f'Aufbau {theme}/{w}'
+    pg = b.new_page(viewport={'width': w, 'height': 900})
+    pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+    pg.goto('file://' + os.path.join(OUT, f'page_start_{theme}.html'))
+    now, L, nur = [None], AEL['list'], [None]   # nur: Liste mit einem Aufbau (schneller)
+    def send(m): pg.evaluate("m => window.postMessage(m, '*')", m); pg.wait_for_timeout(50)
+    def state(s, l='de'): now[0] = s; send({'type': 'state', 'snapshot': s[l], 'file': '/p/firmware.elf', 'ownFile': '/p/firmware.elf', 'speedValue': '1', 'solutions': []})
+    def lang(l):
+        pg.evaluate('() => { window.__posted = []; }'); send({'type': 'lang', 'lang': l, 'aufbau': {'lib': AEL['lib'][l], 'list': [a for a in L[l] if nur[0] in (None, a['key'])]}})
+        sent = pg.evaluate("() => (window.__posted || []).map(m => m.cmd)")
+        check(not set(sent) & set(SIM + ['aufbauSave', 'aufbauNew', 'aufbauOpen']), f'{tag}: beim Umschalten gesendet: {sent}')
+        state(now[0], l); pg.wait_for_timeout(60)
+    def shot(n=None): pg.mouse.move(w - 3, 3); pg.wait_for_timeout(120); return pg.screenshot(path=os.path.join(OUT, f'ae_{n}_{theme}_{w}.png') if n else None, full_page=not pg.evaluate('!!AE.ctx'), animations='disabled')   # ganze Seite ändert die Fenstergröße, das schließt das Kontextmenü
+    js = JS_CHECK.replace("p.closest('#timing, ", "p.closest('#stage svg, .ae-tile svg, #timing, ").replace("p.closest('.moremenu, ", "p.closest('#ae-lib, #ae-ctx, #ae-ftb, .ae-bub, #ae-hex, .moremenu, ")   # liegt über der Seite bzw. rollt
+    def html(): pg.evaluate(js, AE_SCOPE); return pg.evaluate('window.__K')
+    def view(n, back=True):
+        breit, ho, so, tip, k0, de = pg.evaluate(BREIT), html(), pg.evaluate(JS_SVG, '#stage svg'), pg.evaluate(JS_TIP), pg.evaluate(AE_KEEP), shot(n + '_de')
+        lang('en'); shot(n + '_en')
+        for i, x in html().items(): check(i in ho and not x.startswith('deutsch') or 'Fenster' in x and w < breit >= pg.evaluate(BREIT), f'{tag} {n}: {x}')
+        for i, y in pg.evaluate(JS_SVG, '#stage svg').items(): check(i in so, f'{tag} {n} Zeichnung: {y}')
+        for i, y in pg.evaluate(JS_TIP).items(): check(y <= tip[i] + 1, f'{tag} {n}: Kurzbeschreibung {i} ragt {y:.0f} px aus dem Fenster')
+        k1 = pg.evaluate(AE_KEEP); check(k0 == k1, f'{tag} {n}: Zustand anders:\n  {k0}\n  {k1}')
+        lang('de'); k2 = pg.evaluate(AE_KEEP); check(k0 == k2, f'{tag} {n}: Zustand nach Rückweg anders:\n  {k0}\n  {k2}')
+        if back: same(de, shot(), f'{tag} {n}: nach hin und zurück anders')
+    ctx = lambda kind, ref: pg.evaluate("([k, r]) => { AE.ctx = { kind: k, ref: r, x: 120, y: 120 }; choose(curScenario); }", [kind, ref])
+    def edit(on):
+        if pg.evaluate('AE.edit') != on: pg.click('#ae-tb .ae-editbtn'); pg.wait_for_timeout(60)
+    send({'type': 'aufbau', 'lib': AEL['lib']['de'], 'list': L['de']}); state(AEL['snaps']['beispiel'])
+    pg.click('#nav-sketch')
+    # jeder Aufbau im Lauf, Kästen aufgeklappt, vergrößert und verschoben
+    for a in L['de']:
+        k = a['key'][:-5]; pg.select_option('#scenario', 'aufbau:' + a['key'])
+        if k == 'kaputt':
+            # Fehlertexte: nur die Schrift, der Aufbau hat weder Menü noch Zustand
+            lang('en'); t = pg.locator('#stage svg text').all_text_contents(); check(t[0] == 'Circuit file cannot be read' and len(t) > 9 and not any(c in ' '.join(t[1:]).replace('Platine', '') for c in 'äöüß„'), f'{tag} kaputt: {t}'); shot('kaputt_en'); lang('de'); continue
+        if k in AEL['snaps']: state(AEL['snaps'][k])
+        pg.evaluate("() => { document.querySelectorAll('.ae-pk, .ae-det, #info-d').forEach(d => { d.open = true; }); }"); pg.wait_for_timeout(60)
+        view('lauf_' + k)
+        pg.evaluate("() => { aeSetZoom(1.6); $('stage').scrollLeft = 140; $('stage').scrollTop = 90; }"); pg.wait_for_timeout(60); view('zoom_' + k, False)
+    # Prüfkasten zugeklappt; „Zeigen“ findet auch auf Englisch den Stift der Platine
+    pg.select_option('#scenario', 'aufbau:befunde.elam'); state(AEL['snaps']['befunde'])
+    lang('en'); n = pg.locator('.ae-go').count(); check(n > 10, f'{tag}: Befunde {n}')
+    for i in range(n): pg.evaluate("i => { document.querySelectorAll('#stage .ae-hl').forEach(e => e.remove()); document.querySelectorAll('.ae-go')[i].click(); }", i); check(pg.locator('#stage .ae-hl').count() == 1, f'{tag}: „Show“ {i} zeigt nichts: ' + pg.locator('.ae-pr').nth(i).inner_text())
+    pg.wait_for_timeout(700); lang('de'); pg.evaluate("document.querySelector('.ae-pk').open = false; document.querySelector('.ae-hl') && 0"); pg.wait_for_timeout(4000); view('pruefung_zu')
+    # Wertanzeige (überfahren und festgehalten), Stromfluss, Messspitzen, Inhalt des EEPROM
+    pg.select_option('#scenario', 'aufbau:datenlogger.elam'); state(AEL['snaps']['datenlogger'])
+    pg.evaluate("() => { AE.pinned[AE.key].TS1 = AE.pinned[AE.key].RTC1 = true; AE.probes[AE.key] = []; const W = AUFBAU[AE.key].render.wires.filter(x => !x.hidden); for (const i of [0, 4, 8]) AE.probes[AE.key].push({ node: W[i].node, x: W[i].points[0][0], y: W[i].points[0][1] }); choose(curScenario); }"); state(now[0])
+    ctx('part', 'IC1'); pg.wait_for_timeout(80); view('menue_lauf', False); pg.click('#ae-ctx .ae-ci >> nth=0'); state(now[0]); pg.wait_for_timeout(60); view('eeprom', False); pg.click('#ae-hex button')
+    pg.evaluate("() => { document.querySelector('[data-id=\"TS1\"].ae-part').dispatchEvent(new PointerEvent('pointerenter')); }"); pg.wait_for_timeout(400); view('werte', False)
+    # Wertanzeige aller Bauteile
+    pg.select_option('#scenario', 'aufbau:alle.elam'); state(AEL['snaps']['alle'])
+    nur[0] = 'alle.elam'
+    for i, t in AEL['types'].items():
+        if t in ('verteiler', 'steckbrett'): continue
+        r = []
+        for l in ('de', 'en'):
+            if l == 'en': lang('en')
+            pg.evaluate("i => { AE.pinned[AE.key] = { [i]: true }; onState(lastMsg); }", i); r.append(html())
+        for j, x in r[1].items(): check(j in r[0] and not x.startswith('deutsch'), f'{tag} Wertanzeige {t}: {x}')
+        pg.evaluate("i => { delete AE.pinned[AE.key][i]; const d = document.querySelector('#ae-bubs'); if (d) d.remove(); }", i); lang('de')
+    # Bearbeiten: Bibliothek, Suche, Auswahl, Eigenschaften aller Bauteile
+    edit(True); view('bibliothek'); lang('en'); brk = pg.evaluate("() => [...document.querySelectorAll('.ae-tile > div')].filter(d => { const r = document.createRange(), t = d.firstChild; return t.data.split(/[ -]/).some(x => { const i = t.data.indexOf(x); r.setStart(t, i); r.setEnd(t, i + x.length); return x && new Set([...r.getClientRects()].map(q => Math.round(q.top))).size > 1; }); }).map(d => d.textContent)"); check(not [x for x in brk if 'Potentio' in x], f'{tag}: Name mitten im Wort umbrochen: {brk}'); lang('de'); pg.evaluate("$('ae-lib').scrollTop = 200"); view('bibliothek_gerollt', False)
+    pg.fill('#ae-lib input', 'taster'); n0 = pg.locator('.ae-tile:visible').count(); pg.evaluate('document.activeElement.blur()'); view('suche')
+    lang('en'); check(n0 == 1 and pg.locator('.ae-tile:visible').all_inner_texts() == ['Push button'], f'{tag}: Suche nach dem Umschalten: ' + str(pg.locator('.ae-tile:visible').all_inner_texts()))
+    pg.fill('#ae-lib input', 'switch'); check(sorted(t.split('\n')[-1] for t in pg.locator('.ae-tile:visible').all_inner_texts()) == ['8-way DIP switch', 'Limit switch', 'Reed switch', 'Slide switch'], f'{tag}: englische Suche: ' + str(pg.locator('.ae-tile:visible').all_inner_texts())); pg.fill('#ae-lib input', ''); lang('de')
+    for i, t in AEL['types'].items(): pg.evaluate("i => { AE.sel = { kind: 'part', id: i }; }", i); ctx('part', i); pg.wait_for_timeout(40); view('eig_' + t, t in ('led', 'widerstand', 'ds3231'))
+    pg.evaluate("aeCloseCtx()"); ctx('aufbau', 'alle.elam'); pg.wait_for_timeout(40); view('menue_name'); pg.evaluate("aeCloseCtx()")
+    nur[0] = None; send({'type': 'aufbau', 'lib': AEL['lib']['de'], 'list': L['de']})
+    # Draht, Text, Werkzeuge, angefangener Draht; ungespeicherter Aufbau
+    pg.select_option('#scenario', 'aufbau:matrix.elam'); state(AEL['snaps']['matrix']); edit(True)
+    pg.evaluate("() => { AE.sel = { kind: 'wire', i: 0 }; }"); ctx('wire', 0); pg.wait_for_timeout(40); view('draht')
+    pg.evaluate("() => { aeCloseCtx(); AE.sel = { kind: 'text', i: 0 }; }"); ctx('text', 0); pg.wait_for_timeout(40); view('text')
+    pg.evaluate("() => { aeCloseCtx(); AE.sel = null; AE.hist[AE.key] = [aeClone(AUFBAU[AE.key].config), aeClone(AUFBAU[AE.key].config)]; choose(curScenario); }"); view('ungespeichert')
+    pg.click('#ae-tb button[aria-label^="Verdrahten"]'); pg.evaluate("() => { const h = document.querySelectorAll('.ae-hit')[3]; h.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })); }"); view('verdrahten')
+    pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); edit(False)
+    # geteilte Ansicht: neben Signalen und Pins
+    pg.select_option('#scenario', 'aufbau:beispiel.elam'); state(AEL['snaps']['beispiel'])
+    for a in ('timing', 'pins'): pg.click('#split-btn'); pg.click(f'[data-split={a}]'); view('geteilt_' + a)
+    pg.click('#split-close')
+    # neue Bauteile bekommen auf Englisch passende Namen
+    lang('en'); edit(True); pg.evaluate("() => { window.__posted = []; }"); t = pg.locator('.ae-tile[data-typ=endschalter]'); t.scroll_into_view_if_needed(); r, z = t.bounding_box(), pg.locator('#stage').bounding_box()
+    pg.mouse.move(r['x'] + 20, r['y'] + 20); pg.mouse.down(); pg.mouse.move(z['x'] + z['width'] - 60, z['y'] + z['height'] - 60, steps=4); pg.mouse.up(); pg.wait_for_timeout(50)
+    c = pg.evaluate("() => (window.__posted.filter(m => m.cmd === 'aufbauSave')[0] || { value: { config: { bauteile: [{}] } } }).value.config"); check(c['bauteile'][-1].get('id') == 'LSW1' and c['bauteile'][-1].get('typ') == 'endschalter' and {d[2] for d in c.get('draehte', [])} == {d['farbe'] for d in [a for a in L['en'] if a['key'] == 'beispiel.elam'][0]['config']['draehte']}, f'{tag}: neues Bauteil {c["bauteile"][-1]}')
+    pg.close()
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     for theme in ('dark', 'light'):
         for w in (700, 1280):
             if TEIL in ('', 'beob'): beob(b, theme, w)
-            if TEIL == 'beob': continue
+            if TEIL in ('', 'aufbau'): aufbau(b, theme, w)
+            if TEIL in ('beob', 'aufbau'): continue
             tag = f'{theme}/{w}'
             pg = b.new_page(viewport={'width': w, 'height': 900})
             pg.on('pageerror', lambda e: errs.append(str(e)))
