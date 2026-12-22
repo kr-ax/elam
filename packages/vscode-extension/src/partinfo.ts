@@ -107,7 +107,7 @@ void loop() {
     daten: ['Gesamtwiderstand z. B. 10 kΩ (zwischen 1 und 2)', 'Drehwinkel etwa 270°, lineare Kennlinie'],
     funktion: ['Am Schleifer liegt eine Spannung zwischen 0 V und 3,3 V, je nach Stellung. Der ADC wandelt sie in eine Zahl 0 … 1023 (10 Bit).'],
     anschluss: ['1 an GND, 2 an 3V3, S an einen Analogeingang. Vertauscht man 1 und 2, dreht sich nur die Richtung um.'],
-    elam: ['Im Lauf mit dem Mausrad über dem Poti drehen oder nach oben/unten ziehen.', 'Startstellung und Widerstand beim Bearbeiten im Kontextmenü.'],
+    elam: ['Im Lauf den Zeiger auf das Poti setzen und am Regler oder mit − und + drehen. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Startstellung und Widerstand beim Bearbeiten im Kontextmenü.'],
     code: `const uint32_t POTI = A0;       // Schleifer S
 
 void setup() {
@@ -175,7 +175,7 @@ void loop() {
     daten: ['hell etwa 1 kΩ, dunkel über 100 kΩ (typischer GL5528)', 'reagiert träge (einige zehn Millisekunden)'],
     funktion: ['Zusammen mit einem festen Widerstand bildet der LDR einen Spannungsteiler. Je heller es ist, desto kleiner sein Widerstand und desto größer die Spannung am Analogeingang.'],
     anschluss: ['3V3 → LDR → Analogeingang → 10 kΩ → GND.'],
-    elam: ['Im Lauf die Helligkeit mit dem Mausrad über dem LDR oder durch Ziehen einstellen (0 … 100 %); der Wert steht daneben.', 'Startwert beim Bearbeiten im Kontextmenü.'],
+    elam: ['Im Lauf den Zeiger auf den LDR setzen und die Helligkeit (0 … 100 %) am Regler oder mit − und + einstellen. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Startwert beim Bearbeiten im Kontextmenü.'],
     code: `const uint32_t LDR = A1;        // Mitte des Spannungsteilers
 
 void setup() {
@@ -221,7 +221,7 @@ void loop() {
     daten: ['passiver Piezo-Summer, am lautesten um 2 … 4 kHz', 'Strom wenige Milliampere'],
     funktion: ['Die Tonhöhe ist die Frequenz der Rechteckspannung. tone(pin, f) erzeugt sie mit einem Timer; noTone(pin) schaltet aus.'],
     anschluss: ['+ an einen Ausgang, − an GND.'],
-    elam: ['Der Summer zeigt die Frequenz in Hz und Schallwellen; der Ton ist nicht hörbar.'],
+    elam: ['Der Summer zeigt Schallwellen, mit dem Zeiger darauf auch die Frequenz in Hz; der Ton ist nicht hörbar.'],
     code: `const uint32_t SUMMER = D8;
 
 void setup() {
@@ -336,7 +336,7 @@ void loop() {
     daten: ['8 Bit, Takt bis über 20 MHz', 'je Ausgang höchstens etwa 6 mA (bei 3,3 V), zusammen höchstens 70 mA'],
     funktion: ['Mit jeder steigenden Flanke an SHCP rutschen die Bits eine Stelle weiter, DS kommt hinten herein. Erst die Flanke an STCP überträgt alle 8 Bits gleichzeitig an die Ausgänge – während des Schiebens flackert nichts.'],
     anschluss: ['DS, SHCP, STCP an drei Ausgänge; OE an GND, MR an 3V3, VCC an 3V3, GND an GND; an Q0 … Q7 z. B. LEDs mit Vorwiderstand.'],
-    elam: ['Unter dem Baustein steht, was in Q7 … Q0 steht. Offene Eingänge (z. B. OE, MR) meldet die Prüfung des Aufbaus.'],
+    elam: ['Mit dem Zeiger auf dem Baustein erscheint, was in Q7 … Q0 steht. Offene Eingänge (z. B. OE, MR) meldet die Prüfung des Aufbaus.'],
     code: `const uint32_t DS = D11;        // Daten
 const uint32_t SHCP = D13;      // Schiebetakt
 const uint32_t STCP = D10;      // Speichertakt
@@ -363,7 +363,7 @@ void loop() {
     daten: ['Adresse 0x20 … 0x27 (A2 A1 A0)', 'Ausgänge: LOW kräftig (bis 25 mA), HIGH nur schwach (100 µA) – LEDs deshalb „aktiv LOW“ anschließen'],
     funktion: ['Ein geschriebenes Byte stellt P0 … P7 ein (1 = HIGH, 0 = LOW). Ein Pin, der auf 1 steht, kann auch als Eingang gelesen werden: Ein Taster nach GND zieht ihn auf 0.'],
     anschluss: ['SDA an D14, SCL an D15 mit Pull-ups, A0 … A2 an GND, VCC an 3V3; LED: 3V3 → Vorwiderstand → LED → P0.'],
-    elam: ['Unter dem Baustein stehen Adresse und Zustand von P7 … P0. Falsche I2C-Pins oder fehlende Pull-ups meldet die Prüfung des Aufbaus.'],
+    elam: ['Mit dem Zeiger auf dem Baustein erscheinen Adresse und Zustand von P7 … P0. Falsche I2C-Pins oder fehlende Pull-ups meldet die Prüfung des Aufbaus.'],
     code: `#include <Wire.h>
 
 const uint8_t PCF = 0x20;       // A0 ... A2 an GND
@@ -393,7 +393,7 @@ void loop() {
       'Alarm als Vergleicher (Grundeinstellung): OS wird über TOS aktiv und unter THYST wieder inaktiv. Im Interrupt-Betrieb (Konfiguration Bit 1 = 1) wird OS über TOS und danach unter THYST aktiv, jedes Lesen setzt OS zurück.',
       'Weitere Bits der Konfiguration: Bit 0 = 1 Ruhezustand, Bit 2 = 1 OS aktiv HIGH, Bit 4 und 3 Zahl der Messungen bis zum Alarm (1, 2, 4, 6).'],
     anschluss: ['VCC an 3V3, GND an GND, SDA an D14, SCL an D15. Das Modul hat eigene Pull-up-Widerstände.', 'OS an einen Eingang (z. B. D2), wenn das Programm den Alarm auswerten soll.'],
-    elam: ['Im Lauf die Temperatur mit dem Mausrad über dem Sensor oder durch Ziehen nach oben/unten einstellen; daneben stehen Temperatur und I2C-Adresse.', 'Starttemperatur und Adresse beim Bearbeiten im Kontextmenü.', 'Die LED auf dem Modul leuchtet, solange OS LOW ist.', 'Gleiche I2C-Adressen am selben Bus meldet die Prüfung des Aufbaus.'],
+    elam: ['Im Lauf den Zeiger auf den Sensor setzen und die Temperatur am Regler oder mit − und + einstellen. Die Anzeige nennt auch die I2C-Adresse. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Starttemperatur und Adresse beim Bearbeiten im Kontextmenü.', 'Die LED auf dem Modul leuchtet, solange OS LOW ist.', 'Gleiche I2C-Adressen am selben Bus meldet die Prüfung des Aufbaus.'],
     besonderheiten: ['Jeder Zugriff bricht die laufende Messung ab. Wer öfter als alle 100 ms (echt: bis 300 ms) liest, bekommt immer den alten Wert.',
       'Bis zum Ende der ersten Messung nach dem Einschalten liefert der Sensor in ELAM 0 °C (angenommen, das Datenblatt nennt keinen Wert).',
       'Der Beispielcode rechnet mit ganzen Zahlen: Wire, Serial und float zusammen passen nicht in die 32 KB Flash des STM32C031C6.',
@@ -436,7 +436,7 @@ void loop() {
       'Weitere Befehle: 0x11/0x21 Auflösung 0,5 lx (Rohwert doppelt so groß), 0x13/0x23 Auflösung 4 lx, 0x00 Ruhezustand, 0x01 Einschalten, 0x07 Messwert löschen.',
       'Das Register MTreg (31 … 254, Grundwert 69) verlängert oder verkürzt die Messzeit. Der Rohwert ändert sich im gleichen Verhältnis: lx = Rohwert / 1,2 · 69 / MTreg.'],
     anschluss: ['VCC an 3V3, GND an GND, SCL an D15, SDA an D14. Das Modul hat eigene Pull-up-Widerstände.', 'Zwei Sensoren am selben Bus: ADDR des zweiten an 3V3.'],
-    elam: ['Im Lauf die Helligkeit (0 … 100 000 lx) mit dem Mausrad über dem Sensor oder durch Ziehen nach oben/unten einstellen; die Schritte wachsen mit dem Wert. Daneben stehen Helligkeit und I2C-Adresse.', 'Startwert beim Bearbeiten im Kontextmenü.', 'Gleiche I2C-Adressen am selben Bus meldet die Prüfung des Aufbaus.'],
+    elam: ['Im Lauf den Zeiger auf den Sensor setzen und die Helligkeit (0 … 100 000 lx) am Regler oder mit − und + einstellen; die Schritte wachsen mit dem Wert. Die Anzeige nennt auch die I2C-Adresse. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Startwert beim Bearbeiten im Kontextmenü.', 'Gleiche I2C-Adressen am selben Bus meldet die Prüfung des Aufbaus.'],
     besonderheiten: ['Über 54 612 lx liefert der Sensor immer 65 535 und keine Fehlermeldung. Für Sonnenlicht die Messzeit verkürzen: Mit MTreg = 31 (Befehle 0x40, dann 0x7F) reicht der Messbereich bis etwa 121 000 lx.',
       'Der Messbefehl 0x10 gehört in setup(). Steht er in loop() direkt vor dem Lesen, beginnt die Messung jedes Mal neu und der Wert bleibt alt.',
       'Je Übertragung ist nur ein Befehl erlaubt, danach endTransmission().',
@@ -474,7 +474,7 @@ void loop() {
       'Alarm: Alarm 1 vergleicht Sekunde, Minute, Stunde und Tag, Alarm 2 ab der Minute. Bit 7 = 1 in einem Alarmregister lässt die Stelle weg. Mit A1IE bzw. A2IE (Steuerung Bit 0 und 1) geht SQW beim Alarm auf LOW, bis das Programm A1F bzw. A2F im Status löscht.',
       'Rechteck: Mit INTCN = 0 (Steuerung Bit 2) gibt SQW einen Takt aus. RS2 und RS1 (Bit 4 und 3) wählen 1 Hz, 1,024 kHz, 4,096 kHz oder 8,192 kHz.'],
     anschluss: ['VCC an 3V3, GND an GND, SCL an D15, SDA an D14. Das Modul hat eigene Pull-up-Widerstände.', 'SQW an einen Eingang (z. B. D2), wenn das Programm den Alarm oder den Sekundentakt auswerten soll.'],
-    elam: ['Neben dem Modul stehen Uhrzeit und I2C-Adresse.', 'Startzeit im Kontextmenü beim Bearbeiten: PC-Zeit, feste Zeit oder „nicht gestellt“ (01.01.2000, 00:00:00).', 'Die Temperatur des Bausteins steht ebenfalls im Kontextmenü.', 'Die LED auf dem Modul zeigt die Versorgung.'],
+    elam: ['Mit dem Zeiger auf dem Modul erscheinen Uhrzeit und I2C-Adresse. Ein Klick auf den Wert hält die Anzeige fest.', 'Startzeit im Kontextmenü beim Bearbeiten: PC-Zeit, feste Zeit oder „nicht gestellt“ (01.01.2000, 00:00:00).', 'Die Temperatur des Bausteins steht ebenfalls im Kontextmenü.', 'Die LED auf dem Modul zeigt die Versorgung.'],
     besonderheiten: ['Die Uhr läuft mit der Simulationszeit: In der Pause steht sie, bei langsamer Simulation geht sie langsamer.',
       'B2 (Reset) und ein neues Programm verstellen die Uhr nicht. Steht die Startzeit auf PC-Zeit und hat das Programm die Uhr nicht gestellt, gilt danach wieder die aktuelle PC-Zeit. Nach dem Bearbeiten des Aufbaus beginnt die Uhr mit der Startzeit.',
       'Das Bit OSF (Status Bit 7) ist 1, wenn die Uhr stehen geblieben war. Das Programm erkennt daran eine Uhr, die noch gestellt werden muss, und löscht das Bit danach selbst.',
@@ -525,7 +525,7 @@ void loop() {
       'Lesen: Die Speicheradresse schreiben, dann beliebig viele Bytes anfordern. Die Adresse zählt von selbst weiter, nach 0xFF kommt 0x00.',
       'Während des Speicherns antwortet der Baustein nicht (kein ACK). Das Programm wartet oder fragt so lange an, bis endTransmission() den Wert 0 liefert.'],
     anschluss: ['VCC an 3V3, GND an GND, SDA an D14, SCL an D15, WP an GND.', 'A0, A1 und A2 fest mit GND oder 3V3 verbinden.', 'SDA und SCL brauchen je einen Pull-up-Widerstand (z. B. 4,7 kΩ nach 3V3), wenn kein Modul am Bus sie mitbringt.'],
-    elam: ['Neben dem Baustein steht die I2C-Adresse.', 'Rechtsklick: „Inhalt ansehen“ zeigt alle 256 Bytes. Orange sind die zuletzt geschriebenen Bytes, grau die leeren (0xFF). „Inhalt löschen“ setzt alle Bytes auf 0xFF.', 'Der Inhalt bleibt bei Reset, neuem Programm und beim Bearbeiten des Aufbaus erhalten, bis ELAM geschlossen wird.', 'Gleiche I2C-Adressen am selben Bus meldet die Prüfung des Aufbaus. Das Uhrmodul mit dem DS3231 belegt auch 0x57.'],
+    elam: ['Mit dem Zeiger auf dem Baustein erscheint die I2C-Adresse. Das Tabellensymbol daneben (oder Rechtsklick, „Inhalt ansehen“) zeigt alle 256 Bytes. Orange sind die zuletzt geschriebenen Bytes, grau die leeren (0xFF). „Inhalt löschen“ setzt alle Bytes auf 0xFF.', 'Der Inhalt bleibt bei Reset, neuem Programm und beim Bearbeiten des Aufbaus erhalten, bis ELAM geschlossen wird.', 'Gleiche I2C-Adressen am selben Bus meldet die Prüfung des Aufbaus. Das Uhrmodul mit dem DS3231 belegt auch 0x57.'],
     besonderheiten: ['Ein neues EEPROM enthält überall 0xFF.',
       'Schreibt man über das Ende einer Seite hinaus, landen die Bytes wieder am Anfang derselben Seite und überschreiben dort die Daten. Seiten beginnen bei 0x00, 0x08, 0x10 und so weiter.',
       'delay(5) kann etwas weniger als 5 ms dauern, weil die laufende Millisekunde schon mitzählt. Besser delay(6) oder wie im Beispielcode anfragen.',
@@ -573,7 +573,7 @@ void loop() {
     daten: ['HD44780-kompatibles Display mit I2C-Modul (PCF8574), Adresse meist 0x27 (sonst 0x3F)', 'Hintergrundlicht abschaltbar'],
     funktion: ['Der Controller schickt Befehle und Zeichen über I2C an den PCF8574 auf dem Modul; der gibt sie im 4-Bit-Modus an den Display-Controller weiter. Die Bibliothek LiquidCrystal_I2C erledigt das.'],
     anschluss: ['VCC an 5V, GND an GND, SDA an D14, SCL an D15. Das Modul hat eigene Pull-up-Widerstände.'],
-    elam: ['Die Anzeige zeigt den Text der Firmware; darunter steht die I2C-Adresse. Adresse beim Bearbeiten im Kontextmenü.', 'Bibliothek in platformio.ini: lib_deps = marcoschwartz/LiquidCrystal_I2C'],
+    elam: ['Die Anzeige zeigt den Text der Firmware. Mit dem Zeiger auf dem Bauteil erscheint die I2C-Adresse. Adresse beim Bearbeiten im Kontextmenü.', 'Bibliothek in platformio.ini: lib_deps = marcoschwartz/LiquidCrystal_I2C'],
     code: `#include <Wire.h>
 #include <LiquidCrystal_I2C.h>
 
@@ -652,7 +652,7 @@ void loop() {
     funktion: ['Im Sensor steckt eine Halbleiterschaltung, deren Spannung linear mit der Temperatur steigt: U = 0,5 V + 0,01 V/°C · ϑ.',
       'Umgekehrt: ϑ = (U − 0,5 V) · 100 °C/V. Der ADC des STM32C031 misst mit 10 Bit (0 … 1023) im Bereich 0 … 3,3 V.'],
     anschluss: ['+ an 3V3, − an GND, U an einen Analogeingang (A0 … A5). Kein Widerstand nötig.', 'Achtung Polung: Vertauschte Versorgung macht den echten Sensor heiß und zerstört ihn.'],
-    elam: ['Im Lauf die Temperatur mit dem Mausrad über dem Sensor oder durch Ziehen nach oben/unten einstellen; der Wert steht neben dem Sensor.', 'Startwert (z. B. 20 °C) im Kontextmenü beim Bearbeiten.', 'Ohne Versorgung (+ oder − offen) meldet die Prüfung des Aufbaus einen Hinweis.'],
+    elam: ['Im Lauf den Zeiger auf den Sensor setzen und die Temperatur am Regler oder mit − und + einstellen. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Startwert (z. B. 20 °C) im Kontextmenü beim Bearbeiten.', 'Ohne Versorgung (+ oder − offen) meldet die Prüfung des Aufbaus einen Hinweis.'],
     code: `const uint32_t TMP = A0;        // Ausgang U des TMP36
 
 void setup() {
@@ -844,7 +844,7 @@ void loop() {
     daten: ['20 Rasten je Umdrehung', 'Pull-ups 10 kΩ für CLK und DT auf dem Modul, für SW keiner'],
     funktion: ['Zwei Kontakte schalten beim Drehen versetzt nach GND. In der Raste sind beide offen, also HIGH.', 'Rechts herum fällt zuerst CLK, links herum zuerst DT. Fällt CLK und ist DT noch HIGH, wurde also rechts gedreht.', 'So wird aus zwei Signalen mit Versatz (Quadratur) eine Position mit Richtung.'],
     anschluss: ['+ an 3V3, GND an GND, CLK und DT an Eingänge (INPUT genügt), SW mit INPUT_PULLUP.', 'CLK am besten an einen Interrupt: Eine Raste dauert nur wenige Millisekunden.'],
-    elam: ['Im Lauf: Mausrad über dem Knopf dreht je Schritt um eine Raste, Maustaste halten drückt den Knopf.'],
+    elam: ['Im Lauf den Zeiger auf den Drehgeber setzen: Die Pfeile (oder das Mausrad) drehen je Schritt um eine Raste. Knopf mit gehaltener Maustaste drücken.'],
     besonderheiten: ['Echte Kontakte prellen, in ELAM schalten sie sauber. Mit dem echten Drehgeber zählt das Beispiel deshalb manchmal zu viel; dann im Interrupt entprellen.', 'In ELAM dauert eine Raste immer 8 ms, die Flanken liegen je 2 ms auseinander.', 'SW hat auf dem Modul keinen Pull-up: Ohne INPUT_PULLUP hängt der Eingang in der Luft.'],
     code: `const uint32_t CLK = D2;
 const uint32_t DT = D3;
@@ -887,7 +887,7 @@ void loop() {
     daten: ['Messbereich 2 … 400 cm, Genauigkeit etwa 3 mm, Messwinkel etwa 15°', 'Ultraschall mit 40 kHz', 'Versorgung 3,3 … 5 V; Echo hat den Pegel der Versorgung, deshalb hier 3V3'],
     funktion: ['Nach dem Puls an Trig sendet der Sensor einen kurzen Ultraschall-Ton. Echo ist so lange HIGH, wie der Schall zum Hindernis und zurück braucht.', 'Schallgeschwindigkeit 343 m/s bei 20 °C: 1 cm Abstand sind 2 cm Weg, also etwa 58,3 µs. Abstand in cm = Pulsdauer in µs / 58,3.'],
     anschluss: ['VCC an 3V3, GND an GND, Trig an einen Ausgang, Echo an einen Eingang.'],
-    elam: ['Im Lauf: Mausrad oder Ziehen verschiebt das Hindernis.', 'Abstand am Start beim Bearbeiten im Kontextmenü.'],
+    elam: ['Im Lauf den Zeiger auf den Sensor setzen und den Abstand am Regler oder mit − und + einstellen. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Abstand am Start beim Bearbeiten im Kontextmenü.'],
     besonderheiten: ['pulseIn misst mit STM32duino nur an Pins mit Nummer 0 … 7 richtig, z. B. an D6 (PB5) oder PB2. An den anderen Pins, z. B. D7 (PA15), misst es falsch.', 'Zwischen zwei Messungen mindestens 60 ms warten, damit kein altes Echo stört.', 'Nur die Ausführung für 3,3 V (HC-SR04P) verwenden. Der ältere HC-SR04 braucht 5 V und gibt an Echo 5 V aus.', 'ELAM misst genau und immer mit Echo. Echte Messwerte schwanken etwas. Schräge oder weiche Flächen werfen den Schall schlecht zurück, dann fehlt das Echo und pulseIn liefert 0.', 'Echo beginnt in ELAM 0,45 ms nach dem Trig-Puls. Das ist ein angenommener Wert.'],
     code: `const uint32_t TRIG = D5;
 const uint32_t ECHO = D6;       // PB5: pulseIn braucht einen Pin mit Nummer 0 … 7
@@ -917,7 +917,7 @@ void loop() {
     daten: ['Kollektorstrom höchstens 100 mA, Spannung U_CE höchstens 45 V', 'Stromverstärkung B der Gruppe B (BC547B): 200 … 450', 'Basis-Emitter-Spannung etwa 0,7 V', 'Restspannung U_CE im eingeschalteten Zustand: etwa 0,1 V bei 10 mA, 0,2 V bei 100 mA'],
     funktion: ['Liegt der Ausgang auf HIGH, fließt ein Basisstrom I_B = (3,3 V − 0,7 V) / R_B, bei 1 kΩ also etwa 2,6 mA. Der Transistor leitet, der Verbraucher liegt an GND.', 'Bei LOW fließt kein Basisstrom, der Transistor sperrt.', 'Als Schalter muss er übersteuert sein: Der Basisstrom soll deutlich größer sein als I_C / B. Sonst bleibt am Transistor viel Spannung stehen und er wird heiß.'],
     anschluss: ['Verbraucher zwischen Versorgung und C, E an GND, B über 1 kΩ an einen Ausgang.', 'So lassen sich auch Verbraucher an 5 V schalten. Der Pin sieht nur die 0,7 V an der Basis.'],
-    elam: ['Der gelbe Pfeil zeigt, dass Kollektorstrom fließt.', 'Den Strom zeigt der Tooltip am Bauteil, die Spannung am Kollektor eine Messspitze.'],
+    elam: ['Der gelbe Pfeil zeigt, dass Kollektorstrom fließt.', 'Den Strom zeigt die Wertanzeige am Bauteil, die Spannung am Kollektor eine Messspitze.'],
     besonderheiten: ['Der Transistor kehrt um: Ausgang HIGH zieht den Kollektor auf LOW. Der Verbraucher ist dabei an.', 'Nie ohne Basiswiderstand anschließen, sonst fließt zu viel Strom aus dem Pin.', 'Spulen (Motor, Relais) brauchen eine Freilaufdiode. ELAM rechnet die Spannungsspitze beim Abschalten nicht, in Wirklichkeit zerstört sie den Transistor.', 'Über 100 mA warnt ELAM nur. Ein echter BC547 geht dabei kaputt. Der Kleinmotor zieht beim Anlaufen mehrere 100 mA und ist für den BC547 zu groß.', 'ELAM rechnet fest mit B = 200. Echte Transistoren streuen stark, deshalb den Basisstrom großzügig wählen.', 'Die Reihenfolge der Beine (C, B, E) gilt für den BC547. Andere Typen sind anders belegt, z. B. der 2N2222.'],
     code: `const uint32_t TRANSISTOR = D7;  // -> 1 kΩ -> Basis; LED mit 150 Ω zwischen 5V und Kollektor
 
@@ -964,7 +964,7 @@ void loop() {
     daten: ['Beispielmotor: 3 … 6 V, bei 6 V ohne Last 11500 1/min und 70 mA', 'Strom beim Anlaufen oder blockiert: 800 mA bei 6 V', 'Widerstand der Wicklung etwa 7,5 Ω'],
     funktion: ['Beim Einschalten begrenzt nur der Widerstand der Wicklung den Strom, deshalb ist der Anlaufstrom groß. Dreht der Motor, erzeugt er eine Gegenspannung, und der Strom sinkt.', 'Mit PWM stellt man die mittlere Spannung und damit die Drehzahl ein.'],
     anschluss: ['Nie direkt an einen Pin: Der liefert höchstens etwa 25 mA.', 'An OUT1 und OUT2 des Motortreibers DRV8833 anschließen.'],
-    elam: ['Über dem Motor stehen Drehzahl und Drehrichtung. Den Strom zeigt der Tooltip.', 'Der Flügel ist 60-mal langsamer gezeichnet, als er sich dreht.'],
+    elam: ['Mit dem Zeiger auf dem Motor erscheinen Drehzahl und Strom. Der Pfeil zeigt die Drehrichtung.', 'Der Flügel ist 60-mal langsamer gezeichnet, als er sich dreht.'],
     besonderheiten: ['Kleiner Tastgrad: Der Motor läuft nicht an, weil die Haftreibung zu groß ist. Zum Anfahren kurz einen größeren Wert ausgeben.', 'Der Motor läuft nach dem Abschalten kurz nach. Vor dem Umpolen anhalten, sonst fließt ein sehr großer Strom.', 'Einen echten Motor aus einer eigenen Versorgung speisen und die GND-Anschlüsse verbinden. Am USB-Anschluss bricht beim Anlaufen leicht die Spannung ein, dann startet der Controller neu. In ELAM bleibt die Versorgung immer stabil.', 'Echte Motoren stören mit ihren Bürsten. Ein Kondensator mit 100 nF direkt am Motor hilft.', 'Widerstand, Leerlaufstrom und Drehzahl stammen aus den Daten eines Motors der Bauform 130. Die Last durch den Flügel, der Losbrechstrom (0,15 A) und die Anlaufzeit (Zeitkonstante 0,1 s) sind angenommen. ELAM rechnet ohne Induktivität.'],
     code: `const uint32_t IN1 = D5;         // DRV8833, Motor an OUT1 und OUT2
 const uint32_t IN2 = D9;
@@ -991,7 +991,7 @@ void loop() {
     daten: ['Versorgung 2,7 … 10,8 V, Eingänge ab 2 V HIGH (EEP ab 2,5 V)', 'je Brücke 1,5 A dauernd, 2 A kurzzeitig (je nach Gehäuse weniger)', 'Widerstand der eingeschalteten Schalter zusammen 0,36 Ω', 'Eingänge mit Pull-down 150 kΩ'],
     funktion: ['Eine H-Brücke besteht aus vier Schaltern. Sie legt den Motor wahlweise mit + an OUT1 oder mit + an OUT2 an die Versorgung.', 'IN1 HIGH und IN2 LOW: rechts. IN1 LOW und IN2 HIGH: links. Beide LOW: Leerlauf, der Motor läuft aus. Beide HIGH: Der Motor ist kurzgeschlossen und bremst.', 'Für die Drehzahl gibt man an einem Eingang PWM aus.'],
     anschluss: ['VCC an 5V, GND an GND, IN1 und IN2 an PWM-fähige Pins, den Motor an OUT1 und OUT2.'],
-    elam: ['Der gelbe Pfeil zeigt je Brücke die Stromrichtung im Motor.', 'Darunter steht „nicht versorgt“ oder „Schlafmodus“, wenn der Treiber nicht arbeitet.'],
+    elam: ['Der gelbe Pfeil zeigt je Brücke die Stromrichtung im Motor.', 'Mit dem Zeiger auf dem Treiber erscheint „Schlafmodus“, wenn EEP LOW ist. Fehlende Versorgung meldet die Prüfung des Aufbaus.'],
     besonderheiten: ['PWM an IN1 bei IN2 = LOW: In den Pausen läuft der Motor frei. Schon kleine Werte ergeben viel Drehzahl. PWM an IN2 bei IN1 = HIGH: In den Pausen bremst der Motor. Die Drehzahl folgt dem Tastgrad fast gleichmäßig, dafür zählt der Wert umgekehrt (0 = volle Drehzahl).', 'Für beide Richtungen mit PWM braucht der Motor zwei Pins mit eigenem Timer-Kanal, z. B. D5 und D9. Nicht zusammen gehen D6 und D9, D3 und D10 sowie D7 und D11, denn sie teilen sich je einen Kanal.', 'Nach dem Aufwecken mit EEP 1 ms warten. ELAM schaltet sofort.', 'EEP ist im Baustein nach GND gezogen. Auf vielen Modulen hält eine Lötbrücke EEP auf HIGH, auf manchen fehlt sie. Dann EEP mit 3V3 verbinden. ELAM rechnet mit einem Pull-up von 47 kΩ (angenommen).', 'Die Namen EEP und ULT stehen so auf den Modulen. Im Datenblatt heißen sie nSLEEP und nFAULT. Bei anderen Modulen sind die Anschlüsse anders angeordnet.', 'ELAM meldet an ULT nie eine Störung und begrenzt den Strom nicht.'],
     code: `const uint32_t IN1 = D5;         // Motor an OUT1 und OUT2
 const uint32_t IN2 = D9;
@@ -1030,7 +1030,7 @@ void loop() {
     daten: ['Versorgung 5 V, Spulenwiderstand 50 Ω, etwa 80 mA je Spule', 'Schrittwinkel im Halbschritt 5,625° / 64, also 4096 Halbschritte je Umdrehung', 'Schrittfrequenz laut Datenblatt mindestens 600 je Sekunde aus dem Stand, 1000 je Sekunde mit Beschleunigen', 'ULN2003A: Restspannung etwa 0,9 V, schaltet mit 3,3 V am Eingang sicher'],
     funktion: ['Eingeschaltete Spulen ziehen den Läufer in eine Stellung. Schaltet man die Spulen der Reihe nach weiter, dreht er sich Schritt für Schritt.', 'Halbschritt: abwechselnd eine und zwei Spulen, A, AB, B, BC, C, CD, D, DA. Vollschritt: nur AB, BC, CD, DA, das sind 2048 Schritte je Umdrehung.', 'In umgekehrter Reihenfolge dreht der Motor zurück.'],
     anschluss: ['+ an 5V, − an GND, IN1 bis IN4 an vier Ausgänge. Der Motor steckt schon an der Platine.'],
-    elam: ['Der Zeiger sitzt auf der Abtriebswelle, darunter steht der Winkel. Die LEDs A bis D zeigen die eingeschalteten Spulen.', 'Zu schnelle Schritte meldet ELAM: Der Motor verliert Schritte.'],
+    elam: ['Der Zeiger sitzt auf der Abtriebswelle, den Winkel zeigt die Anzeige am Bauteil. Die LEDs A bis D zeigen die eingeschalteten Spulen.', 'Zu schnelle Schritte meldet ELAM: Der Motor verliert Schritte.'],
     besonderheiten: ['Der Motor meldet seine Stellung nicht zurück. Das Programm muss die Schritte zählen. Eine Nullstellung braucht einen Endschalter.', 'Zwischen zwei Schritten 2 ms warten. Bei zu kurzer Wartezeit brummt der Motor und bleibt stehen.', 'Die Bibliothek Stepper erwartet die Pins in der Reihenfolge IN1, IN3, IN2, IN4.', 'Im Stand alle vier Ausgänge auf LOW setzen, sonst fließt weiter Strom und der Motor wird warm. Das Getriebe hält die Stellung.', 'Das echte Getriebe hat das Verhältnis 63,68 : 1, eine Umdrehung sind also etwa 4076 Halbschritte. ELAM rechnet mit 4096 wie das Datenblatt. Außerdem hat ein echtes Getriebe etwas Spiel.', 'Angenommen sind: rechts herum bei der Reihenfolge A, B, C, D, und ein Spulenmuster muss 0,2 ms anliegen, damit der Läufer folgt. Echte Motoren schaffen oft mehr als die Frequenzen im Datenblatt.'],
     code: `const uint32_t SPULE[4] = {D2, D3, D4, D5};   // IN1 ... IN4
 const byte HALBSCHRITT[8] = {0b0001, 0b0011, 0b0010, 0b0110,

@@ -23,7 +23,7 @@ ELAM findet jede `*.elam`-Datei im geöffneten Ordner und zeigt sie oben in der 
 - **Pins in Sketch übernehmen** trägt die Pinbelegung als Konstanten in `src/main.cpp` ein (Block zwischen
   `// ---------- Pins (von ELAM aus der Aufbau-Datei) ----------` und `// ---------- Ende Pins ----------`).
 - **Stromfluss (Blitz)**: gelbe Punkte wandern in technischer Stromrichtung, je mehr Strom, desto schneller.
-- Im Lauf: Taster gedrückt halten, Schalter/Reedkontakt anklicken, Poti/Lichtsensor/TMP36 mit Mausrad oder Ziehen
+- Im Lauf: Taster gedrückt halten, Schalter/Reedkontakt anklicken, Poti/Lichtsensor/TMP36 am Regler (erscheint mit dem Zeiger auf dem Bauteil), durch Ziehen oder mit dem Mausrad
   einstellen. Auf der Platine ist **B1** bedienbar (PC13 gegen GND, im Sketch `INPUT_PULLUP`), **B2** startet neu.
 - Neue Datei: Befehl **ELAM: Neuen Versuchsaufbau anlegen** oder im Menü der Lernsituationen „＋ Neuen Versuchsaufbau
   anlegen …“; ELAM fragt nach dem Namen und bildet daraus den Dateinamen.

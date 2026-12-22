@@ -35,12 +35,12 @@ with sync_playwright() as p:
         # im Lauf: Überfahren zeigt „Beschreibung“
         led = pg.locator('#stage .ae-part[data-id="LED1"]').bounding_box()
         pg.mouse.move(led['x'] + led['width'] / 2, led['y'] + led['height'] / 2); pg.wait_for_timeout(700)
-        check(pg.is_visible('#ae-ftb') and pg.locator('#ae-ftb button').all_inner_texts() == ['Beschreibung'], f'{tag} Lauf: Überfahren zeigt nur „Beschreibung“')
-        fb = pg.locator('#ae-ftb').bounding_box()
+        check(pg.locator('.ae-bub').count() == 1 and pg.locator('#ae-ftb').count() == 0 and 'LED1' in pg.inner_text('.ae-bub'), f'{tag} Lauf: Überfahren zeigt die Wertanzeige')
+        fb = pg.locator('.ae-bub').bounding_box()
         check(fb['y'] + fb['height'] <= led['y'] + 2 or fb['y'] >= led['y'] + led['height'] - 2, f'{tag} Leiste verdeckt das Bauteil nicht')
-        pg.click('#ae-ftb button'); check(posted('partInfo')[-1] == {'typ': 'led'}, f'{tag} Beschreibung öffnet das Fenster {posted("partInfo")}')
+        pg.click('.ae-bub button[aria-label="Beschreibung"]'); check(posted('partInfo')[-1] == {'typ': 'led'}, f'{tag} Beschreibung öffnet das Fenster {posted("partInfo")}')
         pg.mouse.move(5, 5); pg.wait_for_timeout(900)
-        check(pg.locator('#ae-ftb').count() == 0, f'{tag} Leiste verschwindet beim Weggehen')
+        check(pg.locator('.ae-bub').count() == 0, f'{tag} Leiste verschwindet beim Weggehen')
         # Bearbeiten: Auswahl zeigt die ganze Leiste
         pg.click('#ae-tb .ae-editbtn'); pg.wait_for_timeout(150)
         pg.click('#ae-tb button[data-tip="Ganzen Aufbau einpassen"]'); pg.wait_for_timeout(100)

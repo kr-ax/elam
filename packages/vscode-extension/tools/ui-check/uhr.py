@@ -25,7 +25,7 @@ with sync_playwright() as p:
         r = pg.evaluate('i => { const r = document.querySelector(`#stage .ae-part[data-id="${i}"] rect`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }', id)
         pg.mouse.click(*r, button='right'); pg.wait_for_timeout(80); return pg.inner_text('#ae-ctx')
     feed('an')
-    w = pg.eval_on_selector_all('#stage .ae-valt', 'e => e.map(x => x.textContent)')
+    w = pg.eval_on_selector_all('#stage .ae-part', 'e => e.map(x => x.dataset.val).filter(Boolean)')
     check('🕒 10:00:13 · 0x68' in w and '0x50' in w, f'Uhrzeit und Adressen: {w}')
     check(pg.eval_on_selector_all('#stage .ae-part[data-id="RTC1"] .ae-relon', 'e => e.map(x => x.getAttribute("opacity"))') == ['0.55', '1'], 'LED an VCC leuchtet')
     pg.locator('#stage').screenshot(path=os.path.join(OUT, 'uhr_an.png'))

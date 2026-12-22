@@ -13,7 +13,7 @@ Bauteile: siehe [`../aufbau-beispiel/LIESMICH.md`](../aufbau-beispiel/LIESMICH.m
 
 Ausprobieren: Bauen, `aufbau.elam` doppelt anklicken und „Im ELAM-Fenster öffnen“, dann **▶** (Start). Unter
 **Signale** sieht man seit ELAM 0.18.2 jedes I2C-Byte an PB8/PB9. Die Temperatur am TMP36 mit
-dem Mausrad ändern, B1 auf der Platine anklicken.
+dem Regler ändern (Zeiger auf den Sensor setzen), B1 auf der Platine anklicken.
 
 Rechnung im Sketch: `U = roh · 3300 mV / 4095`, `ϑ = (U − 500 mV) / 10 mV/°C` (Datenblatt TMP36).
 

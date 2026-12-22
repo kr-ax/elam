@@ -1239,7 +1239,7 @@ ${CONSOLE_JS}
     const total = scenario.parts.reduce((a, part) => a + slotOf(part), 0);
     const aePart = scenario.parts.find((part) => part.type === 'aufbau');
     $('stage-box').classList.toggle('aufbau', !!aePart);
-    if (!aePart) { $('stage-box').classList.remove('ae-edit'); ['ae-lib', 'ae-tb', 'ae-ctx', 'ae-hex'].forEach((id) => { const o = $(id); if (o) o.remove(); }); AE.hex = null; }
+    if (!aePart) { $('stage-box').classList.remove('ae-edit'); ['ae-lib', 'ae-tb', 'ae-ctx', 'ae-hex', 'ae-bubs'].forEach((id) => { const o = $(id); if (o) o.remove(); }); AE.hex = null; }
     const tallH = aePart ? (aeR(aePart) ? aeR(aePart).height + 20 : 400) : scenario.parts.some((part) => part.type === 'stepper') ? 530 : scenario.parts.some((part) => part.type === 'keypad') ? 490 : scenario.parts.some((part) => part.type === 'rpm') ? 640 : scenario.parts.some((part) => part.type === 'bottles') ? 540 : scenario.parts.some((part) => part.type === 'awning') ? 560 : scenario.parts.some((part) => part.type === 'weather') ? 560 : scenario.parts.some((part) => part.type === 'rfid') ? 560 : scenario.parts.some((part) => part.type === 'shiftreg') ? 520 : scenario.parts.some((part) => part.type === 'pcf8574') ? 510 : scenario.parts.some((part) => part.type === 'servomotor') ? 625 : scenario.parts.some((part) => part.type === 'servo') ? 380 : scenario.parts.some((part) => part.type === 'tank' || part.type === 'dusk') ? 450 : hasScene ? 440 : scenario.parts.some((part) => part.type === 'counter') ? 520 : scenario.parts.some((part) => part.type === 'roadlight') ? (scenario.parts.some((part) => part.display) ? 450 : 320) : 310;
     const svg = el('svg', { viewBox: '0 0 ' + total + ' ' + tallH, role: 'img', 'aria-label': scenario.title });
     let acc = 0;

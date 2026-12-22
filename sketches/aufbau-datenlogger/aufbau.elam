@@ -1,7 +1,7 @@
 {
   "elam": 2,
   "titel": "Datenlogger",
-  "aufgabe": "Alle 10 s speichert der Controller Uhrzeit und Temperatur im EEPROM 24C02. Das LCD zeigt die aktuellen Werte. B1 auf dem NUCLEO gibt alle gespeicherten Werte auf der Konsole aus. Temperatur am LM75 mit dem Mausrad \u00e4ndern.",
+  "aufgabe": "Alle 10 s speichert der Controller Uhrzeit und Temperatur im EEPROM 24C02. Das LCD zeigt die aktuellen Werte. B1 auf dem NUCLEO gibt alle gespeicherten Werte auf der Konsole aus. Temperatur \u00e4ndern: Zeiger auf den LM75 setzen, dann den Regler verschieben.",
   "bauteile": [
     {"id": "LCD1", "typ": "lcd1602", "x": 801, "y": 61.5, "eig": {"adresse": "0x27"}},
     {"id": "TS1", "typ": "lm75", "x": 672, "y": 309, "eig": {"temperatur": 22.5, "adresse": "0x48"}},

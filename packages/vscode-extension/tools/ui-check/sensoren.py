@@ -21,7 +21,7 @@ with sync_playwright() as p:
         s = D[k]; s['state'] = 'running'
         pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"x.elf"}, "*")', s); pg.wait_for_timeout(200)
     posted = lambda: pg.evaluate('() => (window.__posted || []).filter(m => m.cmd === "sceneParam").map(m => [m.value.name, m.value.value])')
-    werte = lambda: pg.eval_on_selector_all('#stage .ae-valt', 'e => e.map(x => x.textContent)')
+    werte = lambda: pg.eval_on_selector_all('#stage .ae-part', 'e => e.map(x => x.dataset.val).filter(Boolean)')
     led = lambda: pg.eval_on_selector_all('#stage .ae-part[data-id="TS1"] .ae-relon', 'e => e.map(x => x.getAttribute("opacity"))')
     def mid(id):
         r = pg.evaluate('i => { const r = document.querySelector(`#stage .ae-part[data-id="${i}"] rect`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }', id); pg.mouse.move(*r); return r

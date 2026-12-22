@@ -64,6 +64,19 @@ export const AUFBAU_CSS = String.raw`
   #ae-ftb { position: fixed; z-index: 45; display: flex; gap: 2px; padding: 4px; border-radius: 11px; background: var(--vscode-editorWidget-background, var(--vscode-editor-background, #252a36));
     border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, #454c5c)); box-shadow: 0 6px 20px rgba(0,0,0,.35); }
   #ae-ftb[hidden] { display: none; }
+  .ae-bub { position: fixed; z-index: 44; box-sizing: border-box; min-width: 120px; padding: 7px 8px 7px 13px; border-radius: 12px; background: var(--vscode-editorWidget-background, #252a36); color: var(--vscode-foreground, #e5e7eb); border: 1px solid var(--vscode-widget-border, rgba(128,128,128,.35)); box-shadow: 0 6px 22px rgba(0,0,0,.4); user-select: none; }
+  .ae-bub[hidden] { display: none; }
+  .ae-bub.pin { border-color: #4ea1f3; }
+  .ae-bub .bh { display: flex; align-items: center; gap: 4px; }
+  .ae-bub .bv { flex: 1; min-width: 0; padding: 0 8px 0 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+  .ae-bub .bv b { display: block; font-size: 18px; font-weight: 600; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ae-bub .bv.lang b { font-size: 13px; }
+  .ae-bub .bv small { display: block; font-size: 11px; opacity: .7; white-space: nowrap; }
+  .ae-bub .bi { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+  .ae-bub .bi:hover { background: var(--vscode-toolbar-hoverBackground, rgba(128,128,128,.25)); }
+  .ae-bub .bi svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .ae-bub .bs { display: flex; align-items: center; gap: 4px; margin: 5px 0 0 -7px; }
+  .ae-bub .bs input { flex: 1; width: 130px; height: 28px; margin: 0; accent-color: #4ea1f3; cursor: pointer; }
   #ae-ftb button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 62px; padding: 4px 6px; border: 0; border-radius: 8px;
     background: transparent; color: var(--vscode-foreground); font-size: 11px; }
   #ae-ftb button:hover { background: var(--vscode-toolbar-hoverBackground, rgba(128,128,128,.2)); }
@@ -100,7 +113,7 @@ export const AUFBAU_CSS = String.raw`
   #ae-lib .ae-tile svg { display: block; margin: 0 auto; width: 64px; height: 46px; pointer-events: none; }
   #ae-lib input { width: 100%; box-sizing: border-box; margin-bottom: 4px; }
   .ae-part { cursor: default; }
-  .ae-part.ae-click, .ae-hit.ae-click { cursor: pointer; }
+  .ae-part.ae-click, .ae-hit.ae-click { cursor: pointer; touch-action: none; }
   .ae-editing .ae-part, .ae-editing .ae-text { cursor: move; }
   .ae-editing .ae-hit { cursor: crosshair; }
   .ae-pin { cursor: help; }
@@ -153,7 +166,7 @@ export const AUFBAU_JS = String.raw`
   // ---------- Eigener Aufbau ----------
   let AUFBAU = {};
   let AE_LIB = [];
-  const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, autoFit: false, stageInit: false, b1Held: false, b1Up: null, probes: {} };
+  const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, autoFit: false, stageInit: false, b1Held: false, b1Up: null, probes: {}, pinned: {} };
   try { const st0 = vscode.getState() || {}; AE.flow = !!st0.aeFlow; if (st0.aeZoom2) AE.zoom = Math.max(0.2, Math.min(4, Number(st0.aeZoom2) || 0)); if (st0.aeLib === false) AE.libOpen = false; } catch (x) {}
   const AE_HI = '#f97316', AE_LO = '#3b82f6', AE_MID = '#a855f7', AE_OFF = '#6b7280', AE_SHORT = '#ef4444';
   const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', pcf8574: 'IC', tlc555: 'IC', kondensator: 'C', dip8: 'S', endschalter: 'ES', gabel: 'GL', pir: 'BM', drehgeber: 'DG', ultraschall: 'US', lcd1602: 'LCD', bc547: 'T', diode: 'D', motor: 'M', drv8833: 'IC', schrittmotor: 'SM', lm75: 'TS', bh1750: 'LS', ds3231: 'RTC', at24c02: 'IC' };
@@ -227,7 +240,7 @@ export const AUFBAU_JS = String.raw`
       e.preventDefault();
       aeSetZoom(AE.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY);
     }, { passive: false });
-    st.addEventListener('scroll', () => { if (active()) AE.scroll = [st.scrollLeft, st.scrollTop]; if (AE.ftbPlace && $('ae-ftb')) AE.ftbPlace(); });
+    st.addEventListener('scroll', () => { if (active()) AE.scroll = [st.scrollLeft, st.scrollTop]; if (AE.ftbPlace && $('ae-ftb')) AE.ftbPlace(); if (AE.bubPlace) AE.bubPlace(); });
     // seit 0.21.0: Beim Öffnen bleibt der Aufbau eingepasst, auch wenn VS Code die Fläche erst danach auf ihre Größe bringt
     // (vorher: einmal beim Öffnen gerechnet → klein oben links). Endet, sobald der Nutzer zoomt, scrollt oder klickt.
     const userView = () => { AE.autoFit = false; };
@@ -275,7 +288,7 @@ export const AUFBAU_JS = String.raw`
       AE.bgEls.forEach((b) => { b.setAttribute('width', vw.toFixed(1)); b.setAttribute('height', (vh - 10).toFixed(1)); });
     }
     const z = $('ae-zoomlbl'); if (z) z.textContent = Math.round(k * 100) + ' %';
-    if (AE.ftbPlace && $('ae-ftb')) AE.ftbPlace();
+    if (AE.ftbPlace && $('ae-ftb')) AE.ftbPlace(); if (AE.bubPlace) AE.bubPlace();
   }
   function aeSetZoom(z, cx, cy) {
     const st = $('stage'); if (!st) return;
@@ -305,7 +318,7 @@ export const AUFBAU_JS = String.raw`
     const box = $('stage-box');
     ['ae-lib', 'ae-tb'].forEach((id) => { const o = $(id); if (o) o.remove(); });
     const oldCtx = $('ae-ctx'); if (oldCtx) oldCtx.remove();
-    { const o = $('ae-ftb'); if (o) o.remove(); }
+    { const o = $('ae-ftb'); if (o) o.remove(); } { const o = $('ae-bubs'); if (o) o.remove(); }
     if (AE.raf) { cancelAnimationFrame(AE.raf); AE.raf = 0; }
     // seit 0.20.0: beim Öffnen eines Versuchsaufbaus wie „Ganzen Aufbau einpassen“ (seit 0.21.0 AE.autoFit, siehe aeStageInit)
     if (AE.key !== part.key) { AE.key = part.key; AE.sel = null; AE.tool = 'select'; AE.ctx = null; AE.scroll = [0, 0]; AE.autoFit = true; }
@@ -337,35 +350,121 @@ export const AUFBAU_JS = String.raw`
     function wheelOf(pg, name, idx, cur, step, lo, hi, grid, log) {
       const g1 = grid || 1;
       const setV = (x) => { const v = Math.max(lo, Math.min(hi, Math.round(x / g1) * g1)); post('sceneParam', { name: name + idx, value: v }); return v; };
-      pg.addEventListener('wheel', (e) => { if (editing() || e.ctrlKey || e.metaKey) return; e.preventDefault(); const d = typeof step === 'function' ? step(cur(), e.deltaY < 0) : step; setV(cur() + (e.deltaY < 0 ? d : -d)); }, { passive: false });
+      const go = (up) => { const d = typeof step === 'function' ? step(cur(), up) : step; setV(cur() + (up ? d : -d)); };
+      // verhältnisgleich, gerundet auf zwei Stellen
+      const lg = (v) => { const k = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(1, v))) - 1)); return Math.round(v / k) * k; };
+      const id = pg.getAttribute('data-id');
+      parts[id].ctl = { go: go, get: () => (log ? Math.log(cur() + 1) / Math.log(hi + 1) : (cur() - lo) / (hi - lo)), set: (x) => setV(log ? lg(Math.pow(hi + 1, x) - 1) : lo + x * (hi - lo)) };
+      wheelStep(pg, (up) => { go(up); bubShow(id); });
       let drag = null;
-      pg.addEventListener('pointerdown', (e) => { if (editing() || e.button !== 0) return; e.preventDefault(); try { pg.setPointerCapture(e.pointerId); } catch (x) {} drag = { y: e.clientY, v: cur() }; });
+      pg.addEventListener('pointerdown', (e) => { if (editing() || e.button !== 0) return; e.preventDefault(); try { pg.setPointerCapture(e.pointerId); } catch (x) {} drag = { y: e.clientY, v: cur(), on: false }; });
       pg.addEventListener('pointermove', (e) => { if (!drag) return;
+        if (!drag.on) { if (Math.abs(drag.y - e.clientY) < 4) return; drag.on = true; bubShow(id); }
         const d = (drag.y - e.clientY) / 200;
-        if (!log) { setV(drag.v + d * (hi - lo)); return; }
-        const v = (drag.v + 1) * Math.pow(hi + 1, d) - 1, k = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(1, v))) - 1));
-        setV(Math.round(v / k) * k);
+        setV(log ? lg((drag.v + 1) * Math.pow(hi + 1, d) - 1) : drag.v + d * (hi - lo));
       });
-      pg.addEventListener('pointerup', () => { drag = null; });
+      pg.addEventListener('pointerup', () => { if (drag && !drag.on) bubPin(id); drag = null; });
+      pg.addEventListener('pointercancel', () => { drag = null; });
     }
+    /** Ein Schritt je Raste des Mausrads; auf dem Touchpad (viele kleine Werte) ein Schritt je 50 Punkte */
+    function wheelStep(pg, fn) {
+      let acc = 0;
+      pg.addEventListener('wheel', (e) => {
+        if (editing() || e.ctrlKey || e.metaKey || !e.deltaY) return;
+        e.preventDefault();
+        if (acc * e.deltaY < 0) acc = 0;
+        acc += e.deltaMode ? 50 * Math.sign(e.deltaY) : e.deltaY;
+        if (Math.abs(acc) < 50) return;
+        acc = 0; fn(e.deltaY < 0);
+      }, { passive: false });
+    }
+    // Wert eines Bauteils im Lauf (seit 0.23.0): erscheint beim Überfahren, Klick auf den Wert hält ihn fest
+    const pinned = AE.pinned[part.key] = AE.pinned[part.key] || {};
+    let bubHov = null;
+    const bubEl = (id) => { const c = $('ae-bubs'); return c ? c.querySelector('[data-b="' + id + '"]') : null; };
+    function bubShow(id) {
+      clearTimeout(AE.bubT);
+      if (editing()) return;
+      if (bubHov && bubHov !== id) bubDrop(bubHov);
+      bubHov = id; bubMake(id);
+    }
+    function bubDrop(id) { if (bubHov === id) bubHov = null; if (!pinned[id]) { const d = bubEl(id); if (d) { d.remove(); if (parts[id].lab) parts[id].lab.style.display = ''; } } }
+    function bubLeave(id) { clearTimeout(AE.bubT); AE.bubT = setTimeout(() => bubDrop(id), 400); }
+    function bubPin(id) { if (pinned[id]) delete pinned[id]; else pinned[id] = true; bubShow(id); bubEl(id).classList.toggle('pin', !!pinned[id]); }
+    function bubMake(id) {
+      if (bubEl(id)) return;
+      const P = parts[id], p = P.p;
+      let c = $('ae-bubs'); if (!c) { c = document.createElement('div'); c.id = 'ae-bubs'; $('stage-box').appendChild(c); }
+      const d = document.createElement('div'); d.className = 'ae-bub' + (pinned[id] ? ' pin' : ''); d.setAttribute('data-b', id);
+      const btn = (cls, label, html, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.setAttribute('aria-label', label); b.title = label; b.innerHTML = html; if (fn) b.onclick = fn; return b; };
+      const h = document.createElement('div'); h.className = 'bh'; d.appendChild(h);
+      h.appendChild(btn('bv', 'Festhalten', '<b></b><small></small>', () => bubPin(id)));
+      if (p.typ === 'at24c02') h.appendChild(btn('bi', 'Inhalt ansehen', '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M4 14.5h16M10 10v9"/></svg>', () => { const r = P.g.getBoundingClientRect(); AE.hex = { key: part.key, id: id, x: r.left, y: r.top }; hexShow(); }));
+      h.appendChild(btn('bi', 'Beschreibung', FTB_ICON.info, () => post('partInfo', { typ: p.typ })));
+      // Taste gedrückt halten wiederholt den Schritt
+      const rep = (label, sign, up) => {
+        const b = btn('bi', label, sign); let t = 0;
+        const stop = () => { clearTimeout(t); t = 0; };
+        b.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; P.ctl.go(up); const again = () => { P.ctl.go(up); t = setTimeout(again, 120); }; t = setTimeout(again, 450); });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach((n) => b.addEventListener(n, stop));
+        b.onclick = (e) => { if (e.detail === 0) P.ctl.go(up); };   // Tastatur
+        return b;
+      };
+      if (P.ctl) {
+        const r = document.createElement('div'); r.className = 'bs';
+        r.appendChild(rep(P.ctl.turn ? 'Links drehen' : 'Kleiner', P.ctl.turn ? '↺' : '−', false));
+        if (!P.ctl.turn) {
+          const x = document.createElement('input'); x.type = 'range'; x.min = 0; x.max = 1000; x.step = 1; x.setAttribute('aria-label', 'Wert');
+          x.oninput = () => P.ctl.set(x.value / 1000);
+          x.onkeydown = (e) => { const up = e.key === 'ArrowUp' || e.key === 'ArrowRight'; if (up || e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); P.ctl.go(up); } };
+          x.onpointerdown = () => { P.slide = true; }; x.onpointerup = x.onpointercancel = () => { P.slide = false; if (!d.matches(':hover')) bubLeave(id); };
+          r.appendChild(x);
+        }
+        r.appendChild(rep(P.ctl.turn ? 'Rechts drehen' : 'Größer', P.ctl.turn ? '↻' : '+', true));
+        d.appendChild(r);
+      }
+      d.addEventListener('pointerenter', () => { if (bubHov === id) clearTimeout(AE.bubT); });
+      d.addEventListener('pointerleave', () => { if (!P.slide) bubLeave(id); });
+      c.appendChild(d);
+      if (P.lab) P.lab.style.display = 'none';   // der Name steht in der Anzeige
+      bubFill(id);
+    }
+    /** Text aus dem Zustand: Adresse und Name klein, der Rest ist der Wert */
+    function bubFill(id) {
+      const d = bubEl(id), P = parts[id]; if (!d) return;
+      const w = (P.g.getAttribute('data-val') || '').split(' · ').filter((t) => t && t.indexOf('nicht ') !== 0);
+      const adr = w.filter((t) => /^(I2C )?0x/.test(t)).map((t) => '0x' + t.replace(/^.*0x/, '').toUpperCase()), v = w.filter((t) => !/^(I2C )?0x/.test(t)).join(' · ').replace(/^(🌡|☀|🕒|♪) /u, '');
+      const nm = (P.p.label || id).replace(id + ' ', '');
+      const b = d.querySelector('.bv'); b.classList.toggle('lang', v.length > 14);
+      const set = (q, t) => { const e = d.querySelector(q); if (e.textContent !== t) e.textContent = t; };
+      const ma = P.ctl ? '' : P.ma || '', top = v || ma;   // ohne eigenen Wert steht der Strom groß
+      set('.bv b', top || nm); set('.bv small', [id].concat(top && nm !== id ? nm : [], adr, v && ma && !adr.length ? ma : []).join(' · '));
+      const x = d.querySelector('input'); if (x && !P.slide) x.value = Math.round(P.ctl.get() * 1000);
+      bubPlace(id);
+    }
+    function bubPlace(id) {
+      const d = bubEl(id); if (!d) return;
+      const r = parts[id].g.getBoundingClientRect(), sr = $('stage').getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight;
+      let y = r.top - h - 8; if (y < sr.top + 2) y = r.bottom + 8;
+      d.style.left = Math.max(sr.left + 2, Math.min(r.left + r.width / 2 - w / 2, sr.right - w - 2)) + 'px'; d.style.top = y + 'px';
+      d.hidden = r.bottom < sr.top || r.top > sr.bottom || r.right < sr.left || r.left > sr.right;
+    }
+    AE.bubPlace = () => Object.keys(parts).forEach(bubPlace);
     R.parts.forEach((p) => {
       const pg = el('g', { transform: p.transform, class: 'ae-part', 'data-id': p.id }, partG);
       pg.innerHTML = p.svg;
       const P = { g: pg, p: p, glows: pg.querySelectorAll('.ae-glow'), dome: pg.querySelector('.ae-dome'), cap: pg.querySelector('.ae-cap'), hl: pg.querySelector('.ae-hl'), ptr: pg.querySelector('.ae-ptr'), sl: pg.querySelector('.ae-sl'), segs: pg.querySelectorAll('.ae-seg'), mag: pg.querySelector('.ae-mag'), wave: pg.querySelector('.ae-wave'), relon: pg.querySelectorAll('.ae-relon'), lcd: pg.querySelectorAll('.ae-lcd'), bl: pg.querySelector('.ae-bl'), val: pg.querySelector('.ae-val'), pos: null, closed: false, valT: null };
       parts[p.id] = P;
-      // im Lauf: beim Überfahren ein kleines „Beschreibung“ über dem Bauteil (seit 0.18.0)
-      pg.addEventListener('pointerenter', () => { if (editing()) return; clearTimeout(AE.ftbT); AE.ftbT = setTimeout(() => { AE.ftbHover = true; ftbShow(p.id, [['info', 'Beschreibung', () => post('partInfo', { typ: p.typ })]]); }, 450); });
-      pg.addEventListener('pointerleave', () => { if (editing()) return; clearTimeout(AE.ftbT); AE.ftbT = setTimeout(() => { AE.ftbHover = false; ftbClose(); }, 400); });
+      if (P.val) { P.val.remove(); P.val = { textContent: '' }; }   // Werte stehen nicht mehr auf der Fläche (seit 0.23.0)
+      pg.addEventListener('pointerenter', () => { if (editing() || p.typ === 'verteiler' || p.typ === 'steckbrett') return; clearTimeout(AE.bubT); AE.bubT = setTimeout(() => bubShow(p.id), 300); });
+      pg.addEventListener('pointerleave', () => { if (!editing()) bubLeave(p.id); });
       if (p.label) {
         // seit 0.18.0: Bezeichnung beim Bearbeiten mit der Maus verschiebbar (gespeichert als „bez“ relativ zur Grundlage)
-        const lt = text(labelG, p.lx, p.ly, p.label, 10.5, '#cbd5e1', 400);
+        const lt = text(labelG, p.lx, p.ly, editing() ? p.label : p.id, 10.5, '#cbd5e1', 400);
         lt.setAttribute('class', 'ae-lab'); lt.setAttribute('data-id', p.id); P.lab = lt;
         lt.addEventListener('pointerdown', (e) => labelDrag(e, p.id, lt));
       }
-      if (p.typ === 'ldr' || p.typ === 'bh1750' || p.typ === 'ds3231' || p.typ === 'at24c02' || p.typ === 'tmp36' || p.typ === 'lm75' || p.typ === 'gabel' || p.typ === 'pir' || p.typ === 'ultraschall') P.valT = text(labelG, p.box[2] + 6, (p.box[1] + p.box[3]) / 2 + 4, '', 10.5, '#fde68a', 600, 'start');
-      else if (p.typ === 'drv8833' || p.typ === 'schrittmotor' || p.typ === 'hc595' || p.typ === 'pcf8574' || p.typ === 'tlc555' || p.typ === 'summer' || p.typ === 'lcd1602') P.valT = text(labelG, p.lx, p.box[3] + 16, '', 10, '#fde68a', 600);
-      if (P.valT) P.valT.setAttribute('class', 'ae-valt');
-      const tip = (t) => { el('title', {}, pg).textContent = t; };
+      P.valT = { textContent: '' };
       if (p.typ === 'dip8') pg.querySelectorAll('.ae-hit').forEach((h) => {
         h.classList.add('ae-click');
         const k = Number(h.getAttribute('data-k'));
@@ -375,44 +474,40 @@ export const AUFBAU_JS = String.raw`
       if (p.typ === 'endschalter' || p.typ === 'gabel') {
         pg.classList.add('ae-click');
         pg.addEventListener('click', () => { if (!editing()) post('sceneParam', { name: (p.typ === 'gabel' ? 'm' : 's') + p.idx, value: P.closed ? 0 : 1 }); });
-        tip(p.typ === 'gabel' ? 'Klicken: Lichtstrahl unterbrechen / freigeben' : 'Klicken: betätigen / loslassen');
       }
       if (p.typ === 'pir') {
         pg.classList.add('ae-click');
         pg.addEventListener('click', () => { if (!editing()) post('sceneParam', { name: 'm' + p.idx, value: 1 }); });
-        tip('Klicken: Bewegung');
       }
       if (p.typ === 'drehgeber') {
         pg.classList.add('ae-click');
         const press = (on) => { if (!editing()) post('sceneParam', { name: 'b' + p.idx, value: on ? 1 : 0 }); };
-        pg.addEventListener('wheel', (e) => { if (editing() || e.ctrlKey || e.metaKey || !e.deltaY) return; e.preventDefault(); post('sceneParam', { name: 'e' + p.idx, value: e.deltaY < 0 ? 1 : -1 }); }, { passive: false });
+        P.ctl = { turn: true, go: (up) => post('sceneParam', { name: 'e' + p.idx, value: up ? 1 : -1 }) };
+        wheelStep(pg, P.ctl.go);
         pg.addEventListener('pointerdown', (e) => { if (editing() || e.button !== 0) return; e.preventDefault(); try { pg.setPointerCapture(e.pointerId); } catch (x) {} press(true); });
         pg.addEventListener('pointerup', (e) => { if (e.button === 0) press(false); });
         pg.addEventListener('pointercancel', () => press(false));
-        tip('Drehen: Mausrad · Drücken: Maustaste halten');
       }
-      if (p.typ === 'ultraschall') { pg.classList.add('ae-click'); wheelOf(pg, 'p', p.idx, () => (P.pos === null ? 20 : P.pos), (v, up) => (up ? v < 20 : v <= 20) ? 1 : (up ? v < 100 : v <= 100) ? 5 : 20, 2, 400); tip('Abstand: Mausrad oder ziehen'); }
+      if (p.typ === 'ultraschall') { pg.classList.add('ae-click'); wheelOf(pg, 'p', p.idx, () => (P.pos === null ? 20 : P.pos), (v, up) => (up ? v < 20 : v <= 20) ? 1 : (up ? v < 100 : v <= 100) ? 5 : 20, 2, 400); }
       if (p.typ === 'taster') {
         pg.classList.add('ae-click');
         const press = (on) => { if (!editing()) post('sceneParam', { name: 'b' + p.idx, value: on ? 1 : 0 }); };
         pg.addEventListener('pointerdown', (e) => { if (editing() || e.button !== 0) return; e.preventDefault(); try { pg.setPointerCapture(e.pointerId); } catch (x) {} press(true); });
         pg.addEventListener('pointerup', (e) => { if (e.button === 0) press(false); });
         pg.addEventListener('pointercancel', () => press(false));
-        tip('Gedrückt halten');
       }
       if (p.typ === 'schalter' || p.typ === 'reed') {
         pg.classList.add('ae-click');
         pg.addEventListener('click', () => { if (!editing()) post('sceneParam', { name: (p.typ === 'reed' ? 'm' : 's') + p.idx, value: P.closed ? 0 : 1 }); });
-        tip(p.typ === 'reed' ? 'Klicken: Magnet nähern / entfernen' : 'Klicken zum Umschalten');
       }
-      if (p.typ === 'poti') { pg.classList.add('ae-click'); wheelOf(pg, 'p', p.idx, () => (P.pos === null ? 50 : P.pos * 100), 5, 0, 100); tip('Drehen: Mausrad oder ziehen (hoch/runter)'); }
-      if (p.typ === 'ldr') { pg.classList.add('ae-click'); wheelOf(pg, 'l', p.idx, () => (P.pos === null ? 50 : P.pos * 100), 5, 0, 100); tip('Helligkeit: Mausrad oder ziehen'); }
-      if (p.typ === 'tmp36') { pg.classList.add('ae-click'); wheelOf(pg, 't', p.idx, () => (P.pos === null ? 20 : P.pos), 1, -40, 125); tip('Temperatur: Mausrad oder ziehen'); }
-      if (p.typ === 'lm75') { pg.classList.add('ae-click'); wheelOf(pg, 't', p.idx, () => (P.pos === null ? 20 : P.pos), 0.5, -55, 125, 0.5); tip('Temperatur: Mausrad oder ziehen'); }
+      if (p.typ === 'poti') { pg.classList.add('ae-click'); wheelOf(pg, 'p', p.idx, () => (P.pos === null ? 50 : P.pos * 100), 5, 0, 100); }
+      if (p.typ === 'ldr') { pg.classList.add('ae-click'); wheelOf(pg, 'l', p.idx, () => (P.pos === null ? 50 : P.pos * 100), 5, 0, 100); }
+      if (p.typ === 'tmp36') { pg.classList.add('ae-click'); wheelOf(pg, 't', p.idx, () => (P.pos === null ? 20 : P.pos), 1, -40, 125); }
+      if (p.typ === 'lm75') { pg.classList.add('ae-click'); wheelOf(pg, 't', p.idx, () => (P.pos === null ? 20 : P.pos), 0.5, -55, 125, 0.5); }
       if (p.typ === 'bh1750') {
         pg.classList.add('ae-click');
         const st = (v, up) => { const i = [10, 100, 1000, 10000].filter((q) => (up ? v >= q : v > q)).length; return [1, 5, 50, 500, 5000][i]; };
-        wheelOf(pg, 'l', p.idx, () => (P.pos === null ? 300 : P.pos), st, 0, 100000, 1, true); tip('Helligkeit: Mausrad oder ziehen');
+        wheelOf(pg, 'l', p.idx, () => (P.pos === null ? 300 : P.pos), st, 0, 100000, 1, true);
       }
     });
     // Beschriftungen
@@ -1395,19 +1490,10 @@ export const AUFBAU_JS = String.raw`
       });
       if (wires.some((W) => W.speed) && !AE.raf) AE.raf = requestAnimationFrame(flowTick);
       probeShow(sc, live && !editing());
-      // Strom im Tooltip des Bauteils (seit 0.22.0)
+      // Strom des Bauteils (seit 0.22.0), seit 0.23.0 in der Wertanzeige
       Object.keys(parts).forEach((id) => {
-        const P = parts[id];
         const ma = live && !editing() && sc.partMa ? sc.partMa[id] : undefined;
-        const s = ma === undefined ? '' : id + ': ' + (ma < 0.01 ? '0' : ma < 10 ? ma.toFixed(2).replace('.', ',') : ma.toFixed(0)) + ' mA';
-        if (P.iTipText === s) return;
-        P.iTipText = s;
-        if (!P.iTip) {
-          P.iTip = P.g.querySelector(':scope > title');
-          P.iBase = P.iTip ? P.iTip.textContent : '';
-          if (!P.iTip) { P.iTip = document.createElementNS('http://www.w3.org/2000/svg', 'title'); P.g.insertBefore(P.iTip, P.g.firstChild); }
-        }
-        P.iTip.textContent = P.iBase && s ? P.iBase + ' · ' + s : P.iBase || s;
+        parts[id].ma = ma === undefined ? '' : (ma < 0.01 ? '0' : ma < 10 ? ma.toFixed(2).replace('.', ',') : ma.toFixed(0)) + ' mA';
       });
       Object.keys(parts).forEach((id) => {
         const P = parts[id], typ = P.p.typ;
@@ -1444,9 +1530,9 @@ export const AUFBAU_JS = String.raw`
           }
         }
         if (typ === 'drehgeber' && sc && sc.pos[id] !== undefined) { aeRot(P, sc.pos[id] * 18); if (P.cap) P.cap.setAttribute('r', sc.closed[id + ':SW'] ? 12.8 : 14); }
-        if (typ === 'poti' && sc && sc.pos[id] !== undefined) { P.pos = sc.pos[id]; aeRot(P, aeMap(P, P.pos)); }
-        if (typ === 'ldr' && sc && sc.light[id] !== undefined) { P.pos = sc.light[id]; if (P.valT) P.valT.textContent = '☀ ' + Math.round(P.pos * 100) + ' % hell'; }
-        if (typ === 'tmp36' && sc && sc.temp[id] !== undefined) { P.pos = sc.temp[id]; if (P.valT) P.valT.textContent = '🌡 ' + P.pos + ' °C'; }
+        if (typ === 'poti' && sc && sc.pos[id] !== undefined) { P.pos = sc.pos[id]; aeRot(P, aeMap(P, P.pos)); P.valT.textContent = Math.round(P.pos * 100) + ' %'; }
+        if (typ === 'ldr' && sc && sc.light[id] !== undefined) { P.pos = sc.light[id]; if (P.valT) P.valT.textContent = '☀ ' + Math.round(P.pos * 100) + ' %'; }
+        if (typ === 'tmp36' && sc && sc.temp[id] !== undefined) { P.pos = sc.temp[id]; if (P.valT) P.valT.textContent = '🌡 ' + String(P.pos).replace('.', ',') + ' °C'; }
         if ((typ === 'lm75' || typ === 'bh1750') && sc) {
           const c = live && sc.chips[id], v = typ === 'lm75' ? sc.temp[id] : sc.light[id];
           if (v !== undefined) P.pos = v;
@@ -1492,6 +1578,9 @@ export const AUFBAU_JS = String.raw`
           if (P.bl) P.bl.setAttribute('fill', c && c.light ? '#9ad14b' : c && c.display ? '#6f8a2c' : '#3d4a22');
           if (P.valT) P.valT.textContent = c ? (c.on ? 'I2C 0x' + c.addr.toString(16) : 'nicht am I2C-Bus') : '';
         }
+        const w = [P.val && P.val.textContent, P.valT.textContent].filter(Boolean).join(' · ');
+        if (P.g.getAttribute('data-val') !== w) P.g.setAttribute('data-val', w);
+        if (!editing()) { if (pinned[id]) bubMake(id); bubFill(id); }
       });
       if (ld4) { const on = !!(out && out.PA5); ld4.setAttribute('fill', on ? '#4ade80' : '#14532d'); if (ld4g) ld4g.setAttribute('opacity', on ? 0.45 : 0); }
       if (b1) {

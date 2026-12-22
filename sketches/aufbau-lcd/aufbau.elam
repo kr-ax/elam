@@ -1,7 +1,7 @@
 {
   "elam": 2,
   "titel": "Temperatur auf dem LCD",
-  "aufgabe": "Das LCD zeigt die Temperatur des TMP36. B1 auf dem NUCLEO schaltet die Hintergrundbeleuchtung um. Temperatur am TMP36 mit dem Mausrad \u00e4ndern.",
+  "aufgabe": "Das LCD zeigt die Temperatur des TMP36. B1 auf dem NUCLEO schaltet die Hintergrundbeleuchtung um. Temperatur \u00e4ndern: Zeiger auf den TMP36 setzen, dann den Regler verschieben.",
   "bauteile": [
     {"id": "LCD1", "typ": "lcd1602", "x": 840, "y": 440, "eig": {"adresse": "0x27"}},
     {"id": "T1", "typ": "tmp36", "x": 640, "y": 552, "eig": {"temperatur": 22}},

@@ -53,3 +53,4 @@ Handbuch Kapitel 4 (seit 0.21.0): `gen-kap4.ts` lässt jede Lernsituation mit ih
 ```
 node tools/ui-check/gen.ts D && node tools/ui-check/gen-kap4.ts D && M0_UI=D python3 tools/ui-check/kap4-shots.py ZIEL
 ```
+Wertanzeige mit Regler (seit 0.23.0): `gen-uhr.ts`, dann `werte.py`.

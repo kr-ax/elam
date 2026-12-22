@@ -111,7 +111,7 @@ export function aufbauInfo(cfg: AufbauConfig): ScenarioInfo {
   }
   const timing = [
     { object: 'Schaltung', text: 'ELAM rechnet die Schaltung vereinfacht: Drähte verbinden ohne Widerstand, LEDs leiten ab ihrer Flussspannung (rot etwa 1,9 V), ein Port-Pin hat etwa 40 Ω Innenwiderstand, Pull-up/-down im Controller etwa 40 kΩ.' },
-    { object: 'Bedienung', text: 'Taster gedrückt halten, Schalter, Endschalter, Lichtschranke, Bewegungsmelder und Reedkontakt anklicken, Poti, Drehgeber, Ultraschallsensor, LDR, BH1750, TMP36 und LM75 mit dem Mausrad einstellen oder nach oben/unten ziehen. B1 auf der Platine schaltet PC13 gegen GND, B2 setzt zurück. Im Lauf zeigen die Leitungen ihren Pegel und auf Wunsch den Stromfluss.' },
+    { object: 'Bedienung', text: 'Taster gedrückt halten, Schalter, Endschalter, Lichtschranke, Bewegungsmelder und Reedkontakt anklicken, Poti, Drehgeber, Ultraschallsensor, LDR, BH1750, TMP36 und LM75 mit dem Zeiger ansteuern und am Regler einstellen. B1 auf der Platine schaltet PC13 gegen GND, B2 setzt zurück. Im Lauf zeigen die Leitungen ihren Pegel und auf Wunsch den Stromfluss.' },
   ];
   const kinds = [...new Set(cfg.bauteile.map((p) => PART_NAMES[p.typ]))];
   return { io, timing, notes: kinds.length ? [`Bauteile: ${kinds.join(', ')}.`] : [] };

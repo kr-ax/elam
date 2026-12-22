@@ -10,8 +10,8 @@ Bauteile: siehe [`../aufbau-beispiel/LIESMICH.md`](../aufbau-beispiel/LIESMICH.m
 | `src/main.cpp` | LCD zeigt Uhrzeit, Temperatur in °C und Zahl der Messungen; B1 gibt alle Messungen auf der Konsole aus |
 | `platformio.ini`, `boards/` | wie in der Arbeitsvorlage Blinkly, zusätzlich `lib_deps = marcoschwartz/LiquidCrystal_I2C` |
 
-Ausprobieren: Bauen, `aufbau.elam` öffnen, dann **▶** (Start). Temperatur am LM75 mit dem Mausrad ändern. Rechtsklick auf
-den 24C02, **Inhalt ansehen**: Die Messungen erscheinen nach und nach im Speicher. Sie bleiben nach B2 (Reset) erhalten.
+Ausprobieren: Bauen, `aufbau.elam` öffnen, dann **▶** (Start). Zeiger auf den LM75 setzen und die Temperatur am Regler
+ändern. Zeiger auf den 24C02 setzen und das Tabellensymbol anklicken: Die Messungen erscheinen nach und nach im Speicher. Sie bleiben nach B2 (Reset) erhalten.
 
 Aufteilung des EEPROM:
 

@@ -9,7 +9,7 @@ Schrittmotor zeigt den Wert als Zeiger an. Dateiformat und Bedienung: siehe [`..
 | `src/main.cpp` | liest das Poti, steuert Motor, Zeiger und LED ohne `delay` |
 | `platformio.ini`, `boards/` | wie in der Arbeitsvorlage Blinkly |
 
-Ausprobieren: Poti mit dem Mausrad verstellen. In der Mitte steht der Motor, der Zeiger zeigt nach oben.
+Ausprobieren: Zeiger auf das Poti setzen und am Regler drehen. In der Mitte steht der Motor, der Zeiger zeigt nach oben.
 Die Wartezeit von 2 ms in `loop()` auf 1 verkleinern: Der Schrittmotor verliert Schritte, ELAM meldet das.
 
 Echter Aufbau: Motor und Schrittmotor aus einer eigenen 5-V-Versorgung speisen und die GND-Anschlüsse verbinden.

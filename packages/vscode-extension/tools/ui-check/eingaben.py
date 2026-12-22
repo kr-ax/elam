@@ -46,7 +46,7 @@ with sync_playwright() as p:
     check(at('GL1', '.ae-mag')['opacity'] == '1' and at('GL1', '.ae-relon')['opacity'] == '0', 'Blende im Spalt')
     check(at('BM1', '.ae-mag')['opacity'] == '1', 'Person sichtbar')
     check(at('DG1', '.ae-ptr')['transform'].startswith('rotate(54'), 'Knopf 3 Rasten')
-    vt = pg.eval_on_selector_all('#stage .ae-valt', 'e => e.map(x => x.textContent)')
+    vt = pg.eval_on_selector_all('#stage .ae-part', 'e => e.map(x => x.dataset.val).filter(Boolean)')
     check('85 cm' in vt and 'nicht versorgt' not in vt, f'Werte: {vt}')
     pg.locator('#stage').screenshot(path=os.path.join(OUT, 'eingaben_an.png'))
     tut(klick('S1', '.ae-hit[data-k="3"]'), [['d0', 6]], 'DIP Schalter 3 aus')
