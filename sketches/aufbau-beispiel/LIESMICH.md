@@ -23,8 +23,8 @@ ELAM findet jede `*.elam`-Datei im geöffneten Ordner und zeigt sie oben in der 
 - **Pins in Sketch übernehmen** trägt die Pinbelegung als Konstanten in `src/main.cpp` ein (Block zwischen
   `// ---------- Pins (von ELAM aus der Aufbau-Datei) ----------` und `// ---------- Ende Pins ----------`).
 - **Stromfluss (Blitz)**: gelbe Punkte wandern in technischer Stromrichtung, je mehr Strom, desto schneller.
-- Im Lauf: Taster gedrückt halten, Schalter/Reedkontakt anklicken, Poti/Lichtsensor/TMP36 am Regler (erscheint mit dem Zeiger auf dem Bauteil), durch Ziehen oder mit dem Mausrad
-  einstellen. Auf der Platine ist **B1** bedienbar (PC13 gegen GND, im Sketch `INPUT_PULLUP`), **B2** startet neu.
+- Im Lauf: Taster gedrückt halten, Schalter/Reedkontakt anklicken. Mit dem Zeiger auf einem Bauteil erscheint sein Wert
+  (Klick hält ihn fest); Poti und Sensoren dort am Regler oder mit − und + einstellen. Auf der Platine ist **B1** bedienbar (PC13 gegen GND, im Sketch `INPUT_PULLUP`), **B2** startet neu.
 - Neue Datei: Befehl **ELAM: Neuen Versuchsaufbau anlegen** oder im Menü der Lernsituationen „＋ Neuen Versuchsaufbau
   anlegen …“; ELAM fragt nach dem Namen und bildet daraus den Dateinamen.
 
@@ -70,6 +70,16 @@ Die Datei enthält seit ELAM 0.18.2 nur international übliche Zeichen (ASCII): 
   Seit 0.17.4: `hc595` (Schieberegister: Q0 … Q7, Q7S, DS, SHCP, STCP, OE, MR, VCC, GND), `pcf8574` (Portexpander:
   P0 … P7, A0 … A2, SDA, SCL, INT, VCC, GND – Adresse 0x20 + A2A1A0), `lcd1602` (I2C-Anzeige mit PCF8574-Modul: GND,
   VCC, SDA, SCL; `adresse` 0x27 oder 0x3F – im Sketch `LiquidCrystal_I2C`).
+  Seit 0.22.0: `kondensator` (1, 2; `uf` Kapazität in µF), `tlc555` (GND, TRIG, OUT, RESET, CONT, THRES, DISCH, VDD),
+  `dip8` (1 … 16; `stellung` 0 … 255), `endschalter` (COM, NO, NC; `betaetigt` true/false), `gabel`
+  (Gabellichtschranke: VCC, GND, DO), `pir` (HC-SR501: VCC, OUT, GND; `halte` in s), `drehgeber` (KY-040: CLK, DT, SW,
+  +, GND), `ultraschall` (HC-SR04P: VCC, Trig, Echo, GND; `abstand` in cm), `diode` (1N4148: A, K), `bc547` (C, B, E),
+  `motor` (1, 2), `drv8833` (IN1 … IN4, OUT1 … OUT4, EEP, ULT, VCC, GND), `schrittmotor` (28BYJ-48 mit ULN2003:
+  IN1 … IN4, −, +).
+  Seit 0.23.0: `lm75` (Temperatursensor CJMCU-75: VCC, GND, SDA, SCL, OS; `temperatur` in °C, `adresse` 0x48 … 0x4F),
+  `bh1750` (Lichtsensor GY-302: VCC, GND, SCL, SDA, ADDR; `lux` 0 … 100000), `ds3231` (Uhr ZS-042: 32K, SQW, SCL, SDA,
+  VCC, GND; `startzeit` `pc`, `ungestellt` oder `JJJJ-MM-TTThh:mm:ss`, `temperatur` in °C), `at24c02` (EEPROM: A0 … A2,
+  GND, SDA, SCL, WP, VCC – Adresse 0x50 + A2A1A0).
   `x`, `y` = linke obere Ecke, `drehung` 0/90/180/270.
 - **Drähte**: `[von, nach, farbe, knickpunkte]`. Anschlüsse heißen `Bauteil:Pin`. An der Platine:
   Leistenpin (`Platine:CN10-23`), Arduino-Name (`Platine:D7`, `Platine:A0`), Port-Pin (`Platine:PB13`) oder
@@ -77,8 +87,8 @@ Die Datei enthält seit ELAM 0.18.2 nur international übliche Zeichen (ASCII): 
   grau, braun, türkis oder `#rrggbb`; ohne Farbe wählt ELAM sie selbst; `keine` = nicht zeichnen (Bauteil steckt im
   Steckbrett). Knickpunkte sind optional.
 - **Texte** (seit 0.17.3): Beschriftungen mit `text`, `x`, `y` (linker Rand, Grundlinie), `groesse`, `farbe`.
-- I2C: SDA an PB9 (D14), PB7 oder PA10 (D2), SCL an PB8 (D15), PB6 oder PA9 (D8). Das LCD-Modul hat Pull-ups, beim
-  einzelnen PCF8574 gehören 4,7 kΩ nach 3V3 an SDA und SCL.
+- I2C: SDA an PB9 (D14), PB7 oder PA10 (D2), SCL an PB8 (D15), PB6 oder PA9 (D8). LCD, LM75, BH1750 und DS3231
+  haben Pull-ups auf dem Modul. Sind am Bus nur PCF8574 oder 24C02, gehören 4,7 kΩ nach 3V3 an SDA und SCL.
 - Koordinaten: Zeichenfläche wie in ELAM, Platine links oben bei (110, 60). Fährt man mit der Maus über einen Stift,
   zeigt ELAM Port-Pin und Leistenpin.
 - Gesperrt (🔒): PA2/PA3 (Konsole), PA13/PA14 (Debug). CN7-4, CN10-16 und CN10-34 sind

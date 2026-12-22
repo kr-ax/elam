@@ -1,5 +1,5 @@
 # Bilder für das Handbuch (seit 0.18.0): helles Theme, 950 px breit, doppelte Auflösung, orange Nummern.
-# Vorher: node tools/ui-check/gen.ts D && node tools/ui-check/gen-{adc,timing,nav,timer,weather,aufbau,555,pk,hb}.ts D
+# Vorher: node tools/ui-check/gen.ts D && node tools/ui-check/gen-{adc,timing,nav,timer,weather,aufbau,555,pk,uhr,hb}.ts D
 # Aufruf: M0_UI=D python3 tools/ui-check/hb-shots.py ZIELORDNER
 import json, os, sys, tempfile
 from playwright.sync_api import sync_playwright
@@ -85,7 +85,7 @@ def shot(pg, name, marks=(), clip=None, full=True, move=True, vp=False):
     print('ok  ', name)
 
 with sync_playwright() as P:
-    B = P.chromium.launch()
+    B = P.chromium.launch(args=['--lang=de-DE'], env={**os.environ, 'LANGUAGE': 'de', 'LANG': 'de_DE.UTF-8'})   # Datumsfeld deutsch
 
     # Abb. 1: Startseite
     pg = new('page_start_light.html', 1150, 700)   # seit 0.19.1: Kopfleiste einzeilig, Startseite kürzer
@@ -189,14 +189,46 @@ with sync_playwright() as P:
         u = union(*[bb(pg, x) for x in sels])
         return {'x': max(0, u['x'] - pad - extra), 'y': max(0, u['y'] - pad), 'width': u['width'] + 2 * pad + extra * 2, 'height': u['height'] + 2 * pad}
 
+    def pin(pg, id):
+        r = bb(pg, f'#stage .ae-part[data-id="{id}"]'); pg.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); pg.wait_for_timeout(420)
+        pg.locator(f'.ae-bub[data-b="{id}"] .bv').click(); pg.wait_for_timeout(80)
+
     pg = aufbau(AU, 'aufbau.elam', AU['snaps']['pressed'])
     state(pg, AU['snaps']['pressed']); pg.wait_for_timeout(200)
+    pin(pg, 'P1')   # seit 0.23.0: Wert und Regler in der Wertanzeige, ein Klick hält sie fest
     shot(pg, 'abb53_lauf', [(bb(pg, '#ae-tb'), 1, 'tl'), (bb(pg, '#stage .ae-b1'), 2, 'b'), (bb(pg, '#stage .ae-part[data-id="LED2"]'), 3, 'r'),
-        (pbx(pg, pg.locator('#stage text.ae-i').nth(14)), 4, 'l'), (bb(pg, '#stage .ae-ld4'), 5, 'b'), (bb(pg, '#stage .ae-part[data-id="P1"]'), 6, 'r'),
+        (pbx(pg, pg.locator('#stage text.ae-i').nth(14)), 4, 'l'), (bb(pg, '#stage .ae-ld4'), 5, 'b'), (bb(pg, '.ae-bub[data-b="P1"]'), 6, 'tl'),
         (bb(pg, '#scene-ui details.ae-pk'), 7, 'l')], clip=clipu(pg, '#ae-tb', '#stage-box', '#scene-ui', extra=40))
+    pin(pg, 'P1')   # wieder lösen
     # Stromfluss
     pg.click('#ae-tb .ae-flowbtn'); state(pg, AU['snaps']['bright']); pg.wait_for_timeout(300)
     shot(pg, 'abb58_stromfluss', [], clip=clipu(pg, '#stage-box'))
+
+    # Pins live (unter „Beschreibung“)
+    pg = aufbau(AU, 'aufbau.elam', AU['snaps']['pressed'])
+    pg.evaluate("() => { const i = document.getElementById('info'); (i.closest('details') || i).open = true; i.querySelectorAll('details').forEach(d => { d.open = /Pins live/.test(d.querySelector('summary').textContent); }); }")
+    state(pg, AU['snaps']['pressed']); pg.wait_for_timeout(200)
+    shot(pg, 'neu_pinslive', [], clip=clipu(pg, '#info'))
+
+    # Beispiel Datenlogger, Wertanzeige, Hex-Tabelle, Startzeit (seit 0.23.0)
+    UH = J('uhr.json'); su = UH['an']; su['state'] = 'running'
+    pg = aufbau(UH, 'dl.elam', su, w=1250)
+    st, v = bb(pg, '#stage'), bb(pg, '#stage .ae-part[data-id="V1"]')
+    shot(pg, 'neu_datenlogger', [], clip={'x': st['x'], 'y': st['y'], 'width': st['width'], 'height': v['y'] + v['height'] + 24 - st['y']})
+    for _ in range(3): pg.click('#ae-tb button[data-tip^="Vergrößern"]')
+    pg.evaluate("() => { const s = document.getElementById('stage'), r = document.querySelector('#stage .ae-part[data-id=\"TS1\"]').getBoundingClientRect(), q = s.getBoundingClientRect(); s.scrollLeft += r.x - q.x - 300; s.scrollTop += r.y - q.y - 260; }")
+    pg.wait_for_timeout(150); pin(pg, 'TS1'); state(pg, su, 'aufbau.elf')
+    u = union(bb(pg, '.ae-bub[data-b="TS1"]'), bb(pg, '#stage .ae-part[data-id="TS1"]')); q = '.ae-bub[data-b="TS1"] '
+    shot(pg, 'neu_wertanzeige', [(bb(pg, q + '.bv b'), 1, 'l'), (bb(pg, q + '.bv small'), 2, 'l'), (bb(pg, q + '[aria-label="Beschreibung"]'), 3, 'r'),
+        (bb(pg, q + '[aria-label="Kleiner"]'), 4, 'b'), (bb(pg, q + 'input'), 5, 'b'), (bb(pg, q + '[aria-label="Größer"]'), 6, 'r')],
+        clip={'x': u['x'] - 90, 'y': u['y'] - 24, 'width': u['width'] + 180, 'height': u['height'] + 48}, vp=True)
+    pg = aufbau(UH, 'dl.elam', su, w=1250)
+    r = bb(pg, '#stage .ae-part[data-id="IC1"]'); pg.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); pg.wait_for_timeout(420)
+    pg.locator('.ae-bub[data-b="IC1"]').get_by_label('Inhalt ansehen').click(); state(pg, su, 'aufbau.elf'); pg.wait_for_timeout(150)
+    h = bb(pg, '#ae-hex'); shot(pg, 'neu_hextabelle', [], clip={'x': h['x'] - 10, 'y': h['y'] - 10, 'width': h['width'] + 20, 'height': h['height'] + 20}, vp=True)
+    pg = aufbau(UH, 'dl.elam', su, w=1250, edit=True)
+    r = bb(pg, '#stage .ae-part[data-id="RTC1"]'); pg.mouse.click(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2, button='right'); pg.wait_for_timeout(200)
+    m = bb(pg, '#ae-ctx'); shot(pg, 'neu_startzeit', [], clip={'x': m['x'] - 14, 'y': m['y'] - 14, 'width': m['width'] + 28, 'height': m['height'] + 28}, move=False, vp=True)
 
     # Messspitze am Kondensator und Kurve in Signale (seit 0.22.0): Beispiel aufbau-555
     N5 = J('aufbau-555.json'); s5 = N5['snap']; s5['state'] = 'running'
@@ -231,6 +263,7 @@ with sync_playwright() as P:
         elif 'Probleme' in t or 'Problem' in t: num = 14   # seit 0.20.0 ohne Statuszeile
         else: num = n; n += 1
         mk.append((pbx(pg, btn.nth(i)), num, 'a'))
+    pg.evaluate("() => { document.getElementById('hx').style.visibility = 'hidden'; }")   # Kopfleiste ragt sonst ins Bild
     tb = bb(pg, '#ae-tb')
     shot(pg, 'abb55_menueleiste', mk, clip={'x': tb['x'] - 6, 'y': tb['y'] - 42, 'width': tb['width'] + 12, 'height': tb['height'] + 50})
     print('   Leiste:', [t for t in tips])

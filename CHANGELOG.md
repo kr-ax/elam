@@ -2,6 +2,24 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.23.0 – 2026-12-22
+
+- **4 neue I2C-Bauteile im Versuchsaufbau** (jetzt 36): Temperatursensor LM75, Lichtsensor BH1750, Echtzeituhr DS3231
+  und EEPROM 24C02, jeweils mit Beschreibung, Besonderheiten und Beispielcode nur mit `Wire`.
+- **Wertanzeige am Bauteil:** Auf der Fläche steht im Lauf nur noch der kurze Name. Wert, I2C-Adresse und Strom erscheinen,
+  wenn der Zeiger auf dem Bauteil steht. Ein Klick hält die Anzeige fest.
+- **Bedienung ohne Mausrad:** Poti und Sensoren stellt man am Regler oder mit − und + ein, den Drehgeber mit zwei Pfeilen.
+  Ziehen und Mausrad gehen weiterhin.
+- **EEPROM:** „Inhalt ansehen“ zeigt alle 256 Bytes als Hex-Tabelle, die im Lauf mitläuft. Der Inhalt bleibt bei Reset und
+  neuem Programm erhalten, bis ELAM geschlossen wird.
+- **Uhr DS3231:** Startzeit wählbar (PC-Zeit, feste Zeit oder nicht gestellt). Sie läuft mit der Simulationszeit, Alarme
+  und Rechtecksignal wirken auf den Ausgang SQW.
+- **Prüfung des Aufbaus** meldet gleiche I2C-Adressen am selben Bus.
+- **Neues Beispiel** `sketches/aufbau-datenlogger`: Uhrzeit und Temperatur alle 10 s im EEPROM speichern.
+- **Fehler behoben (Simulator-Kern):** Das Lesen von zwei oder mehr Bytes über I2C blieb nach dem ersten Byte stehen.
+- **Handbuch:** Kapitel 5.1 „Werte ablesen und einstellen“, neues Kapitel 5.10 „Uhr und Speicher: der Datenlogger“,
+  Anhang E.33 bis E.36, Bilder des Versuchsaufbaus neu.
+
 ## 0.22.0 – 2026-12-22
 
 - **13 neue Bauteile im Versuchsaufbau** (jetzt 32): Kondensator, Timer TLC555, DIP-Schalter 8-fach, Endschalter,

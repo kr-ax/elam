@@ -5,7 +5,7 @@ ELAM ist eine Erweiterung für Visual Studio Code, die Programme für das Board 
 (STM32duino) in **PlatformIO** oder in der **Arduino IDE**, baut ihn und sieht in ELAM, was der Mikrocontroller und die
 angeschlossene Hardware damit tun. Die Oberfläche ist auf Deutsch.
 
-> ⬇️ **Download:** [**elam-0.22.0.vsix**](https://github.com/kr-ax/elam/raw/main/download/elam-0.22.0.vsix) ·
+> ⬇️ **Download:** [**elam-0.23.0.vsix**](https://github.com/kr-ax/elam/raw/main/download/elam-0.23.0.vsix) ·
 > Vorlagen: [PlatformIO](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-blinkly.zip) ·
 > [Arduino IDE](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-arduino.zip) ·
 > [Versuchsaufbau mit LCD](https://github.com/kr-ax/elam/raw/main/download/elam-aufbau-lcd.zip)
@@ -22,7 +22,7 @@ angeschlossene Hardware damit tun. Die Oberfläche ist auf Deutsch.
 - **Lernsituationen** mit anschaulicher Hardware, bedienbaren Eingängen und eingebauter Musterlösung.
 - **Beobachten:** Signale (Timing-Diagramm mit entschlüsselten Bus-Bytes), Pins, Timer, MQTT-Pakete und für
   Fortgeschrittene der Prozessor (Assembler, Speicher, Stack, Pipeline).
-- **Versuchsaufbau:** eigene Schaltungen mit 32 Bauteilen am NUCLEO zusammenstecken, mit Prüfung,
+- **Versuchsaufbau:** eigene Schaltungen mit 36 Bauteilen am NUCLEO zusammenstecken, mit Prüfung,
   Stromfluss und Messspitzen.
 
 ![Geteilte Ansicht: I2C-Ampel und ihre Signale](docs/bilder/geteilte-ansicht.png)
@@ -40,7 +40,7 @@ angeschlossene Hardware damit tun. Die Oberfläche ist auf Deutsch.
 
 ## Installation
 
-1. [elam-0.22.0.vsix](https://github.com/kr-ax/elam/raw/main/download/elam-0.22.0.vsix) herunterladen.
+1. [elam-0.23.0.vsix](https://github.com/kr-ax/elam/raw/main/download/elam-0.23.0.vsix) herunterladen.
 2. In VS Code **Erweiterungen → ⋯ → Aus VSIX installieren …** wählen.
 3. Vorlage öffnen, Programm bauen, dann `aufbau.elam` doppelklicken (oder **ELAM: Simulator öffnen**) und **▶** drücken.
    ELAM findet die Firmware selbst und lädt sie nach jedem Bauen neu.

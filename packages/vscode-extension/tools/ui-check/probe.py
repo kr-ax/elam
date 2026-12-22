@@ -1,5 +1,5 @@
 # Messspitzen (seit 0.22.0): Rechtsklick auf Leitung im Lauf → Spitze mit Wertschild, Zeile „Spitze n“ als Kurve in Signale,
-# Eingänge mit Bauteil beschriftet, Strom im Bauteil-Tooltip. Vorher: node tools/ui-check/gen.ts && node tools/ui-check/gen-aufbau.ts
+# Eingänge mit Bauteil beschriftet, Strom in der Wertanzeige (seit 0.23.0). Vorher: node tools/ui-check/gen.ts && node tools/ui-check/gen-aufbau.ts
 import json, math, os, tempfile, copy
 from playwright.sync_api import sync_playwright
 
@@ -52,8 +52,9 @@ with sync_playwright() as p:
     feed()
     vals = pg.eval_on_selector_all('#stage .ae-probe text', 'e => e.map(x => x.textContent)')
     check(any(v.endswith(' V') for v in vals), f'Wertschild mit Spannung: {vals}')
-    tip = pg.eval_on_selector('#stage [data-id="R2"] title', 'e => e.textContent') if pg.locator('#stage [data-id="R2"] title').count() else ''
-    check('mA' in tip, f'Strom im Bauteil-Tooltip: {tip}')
+    r2 = pg.locator('#stage .ae-part[data-id="R2"]').bounding_box(); pg.mouse.move(r2['x'] + r2['width'] / 2, r2['y'] + r2['height'] / 2); pg.wait_for_timeout(420); feed()
+    tip = pg.locator('.ae-bub[data-b="R2"]').inner_text() if pg.locator('.ae-bub[data-b="R2"]').count() else ''
+    check('mA' in tip, f'Strom in der Wertanzeige: {tip!r}')
     pg.locator('#stage').screenshot(path=os.path.join(OUT, 'probe_aufbau.png'))
     pg.click('#nav-timing'); pg.wait_for_timeout(100); feed()
     labels = pg.eval_on_selector_all('svg.timing text.tl', 'e => e.map(x => x.textContent)')
