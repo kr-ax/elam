@@ -266,7 +266,7 @@ test('Ultraschall: Konsole zeigt den Abstand', () => {
 });
 
 test('Besonderheiten: eigener Abschnitt bei TLC555, allen Eingabe-Bauteilen und Aktoren', () => {
-  for (const typ of ['tlc555', 'dip8', 'endschalter', 'gabel', 'pir', 'drehgeber', 'ultraschall', 'bc547', 'diode', 'motor', 'drv8833', 'schrittmotor'] as PartType[]) {
+  for (const typ of ['tlc555', 'dip8', 'endschalter', 'gabel', 'pir', 'drehgeber', 'ultraschall', 'bc547', 'diode', 'motor', 'drv8833', 'schrittmotor', 'lm75', 'bh1750'] as PartType[]) {
     const d = PART_DOCS[typ].besonderheiten; assert.ok(d && d.length, typ);
     assert.ok(partInfoHtml(typ, 'n', 'csp', '').includes('<h2>Besonderheiten</h2>'), typ);
   }
@@ -303,4 +303,14 @@ test('Schrittmotor: 90° hin und zurück', () => {
   const v = sample(s, 22, 250, (x) => x.step.SM1.deg) as number[];
   assert.ok(Math.abs(Math.max(...v) - 90) < 0.2, v.join(' ')); assert.ok(Math.abs(v.at(-1)! - 0) < 45, v.join(' '));
   assert.ok(!s.view().live.length, 'keine Schrittverluste');
+});
+
+test('LM75 und BH1750: Konsole zeigt die eingestellten Werte', () => {
+  const bus = (id: string) => [[id + ':VCC', 'Platine:3V3'], [id + ':GND', 'Platine:GND'], [id + ':SDA', 'Platine:D14'], [id + ':SCL', 'Platine:D15']];
+  for (const [typ, name, a, b, text] of [['lm75', 't0', 22.5, -10.5, ['Temperatur in 0,1 Grad: 225', 'Temperatur in 0,1 Grad: -105']], ['bh1750', 'l0', 350, 100000, ['Helligkeit in lx: 350', 'Helligkeit in lx: 54612']]] as const) {
+    const s = start(typ, { bauteile: [P(typ, 'X1', { temperatur: a, lux: a })], 'drähte': bus('X1') });
+    s.run(1800); s.sim.sceneParam(name, b); s.run(1500);
+    const z = s.console().split('\n').map((l) => l.trim()).filter((l) => /\d$/.test(l));
+    assert.equal(z[0], text[0], z.join('|')); assert.equal(z[z.length - 1], text[1], z.join('|'));
+  }
 });

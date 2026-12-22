@@ -107,7 +107,8 @@ export type PartType =
   | 'steckbrett' | 'ldr' | 'tmp36' | 'reed' | 'summer' | 'servo' | 'relais' | 'siebenseg' | 'ledbalken'   // 0.17.2
   | 'hc595' | 'pcf8574' | 'lcd1602'                                                        // 0.17.4
   | 'kondensator' | 'tlc555' | 'dip8' | 'endschalter' | 'gabel' | 'pir' | 'drehgeber' | 'ultraschall'
-  | 'bc547' | 'diode' | 'motor' | 'drv8833' | 'schrittmotor';                                // 0.22.0
+  | 'bc547' | 'diode' | 'motor' | 'drv8833' | 'schrittmotor'                                 // 0.22.0
+  | 'lm75' | 'bh1750';                                                                     // 0.23.0
 
 const SEG = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'];
 const BAR = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -129,6 +130,7 @@ export const PART_PINS: Readonly<Record<PartType, readonly string[]>> = {
   bc547: ['C', 'B', 'E'], diode: ['A', 'K'], motor: ['1', '2'],
   drv8833: ['IN1', 'IN2', 'VCC', 'GND', 'IN3', 'IN4', 'EEP', 'OUT1', 'OUT2', 'OUT3', 'OUT4', 'ULT'],
   schrittmotor: ['IN1', 'IN2', 'IN3', 'IN4', '-', '+'],
+  lm75: ['VCC', 'GND', 'SDA', 'SCL', 'OS'], bh1750: ['VCC', 'GND', 'SCL', 'SDA', 'ADDR'],   // Module CJMCU-75 und GY-302
 };
 export const PART_NAMES: Readonly<Record<PartType, string>> = {
   widerstand: 'Widerstand', led: 'LED', 'rgb-led': 'RGB-LED', taster: 'Taster', schalter: 'Schiebeschalter', poti: 'Poti', verteiler: 'Verteiler',
@@ -139,6 +141,7 @@ export const PART_NAMES: Readonly<Record<PartType, string>> = {
   dip8: 'DIP-Schalter 8-fach', endschalter: 'Endschalter', gabel: 'Gabellichtschranke', pir: 'Bewegungsmelder HC-SR501',
   drehgeber: 'Drehgeber KY-040', ultraschall: 'Ultraschallsensor HC-SR04P',
   bc547: 'Transistor BC547', diode: 'Diode 1N4148', motor: 'Kleinmotor', drv8833: 'Motortreiber DRV8833', schrittmotor: 'Schrittmotor 28BYJ-48',
+  lm75: 'Temperatursensor LM75 (I2C)', bh1750: 'Lichtsensor BH1750 (I2C)',
 };
 /** alle Typen, die das Rechenmodell kennt (die Datei darf sie enthalten) */
 export const MODEL_TYPES = Object.keys(PART_PINS) as PartType[];
@@ -165,6 +168,14 @@ export function partContacts(p: AufbauPart): Array<{ a: string; b: string; key: 
   if (p.typ === 'endschalter') return [{ a: 'COM', b: 'NO', key: p.id }, { a: 'COM', b: 'NC', key: p.id, inv: true }];
   if (p.typ === 'drehgeber') return ['CLK', 'DT', 'SW'].map((q) => ({ a: q, b: 'GND', key: `${p.id}:${q}` }));
   return [];
+}
+/** Bauteile mit I2C-Anschluss SDA/SCL */
+export const I2C_TYPES: readonly PartType[] = ['pcf8574', 'lcd1602', 'lm75', 'bh1750'];
+/** I2C-Adresse aus `eig.adresse` ("0x48" oder Zahl), sonst `def` */
+export function i2cAddr(p: AufbauPart, def: number): number {
+  const a = String(p.eig.adresse ?? '');
+  const n = a.toLowerCase().startsWith('0x') ? parseInt(a, 16) : Number(a);
+  return Number.isFinite(n) && n > 0 && n < 128 ? n : def;
 }
 /** Kapazität in F aus `eig.uf` (µF, Vorgabe 10 µF) */
 export const capFarad = (p: AufbauPart): number => Math.max(1e-12, num(p.eig.uf, 10) * 1e-6);
@@ -472,6 +483,12 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
     if (p.typ === 'relais') cond(n('S'), n('-'), 1000);
     if (p.typ === 'drv8833') { for (const i of [1, 2, 3, 4]) cond(n('IN' + i), n('GND'), DRV_RPD); cond(n('EEP'), n('VCC'), DRV_REEP); }
     if (p.typ === 'summer') cond(n('+'), n('-'), 2000);
+    if (p.typ === 'lm75') { cond(n('SDA'), n('VCC'), 10_000); cond(n('SCL'), n('VCC'), 10_000); cond(n('OS'), n('VCC'), 200_000); }
+    if (p.typ === 'bh1750') {   // GY-302: Pull-ups an den 3,3 V des Reglers auf dem Modul
+      cond(n('ADDR'), n('GND'), 10_000);
+      const vp = fixedV.get(gn(n('VCC')));
+      if (vp !== undefined && vp >= 2 && fixedV.get(gn(n('GND'))) === 0 && !short.has(gn(n('VCC')))) for (const q of ['SDA', 'SCL']) srcs.push({ node: n(q), V: Math.min(VDD, vp), G: 1 / 4700 });
+    }
     if (p.typ === 'lcd1602') { cond(n('SDA'), n('VCC'), 4700); cond(n('SCL'), n('VCC'), 4700); }
     if (p.typ === 'tmp36') {
       const gp = gn(n('+')), gm = gn(n('-'));
@@ -792,6 +809,7 @@ export function checkAufbau(c: Circuit): Problem[] {
   };
   for (const p of c.config.bauteile) {
     if (p.typ === 'tmp36') needs(p, '+', '-', 'der Sensor');
+    if (p.typ === 'bh1750') needs(p, 'VCC', 'GND', 'der Sensor');
     if (p.typ === 'servo') needs(p, 'V+', 'GND', 'der Servo', true);
     if (p.typ === 'relais') needs(p, '+', '-', 'das Relais-Modul', true);
     if (p.typ === 'lcd1602') needs(p, 'VCC', 'GND', 'die Anzeige', true);
@@ -810,7 +828,7 @@ export function checkAufbau(c: Circuit): Problem[] {
       for (const [k, o] of [[n1, n2], [n2, n1]]) if (k !== o && partsIn(k).some((x) => typeOf(x) === 'bc547' && x.endsWith(':C')) && !free(k, o)) out.push({ level: 'hinweis', text: `${p.id}: Freilaufdiode fehlt – beim Abschalten entsteht in Wirklichkeit eine hohe Spannungsspitze am Transistor.`, part: p.id, fix: 'Eine Diode parallel zum Motor setzen: Kathode (Ring) an die Versorgung, Anode an den Kollektor.' });
     }
     if (p.typ === 'pir') needs(p, 'VCC', 'GND', 'der Bewegungsmelder', true);
-    const mod = p.typ === 'gabel' ? ['VCC', 'die Lichtschranke', 'DO'] : p.typ === 'drehgeber' ? ['+', 'der Drehgeber', 'CLK', 'DT'] : p.typ === 'ultraschall' ? ['VCC', 'der Sensor', 'Echo'] : null;
+    const mod = p.typ === 'gabel' ? ['VCC', 'die Lichtschranke', 'DO'] : p.typ === 'drehgeber' ? ['+', 'der Drehgeber', 'CLK', 'DT'] : p.typ === 'ultraschall' ? ['VCC', 'der Sensor', 'Echo'] : p.typ === 'lm75' ? ['VCC', 'der Sensor', 'OS'] : null;
     if (mod) {
       needs(p, mod[0], 'GND', mod[1]);
       const o = mod.slice(2).flatMap((q) => mcuIn(net(p, q)));
@@ -823,21 +841,46 @@ export function checkAufbau(c: Circuit): Problem[] {
     }
     if (p.typ === 'hc595' || p.typ === 'pcf8574') needs(p, 'VCC', 'GND', `der Baustein ${p.typ === 'hc595' ? '74HC595' : 'PCF8574'}`);
     // offene Eingänge an Bausteinen
-    const inputs = p.typ === 'hc595' ? ['DS', 'SHCP', 'STCP', 'OE', 'MR'] : p.typ === 'pcf8574' ? ['A0', 'A1', 'A2', 'SDA', 'SCL'] : p.typ === 'tlc555' ? ['TRIG', 'THRES', 'RESET'] : p.typ === 'ultraschall' ? ['Trig'] : p.typ === 'schrittmotor' ? ['IN1', 'IN2', 'IN3', 'IN4'] : [];
+    const inputs = p.typ === 'hc595' ? ['DS', 'SHCP', 'STCP', 'OE', 'MR'] : p.typ === 'pcf8574' ? ['A0', 'A1', 'A2', 'SDA', 'SCL'] : p.typ === 'tlc555' ? ['TRIG', 'THRES', 'RESET'] : p.typ === 'ultraschall' ? ['Trig'] : p.typ === 'schrittmotor' ? ['IN1', 'IN2', 'IN3', 'IN4']
+      : p.typ === 'bh1750' || (p.typ === 'lm75' && partsIn(net(p, 'OS')).length <= 1 && !mcuIn(net(p, 'OS')).length) ? ['SDA', 'SCL'] : [];   // LM75 allein als Thermostat (nur OS) ist erlaubt
     for (const q of inputs) {
       const n = net(p, q);
       if (partsIn(n).length <= 1 && !mcuIn(n).length && n !== gnd && n !== v33 && n !== v5) out.push({ level: 'warnung', text: `${p.id}: Eingang ${q} ist nicht angeschlossen.`, part: p.id, fix: `${q} mit einem Pin des Controllers, mit GND oder mit 3V3 verbinden.` });
     }
-    if (p.typ === 'pcf8574' || p.typ === 'lcd1602') {
+    if (I2C_TYPES.includes(p.typ)) {
       const sda = net(p, 'SDA'), scl = net(p, 'SCL');
       const mSda = mcuIn(sda), mScl = mcuIn(scl);
       if (mSda.length && !mSda.some((x) => I2C_SDA.includes(x))) out.push({ level: 'warnung', text: `${p.id}: SDA hängt an ${mSda.join('/')} – dort gibt es kein I2C (SDA geht an PB9/D14, PB7, PA10).`, part: p.id, fix: 'SDA an PB9 (D14), PB7 oder PA10 anschließen.' });
       if (mScl.length && !mScl.some((x) => I2C_SCL.includes(x))) out.push({ level: 'warnung', text: `${p.id}: SCL hängt an ${mScl.join('/')} – dort gibt es kein I2C (SCL geht an PB8/D15, PB6, PA9).`, part: p.id, fix: 'SCL an PB8 (D15), PB6 oder PA9 anschließen.' });
       if (p.typ === 'pcf8574') {
-        const pulled = (n: number): boolean => partsIn(n).some((x) => typeOf(x) === 'widerstand' || typeOf(x) === 'lcd1602');
+        const pulled = (n: number): boolean => partsIn(n).some((x) => typeOf(x) === 'widerstand' || (typeOf(x) !== 'pcf8574' && I2C_TYPES.includes(typeOf(x)!)));
         if (!pulled(sda) || !pulled(scl)) out.push({ level: 'hinweis', text: `${p.id}: I2C braucht Pull-up-Widerstände (z. B. 4,7 kΩ nach 3V3) an SDA und SCL.`, part: p.id, fix: 'Je einen Widerstand 4,7 kΩ von SDA und von SCL nach 3V3 setzen.' });
       }
     }
+  }
+  // Doppelte I2C-Adressen am selben Bus (seit 0.23.0); null = Adresse steht erst im Lauf fest
+  const addrOf = (p: AufbauPart): number | null => {
+    if (p.typ === 'lcd1602' || p.typ === 'lm75') return i2cAddr(p, p.typ === 'lm75' ? 0x48 : 0x27);
+    const bits = (p.typ === 'bh1750' ? ['ADDR'] : ['A0', 'A1', 'A2']).map((q) => {
+      const n = net(p, q);
+      return powered(n) ? 1 : n === gnd || (partsIn(n).length <= 1 && !mcuIn(n).length) ? 0 : null;
+    });
+    if (bits.includes(null)) return null;
+    return p.typ === 'bh1750' ? (bits[0] ? 0x5c : 0x23) : 0x20 | bits[0]! | (bits[1]! << 1) | (bits[2]! << 2);
+  };
+  const byAddr = new Map<string, AufbauPart[]>();
+  for (const p of c.config.bauteile) {
+    if (!I2C_TYPES.includes(p.typ)) continue;
+    const a = addrOf(p), sda = net(p, 'SDA'), scl = net(p, 'SCL');
+    if (a === null || !mcuIn(sda).length || !mcuIn(scl).length) continue;
+    const k = `${sda}/${scl}/${a}`;
+    byAddr.set(k, [...(byAddr.get(k) ?? []), p]);
+  }
+  for (const [k, ps] of byAddr) {
+    if (ps.length < 2) continue;
+    const p = ps[ps.length - 1];
+    out.push({ level: 'warnung', text: `${ps.slice(0, -1).map((q) => q.id).join(', ')} und ${p.id} haben dieselbe I2C-Adresse 0x${Number(k.split('/')[2]).toString(16).toUpperCase()}.`, part: p.id,
+      fix: p.typ === 'bh1750' ? `ADDR an einem Sensor mit 3V3 verbinden (Adresse 0x5C), am anderen offen lassen oder an GND.` : p.typ === 'pcf8574' ? `A0 … A2 von ${p.id} anders beschalten.` : `Bei ${p.id} im Kontextmenü eine andere Adresse wählen.` });
   }
   return out;
 }

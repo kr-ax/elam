@@ -24,6 +24,8 @@ schaltet `page_dark/light.html` nach dem Laden auf Sketch. Navigation und Pipeli
 node tools/ui-check/gen.ts /tmp/m0-ui && node tools/ui-check/gen-nav.ts /tmp/m0-ui && M0_UI=/tmp/m0-ui python3 tools/ui-check/nav.py
 ```
 
+I2C-Sensoren (seit 0.23.0): `gen-sensoren.ts`, dann `sensoren.py`.
+
 Versuchsaufbau (seit 0.17.0, bis 0.17.5 „Eigener Aufbau“; Menüleiste, Zoom, Kontextmenü, Drahtgriffe, Speichern seit 0.17.6): Gruppe im Menü, Platine mit allen 108 Stiften/Buchsen, Bauteile, Pegelfarben, Bedienung
 (Taster/Poti senden `sceneParam`), Prüfleiste, Pins live, kaputte Datei. Snapshots aus einem echten Lauf der
 Beispiel-Firmware (`test/fixtures/aufbau/`):

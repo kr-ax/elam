@@ -150,8 +150,8 @@ export const AUFBAU_JS = String.raw`
   const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, autoFit: false, stageInit: false, b1Held: false, b1Up: null, probes: {} };
   try { const st0 = vscode.getState() || {}; AE.flow = !!st0.aeFlow; if (st0.aeZoom2) AE.zoom = Math.max(0.2, Math.min(4, Number(st0.aeZoom2) || 0)); if (st0.aeLib === false) AE.libOpen = false; } catch (x) {}
   const AE_HI = '#f97316', AE_LO = '#3b82f6', AE_MID = '#a855f7', AE_OFF = '#6b7280', AE_SHORT = '#ef4444';
-  const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', pcf8574: 'IC', tlc555: 'IC', kondensator: 'C', dip8: 'S', endschalter: 'ES', gabel: 'GL', pir: 'BM', drehgeber: 'DG', ultraschall: 'US', lcd1602: 'LCD', bc547: 'T', diode: 'D', motor: 'M', drv8833: 'IC', schrittmotor: 'SM' };
-  const AE_DEFAULT = { widerstand: { ohm: 220 }, led: { farbe: 'rot' }, poti: { ohm: 10000, start: 50 }, verteiler: { laenge: 600 }, ldr: { hell: 50 }, tmp36: { temperatur: 20 }, siebenseg: { farbe: 'rot', gemeinsam: 'kathode' }, lcd1602: { adresse: '0x27' }, kondensator: { uf: 10 }, pir: { halte: 3 }, ultraschall: { abstand: 20 } };
+  const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', pcf8574: 'IC', tlc555: 'IC', kondensator: 'C', dip8: 'S', endschalter: 'ES', gabel: 'GL', pir: 'BM', drehgeber: 'DG', ultraschall: 'US', lcd1602: 'LCD', bc547: 'T', diode: 'D', motor: 'M', drv8833: 'IC', schrittmotor: 'SM', lm75: 'TS', bh1750: 'LS' };
+  const AE_DEFAULT = { widerstand: { ohm: 220 }, led: { farbe: 'rot' }, poti: { ohm: 10000, start: 50 }, verteiler: { laenge: 600 }, ldr: { hell: 50 }, tmp36: { temperatur: 20 }, siebenseg: { farbe: 'rot', gemeinsam: 'kathode' }, lcd1602: { adresse: '0x27' }, kondensator: { uf: 10 }, pir: { halte: 3 }, ultraschall: { abstand: 20 }, lm75: { temperatur: 20, adresse: '0x48' }, bh1750: { lux: 300 } };
   const AE_MODE = { input: 'Eingang', output: 'Ausgang', af: 'Alternativfunktion', analog: 'Analog' };
   function aeNum(x, d) { const n = Number(x); return isFinite(n) ? n : d; }
   const AE_NET_WORD = { high: 'HIGH', low: 'LOW', mid: 'Zwischenpegel', kurz: 'Kurzschluss!', offen: 'offen (kein fester Pegel)' };
@@ -326,12 +326,19 @@ export const AUFBAU_JS = String.raw`
     const labelG = el('g', {}, g);
     const parts = {};
     const cfgPart = (id) => A.config.bauteile.find((x) => x.id === id);
-    function wheelOf(pg, name, idx, cur, step, lo, hi) {
-      const setV = (x) => { const v = Math.max(lo, Math.min(hi, Math.round(x))); post('sceneParam', { name: name + idx, value: v }); return v; };
+    // grid: kleinster Schritt (1), log: beim Ziehen ändert sich der Wert verhältnisgleich, gerundet auf zwei Stellen
+    function wheelOf(pg, name, idx, cur, step, lo, hi, grid, log) {
+      const g1 = grid || 1;
+      const setV = (x) => { const v = Math.max(lo, Math.min(hi, Math.round(x / g1) * g1)); post('sceneParam', { name: name + idx, value: v }); return v; };
       pg.addEventListener('wheel', (e) => { if (editing() || e.ctrlKey || e.metaKey) return; e.preventDefault(); const d = typeof step === 'function' ? step(cur(), e.deltaY < 0) : step; setV(cur() + (e.deltaY < 0 ? d : -d)); }, { passive: false });
       let drag = null;
       pg.addEventListener('pointerdown', (e) => { if (editing() || e.button !== 0) return; e.preventDefault(); try { pg.setPointerCapture(e.pointerId); } catch (x) {} drag = { y: e.clientY, v: cur() }; });
-      pg.addEventListener('pointermove', (e) => { if (drag) setV(drag.v + (drag.y - e.clientY) * (hi - lo) / 200); });
+      pg.addEventListener('pointermove', (e) => { if (!drag) return;
+        const d = (drag.y - e.clientY) / 200;
+        if (!log) { setV(drag.v + d * (hi - lo)); return; }
+        const v = (drag.v + 1) * Math.pow(hi + 1, d) - 1, k = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(1, v))) - 1));
+        setV(Math.round(v / k) * k);
+      });
       pg.addEventListener('pointerup', () => { drag = null; });
     }
     R.parts.forEach((p) => {
@@ -348,7 +355,7 @@ export const AUFBAU_JS = String.raw`
         lt.setAttribute('class', 'ae-lab'); lt.setAttribute('data-id', p.id); P.lab = lt;
         lt.addEventListener('pointerdown', (e) => labelDrag(e, p.id, lt));
       }
-      if (p.typ === 'ldr' || p.typ === 'tmp36' || p.typ === 'gabel' || p.typ === 'pir' || p.typ === 'ultraschall') P.valT = text(labelG, p.box[2] + 6, (p.box[1] + p.box[3]) / 2 + 4, '', 10.5, '#fde68a', 600, 'start');
+      if (p.typ === 'ldr' || p.typ === 'bh1750' || p.typ === 'tmp36' || p.typ === 'lm75' || p.typ === 'gabel' || p.typ === 'pir' || p.typ === 'ultraschall') P.valT = text(labelG, p.box[2] + 6, (p.box[1] + p.box[3]) / 2 + 4, '', 10.5, '#fde68a', 600, 'start');
       else if (p.typ === 'drv8833' || p.typ === 'schrittmotor' || p.typ === 'hc595' || p.typ === 'pcf8574' || p.typ === 'tlc555' || p.typ === 'summer' || p.typ === 'lcd1602') P.valT = text(labelG, p.lx, p.box[3] + 16, '', 10, '#fde68a', 600);
       if (P.valT) P.valT.setAttribute('class', 'ae-valt');
       const tip = (t) => { el('title', {}, pg).textContent = t; };
@@ -394,6 +401,12 @@ export const AUFBAU_JS = String.raw`
       if (p.typ === 'poti') { pg.classList.add('ae-click'); wheelOf(pg, 'p', p.idx, () => (P.pos === null ? 50 : P.pos * 100), 5, 0, 100); tip('Drehen: Mausrad oder ziehen (hoch/runter)'); }
       if (p.typ === 'ldr') { pg.classList.add('ae-click'); wheelOf(pg, 'l', p.idx, () => (P.pos === null ? 50 : P.pos * 100), 5, 0, 100); tip('Helligkeit: Mausrad oder ziehen'); }
       if (p.typ === 'tmp36') { pg.classList.add('ae-click'); wheelOf(pg, 't', p.idx, () => (P.pos === null ? 20 : P.pos), 1, -40, 125); tip('Temperatur: Mausrad oder ziehen'); }
+      if (p.typ === 'lm75') { pg.classList.add('ae-click'); wheelOf(pg, 't', p.idx, () => (P.pos === null ? 20 : P.pos), 0.5, -55, 125, 0.5); tip('Temperatur: Mausrad oder ziehen'); }
+      if (p.typ === 'bh1750') {
+        pg.classList.add('ae-click');
+        const st = (v, up) => { const i = [10, 100, 1000, 10000].filter((q) => (up ? v >= q : v > q)).length; return [1, 5, 50, 500, 5000][i]; };
+        wheelOf(pg, 'l', p.idx, () => (P.pos === null ? 300 : P.pos), st, 0, 100000, 1, true); tip('Helligkeit: Mausrad oder ziehen');
+      }
     });
     // Beschriftungen
     const textG = el('g', {}, g);
@@ -998,6 +1011,11 @@ export const AUFBAU_JS = String.raw`
       }
       if (p.typ === 'ldr') { const n = ctxField(m, 'Helligkeit am Start %', inputEl('number', aeNum(e.hell, 50))); n.min = 0; n.max = 100; n.onchange = () => set('hell', Math.max(0, Math.min(100, Number(n.value) || 0))); }
       if (p.typ === 'tmp36') { const n = ctxField(m, 'Temperatur am Start °C', inputEl('number', aeNum(e.temperatur, 20))); n.min = -40; n.max = 125; n.onchange = () => set('temperatur', Math.max(-40, Math.min(125, Number(n.value) || 0))); }
+      if (p.typ === 'lm75') {
+        const n = ctxField(m, 'Temperatur am Start °C', inputEl('number', aeNum(e.temperatur, 20))); n.min = -55; n.max = 125; n.step = 0.5; n.onchange = () => set('temperatur', Math.max(-55, Math.min(125, Number(n.value) || 0)));
+        const s = ctxField(m, 'I2C-Adresse', selectEl([0, 1, 2, 3, 4, 5, 6, 7].map((k) => ['0x4' + (8 + k).toString(16).toUpperCase(), '0x4' + (8 + k).toString(16).toUpperCase() + ' (A2 A1 A0 = ' + k.toString(2).padStart(3, '0') + ')']), String(e.adresse || '0x48'))); s.onchange = () => set('adresse', s.value);
+      }
+      if (p.typ === 'bh1750') { const n = ctxField(m, 'Helligkeit am Start lx', inputEl('number', aeNum(e.lux, 300))); n.min = 0; n.max = 100000; n.onchange = () => set('lux', Math.max(0, Math.min(100000, Number(n.value) || 0))); }
       if (p.typ === 'verteiler') { const n = ctxField(m, 'Länge (px)', inputEl('number', aeNum(e.laenge, 600))); n.min = 120; n.step = 18; n.onchange = () => set('laenge', Math.max(120, Number(n.value) || 600)); }
       if (p.typ === 'lcd1602') { const s = ctxField(m, 'I2C-Adresse', selectEl([['0x27', '0x27'], ['0x3F', '0x3F']], String(e.adresse || '0x27'))); s.onchange = () => set('adresse', s.value); }
     }
@@ -1381,6 +1399,13 @@ export const AUFBAU_JS = String.raw`
         if (typ === 'poti' && sc && sc.pos[id] !== undefined) { P.pos = sc.pos[id]; aeRot(P, aeMap(P, P.pos)); }
         if (typ === 'ldr' && sc && sc.light[id] !== undefined) { P.pos = sc.light[id]; if (P.valT) P.valT.textContent = '☀ ' + Math.round(P.pos * 100) + ' % hell'; }
         if (typ === 'tmp36' && sc && sc.temp[id] !== undefined) { P.pos = sc.temp[id]; if (P.valT) P.valT.textContent = '🌡 ' + P.pos + ' °C'; }
+        if ((typ === 'lm75' || typ === 'bh1750') && sc) {
+          const c = live && sc.chips[id], v = typ === 'lm75' ? sc.temp[id] : sc.light[id];
+          if (v !== undefined) P.pos = v;
+          const w = typ === 'lm75' ? '🌡 ' + P.pos.toFixed(1).replace('.', ',') + ' °C' : '☀ ' + String(P.pos).replace(/(\d)(?=\d{3}$)/, '$1 ') + ' lx';
+          P.valT.textContent = c && !c.on ? 'nicht versorgt' : w + (c && c.addr ? ' · 0x' + c.addr.toString(16).toUpperCase() : '');
+          P.relon.forEach((r, i) => r.setAttribute('opacity', c && c.out ? (i ? 1 : 0.55) : 0));
+        }
         if (typ === 'servo') { const a = live ? sc.servo[id] : null; if (a !== null && a !== undefined) aeRot(P, aeMap(P, a / 180)); if (P.val) P.val.textContent = a === null || a === undefined ? '' : Math.round(a) + '°'; }
         if (typ === 'summer') { const hz = live ? (sc.buzz[id] || 0) : 0; if (P.wave) P.wave.setAttribute('opacity', hz ? 1 : 0); if (P.valT) P.valT.textContent = hz ? '♪ ' + Math.round(hz) + ' Hz' : ''; }
         if (typ === 'bc547' || typ === 'diode') P.relon.forEach((r) => r.setAttribute('opacity', L(id).toFixed(2)));

@@ -39,6 +39,8 @@ const PIN_ROLE: Partial<Record<PartType, Record<string, ['in' | 'out', string]>>
   drv8833: { IN1: ['out', 'Brücke 1: IN1 HIGH, IN2 LOW = rechts'], IN2: ['out', 'Brücke 1: IN1 LOW, IN2 HIGH = links'], IN3: ['out', 'Brücke 2: IN3 HIGH, IN4 LOW = rechts'], IN4: ['out', 'Brücke 2: IN3 LOW, IN4 HIGH = links'], EEP: ['out', 'LOW = Schlafmodus'], ULT: ['in', 'LOW = Störung (INPUT_PULLUP)'] },
   schrittmotor: { IN1: ['out', 'HIGH = Spule A an'], IN2: ['out', 'HIGH = Spule B an'], IN3: ['out', 'HIGH = Spule C an'], IN4: ['out', 'HIGH = Spule D an'] },
   pcf8574: { SDA: ['out', 'I2C-Daten'], SCL: ['out', 'I2C-Takt'] },
+  lm75: { SDA: ['out', 'I2C-Daten'], SCL: ['out', 'I2C-Takt'], OS: ['in', 'Alarm = LOW'] },
+  bh1750: { SDA: ['out', 'I2C-Daten'], SCL: ['out', 'I2C-Takt'], ADDR: ['out', 'LOW = Adresse 0x23, HIGH = 0x5C'] },
   lcd1602: { SDA: ['out', 'I2C-Daten'], SCL: ['out', 'I2C-Takt'] },
 };
 
@@ -107,7 +109,7 @@ export function aufbauInfo(cfg: AufbauConfig): ScenarioInfo {
   }
   const timing = [
     { object: 'Schaltung', text: 'ELAM rechnet die Schaltung vereinfacht: Drähte verbinden ohne Widerstand, LEDs leiten ab ihrer Flussspannung (rot etwa 1,9 V), ein Port-Pin hat etwa 40 Ω Innenwiderstand, Pull-up/-down im Controller etwa 40 kΩ.' },
-    { object: 'Bedienung', text: 'Taster gedrückt halten, Schalter, Endschalter, Lichtschranke, Bewegungsmelder und Reedkontakt anklicken, Poti, Drehgeber, Ultraschallsensor, LDR und TMP36 mit dem Mausrad einstellen oder nach oben/unten ziehen. B1 auf der Platine schaltet PC13 gegen GND, B2 setzt zurück. Im Lauf zeigen die Leitungen ihren Pegel und auf Wunsch den Stromfluss.' },
+    { object: 'Bedienung', text: 'Taster gedrückt halten, Schalter, Endschalter, Lichtschranke, Bewegungsmelder und Reedkontakt anklicken, Poti, Drehgeber, Ultraschallsensor, LDR, BH1750, TMP36 und LM75 mit dem Mausrad einstellen oder nach oben/unten ziehen. B1 auf der Platine schaltet PC13 gegen GND, B2 setzt zurück. Im Lauf zeigen die Leitungen ihren Pegel und auf Wunsch den Stromfluss.' },
   ];
   const kinds = [...new Set(cfg.bauteile.map((p) => PART_NAMES[p.typ]))];
   return { io, timing, notes: kinds.length ? [`Bauteile: ${kinds.join(', ')}.`] : [] };
@@ -146,7 +148,7 @@ export function pinBlock(cfg: AufbauConfig, file: string): string {
         if (behind) { cand = behind.id; break; }
         continue;
       }
-      const multi = ['drv8833', 'schrittmotor', 'dip8', 'drehgeber', 'ultraschall', 'tlc555', 'hc595', 'pcf8574', 'lcd1602', 'rgb-led', 'siebenseg', 'ledbalken', 'servo', 'tmp36', 'poti', 'relais'].includes(p.typ);
+      const multi = ['drv8833', 'schrittmotor', 'dip8', 'drehgeber', 'ultraschall', 'tlc555', 'hc595', 'pcf8574', 'lcd1602', 'lm75', 'bh1750', 'rgb-led', 'siebenseg', 'ledbalken', 'servo', 'tmp36', 'poti', 'relais'].includes(p.typ);
       cand = multi ? `${id}_${pn.replace('+', 'PLUS').replace('-', 'MINUS').replace('COM2', 'COM')}` : id;
       break;
     }

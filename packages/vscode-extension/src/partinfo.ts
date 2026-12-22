@@ -384,6 +384,86 @@ void loop() {
 }
 `,
   },
+  lm75: {
+    kurz: 'Der LM75 misst die Temperatur und gibt sie als Zahl über den I2C-Bus aus. Bei Übertemperatur schaltet er selbst einen Alarmausgang.',
+    pins: [['VCC', 'Versorgung 3,0 … 5,5 V – an 3V3'], ['GND', 'Masse'], ['SDA', 'I2C-Daten – an D14 (PB9)'], ['SCL', 'I2C-Takt – an D15 (PB8)'], ['OS', 'Alarmausgang (Open-Drain): LOW bei Übertemperatur; kann offen bleiben']],
+    daten: ['Messbereich −55 … +125 °C, Auflösung 0,5 °C (9 Bit), Genauigkeit ±2 °C (−25 … +100 °C)', 'Adresse 0x48 … 0x4F = 0x48 + A2 A1 A0, auf dem Modul CJMCU-75 mit Lötbrücken eingestellt', 'Messzeit typisch 100 ms (höchstens 300 ms), der Sensor misst fortlaufend',
+      'Register: 0 Temperatur, 1 Konfiguration, 2 THYST (75 °C), 3 TOS (80 °C)', 'Auf dem Modul: Pull-ups 10 kΩ an SDA und SCL, LED an OS'],
+    funktion: ['Das erste geschriebene Byte wählt das Register. Die Temperatur kommt in zwei Bytes, die oberen 9 Bit zählen in Schritten von 0,5 °C (Zweierkomplement): 0x1900 = 25,0 °C, 0xFF80 = −0,5 °C.',
+      'Alarm als Vergleicher (Grundeinstellung): OS wird über TOS aktiv und unter THYST wieder inaktiv. Im Interrupt-Betrieb (Konfiguration Bit 1 = 1) wird OS über TOS und danach unter THYST aktiv, jedes Lesen setzt OS zurück.',
+      'Weitere Bits der Konfiguration: Bit 0 = 1 Ruhezustand, Bit 2 = 1 OS aktiv HIGH, Bit 4 und 3 Zahl der Messungen bis zum Alarm (1, 2, 4, 6).'],
+    anschluss: ['VCC an 3V3, GND an GND, SDA an D14, SCL an D15. Das Modul hat eigene Pull-up-Widerstände.', 'OS an einen Eingang (z. B. D2), wenn das Programm den Alarm auswerten soll.'],
+    elam: ['Im Lauf die Temperatur mit dem Mausrad über dem Sensor oder durch Ziehen nach oben/unten einstellen; daneben stehen Temperatur und I2C-Adresse.', 'Starttemperatur und Adresse beim Bearbeiten im Kontextmenü.', 'Die LED auf dem Modul leuchtet, solange OS LOW ist.', 'Gleiche I2C-Adressen am selben Bus meldet die Prüfung des Aufbaus.'],
+    besonderheiten: ['Jeder Zugriff bricht die laufende Messung ab. Wer öfter als alle 100 ms (echt: bis 300 ms) liest, bekommt immer den alten Wert.',
+      'Bis zum Ende der ersten Messung nach dem Einschalten liefert der Sensor in ELAM 0 °C (angenommen, das Datenblatt nennt keinen Wert).',
+      'Der Beispielcode rechnet mit ganzen Zahlen: Wire, Serial und float zusammen passen nicht in die 32 KB Flash des STM32C031C6.',
+      'Module mit dem LM75A von NXP lösen feiner auf (0,125 °C, 11 Bit). ELAM bildet den LM75 mit 0,5 °C nach; die unteren 7 Bit sind immer 0.',
+      'Am echten Modul müssen alle drei Lötbrücken gesetzt sein, offene Adresseingänge sind nicht erlaubt.',
+      'B2 (Reset) setzt in ELAM auch den Sensor zurück. In Wirklichkeit behält er TOS, THYST und Konfiguration, solange er versorgt ist.'],
+    code: `#include <Wire.h>
+
+const uint8_t LM75 = 0x48;      // Adresse: A2 = A1 = A0 = 0
+
+// Temperatur in Zehntelgrad: 225 = 22,5 °C
+int leseTemperatur() {
+  Wire.beginTransmission(LM75);
+  Wire.write(0x00);             // Register 0: Temperatur
+  Wire.endTransmission();
+  Wire.requestFrom(LM75, (uint8_t)2);
+  int16_t roh = Wire.read() << 8;   // zuerst das obere Byte
+  roh = roh | Wire.read();
+  return (roh >> 7) * 5;        // obere 9 Bit, 0,5 °C je Schritt
+}
+
+void setup() {
+  Serial.begin(9600);
+  Wire.begin();                 // SDA = D14, SCL = D15
+}
+
+void loop() {
+  delay(500);                   // mindestens 300 ms zwischen zwei Messungen
+  Serial.print("Temperatur in 0,1 Grad: ");
+  Serial.println(leseTemperatur());
+}
+`,
+  },
+  bh1750: {
+    kurz: 'Der BH1750 misst die Beleuchtungsstärke und gibt sie über den I2C-Bus aus. Der Rohwert lässt sich direkt in Lux umrechnen.',
+    pins: [['VCC', 'Versorgung 3 … 5 V – an 3V3'], ['GND', 'Masse'], ['SCL', 'I2C-Takt – an D15 (PB8)'], ['SDA', 'I2C-Daten – an D14 (PB9)'], ['ADDR', 'Adresswahl: offen oder GND = 0x23, 3V3 = 0x5C']],
+    daten: ['Messbereich 1 … 65 535 Schritte, das sind bis 54 612 lx', 'Umrechnung: Beleuchtungsstärke in lx = Rohwert / 1,2', 'Messzeit bei 1 lx Auflösung typisch 120 ms (höchstens 180 ms), bei 4 lx typisch 16 ms (höchstens 24 ms)',
+      'Auf dem Modul GY-302: Regler für 3,3 V, Pull-ups 4,7 kΩ an SDA und SCL, Pull-down an ADDR', 'Zum Vergleich: Wohnraum etwa 100 lx, Arbeitsplatz 500 lx, bedeckter Himmel 10 000 lx, Sonne 100 000 lx'],
+    funktion: ['Der Sensor hat keine Register, sondern Befehle aus einem Byte. Nach dem Einschalten ruht er. 0x10 startet fortlaufende Messungen mit 1 lx Auflösung, 0x20 eine einzelne Messung. Danach liest man zwei Bytes, zuerst das obere.',
+      'Weitere Befehle: 0x11/0x21 Auflösung 0,5 lx (Rohwert doppelt so groß), 0x13/0x23 Auflösung 4 lx, 0x00 Ruhezustand, 0x01 Einschalten, 0x07 Messwert löschen.',
+      'Das Register MTreg (31 … 254, Grundwert 69) verlängert oder verkürzt die Messzeit. Der Rohwert ändert sich im gleichen Verhältnis: lx = Rohwert / 1,2 · 69 / MTreg.'],
+    anschluss: ['VCC an 3V3, GND an GND, SCL an D15, SDA an D14. Das Modul hat eigene Pull-up-Widerstände.', 'Zwei Sensoren am selben Bus: ADDR des zweiten an 3V3.'],
+    elam: ['Im Lauf die Helligkeit (0 … 100 000 lx) mit dem Mausrad über dem Sensor oder durch Ziehen nach oben/unten einstellen; die Schritte wachsen mit dem Wert. Daneben stehen Helligkeit und I2C-Adresse.', 'Startwert beim Bearbeiten im Kontextmenü.', 'Gleiche I2C-Adressen am selben Bus meldet die Prüfung des Aufbaus.'],
+    besonderheiten: ['Über 54 612 lx liefert der Sensor immer 65 535 und keine Fehlermeldung. Für Sonnenlicht die Messzeit verkürzen: Mit MTreg = 31 (Befehle 0x40, dann 0x7F) reicht der Messbereich bis etwa 121 000 lx.',
+      'Der Messbefehl 0x10 gehört in setup(). Steht er in loop() direkt vor dem Lesen, beginnt die Messung jedes Mal neu und der Wert bleibt alt.',
+      'Je Übertragung ist nur ein Befehl erlaubt, danach endTransmission().',
+      'ELAM rechnet mit den typischen Messzeiten und ohne Messfehler (echt: bis ±20 %). Bei 4 lx Auflösung ist der Rohwert ein Vielfaches von 4 (angenommen).',
+      'B2 (Reset) setzt in ELAM auch den Sensor zurück. In Wirklichkeit misst er weiter, solange er versorgt ist.'],
+    code: `#include <Wire.h>
+
+const uint8_t BH1750 = 0x23;    // ADDR offen oder an GND
+
+void setup() {
+  Serial.begin(9600);
+  Wire.begin();                 // SDA = D14, SCL = D15
+  Wire.beginTransmission(BH1750);
+  Wire.write(0x10);             // fortlaufend messen, 1 lx Auflösung
+  Wire.endTransmission();
+}
+
+void loop() {
+  delay(500);                   // eine Messung dauert bis zu 180 ms
+  Wire.requestFrom(BH1750, (uint8_t)2);
+  uint16_t roh = Wire.read() << 8;   // zuerst das obere Byte
+  roh = roh | Wire.read();
+  Serial.print("Helligkeit in lx: ");
+  Serial.println(roh * 10UL / 12);   // Rohwert / 1,2
+}
+`,
+  },
   lcd1602: {
     kurz: 'Das LCD 1602 zeigt 2 Zeilen mit je 16 Zeichen. Mit dem I2C-Modul auf der Rückseite braucht es nur 4 Leitungen.',
     pins: [['GND', 'Masse'], ['VCC', 'Versorgung 5 V'], ['SDA', 'I2C-Daten – an D14 (PB9)'], ['SCL', 'I2C-Takt – an D15 (PB8)']],

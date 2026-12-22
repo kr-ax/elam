@@ -59,3 +59,18 @@ test('Lesen 2 Bytes: RXNE je Byte, letztes Byte mit NACK, dann STOP', () => {
   const bytes = r.i2c.transfers()[0].bytes;
   assert.deepEqual(bytes.map((b) => b.ack), [true, false]);
 });
+
+test('Lesen 2 Bytes: RXDR lesen weckt den Ticker (seit 0.23.0, vorher blieb der Bus nach dem ersten Byte stehen)', () => {
+  let t = 0, wakes = 0;
+  const bus = createStm32c031Bus();
+  const gpio = attachStm32c031Gpio(bus, { now: () => t });
+  const i2c = attachStm32c031I2c(bus, gpio, { now: () => t, raise: () => {}, rcc: () => 1 << 21, wake: () => { wakes++; } });
+  i2c.attachDevice({ address: 0x48, write: () => true, read: () => 0x12 });
+  bus.write32(I2C + 0x10, (19 << 8) | 19);
+  bus.write32(I2C, 1);
+  bus.write32(I2C + 0x04, (0x48 << 1) | (1 << 10) | (2 << 16) | (1 << 25) | (1 << 13));
+  while (i2c.tick()) t++;          // Leerlauf nach dem ersten Byte
+  const n = wakes;
+  bus.read32(I2C + 0x24);
+  assert.equal(wakes, n + 1);
+});

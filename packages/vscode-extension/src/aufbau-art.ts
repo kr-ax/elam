@@ -293,7 +293,7 @@ export interface LibEntry { typ: PartType; name: string; group: string; svg: str
 const GROUPS: Array<[string, PartType[]]> = [
   ['Grundlagen', ['widerstand', 'led', 'rgb-led', 'taster', 'schalter', 'dip8', 'poti', 'drehgeber', 'kondensator', 'diode', 'bc547']],
   ['Versorgung', ['verteiler', 'steckbrett']],
-  ['Sensoren', ['ldr', 'tmp36', 'reed', 'endschalter', 'gabel', 'pir', 'ultraschall']],
+  ['Sensoren', ['ldr', 'bh1750', 'tmp36', 'lm75', 'reed', 'endschalter', 'gabel', 'pir', 'ultraschall']],
   ['Aktoren', ['summer', 'servo', 'relais', 'motor', 'drv8833', 'schrittmotor']],
   ['Anzeigen', ['siebenseg', 'ledbalken']],
   ['Bausteine', ['tlc555', 'hc595', 'pcf8574', 'lcd1602']],

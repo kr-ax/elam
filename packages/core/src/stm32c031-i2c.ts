@@ -305,7 +305,8 @@ export function attachStm32c031I2c(bus: Bus, gpio: Stm32C031GpioModel, opt: I2cO
           w = rxdr;
           if (isr & ISR.RXNE) {
             isr &= ~ISR.RXNE;
-            if (wait === 'rxread') { wait = 'none'; recvByte(now()); }
+            // wecken (seit 0.23.0): Der gemeinsame Ticker schläft zwischen zwei Bytes, sonst kam das zweite Byte nie an
+            if (wait === 'rxread') { wait = 'none'; recvByte(now()); opt.wake?.(); }
             updateIrq();
           }
           break;

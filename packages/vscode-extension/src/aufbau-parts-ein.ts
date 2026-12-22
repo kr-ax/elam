@@ -8,10 +8,10 @@ import type { Art } from './aufbau-parts.ts';
 
 const f = (x: number): string => (Math.round(x * 100) / 100).toString();
 const leadv = (x: number, y1: number, y2: number, w = 2.2): string => `<rect x="${f(x - w / 2)}" y="${f(y1)}" width="${w}" height="${f(y2 - y1)}" fill="url(#ae-lead)" rx="${w / 2}"/>`;
-const lab = (x: number, y: number, t: string, size = 5, fill = '#9aa7bd'): string => `<text x="${f(x)}" y="${f(y)}" font-size="${size}" fill="${fill}" text-anchor="middle">${t}</text>`;
-const hole = (x: number, y: number, r = 3): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="#0f1522" stroke="#c9b26a" stroke-width=".8"/>`;
+export const lab = (x: number, y: number, t: string, size = 5, fill = '#9aa7bd'): string => `<text x="${f(x)}" y="${f(y)}" font-size="${size}" fill="${fill}" text-anchor="middle">${t}</text>`;
+export const hole = (x: number, y: number, r = 3): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="#0f1522" stroke="#c9b26a" stroke-width=".8"/>`;
 /** Stiftleiste nach unten: Beine ab `y`, Namen auf der Platine über den Stiften */
-function header(x0: number, y: number, names: string[], len = 12): { svg: string; pins: Record<string, [number, number]> } {
+export function header(x0: number, y: number, names: string[], len = 12): { svg: string; pins: Record<string, [number, number]> } {
   let svg = `<rect x="${x0 - 6}" y="${y - 7}" width="${names.length * 12}" height="8" rx="1" fill="#16181c"/>`;
   const pins: Record<string, [number, number]> = {};
   names.forEach((n, i) => {

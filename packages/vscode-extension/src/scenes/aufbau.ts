@@ -30,7 +30,7 @@
 import type { SimScene, SceneCmd, SceneIO } from './scene.ts';
 import type { Stm32C031I2cModel, I2cDevice } from '@m0plus/core';
 import {
-  buildCircuit, checkAufbau, solve, pinLabel, partNode, num, I2C_SDA, I2C_SCL, I_MAX_PIN, VDD,
+  buildCircuit, checkAufbau, i2cAddr, I2C_TYPES, solve, pinLabel, partNode, num, I2C_SDA, I2C_SCL, I_MAX_PIN, VDD,
   type AufbauConfig, type AufbauPart, type Circuit, type ExtraSource, type McuPinState, type NetState, type Problem, type SolveResult,
   CAP_STEP, V_IL, V_IH, V_SW_UP, V_SW_DN, type SolveInput,
   t555Next, t555Roh, T555_RCONT, T555_RDIS, T555_RESET, T555_ROL, type T555In,
@@ -38,6 +38,7 @@ import {
   ULN_VCE, ULN_VON, ST_RCOIL, ST_STEPS, ST_FSTART, ST_FMAX, ST_SETTLE, coilPhase, type Branch,
   dipStart, usCm, R_MODUL, US_DELAY, US_S_PER_CM, US_TRIG,
 } from './aufbau-model.ts';
+import { Lm75, Bh1750, lm75Grad, bhLux } from './i2c-sensors.ts';
 const fmtV = (x: number): string => x.toFixed(2).replace('.', ',');
 
 export interface PinConfig { mode: 'input' | 'output' | 'af' | 'analog'; pull: 'none' | 'up' | 'down' | 'reserved'; driven: boolean; level: boolean;
@@ -221,6 +222,10 @@ export class AufbauScene implements SimScene {
   // Bausteine
   private sr = new Map<string, { shift: number; out: number; prevSh: boolean; prevSt: boolean }>();
   private pcf = new Map<string, { latch: number; dev: I2cDevice; attached: boolean }>();
+  // I2C-Sensoren (seit 0.23.0); sensDue = Ende der nächsten Messung eines LM75 (Ausgang OS)
+  private lm75 = new Map<string, Lm75>();
+  private bh = new Map<string, Bh1750>();
+  private sensDue = Infinity;
   private lcd = new Map<string, { hd: Hd44780; latch: number; dev: I2cDevice; attached: boolean }>();
 
   constructor(opts: { clockHz: number; config: AufbauConfig; pins: PinConfigs; i2c?: () => Stm32C031I2cModel | null }) {
@@ -243,9 +248,14 @@ export class AufbauScene implements SimScene {
       }
       if (p.typ === 'lcd1602') {
         const st = { hd: new Hd44780(), latch: 0xff, attached: false, dev: null as unknown as I2cDevice };
-        st.dev = { address: this.lcdAddr(p), write: (b) => { st.latch = b & 0xff; st.hd.write(b); return true; }, read: () => st.latch };
+        st.dev = { address: i2cAddr(p, 0x27), write: (b) => { st.latch = b & 0xff; st.hd.write(b); return true; }, read: () => st.latch };
         this.lcd.set(p.id, st);
       }
+      if (p.typ === 'lm75') {
+        const s = new Lm75(i2cAddr(p, 0x48), () => this.now() / this.clockHz, (os) => { this.planSensors(); if (os) this.update(); });
+        this.lm75.set(p.id, s);
+      }
+      if (p.typ === 'bh1750') this.bh.set(p.id, new Bh1750(() => this.now() / this.clockHz));
     }
     this.initParts();
   }
@@ -333,12 +343,6 @@ export class AufbauScene implements SimScene {
     return out;
   }
 
-  private lcdAddr(p: AufbauPart): number {
-    const a = String(p.eig.adresse ?? '0x27');
-    const n = a.toLowerCase().startsWith('0x') ? parseInt(a, 16) : Number(a);
-    return Number.isFinite(n) && n > 0 && n < 128 ? n : 0x27;
-  }
-
   private initParts(): void {
     this.closed.clear(); this.pos.clear(); this.held.clear(); this.queue = []; this.trigAt.clear();
     this.light.clear(); this.temp.clear();
@@ -354,7 +358,10 @@ export class AufbauScene implements SimScene {
       if (p.typ === 'poti') this.pos.set(p.id, Math.min(100, Math.max(0, num(p.eig.start, 50))) / 100);
       if (p.typ === 'ldr') this.light.set(p.id, Math.min(100, Math.max(0, num(p.eig.hell, 50))) / 100);
       if (p.typ === 'tmp36') this.temp.set(p.id, Math.min(125, Math.max(-40, num(p.eig.temperatur, 20))));
+      if (p.typ === 'lm75') { const s = this.lm75.get(p.id)!; s.power(false); s.temp = lm75Grad(num(p.eig.temperatur, 20)); this.temp.set(p.id, s.temp); }
+      if (p.typ === 'bh1750') { const s = this.bh.get(p.id)!; s.power(false); s.lux = bhLux(num(p.eig.lux, 300)); this.light.set(p.id, s.lux); }
     }
+    this.sensDue = Infinity;
     this.mot.clear(); this.stp.clear(); this.tPwm.clear(); this.tOver.clear();
     for (const p of this.cfg.bauteile) {
       if (p.typ === 'motor') this.mot.set(p.id, { e: 0, rev: 0, revView: 0, still: true });
@@ -371,7 +378,7 @@ export class AufbauScene implements SimScene {
   attach(io: SceneIO): void { this.io = io; }
   detach(): void {
     const bus = this.i2c();
-    for (const s of [...this.pcf.values(), ...this.lcd.values()]) { if (s.attached && bus) bus.detachDevice(s.dev); s.attached = false; }
+    for (const s of [...this.pcf.values(), ...this.lcd.values(), ...this.lm75.values(), ...this.bh.values()]) { if (s.attached && bus) bus.detachDevice(s.dev); s.attached = false; }
     if (this.io) for (const pin of this.circuit.mcuPins) this.io.drive(pin, null);
     this.io = null;
   }
@@ -444,6 +451,7 @@ export class AufbauScene implements SimScene {
         if (p.typ === 'pir') out.push({ node: this.node(p, 'OUT'), V: on ? 3.3 : 0, G: 1 / 1000 });
         if (p.typ === 'ultraschall') out.push({ node: this.node(p, 'Echo'), V: this.closed.get(p.id + ':E') ? sv : 0, G: 1 / 100 });
       }
+      if (p.typ === 'lm75' && this.powered(r, p) !== null && this.lm75.get(p.id)!.osLow) out.push({ node: this.node(p, 'OS'), V: 0, G: 1 / 100 });
       if (p.typ === 'pcf8574') {
         const s = this.pcf.get(p.id)!;
         const vcc = this.powered(r, p);
@@ -615,6 +623,18 @@ export class AufbauScene implements SimScene {
     return changed;
   }
 
+  /** Versorgung der I2C-Sensoren: Einschalten setzt sie zurück und startet die erste Messung */
+  private sensorPower(r: SolveResult): void {
+    if (!this.lm75.size && !this.bh.size) return;
+    for (const p of this.cfg.bauteile) (this.lm75.get(p.id) ?? this.bh.get(p.id))?.power(this.powered(r, p) !== null);
+    this.planSensors();
+  }
+  private planSensors(): void {
+    this.sensDue = Infinity;
+    for (const s of this.lm75.values()) if (s.due !== Infinity) this.sensDue = Math.min(this.sensDue, Math.ceil(s.due * this.clockHz));
+    this.setDue();
+  }
+
   /** I2C-Bausteine an-/abmelden (Versorgung, Verdrahtung, Adresse) */
   private busDevices(r: SolveResult): void {
     const bus = this.i2c();
@@ -625,13 +645,18 @@ export class AufbauScene implements SimScene {
       if (!ok && st.attached) { bus.detachDevice(st.dev); st.attached = false; }
     };
     for (const p of this.cfg.bauteile) {
-      if (p.typ !== 'pcf8574' && p.typ !== 'lcd1602') continue;
+      if (!I2C_TYPES.includes(p.typ)) continue;
       const wired = mcuIn(this.node(p, 'SDA')).some((m) => I2C_SDA.includes(m)) && mcuIn(this.node(p, 'SCL')).some((m) => I2C_SCL.includes(m));
       const ok = wired && this.powered(r, p) !== null;
       if (p.typ === 'pcf8574') {
         const st = this.pcf.get(p.id)!;
         st.dev.address = 0x20 | (this.hi(r, this.node(p, 'A0')) ? 1 : 0) | (this.hi(r, this.node(p, 'A1')) ? 2 : 0) | (this.hi(r, this.node(p, 'A2')) ? 4 : 0);
         check(p, st, ok);
+      } else if (p.typ === 'lm75') check(p, this.lm75.get(p.id)!, ok);
+      else if (p.typ === 'bh1750') {
+        const s = this.bh.get(p.id)!;
+        s.dev.address = this.hi(r, this.node(p, 'ADDR')) ? 0x5c : 0x23;
+        check(p, s, ok);
       } else check(p, this.lcd.get(p.id)!, ok);
     }
   }
@@ -669,6 +694,7 @@ export class AufbauScene implements SimScene {
         inp.extra = extra; inp.branches = branches;
         r = solve(this.circuit, inp, r.ledOn);
       }
+      this.sensorPower(r);
       this.busDevices(r);
       this.trigger(r, now);
       for (const p of pins) {
@@ -751,11 +777,15 @@ export class AufbauScene implements SimScene {
     if (now >= this.capDue) { this.capDue = Infinity; changed = true; }
     if (now >= this.motDue) { this.motDue = Infinity; changed = true; }
     if (now >= this.stpDue) this.runSteps(now);
+    if (now >= this.sensDue) {
+      for (const s of this.lm75.values()) { const os = s.osLow; s.advance(); if (s.osLow !== os) changed = true; }
+      this.planSensors();
+    }
     this.setDue();
     if (changed) this.update();
   }
 
-  private setDue(): void { this.due = Math.min(this.queueDue, this.capDue, this.motDue, this.stpDue); }
+  private setDue(): void { this.due = Math.min(this.queueDue, this.capDue, this.motDue, this.stpDue, this.sensDue); }
 
   nextEventCycles(): number { return this.due === Infinity ? Infinity : Math.max(0, this.due - this.now()); }
   command(_cmd: SceneCmd): boolean { return false; }
@@ -816,6 +846,8 @@ export class AufbauScene implements SimScene {
     if (k === 'p' && part.typ === 'poti') { this.pos.set(part.id, Math.min(100, Math.max(0, value)) / 100); this.update(); return true; }
     if (k === 'l' && part.typ === 'ldr') { this.light.set(part.id, Math.min(100, Math.max(0, value)) / 100); this.update(); return true; }
     if (k === 't' && part.typ === 'tmp36') { this.temp.set(part.id, Math.min(125, Math.max(-40, value))); this.update(); return true; }
+    if (k === 't' && part.typ === 'lm75') { const s = this.lm75.get(part.id)!; s.advance(); s.temp = lm75Grad(value); this.temp.set(part.id, s.temp); this.update(); return true; }
+    if (k === 'l' && part.typ === 'bh1750') { const s = this.bh.get(part.id)!; s.advance(); s.lux = bhLux(value); this.light.set(part.id, s.lux); return true; }
     return false;
   }
 
@@ -928,6 +960,10 @@ export class AufbauScene implements SimScene {
         chips[p.id] = { on: on !== null, latch: on ? 1 : 0 };
       }
       if (p.typ === 'pcf8574') { const s = this.pcf.get(p.id)!; chips[p.id] = { latch: s.latch, addr: s.dev.address, on: s.attached }; }
+      if (p.typ === 'lm75' || p.typ === 'bh1750') {
+        const s = (this.lm75.get(p.id) ?? this.bh.get(p.id))!, on = this.powered(r, p) !== null;
+        chips[p.id] = { on, addr: s.attached ? s.dev.address : undefined, out: on && s instanceof Lm75 && s.osLow ? 1 : 0 };   // out: LED an OS
+      }
       if (p.typ === 'lcd1602') {
         const s = this.lcd.get(p.id)!;
         const on = this.powered(r, p) !== null;
