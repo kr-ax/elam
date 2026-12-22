@@ -40,6 +40,9 @@
  *   abwärts: OCxREF = 1 solange CNT ≤ CCRx. PWM 2 ist das Gegenteil.
  * - Pin-Signal OCx = OCxREF XOR CCxP, nur wenn CCxE = 1 und (TIM1/16/17) BDTR.MOE = 1; sonst wird der Pin
  *   nicht getrieben (`outputLevel` = null).
+ * - Gegentaktausgang OCxN (seit 0.22.0; TIM1 Kanal 1–3, TIM16/17 Kanal 1, RM0490 Tabelle „Output control bits for
+ *   complementary OCx and OCxN channels“, MOE = 1): nur CCxNE = 1 → OCxN = OCxREF XOR CCxNP; CCxE = CCxNE = 1 →
+ *   OCxN = nicht OCxREF, XOR CCxNP (ohne Totzeit). `analogWrite` an D10 (PB0) und D11 (PA7) nutzt diese Ausgänge.
  * - Jede Änderung eines Ausgangs meldet das Modell zyklengenau über `onOutput(cycle)` (GPIO protokolliert die
  *   Flanke und erhöht `bus.activity`). Der Zeitpunkt der nächsten möglichen Änderung zählt zu
  *   `ticksToNextIrqEvent` (Ereignisquelle der CPU), damit Warteschleifen nie über eine Flanke springen
@@ -56,7 +59,7 @@
  * - Die Flanke kommt vom GPIO-Pin im AF-Modus mit dem passenden Kanal (`inputEdge`, stm32c031-tim-pins.ts). Pegel-
  *   änderungen von außen meldet die Szene vorher als Ereignis (Regel 0.8.1), der Timer rechnet bis zum Flankenzyklus.
  *
- * NICHT modelliert: Gegentaktausgänge CHxN, Totzeit, Break/Break2, OSSI/OSSR (Pegel im Ruhezustand), OCxCE/ETR-Löschen,
+ * NICHT modelliert: Totzeit, Break/Break2, OSSI/OSSR (Pegel im Ruhezustand), OCxCE/ETR-Löschen,
  * OCxM ≥ 1000 (wiederauslösbarer Einzelpuls, kombinierte und asymmetrische PWM – wirken wie „eingefroren“),
  * Eingangsfilter ICxF und Abtasttakt CKD (Flanke wirkt sofort), TI1-XOR (CR2.TI1S), TISEL ≠ 0, Encoder, Slave-/Master-Modus und Trigger (SMCR, CR2 nur gespeichert), DMA, CKD,
  * Taktquelle außer intern, Kanäle 5/6 von TIM1 (CCR5/6 nur gespeichert, keine Pins), Reset über RCC_APBRSTRx.
@@ -185,6 +188,8 @@ export interface Stm32C031TimerModel {
   ticksToNextIrqEvent(): number;
   /** Pegel des Ausgangs OCx (Kanal 0..3), null = nicht eingeschaltet. Ohne Nachrechnen (Stand der letzten Meldung). */
   outputLevel(ch: number): boolean | null;
+  /** Pegel des Gegentaktausgangs OCxN (Kanal 0..2), null = nicht eingeschaltet oder nicht vorhanden */
+  outputLevelN(ch: number): boolean | null;
   /** Prüft nach jedem CPU-Schritt, ob ein Ereignis fällig ist (vom Simulator aufzurufen) */
   tick(): void;
   /**
@@ -220,6 +225,7 @@ export function attachStm32c031Timer(bus: Bus, cfg: TimerConfig, opt: TimerOptio
   let nextCheck = Infinity;
   const ref = [false, false, false, false];            // OCxREF für Modi außer PWM
   const outCache: Array<boolean | null> = [null, null, null, null];
+  const outCacheN: Array<boolean | null> = [null, null, null];
   const hasMoe = cfg.repetition;                       // TIM1, TIM16, TIM17 haben BDTR.MOE
 
   const clockOn = (): boolean => ((opt.rcc(cfg.rccOffset) >>> cfg.rccBit) & 1) !== 0;
@@ -255,7 +261,11 @@ export function attachStm32c031Timer(bus: Bus, cfg: TimerConfig, opt: TimerOptio
   };
   const outEnabled = (ch: number): boolean =>
     ch < nch && ((ccer >>> (ch * 4)) & 1) !== 0 && (!hasMoe || (bdtr & 0x8000) !== 0);
-  const anyOutput = (): boolean => { for (let ch = 0; ch < nch; ch++) if (outEnabled(ch) && isOutput(ch)) return true; return false; };
+  /** Kanäle mit Gegentaktausgang: TIM1 1–3, TIM16/17 1 */
+  const nchN = hasMoe ? Math.min(3, nch) : 0;
+  const outEnabledN = (ch: number): boolean => ch < nchN && ((ccer >>> (ch * 4 + 2)) & 1) !== 0 && (bdtr & 0x8000) !== 0;
+  const outActive = (ch: number): boolean => (outEnabled(ch) || outEnabledN(ch)) && isOutput(ch);
+  const anyOutput = (): boolean => { for (let ch = 0; ch < nch; ch++) if (outActive(ch)) return true; return false; };
   /** OCxREF des Kanals beim aktuellen Zählerstand */
   const refNow = (ch: number): boolean => {
     const m = ocMode(ch);
@@ -271,12 +281,21 @@ export function attachStm32c031Timer(bus: Bus, cfg: TimerConfig, opt: TimerOptio
     const pol = ((ccer >>> (ch * 4 + 1)) & 1) !== 0;
     return refNow(ch) !== pol;
   };
+  const outNowN = (ch: number): boolean | null => {
+    if (!outEnabledN(ch) || !isOutput(ch)) return null;
+    const np = ((ccer >>> (ch * 4 + 3)) & 1) !== 0;
+    return (refNow(ch) !== outEnabled(ch)) !== np;       // mit eingeschaltetem OCx das Gegenteil von OCxREF
+  };
   /** Vergleicht die Ausgänge mit dem zuletzt gemeldeten Stand und meldet eine Änderung mit dem Zyklus `at`. */
   const emitOutputs = (at: number): void => {
     let changed = false;
     for (let ch = 0; ch < 4; ch++) {
       const v = ch < nch ? outNow(ch) : null;
       if (v !== outCache[ch]) { outCache[ch] = v; changed = true; }
+    }
+    for (let ch = 0; ch < nchN; ch++) {
+      const v = outNowN(ch);
+      if (v !== outCacheN[ch]) { outCacheN[ch] = v; changed = true; }
     }
     if (changed) opt.onOutput?.(at);
   };
@@ -475,7 +494,7 @@ export function attachStm32c031Timer(bus: Bus, cfg: TimerConfig, opt: TimerOptio
     const toStep = P - pscCnt;
     let s = stepsToOverflow();
     for (let ch = 0; ch < nch; ch++) {
-      if (!outEnabled(ch) || !isOutput(ch)) continue;
+      if (!outActive(ch)) continue;
       const m = ocMode(ch);
       if (m === 0 || m === 4 || m === 5 || m > 7) continue;
       for (const v of [ccrActive[ch], ccrActive[ch] - 1]) {
@@ -538,6 +557,7 @@ export function attachStm32c031Timer(bus: Bus, cfg: TimerConfig, opt: TimerOptio
       if (m === 4) ref[ch] = false;
       else if (m === 5) ref[ch] = true;
       else if (m !== 6 && m !== 7 && outCache[ch] !== null) ref[ch] = outCache[ch] !== (((ccer >>> (ch * 4 + 1)) & 1) !== 0);
+      else if (m !== 6 && m !== 7 && ch < nchN && outCacheN[ch] !== null) ref[ch] = outCacheN[ch] !== (((ccer >>> (ch * 4 + 3)) & 1) !== 0);
     }
   };
 
@@ -643,8 +663,8 @@ export function attachStm32c031Timer(bus: Bus, cfg: TimerConfig, opt: TimerOptio
     lineUp = lineCc = false;
     nextCheck = Infinity;
     ref.fill(false);
-    const had = outCache.some((v) => v !== null);
-    outCache.fill(null);
+    const had = outCache.some((v) => v !== null) || outCacheN.some((v) => v !== null);
+    outCache.fill(null); outCacheN.fill(null);
     if (had) opt.onOutput?.(now());
   };
 
@@ -655,6 +675,7 @@ export function attachStm32c031Timer(bus: Bus, cfg: TimerConfig, opt: TimerOptio
       sync();
       return Math.min(ticksToNextIrqEvent(), clockOn() ? ticksToNextOutput() : Infinity);
     },
+    outputLevelN: (ch: number) => (ch >= 0 && ch < 3 ? outCacheN[ch] : null),
     outputLevel: (ch: number) => (ch >= 0 && ch < 4 ? outCache[ch] : null),
     hasInputs(): boolean {
       for (let ch = 0; ch < nch; ch++) if (ccSel(ch) !== 0 && ((ccer >>> (ch * 4)) & 1) !== 0) return true;

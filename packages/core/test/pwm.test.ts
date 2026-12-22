@@ -123,7 +123,7 @@ test('TIM1 braucht die Hauptfreigabe BDTR.MOE', () => {
   assert.deepEqual(m.edges, [[20, true], [23, false], [30, true]]);
 });
 
-test('Pinzuordnung aus DS13867: Beispiele und nur Kanäle ohne „N“', () => {
+test('Pinzuordnung aus DS13867: Beispiele, Gegentaktausgänge mit „n“', () => {
   const has = (pin: string, af: number, timer: string, ch: number) =>
     TIMER_PIN_ROUTES.some((r) => r.pin === pin && r.af === af && r.timer === timer && r.channel === ch);
   assert.ok(has('PB4', 1, 'TIM3', 1), 'D5');
@@ -132,7 +132,9 @@ test('Pinzuordnung aus DS13867: Beispiele und nur Kanäle ohne „N“', () => {
   assert.ok(has('PB0', 1, 'TIM3', 3), 'D10');
   assert.ok(has('PA7', 4, 'TIM14', 1), 'D11');
   assert.ok(has('PA11', 2, 'TIM1', 4));
-  assert.ok(!TIMER_PIN_ROUTES.some((r) => r.pin === 'PA2' && r.af === 2), 'PA2 AF2 ist TIM16_CH1N (nicht modelliert)');
+  for (const [pin, af, timer, ch] of [['PB0', 2, 'TIM1', 2], ['PA7', 2, 'TIM1', 1], ['PA2', 2, 'TIM16', 1]] as const) {
+    assert.equal(TIMER_PIN_ROUTES.find((r) => r.pin === pin && r.af === af && r.timer === timer && r.channel === ch)?.n, true, pin);
+  }
 });
 
 /** Vollständiger Aufbau: GPIO + alle Timer, Ausgänge verbunden. */
@@ -190,4 +192,32 @@ test('Falsche AF-Nummer: Pin wird nicht getrieben (wie Eingang); AF-Wechsel scha
   pin = m.gpio.ports().find((p) => p.port === 'B')!.pins[4];
   assert.equal(pin.driven, true);
   assert.equal(pin.level, true);
+});
+
+// ---- Gegentaktausgänge OCxN (seit 0.22.0) ----
+const N_PWM = (ccer: number, ccmr = PWM1): { at: (c: number) => void; w: (r: number, v: number) => void; n: Array<[number, boolean | null]>; tim: ReturnType<typeof attachStm32c031Timer> } => {
+  const bus = createStm32c031Bus(); let t = 0; const n: Array<[number, boolean | null]> = [];
+  const cfg = STM32C031_TIM1;
+  const tim = attachStm32c031Timer(bus, cfg, { now: () => t, raise: () => {}, rcc: (off) => (off === cfg.rccOffset ? 1 << cfg.rccBit : 0), onOutput: (c) => n.push([c, tim.outputLevelN(0)]) });
+  const w = (reg: number, v: number): void => bus.write32(cfg.base + reg, v);
+  w(TIM_REG.ARR, 9); w(TIM_REG.CCR1, 3); w(TIM_REG.CCMR1, ccmr); w(TIM_REG.CCER, ccer); w(TIM_REG.CR1, 1);
+  return { at: (c) => { t = c; tim.sync(); }, w, n, tim };
+};
+
+test('OCxN allein (CC1NE): wie OCxREF, erst mit MOE; CC1NP kehrt um; Ereignisse für die CPU', () => {
+  const m = N_PWM(4); m.at(20); assert.deepEqual(m.n, [], 'ohne MOE kein Ausgang');
+  m.w(TIM_REG.BDTR, 0x8000); m.at(31);
+  assert.deepEqual(m.n, [[20, true], [23, false], [30, true]]);
+  assert.equal(m.tim.outputLevel(0), null); assert.ok(m.tim.ticksToNextIrqEvent() <= 2);
+  const p = N_PWM(4 | 8); p.w(TIM_REG.BDTR, 0x8000); p.at(4); assert.deepEqual(p.n, [[0, false], [3, true]]);
+});
+
+test('OCx und OCxN zusammen: OCxN ist das Gegenteil von OCx', () => {
+  const m = N_PWM(1 | 4); m.w(TIM_REG.BDTR, 0x8000);
+  for (const c of [1, 5, 12, 17]) { m.at(c); assert.equal(m.tim.outputLevelN(0), !m.tim.outputLevel(0), String(c)); }
+  m.w(TIM_REG.CCER, 0); assert.equal(m.tim.outputLevelN(0), null);
+});
+
+test('Kanäle ohne Gegentaktausgang bleiben ungetrieben (TIM3, TIM1 Kanal 4)', () => {
+  const m = pwm(3); m.w(TIM_REG.CCER, 4); m.at(5); assert.equal(m.tim.outputLevelN(0), null); assert.equal(m.tim.outputLevelN(3), null);
 });

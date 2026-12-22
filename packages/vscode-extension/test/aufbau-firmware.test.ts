@@ -131,3 +131,17 @@ test('Beispiel sketches/aufbau-aktoren: Poti stellt Drehrichtung und Zeiger, LED
   sim.sceneParam(p, 0); const l = run(3500); assert.ok(l.motor.M1.rpm < -5000); assert.ok(Math.abs(l.step.SM1.deg + 90) < 0.1);
   assert.deepEqual(l.live, []);
 });
+
+test('analogWrite an D10 und D11 (Gegentaktausgänge TIM1_CH2N/CH1N): 25 % und 75 % bei 1 kHz', () => {
+  const teile = ['A', 'B'].flatMap((k) => [{ id: 'R' + k, typ: 'widerstand', eig: { ohm: 220 } }, { id: 'LED' + k, typ: 'led' }]);
+  const c = parseAufbau(JSON.stringify({ bauteile: teile, draehte: [['A', 'D10'], ['B', 'D11']].flatMap(([k, d]) => [['Platine:' + d, `R${k}:1`], [`R${k}:2`, `LED${k}:A`], [`LED${k}:K`, 'Platine:GND']]) })).config!;
+  const sim = new Simulator();
+  sim.load(new Uint8Array(readFileSync(join(import.meta.dirname, '..', '..', 'core', 'test', 'fixtures', 'pwm-d10-d11.elf'))));
+  sim.setSpeed(1); sim.setScene('aufbau', { aufbau: c }); sim.setInputs({});
+  sim.start();
+  let now = Date.now() + 1;
+  for (let t = 0; t < 300; t += 10) { now += 10; sim.tick(now, 5000); }
+  const v = sim.snapshot().scene as AufbauView, p = (n: string) => v.pins.find((x) => x.pin === n)!.pwm!;
+  assert.ok(Math.abs(p('PB0').duty - 0.25) < 0.01 && Math.abs(p('PA7').duty - 0.75) < 0.01, JSON.stringify(v.pins));
+  assert.ok(Math.abs(p('PB0').hz - 1000) < 5);
+});
