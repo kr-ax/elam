@@ -46,14 +46,40 @@ export const V_IH = 0.7 * VDD;
 export const V_HYS = 0.2;
 export const V_SW_UP = VDD / 2 + V_HYS / 2;
 export const V_SW_DN = VDD / 2 - V_HYS / 2;
-/** Zeitschritt für Kondensatoren in s (Szene „Eigener Aufbau“) */
+/** Erster Zeitschritt für Kondensatoren in s; danach passt ihn die Szene an die Kurve an (Szene „Eigener Aufbau“) */
 export const CAP_STEP = 1e-4;
+
+// TLC555 (TI SLFS043, Kennwerte bei VDD = 3 V bzw. 5 V, 25 °C, typisch)
+/** RESET unter dieser Spannung setzt zurück */
+export const T555_RESET = 1.1;
+/** kleinste Versorgungsspannung */
+export const T555_VMIN = 2;
+/** Innenwiderstände: Ausgang LOW (0,07 V bei 1 mA), Entladeschalter (0,03 V bei 1 mA) */
+export const T555_ROL = 70;
+export const T555_RDIS = 30;
+/** Ausgang HIGH: 0,15 V Abfall bei 0,3 mA (3 V) bzw. 0,2 V bei 1 mA (5 V) */
+export const t555Roh = (vdd: number): number => (vdd < 4 ? 500 : 200);
+/** Teiler aus drei gleichen Widerständen (je etwa 100 kΩ): Leerlauf ⅔ VDD, Innenwiderstand an CONT ⅔ · 100 kΩ */
+export const T555_RCONT = 200_000 / 3;
+/** Spannungen am TLC555 gegen seinen GND; null = offen */
+export interface T555In { vdd: number; reset: number | null; trig: number | null; thres: number | null; cont: number | null }
+/**
+ * Nächster Zustand des Flipflops (Funktionstabelle im Datenblatt): RESET geht vor, dann TRIG < ½ CONT (setzt), dann
+ * THRES > CONT (setzt zurück), sonst unverändert. Offener RESET gilt als LOW: Das Datenblatt verlangt einen festen Pegel.
+ */
+export function t555Next(q: boolean, u: T555In): boolean {
+  const cont = u.cont ?? (2 / 3) * u.vdd;
+  if ((u.reset ?? 0) < T555_RESET) return false;
+  if (u.trig !== null && u.trig < cont / 2) return true;
+  if (u.thres !== null && u.thres > cont) return false;
+  return q;
+}
 
 export type PartType =
   | 'widerstand' | 'led' | 'rgb-led' | 'taster' | 'schalter' | 'poti' | 'verteiler'      // 0.17.0
   | 'steckbrett' | 'ldr' | 'tmp36' | 'reed' | 'summer' | 'servo' | 'relais' | 'siebenseg' | 'ledbalken'   // 0.17.2
   | 'hc595' | 'pcf8574' | 'lcd1602'                                                        // 0.17.4
-  | 'kondensator';                                                                         // 0.22.0
+  | 'kondensator' | 'tlc555';                                                              // 0.22.0
 
 const SEG = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'];
 const BAR = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -68,18 +94,19 @@ export const PART_PINS: Readonly<Record<PartType, readonly string[]>> = {
   pcf8574: ['A0', 'A1', 'A2', 'P0', 'P1', 'P2', 'P3', 'GND', 'P4', 'P5', 'P6', 'P7', 'INT', 'SCL', 'SDA', 'VCC'],
   lcd1602: ['GND', 'VCC', 'SDA', 'SCL'],
   kondensator: ['1', '2'],
+  tlc555: ['GND', 'TRIG', 'OUT', 'RESET', 'CONT', 'THRES', 'DISCH', 'VDD'],   // DIP-8, Pin 1 … 8
 };
 export const PART_NAMES: Readonly<Record<PartType, string>> = {
   widerstand: 'Widerstand', led: 'LED', 'rgb-led': 'RGB-LED', taster: 'Taster', schalter: 'Schiebeschalter', poti: 'Poti', verteiler: 'Verteiler',
   steckbrett: 'Steckbrett', ldr: 'Lichtsensor (LDR)', tmp36: 'Temperatursensor TMP36', reed: 'Reedkontakt', summer: 'Summer',
   servo: 'Servo SG90', relais: 'Relais-Modul', siebenseg: '7-Segment-Anzeige', ledbalken: 'LED-Balken',
   hc595: 'Schieberegister 74HC595', pcf8574: 'Portexpander PCF8574', lcd1602: 'LCD 1602 (I2C)',
-  kondensator: 'Kondensator',
+  kondensator: 'Kondensator', tlc555: 'Timer TLC555',
 };
 /** alle Typen, die das Rechenmodell kennt (die Datei darf sie enthalten) */
 export const MODEL_TYPES = Object.keys(PART_PINS) as PartType[];
 /** noch ohne Bild/Bibliothekseintrag (kommt mit der Oberfläche) */
-export const HIDDEN_TYPES: readonly PartType[] = ['kondensator'];
+export const HIDDEN_TYPES: readonly PartType[] = [];
 /** Typen in der Bauteil-Bibliothek */
 export const PART_TYPES = MODEL_TYPES.filter((t) => !HIDDEN_TYPES.includes(t));
 /** Kapazität in F aus `eig.uf` (µF, Vorgabe 10 µF) */
@@ -281,6 +308,8 @@ export interface SolveInput {
   capV?: Map<string, number>;
   /** vorher gelesener Pegel je Eingang (für die Hysterese) */
   inPrev?: Map<string, boolean | null>;
+  /** nur Spannungen, LED- und Kondensatorströme rechnen (Zwischenschritte der Zeitrechnung) */
+  lite?: boolean;
 }
 
 export type NetState = 'high' | 'low' | 'mid' | 'offen' | 'kurz';
@@ -438,6 +467,9 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
   const VN = (node: string): number => V.get(gn(node)) ?? 0;
   const led = new Map<string, number>();
   for (const d of ds) led.set(d.key, on.has(d.key) ? Math.max(0, (VN(d.aNode) - VN(d.kNode) - d.vf) / LED_RS) : 0);
+  const capV = new Map<string, number>(), capI = new Map<string, number>();
+  for (const k of caps) { const u = VN(k.a) - VN(k.b); capV.set(k.id, u); capI.set(k.id, (u - k.v0) * k.G); }
+  if (inp.lite) return { v, state, led, pinCurrent: new Map(), external: new Map(), pinVoltage: new Map(), wireCurrent: [], capV, capI, partCurrent: new Map(), ledOn: on };
   const pinCurrent = new Map<string, number>();
   for (const s of srcs) if (s.pin) pinCurrent.set(s.pin, (s.V - (short.has(gn(s.node)) ? 0 : VN(s.node))) * s.G);
   const external = new Map<string, boolean | null>();
@@ -456,12 +488,7 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
   for (const e of elems) { const i = (VN(e.a) - VN(e.b)) * e.G; addInj(e.a, -i); addInj(e.b, i); }
   for (const s of srcs) if (!short.has(gn(s.node))) addInj(s.node, (s.V - VN(s.node)) * s.G);
   for (const d of ds) { const i = led.get(d.key)!; if (i > 0) { addInj(d.aNode, -i); addInj(d.kNode, i); } }
-  const capV = new Map<string, number>(), capI = new Map<string, number>();
-  for (const k of caps) {
-    const u = VN(k.a) - VN(k.b), i = (u - k.v0) * k.G;
-    capV.set(k.id, u); capI.set(k.id, i);
-    addInj(k.a, -i); addInj(k.b, i);
-  }
+  for (const k of caps) { const i = capI.get(k.id)!; addInj(k.a, -i); addInj(k.b, i); }
   if (!caps.length) for (const p of c.config.bauteile) if (p.typ === 'kondensator') {
     // ohne Zeitschritt offen: Spannung aus den Netzen, sonst bleibt der alte Stand
     const a = NN(p.id + ':1'), b = NN(p.id + ':2');
@@ -649,9 +676,14 @@ export function checkAufbau(c: Circuit): Problem[] {
     if (p.typ === 'servo') needs(p, 'V+', 'GND', 'der Servo', true);
     if (p.typ === 'relais') needs(p, '+', '-', 'das Relais-Modul', true);
     if (p.typ === 'lcd1602') needs(p, 'VCC', 'GND', 'die Anzeige', true);
+    if (p.typ === 'tlc555') {
+      needs(p, 'VDD', 'GND', 'der Timer TLC555');
+      const o = mcuIn(net(p, 'OUT'));
+      if (v5 !== null && net(p, 'VDD') === v5 && o.length) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${o.join('/')} – besser 3,3 V verwenden.`, part: p.id, fix: 'VDD an 3V3 statt an 5V anschließen.' });
+    }
     if (p.typ === 'hc595' || p.typ === 'pcf8574') needs(p, 'VCC', 'GND', `der Baustein ${p.typ === 'hc595' ? '74HC595' : 'PCF8574'}`);
     // offene Eingänge an Bausteinen
-    const inputs = p.typ === 'hc595' ? ['DS', 'SHCP', 'STCP', 'OE', 'MR'] : p.typ === 'pcf8574' ? ['A0', 'A1', 'A2', 'SDA', 'SCL'] : p.typ === 'lcd1602' ? [] : [];
+    const inputs = p.typ === 'hc595' ? ['DS', 'SHCP', 'STCP', 'OE', 'MR'] : p.typ === 'pcf8574' ? ['A0', 'A1', 'A2', 'SDA', 'SCL'] : p.typ === 'tlc555' ? ['TRIG', 'THRES', 'RESET'] : [];
     for (const q of inputs) {
       const n = net(p, q);
       if (partsIn(n).length <= 1 && !mcuIn(n).length && n !== gnd && n !== v33 && n !== v5) out.push({ level: 'warnung', text: `${p.id}: Eingang ${q} ist nicht angeschlossen.`, part: p.id, fix: `${q} mit einem Pin des Controllers, mit GND oder mit 3V3 verbinden.` });

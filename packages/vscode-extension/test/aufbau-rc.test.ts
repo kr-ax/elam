@@ -18,9 +18,9 @@ const rc = (uf: number): AufbauConfig => cfg({
   draehte: [['Platine:PA0', 'R1:1'], ['R1:2', 'C1:1'], ['C1:2', 'Platine:GND'], ['C1:1', 'Platine:PA1']],
 });
 
-test('Kondensator: Datei, nicht in der Bibliothek, Prüfung ohne Befund', () => {
+test('Kondensator: Datei, in der Bibliothek, Prüfung ohne Befund', () => {
   const c = buildCircuit(rc(1));
-  assert.ok(!PART_TYPES.includes('kondensator'));
+  assert.ok(PART_TYPES.includes('kondensator'));
   assert.deepEqual(checkAufbau(c), []);
 });
 
@@ -78,7 +78,7 @@ test('Szene: Kondensator lädt in Simulationszeit, Eingang schaltet bei ≈ 1,75
   assert.equal(drives.at(-1)?.[1], false);
   assert.ok(sc.due - now <= CAP_STEP * clockHz + 1, 'nächster Rechenschritt geplant');
   let warned = false;
-  const end = 0.1 * clockHz;
+  const end = 0.2 * clockHz;
   while (now < end && sc.due < Infinity) {
     now = Math.min(end, sc.due); sc.tick();
     if (!warned && now > 0.004 * clockHz) warned = sc.view().live.some((p) => p.pin === 'PA1' && /länger zwischen/.test(p.text));
@@ -88,7 +88,7 @@ test('Szene: Kondensator lädt in Simulationszeit, Eingang schaltet bei ≈ 1,75
   const t = rise![0] / clockHz, tExp = -0.01 * Math.log(1 - V_SW_UP / 3.3);   // ≈ 7,6 ms
   near(t, tExp, 3 * CAP_STEP, 'Schaltzeit');
   assert.ok(warned, 'Warnung bei langem Zwischenbereich');
-  near(sc.analogVoltage('PA1', now), 3.3 * (1 - Math.exp(-10)), 0.01, 'ADC nach 10 τ');
+  near(sc.analogVoltage('PA1', now), 3.3, 0.01, 'ADC nach 20 τ');
   assert.equal(sc.due, Infinity, 'eingeschwungen: keine weiteren Schritte');
 });
 
@@ -114,4 +114,19 @@ test('Stufe 2: Verlauf für Messspitzen folgt der Ladekurve, wird einmal abgehol
   assert.equal(sc.view().trace.length, 0, 'Verlauf nur einmal');
   sc.reset();
   assert.notEqual(sc.view().traceEpoch, a.traceEpoch, 'Neustart = neue Epoche');
+});
+
+test('Stufe 3: Pin wechselt nach langer Ruhe → Ladekurve beginnt erst jetzt; große Zeitkonstante läuft durch', () => {
+  const clockHz = 48e6;
+  let now = 0, hoch = false;
+  const pins = (ps: readonly string[]): PinConfig[] => ps.map((p) => (p === 'PA0'
+    ? { mode: 'output', pull: 'none', driven: true, level: hoch } : { mode: 'input', pull: 'none', driven: false, level: false }) as PinConfig);
+  const sc = new AufbauScene({ clockHz, config: rc(1000), pins });   // τ = 10 s
+  sc.attach({ drive: () => {}, now: () => now });
+  sc.reset();
+  const bis = (t: number): void => { while (now < t * clockHz) { now = Math.min(t * clockHz, sc.due); sc.tick(); } };
+  bis(1); hoch = true; sc.ioChanged();
+  near(sc.analogVoltage('PA1', now), 0, 0.001, 'noch leer');
+  bis(11.04); near(sc.analogVoltage('PA1', now), 3.3 * (1 - Math.exp(-1)), 0.01, 'nach τ');
+  bis(120); near(sc.analogVoltage('PA1', now), 3.3, 0.01, 'voll');
 });

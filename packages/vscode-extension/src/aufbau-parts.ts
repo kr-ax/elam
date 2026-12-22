@@ -10,7 +10,7 @@
  * (Relais-LED/Lampe), `ae-lcd` (Textzeilen data-row), `ae-val` (Wertanzeige, z. B. Temperatur).
  * Entwurf: Projekt-Docs `claude/steckbrett/p2-bauteile.py`.
  */
-import { normColor, PART_PINS, BB_COLS, type AufbauPart, type PartType } from './scenes/aufbau-model.ts';
+import { normColor, capFarad, PART_PINS, BB_COLS, type AufbauPart, type PartType } from './scenes/aufbau-model.ts';
 
 export interface Art { svg: string; w: number; h: number; pins: Record<string, [number, number]>; scale: number;
   /** sichtbare Ausdehnung, falls größer als 0 … w × 0 … h (Beschriftung der Beine) – für Name, Wertanzeige, Auswahl */
@@ -219,24 +219,45 @@ function ledbar(): Art {
   return { svg: s, w: 124, h: 60, pins, scale: 1.5 };
 }
 
-/** DIP-16 (Draufsicht, Kerbe links): Pin 1 unten links, 1 … 8 unten nach rechts, 9 … 16 oben nach links */
-function dip16(name: string, pinNames: readonly string[]): Art {
+/**
+ * DIP-Gehäuse (Draufsicht, Kerbe links): Pin 1 unten links, unten nach rechts, oben zurück nach links.
+ * `tall`: Pinnamen senkrecht (lange Namen beim TLC555)
+ */
+function dip(name: string, pinNames: readonly string[], tall = false): Art {
+  const n = pinNames.length / 2, w = 4 + (n - 1) * 12;
   let s = '';
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < n; i++) {
     s += `<rect x="${4 + i * 12 - 2}" y="34" width="4" height="8" fill="url(#ae-lead)"/><rect x="${4 + i * 12 - 2}" y="-6" width="4" height="8" fill="url(#ae-lead)"/>`;
   }
-  s += '<rect x="-4" y="1" width="100" height="34" rx="2" fill="#1f2226"/><rect x="-4" y="1" width="100" height="34" rx="2" fill="url(#ae-shade)" opacity=".5"/>';
+  s += `<rect x="-4" y="1" width="${w + 12}" height="34" rx="2" fill="#1f2226"/><rect x="-4" y="1" width="${w + 12}" height="34" rx="2" fill="url(#ae-shade)" opacity=".5"/>`;
   s += '<path d="M-4,12 A6,6 0 0 1 -4,24 Z" fill="#0d0e10"/><circle cx="3" cy="29" r="1.8" fill="#34383e"/>';
-  s += `<text x="46" y="21" font-size="9" fill="#c8ccd1" text-anchor="middle" font-weight="700">${name}</text>`;
+  s += `<text x="${(w + 4) / 2}" y="21" font-size="9" fill="#c8ccd1" text-anchor="middle" font-weight="700">${name}</text>`;
   const pins: Record<string, [number, number]> = {};
-  pinNames.forEach((n, k) => {
-    const bottom = k < 8;
-    const x = bottom ? 4 + k * 12 : 4 + (15 - k) * 12;
+  pinNames.forEach((pn, k) => {
+    const bottom = k < n;
+    const x = bottom ? 4 + k * 12 : 4 + (2 * n - 1 - k) * 12;
     const y = bottom ? 42 : -6;
-    pins[n] = [x, y];
-    s += pinLabel(x, bottom ? 50 : -10, n.replace('VCC', 'VCC').replace('GND', 'GND'), 4.6);
+    pins[pn] = [x, y];
+    s += tall ? `<text transform="translate(${x + 7.2},${bottom ? 45 : -9}) rotate(-90)" font-size="4.8" fill="#9aa7bd" text-anchor="${bottom ? 'end' : 'start'}">${pn}</text>` : pinLabel(x, bottom ? 50 : -10, pn, 4.6);
   });
-  return { svg: s, w: 92, h: 42, pins, scale: 1.5, ext: [-6, -17, 98, 53] };   // Reihenabstand 36 Einheiten = 54 px = 3 Raster
+  return { svg: s, w: w + 4, h: 42, pins, scale: 1.5, ext: tall ? [-6, -27, w + 10, 63] : [-6, -17, w + 10, 53] };   // Reihenabstand 36 Einheiten = 54 px = 3 Raster
+}
+
+/** Kondensator: ab 1 µF Elko (Pin 1 = +, heller Streifen = −), darunter Keramik; Beine im Abstand 1 Raster */
+function capacitor(uf: number): Art {
+  let s = leadv(14, 44, 64) + leadv(26, 44, 64);
+  const t = fmtUf(uf);
+  if (uf >= 1) {
+    s += '<path d="M4,7 A16,4 0 0 1 36,7 V43 A16,4 0 0 1 4,43 Z" fill="#26407a"/><path d="M27,10.4 C31,9.8 34,8.8 36,7 V43 C34,44.8 31,45.8 27,46.4 Z" fill="#c9d3e6"/>';
+    s += '<path d="M4,7 A16,4 0 0 1 36,7 V43 A16,4 0 0 1 4,43 Z" fill="url(#ae-shadev)" opacity=".45"/><ellipse cx="20" cy="7" rx="16" ry="4" fill="#c3c8cf"/><path d="M13,7 H27 M20,4.6 V9.4" stroke="#8b929c" stroke-width=".8"/>';
+    s += [18, 28, 38].map((y) => `<rect x="29.5" y="${y}" width="4" height="1.6" fill="#26407a"/>`).join('');
+    s += `<text transform="translate(18.4,28) rotate(-90)" font-size="7.4" fill="#e8edf7" text-anchor="middle" font-weight="700">${t}</text>`;
+    s += pinLabel(8, 60, '+', 9);
+  } else {
+    s += '<path d="M14,46 C14,40 9,38 8,31 A12.5,12.5 0 1 1 32,31 C31,38 26,40 26,46 Z" fill="#c98a3a"/><path d="M14,46 C14,40 9,38 8,31 A12.5,12.5 0 1 1 32,31 C31,38 26,40 26,46 Z" fill="url(#ae-shadev)" opacity=".45"/>';
+    s += `<text x="20" y="31" font-size="6.2" fill="#3a2408" text-anchor="middle" font-weight="700">${t}</text>`;
+  }
+  return { svg: s, w: 40, h: 64, pins: { '1': [14, 64], '2': [26, 64] }, scale: 1.5 };
 }
 
 function lcd(): Art {
@@ -268,11 +289,11 @@ export function artFor(p: AufbauPart): Art {
     case 'relais': return relay();
     case 'siebenseg': return seg7(normColor(p.eig.farbe));
     case 'ledbalken': return ledbar();
-    case 'hc595': return dip16('74HC595', PART_PINS.hc595);
-    case 'pcf8574': return dip16('PCF8574', PART_PINS.pcf8574);
+    case 'hc595': return dip('74HC595', PART_PINS.hc595);
+    case 'pcf8574': return dip('PCF8574', PART_PINS.pcf8574);
     case 'lcd1602': return lcd();
-    // Platzhalter bis zur Oberfläche (0.22, Stufe 2): Schaltzeichen
-    case 'kondensator': return { svg: leadh(12, 0, 36) + leadh(12, 44, 80) + '<path d="M36,2 V22 M44,2 V22" stroke="#ddd" stroke-width="3"/>', w: 80, h: 24, pins: { '1': [0, 12], '2': [80, 12] }, scale: 0.9 };
+    case 'kondensator': return capacitor(capFarad(p) * 1e6);
+    case 'tlc555': return dip('TLC555', PART_PINS.tlc555, true);
   }
 }
 
@@ -286,6 +307,10 @@ export function fmtOhm(o: number): string {
   if (o >= 1e6) return (o / 1e6).toString().replace('.', ',') + ' MΩ';
   if (o >= 1e3) return (o / 1e3).toString().replace('.', ',') + ' kΩ';
   return o + ' Ω';
+}
+export function fmtUf(uf: number): string {
+  const r = (x: number): string => String(Number(x.toPrecision(3))).replace('.', ',');
+  return uf >= 1 ? r(uf) + ' µF' : uf >= 1e-3 ? r(uf * 1e3) + ' nF' : r(uf * 1e6) + ' pF';
 }
 export function partLabel(p: AufbauPart): string {
   switch (p.typ) {
@@ -305,6 +330,8 @@ export function partLabel(p: AufbauPart): string {
     case 'ledbalken': return `${p.id} LED-Balken`;
     case 'hc595': return `${p.id} 74HC595`;
     case 'pcf8574': return `${p.id} PCF8574`;
+    case 'kondensator': return `${p.id} ${fmtUf(capFarad(p) * 1e6)}`;
+    case 'tlc555': return `${p.id} TLC555`;
     case 'lcd1602': return `${p.id} LCD 1602`;
     default: return p.id;
   }

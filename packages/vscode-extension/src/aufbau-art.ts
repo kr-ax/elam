@@ -291,12 +291,12 @@ export function renderAufbau(cfg: AufbauConfig): AufbauRender {
 /** Bibliothek für den Editor: je Typ Zeichnung, Größe auf der Fläche und Anschlüsse */
 export interface LibEntry { typ: PartType; name: string; group: string; svg: string; w: number; h: number; scale: number; pins: Record<string, [number, number]> }
 const GROUPS: Array<[string, PartType[]]> = [
-  ['Grundlagen', ['widerstand', 'led', 'rgb-led', 'taster', 'schalter', 'poti']],
+  ['Grundlagen', ['widerstand', 'led', 'rgb-led', 'taster', 'schalter', 'poti', 'kondensator']],
   ['Versorgung', ['verteiler', 'steckbrett']],
   ['Sensoren', ['ldr', 'tmp36', 'reed']],
   ['Aktoren', ['summer', 'servo', 'relais']],
   ['Anzeigen', ['siebenseg', 'ledbalken']],
-  ['Bausteine', ['hc595', 'pcf8574', 'lcd1602']],
+  ['Bausteine', ['tlc555', 'hc595', 'pcf8574', 'lcd1602']],
 ];
 export function library(): LibEntry[] {
   const out: LibEntry[] = [];

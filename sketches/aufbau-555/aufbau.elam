@@ -1,0 +1,33 @@
+{
+  "elam": 2,
+  "titel": "Takt mit dem Timer TLC555",
+  "aufgabe": "Der Timer TLC555 erzeugt einen Takt. Der Sketch misst mit pulseIn die Zeiten f\u00fcr HIGH und LOW und gibt Frequenz und Tastgrad auf der Konsole aus.",
+  "bauteile": [
+    {"id": "IC1", "typ": "tlc555", "x": 750, "y": 441, "bez": [-71, 80]},
+    {"id": "R1", "typ": "widerstand", "x": 684, "y": 349.2, "eig": {"ohm": 1000}},
+    {"id": "R2", "typ": "widerstand", "x": 774, "y": 313.2, "eig": {"ohm": 47000}},
+    {"id": "C1", "typ": "kondensator", "x": 861, "y": 426, "eig": {"uf": 10}},
+    {"id": "R3", "typ": "widerstand", "x": 936, "y": 583.2, "eig": {"ohm": 220}},
+    {"id": "LED1", "typ": "led", "x": 1005, "y": 471, "eig": {"farbe": "gruen"}},
+    {"id": "V1", "typ": "verteiler", "x": 44, "y": 688, "eig": {"laenge": 1026}}
+  ],
+  "draehte": [
+    ["Platine:CN10-20", "V1:-", "schwarz", [[612, 432]]],
+    ["Platine:CN7-16", "V1:+", "rot", [[90, 396]]],
+    ["V1:+", "R1:1", "rot", [[648, 360]]],
+    ["R1:1", "IC1:VDD", "rot", [[684, 414], [756, 414]]],
+    ["IC1:RESET", "V1:+", "rot"],
+    ["IC1:GND", "V1:-", "schwarz"],
+    ["R1:2", "R2:1", "blau", [[774, 360]]],
+    ["R2:1", "IC1:DISCH", "blau"],
+    ["R2:2", "IC1:THRES", "orange", [[846, 396], [792, 396]]],
+    ["IC1:TRIG", "IC1:THRES", "orange", [[774, 522], [846, 522], [846, 396], [792, 396]]],
+    ["R2:2", "C1:1", "orange", [[864, 324], [864, 540], [882, 540]]],
+    ["C1:2", "V1:-", "schwarz"],
+    ["IC1:OUT", "Platine:CN10-18", "gruen", [[792, 558], [630, 558], [630, 414]]],
+    ["IC1:OUT", "R3:1", "gruen", [[792, 594]]],
+    ["R3:2", "LED1:A", "gruen", [[1026, 594]]],
+    ["LED1:K", "V1:-", "schwarz"]
+  ],
+  "texte": []
+}

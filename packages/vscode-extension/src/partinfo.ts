@@ -485,23 +485,55 @@ void loop() {
   },
   kondensator: {
     kurz: 'Ein Kondensator speichert Ladung. Seine Spannung ändert sich nicht sprunghaft, sondern lädt und entlädt sich über einen Widerstand.',
-    pins: [['1', 'Anschluss 1'], ['2', 'Anschluss 2']],
-    daten: ['Kapazität in Mikrofarad (µF)', 'Zeitkonstante τ = R · C: nach τ ist der Kondensator auf etwa 63 % geladen, nach 5 τ fast voll'],
-    funktion: ['Über einen Widerstand an eine Spannung gelegt, steigt die Kondensatorspannung nach einer e-Funktion an (RC-Glied).'],
-    anschluss: ['RC-Glied: Ausgang → Widerstand → Kondensator → GND; die Spannung am Kondensator mit analogRead messen.'],
-    elam: ['ELAM rechnet die Lade- und Entladekurve mit einem festen Zeitschritt von 0,1 ms.'],
-    code: `const uint32_t AUS = D7;   // D7 → 10 kΩ → Kondensator → GND
-const uint32_t MESS = A0;  // A0 an den Kondensator
+    pins: [['1', 'Anschluss 1, beim Elko + (langes Bein) – an die höhere Spannung'], ['2', 'Anschluss 2, beim Elko − (heller Streifen)']],
+    daten: ['Kapazität in Farad: 1 µF = 1000 nF = 1 000 000 pF', 'Elektrolytkondensator (Elko, ab 1 µF): gepolt; Keramikkondensator: beliebig einbauen', 'Zeitkonstante τ = R · C: nach τ ist der Kondensator auf etwa 63 % geladen, nach 5 τ fast voll'],
+    funktion: ['Über einen Widerstand an eine Spannung gelegt, steigt die Kondensatorspannung nach einer e-Funktion an: u(t) = U · (1 − e^(−t/τ)) (RC-Glied).', 'Beim Entladen über den Widerstand gilt u(t) = U · e^(−t/τ).'],
+    anschluss: ['RC-Glied: Ausgang → Widerstand → Kondensator → GND; die Spannung am Kondensator mit analogRead messen.', 'Nie ohne Widerstand an einen Ausgang legen: Der Ladestrom überlastet den Pin.'],
+    elam: ['Kapazität beim Bearbeiten im Kontextmenü (Rechtsklick) wählen, 1 nF bis 1000 µF.', 'Im Lauf mit Rechtsklick auf die Leitung eine Messspitze setzen: Die Ladekurve steht unter „Signale“.', 'Ein verpolter Elko wird in der Prüfung gemeldet.'],
+    code: `const uint32_t AUS = D7;        // D7 → 10 kΩ → + Kondensator (10 µF) → GND
+const uint32_t MESS = A0;       // A0 an + des Kondensators
 
 void setup() {
-  Serial.begin(115200);
+  Serial.begin(9600);
   pinMode(AUS, OUTPUT);
-  digitalWrite(AUS, HIGH);  // laden
 }
 
 void loop() {
+  digitalWrite(AUS, HIGH);      // laden, tau = 10 kΩ · 10 µF = 0,1 s
+  delay(100);                   // nach tau: etwa 63 % von 1023
+  Serial.print("nach tau: ");
   Serial.println(analogRead(MESS));
-  delay(20);
+  delay(900);
+  digitalWrite(AUS, LOW);       // entladen
+  delay(1000);
+}
+`,
+  },
+  tlc555: {
+    kurz: 'Der TLC555 ist ein Timer-Baustein. Mit Widerständen und einem Kondensator erzeugt er Takte oder einzelne Pulse.',
+    pins: [['GND', 'Pin 1: Masse'], ['TRIG', 'Pin 2: Trigger – unter ⅓ VDD wird OUT HIGH'], ['OUT', 'Pin 3: Ausgang'], ['RESET', 'Pin 4: LOW setzt OUT auf LOW; unbenutzt an VDD'],
+      ['CONT', 'Pin 5: Steuerspannung (⅔ VDD); unbenutzt offen oder mit 10 nF an GND'], ['THRES', 'Pin 6: Schwelle – über ⅔ VDD wird OUT LOW'], ['DISCH', 'Pin 7: Entladeschalter, bei OUT = LOW nach GND durchgeschaltet'], ['VDD', 'Pin 8: Versorgung 2 … 15 V – hier an 3V3']],
+    daten: ['Versorgung 2 … 15 V; an 3V3 passt der Ausgang direkt zum Controller', 'Schaltschwellen ⅓ VDD und ⅔ VDD (1,1 V und 2,2 V an 3,3 V)', 'Ausgang bei 3 V: LOW etwa 0,07 V bei 1 mA, HIGH etwa 0,15 V unter VDD bei 0,3 mA', 'RESET schaltet bei etwa 1,1 V', 'Datenblatt: Texas Instruments SLFS043'],
+    funktion: ['Zwei Komparatoren vergleichen TRIG mit ⅓ VDD und THRES mit ⅔ VDD. Sie setzen ein Flipflop und setzen es zurück. Das Flipflop steuert OUT und den Entladeschalter an DISCH.',
+      'Astabil (Takt): Der Kondensator pendelt zwischen ⅓ und ⅔ VDD. f ≈ 1,44 / ((R1 + 2 · R2) · C), Tastgrad = (R1 + R2) / (R1 + 2 · R2).',
+      'Monostabil (ein Puls je Trigger): t ≈ 1,1 · R · C.'],
+    anschluss: ['Immer: VDD an 3V3, GND an GND, RESET an VDD.', 'Astabil: VDD → R1 → DISCH → R2 → THRES und TRIG → Kondensator → GND. R1 mindestens 1 kΩ.', 'Monostabil: VDD → R → THRES und DISCH → Kondensator → GND; Taster von TRIG nach GND und 10 kΩ von TRIG nach VDD.', 'Zum Messen mit pulseIn einen Pin mit Nummer 0 … 7 nehmen, z. B. D6 (PB5). An D7 (PA15) misst pulseIn mit STM32duino falsch.'],
+    elam: ['Die Betriebsart ergibt sich nur aus der Verdrahtung.', 'Im Lauf eine Messspitze an den Kondensator setzen: Unter „Signale“ sieht man die Kurve zwischen 1,1 V und 2,2 V.', 'Bei Frequenzen über etwa 2 kHz kann die Simulation langsamer als in Echtzeit laufen.'],
+    code: `const uint32_t TAKT = D6;       // Ausgang OUT des TLC555
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TAKT, INPUT);
+}
+
+void loop() {
+  unsigned long tHigh = pulseIn(TAKT, HIGH, 3000000);   // in µs, wartet höchstens 3 s
+  unsigned long tLow = pulseIn(TAKT, LOW, 3000000);
+  if (tHigh > 0 && tLow > 0) {
+    Serial.print("f = ");
+    Serial.print(1000000.0 / (tHigh + tLow));
+    Serial.println(" Hz");
+  }
 }
 `,
   },
@@ -526,9 +558,11 @@ export function partInfoSvg(typ: PartType): string {
     const tx = left ? x - 6 : x, ty = below ? y + 14 : y - 6;
     return dot + `<text x="${tx}" y="${ty}" font-size="9" font-weight="700" text-anchor="${left ? 'end' : 'middle'}" fill="currentColor">${esc(n)}</text>`;
   }).join('');
-  const pad = dense ? 30 : 22;
+  const pad = dense ? (ent.some(([n]) => n.length > 4) ? 42 : 30) : 22;
+  // senkrechte Pinnamen der Zeichnung (TLC555) stehen hier schon groß daneben
+  const svg = a.svg.replace(/<text transform="[^"]*rotate\(-90\)" font-size="4\.8"[^>]*>[^<]*<\/text>/g, '');
   const x0 = Math.min(0, ...xs) - 30, y0 = Math.min(0, ...ys) - pad, x1 = Math.max(a.w, ...xs) + 30, y1 = Math.max(a.h, ...ys) + pad + 4;
-  return `<svg class="pi-img" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="${esc(PART_NAMES[typ])} mit Anschlüssen">${a.svg}${labels}</svg>`;
+  return `<svg class="pi-img" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="${esc(PART_NAMES[typ])} mit Anschlüssen">${svg}${labels}</svg>`;
 }
 
 /** Inhalt der Beschreibung (Überschrift und Abschnitte); `pre` = Vorsilbe für die IDs der Knöpfe (seit 0.18.2 auch im ELAM-Fenster) */

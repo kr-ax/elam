@@ -17,7 +17,8 @@
  * als Push-Pull-Quellen (50 Ω), wenn versorgt und OE = LOW. PCF8574 (Adresse 0x20 + A2 A1 A0) und LCD 1602 mit
  * I2C-Modul (PCF8574 auf dem Modul, Adresse 0x27, `eig.adresse`) hängen am I2C1-Modell, wenn SDA/SCL an I2C-Pins des
  * Controllers liegen und der Baustein versorgt ist. PCF8574-Ausgänge: 0 = kräftig LOW (20 Ω), 1 = schwach HIGH
- * (≈ 100 µA, als 33 kΩ). LCD: HD44780 im 4-Bit-Betrieb (P0 RS, P1 RW, P2 E, P3 Licht, P4 … P7 D4 … D7).
+ * (≈ 100 µA, als 33 kΩ). TLC555 (seit 0.22.0): Komparatoren, Flipflop, Ausgang und Entladeschalter nach Datenblatt; die
+ * Betriebsart ergibt sich nur aus der Verdrahtung. LCD: HD44780 im 4-Bit-Betrieb (P0 RS, P1 RW, P2 E, P3 Licht, P4 … P7 D4 … D7).
  *
  * Anzeige: Netzzustände, Strom je Draht, LED-Helligkeit (Zeitanteil seit dem letzten Bild), PWM je Port-Pin,
  * Servo-Winkel, Summer-Frequenz, Relais, Zustände der Bausteine, LCD-Text, Laufzeit-Hinweise.
@@ -27,7 +28,8 @@ import type { Stm32C031I2cModel, I2cDevice } from '@m0plus/core';
 import {
   buildCircuit, checkAufbau, solve, pinLabel, partNode, num, I2C_SDA, I2C_SCL, I_MAX_PIN, VDD,
   type AufbauConfig, type AufbauPart, type Circuit, type ExtraSource, type McuPinState, type NetState, type Problem, type SolveResult,
-  CAP_STEP, capFarad, V_IL, V_IH, type SolveInput,
+  CAP_STEP, V_IL, V_IH, V_SW_UP, V_SW_DN, type SolveInput,
+  t555Next, t555Roh, T555_RCONT, T555_RDIS, T555_RESET, T555_ROL, type T555In,
 } from './aufbau-model.ts';
 const fmtV = (x: number): string => x.toFixed(2).replace('.', ',');
 
@@ -86,6 +88,11 @@ export interface AufbauView {
 /** Messspitzen-Aufzeichnung: neuer Punkt erst ab dieser Änderung (V) */
 export const TRACE_DV = 0.02;
 const TRACE_MAX = 60000;
+/** Zeitrechnung der Kondensatoren: größter Schritt (s), Fehlergrenze je Schritt (V), „eingeschwungen“ unter … V je größtem Schritt */
+const CAP_MAX = 0.02;
+const CAP_TOL = 0.015;
+const CAP_STILL = 1e-5;
+interface CapStep { h: number; capV: Map<string, number>; v: Array<number | null>; err: number; dv: number; ledOn: Set<string> }
 
 interface PwmTrack { lastRise: number; lastFall: number; period: number; high: number }
 
@@ -173,6 +180,14 @@ export class AufbauScene implements SimScene {
   private capV = new Map<string, number>();
   private capT = 0;
   private capDue = Infinity;
+  /** Schrittweite der Zeitrechnung in s (passt sich an), Eingaben seit capT und Netzspannungen bei capT */
+  private capH = CAP_STEP;
+  private capInp: SolveInput | null = null;
+  private capNet: Array<number | null> = [];
+  /** vorausgerechneter nächster Schritt ab capT; gilt, solange sich an den Eingaben nichts ändert */
+  private ahead: CapStep | null = null;
+  // TLC555 (seit 0.22.0): Flipflop, zugleich Ausgang und (umgekehrt) Entladeschalter; Takt am Ausgang für den Summer
+  private t555 = new Map<string, { q: boolean; pwm: PwmTrack }>();
   private queueDue = Infinity;
   // Spannungsverlauf aller Netze für Messspitzen (seit 0.22.0)
   private trace: number[] = [];
@@ -197,6 +212,7 @@ export class AufbauScene implements SimScene {
     this.watchPins = [...this.circuit.mcuPins];
     for (const p of this.cfg.bauteile) {
       if (p.typ === 'hc595') this.sr.set(p.id, { shift: 0, out: 0, prevSh: false, prevSt: false });
+      if (p.typ === 'tlc555') this.t555.set(p.id, { q: false, pwm: { lastRise: -1, lastFall: -1, period: 0, high: 0 } });
       if (p.typ === 'pcf8574') {
         const st = { latch: 0xff, attached: false, dev: null as unknown as I2cDevice };
         st.dev = { address: 0x20, write: (b) => { st.latch = b & 0xff; this.update(); return true; }, read: () => { this.update(); return this.pcfPins(p); } };
@@ -230,6 +246,7 @@ export class AufbauScene implements SimScene {
     }
     this.closed.set('B1', false);
     for (const s of this.sr.values()) { s.shift = 0; s.out = 0; s.prevSh = false; s.prevSt = false; }
+    for (const s of this.t555.values()) { s.q = false; s.pwm = { lastRise: -1, lastFall: -1, period: 0, high: 0 }; }
     for (const s of this.pcf.values()) s.latch = 0xff;
     for (const s of this.lcd.values()) { s.latch = 0xff; s.hd.reset(); }
   }
@@ -248,6 +265,7 @@ export class AufbauScene implements SimScene {
     const now = this.io ? this.io.now() : 0;
     this.ledSince = now; this.viewSince = now;
     this.capV.clear(); this.capT = now; this.capDue = Infinity; this.midSince.clear();
+    this.capH = CAP_STEP; this.capInp = null; this.capNet = []; this.ahead = null;
     this.trace = []; this.traceLast = []; this.traceEpoch++;
     this.queueDue = Infinity; this.setDue();
     this.update();
@@ -264,12 +282,12 @@ export class AufbauScene implements SimScene {
         this.trace.push(Math.round(t), n, x === null ? -1 : Math.round(x * 1000) / 1000);
       }
     }
-    if (this.trace.length > TRACE_MAX * 3) this.trace.splice(0, this.trace.length - TRACE_MAX * 3);
+    if (this.trace.length > TRACE_MAX * 4) this.trace.splice(0, this.trace.length - TRACE_MAX * 3);   // in Blöcken kürzen
   }
-  private netV(r: SolveResult, node: string): number | null { const n = this.circuit.netOf.get(node); return n === undefined ? null : r.v[n]; }
-  private hi(r: SolveResult, node: string): boolean { return (this.netV(r, node) ?? 0) >= VDD / 2; }
+  private netV(r: Pick<SolveResult, 'v'>, node: string): number | null { const n = this.circuit.netOf.get(node); return n === undefined ? null : r.v[n]; }
+  private hi(r: Pick<SolveResult, 'v'>, node: string): boolean { return (this.netV(r, node) ?? 0) >= VDD / 2; }
   /** Baustein versorgt? (VCC ≥ 2 V, GND bei 0 V) */
-  private powered(r: SolveResult, p: AufbauPart, vcc = 'VCC', gnd = 'GND'): number | null {
+  private powered(r: Pick<SolveResult, 'v'>, p: AufbauPart, vcc = 'VCC', gnd = 'GND'): number | null {
     const v = this.netV(r, this.node(p, vcc)), g = this.netV(r, this.node(p, gnd));
     return v !== null && g !== null && v - g >= 2 && Math.abs(g) < 0.5 ? v : null;
   }
@@ -282,7 +300,7 @@ export class AufbauScene implements SimScene {
   }
 
   /** Ausgänge der Bausteine als zusätzliche Quellen */
-  private extras(r: SolveResult | null): ExtraSource[] {
+  private extras(r: Pick<SolveResult, 'v'> | null): ExtraSource[] {
     const out: ExtraSource[] = [];
     if (!r) return out;
     for (const p of this.cfg.bauteile) {
@@ -293,6 +311,14 @@ export class AufbauScene implements SimScene {
         for (let i = 0; i < 8; i++) out.push({ node: this.node(p, 'Q' + i), V: (s.out >> i) & 1 ? vcc : 0, G: 1 / 50 });
         out.push({ node: this.node(p, 'Q7S'), V: (s.shift >> 7) & 1 ? vcc : 0, G: 1 / 50 });
       }
+      if (p.typ === 'tlc555') {
+        const vdd = this.powered(r, p, 'VDD');
+        if (vdd === null) continue;
+        const q = this.t555.get(p.id)!.q;
+        out.push({ node: this.node(p, 'CONT'), V: (2 / 3) * vdd, G: 1 / T555_RCONT });
+        out.push({ node: this.node(p, 'OUT'), V: q ? vdd : 0, G: 1 / (q ? t555Roh(vdd) : T555_ROL) });
+        if (!q) out.push({ node: this.node(p, 'DISCH'), V: 0, G: 1 / T555_RDIS });
+      }
       if (p.typ === 'pcf8574') {
         const s = this.pcf.get(p.id)!;
         const vcc = this.powered(r, p);
@@ -301,6 +327,123 @@ export class AufbauScene implements SimScene {
       }
     }
     return out;
+  }
+
+  private t555In(v: Array<number | null>, p: AufbauPart): T555In | null {
+    const vdd = this.powered({ v }, p, 'VDD');
+    if (vdd === null) return null;
+    const u = (pin: string): number | null => this.netV({ v }, this.node(p, pin));
+    return { vdd, reset: u('RESET'), trig: u('TRIG'), thres: u('THRES'), cont: u('CONT') };
+  }
+  /** Flipflops der TLC555 nachführen; true = mindestens eines gekippt */
+  private flip555(v: Array<number | null>, t: number): boolean {
+    let changed = false;
+    if (this.t555.size) for (const p of this.cfg.bauteile) {
+      if (p.typ !== 'tlc555') continue;
+      const s = this.t555.get(p.id)!, u = this.t555In(v, p);
+      const q = u !== null && t555Next(s.q, u);
+      if (q === s.q) continue;
+      s.q = q; changed = true;
+      if (q) { if (s.pwm.lastRise >= 0) s.pwm.period = t - s.pwm.lastRise; s.pwm.lastRise = t; }
+      else { if (s.pwm.lastRise >= 0) s.pwm.high = t - s.pwm.lastRise; s.pwm.lastFall = t; }
+    }
+    return changed;
+  }
+
+  /**
+   * Schaltschwellen, die zwischen zwei Rechenpunkten überschritten werden: Abstand zur Schwelle (V), positiv = überschritten.
+   * TLC555-Komparatoren und Digitaleingänge des Controllers.
+   */
+  private margins(v: Array<number | null>): number[] {
+    const out: number[] = [];
+    if (this.t555.size) for (const p of this.cfg.bauteile) {
+      if (p.typ !== 'tlc555') continue;
+      const u = this.t555In(v, p), q = this.t555.get(p.id)!.q;
+      if (!u) { out.push(-1, -1); continue; }
+      const cont = u.cont ?? (2 / 3) * u.vdd, rst = u.reset ?? 0;
+      out.push(q ? T555_RESET - rst : -1);
+      if (rst < T555_RESET) out.push(q ? 1 : rst - T555_RESET);
+      else if (!q) out.push(u.trig === null ? -1 : cont / 2 - u.trig);
+      else out.push(u.thres === null || (u.trig !== null && u.trig < cont / 2) ? -1 : u.thres - cont);
+    }
+    this.circuit.mcuPins.forEach((pin) => {
+      const prev = this.driven.get(pin), x = v[this.circuit.netOf.get('MCU:' + pin)!];
+      out.push(typeof prev !== 'boolean' || x === null ? -1 : prev ? V_SW_DN - x : x - V_SW_UP);
+    });
+    return out;
+  }
+
+  /** Ein Schritt h (s) der Kondensatorspannungen: ganzer Schritt und zwei halbe (Rückwärts-Euler), daraus extrapoliert */
+  private capSolve(inp: SolveInput, capV: Map<string, number>, h: number): CapStep {
+    const a = solve(this.circuit, { ...inp, capV, dt: h, lite: true }, this.ledOn);
+    const m = solve(this.circuit, { ...inp, capV, dt: h / 2, lite: true }, a.ledOn);
+    const b = solve(this.circuit, { ...inp, capV: m.capV, dt: h / 2, lite: true }, m.ledOn);
+    let err = 0, dv = 0;
+    const next = new Map<string, number>();
+    for (const [id, x] of b.capV) {
+      const y = a.capV.get(id)!, z = 2 * x - y;
+      next.set(id, z); err = Math.max(err, Math.abs(x - y)); dv = Math.max(dv, Math.abs(z - (capV.get(id) ?? 0)));
+    }
+    const v = b.v.map((x, n) => { const y = a.v[n]; return x === null || y === null ? x : 2 * x - y; });
+    return { h, capV: next, v, err, dv, ledOn: b.ledOn };
+  }
+
+  /** Schritt ab `capV` mit passender Weite, höchstens `max` (s); endet knapp hinter der ersten überschrittenen Schwelle */
+  private capNext(inp: SolveInput, capV: Map<string, number>, v0: Array<number | null>, max: number): CapStep {
+    let s: CapStep;
+    for (let h = Math.min(this.capH, max); ; ) {
+      s = this.capSolve(inp, capV, h);
+      if (s.err <= CAP_TOL || h <= 1e-8) break;
+      h *= Math.max(0.2, 0.9 * Math.sqrt(CAP_TOL / s.err));
+      this.capH = h;
+    }
+    if (s.h >= this.capH * 0.999) this.capH = Math.min(CAP_MAX, s.h * Math.min(2, 0.9 * Math.sqrt(CAP_TOL / Math.max(s.err, 1e-9))));
+    // erste Schwelle: Zeitpunkt mit der Regula falsi eingrenzen, Ziel 0,2 mV dahinter
+    const m0 = this.margins(v0);
+    let lo = 0, mlo = m0;
+    for (let k = 0; k < 8; k++) {
+      const m = this.margins(s.v);
+      let x = 1, most = 0;
+      m.forEach((b, i) => {
+        if (m0[i] >= 0 || b <= 0) return;
+        most = Math.max(most, b); x = Math.min(x, (2e-4 - mlo[i]) / (b - mlo[i]));
+      });
+      if (most <= 4e-4) break;                    // nichts überschritten oder nah genug dahinter
+      const h = lo + (s.h - lo) * Math.max(0, x);
+      if (h <= 1e-9 || s.h - h < 1e-9) break;
+      const c = this.capSolve(inp, capV, h), mc = this.margins(c.v);
+      if (mc.some((b, i) => m0[i] < 0 && b > 0)) s = c; else { lo = h; mlo = mc; }
+    }
+    return s;
+  }
+
+  /** Kondensatoren mit den bis jetzt gültigen Eingaben von `capT` bis `now` fortschreiben */
+  private advance(now: number): void {
+    const inp = this.capInp;
+    let rest = Math.max(0, now - this.capT) / this.clockHz, t = this.capT;
+    if (inp) for (let k = 0; rest > 1e-9 && k < 20000; k++) {
+      let s = this.ahead && this.ahead.h <= rest + 1e-9 ? this.ahead : null;
+      this.ahead = null;
+      if (!s) {
+        s = this.capNext(inp, this.capV, this.capNet, rest);
+        // eingeschwungen: Rest der Zeit ohne Rechnung überspringen
+        if (s.h < rest && s.h >= CAP_MAX && s.dv < CAP_STILL) s.h = rest;
+      }
+      const t1 = t + s.h * this.clockHz, v0 = this.capNet;
+      // Verlauf zwischen den Rechenpunkten für die Messspitzen auffüllen
+      let dv = 0;
+      s.v.forEach((x, n) => { const y = v0[n]; if (x !== null && typeof y === 'number') dv = Math.max(dv, Math.abs(x - y)); });
+      const parts = Math.min(8, Math.ceil(dv / 0.03));
+      for (let i = 1; i < parts; i++) this.record(t + (t1 - t) * i / parts, s.v.map((x, n) => { const y = v0[n]; return x === null || typeof y !== 'number' ? x : y + (x - y) * i / parts; }));
+      this.record(t1, s.v);
+      this.capV = s.capV; this.capNet = s.v; this.ledOn = s.ledOn; t = t1; rest -= s.h;
+      if (rest > 1e-9) for (let i = 0; i < 4 && this.flip555(this.capNet, t); i++) {
+        inp.extra = this.extras({ v: this.capNet });
+        const q = solve(this.circuit, { ...inp, capV: this.capV, dt: 1e-9, lite: true }, this.ledOn);
+        this.capNet = q.v; this.ledOn = q.ledOn; this.record(t, q.v);
+      }
+    }
+    this.capT = now;
   }
 
   /** Steigende Flanken an den 74HC595 auswerten; true = Ausgänge geändert */
@@ -354,39 +497,25 @@ export class AufbauScene implements SimScene {
         const level = c.driven && this.lv.has(p) ? this.lv.get(p)! : c.level;
         mcu.set(p, { driven: c.driven, level, pull: c.mode === 'analog' || c.pull === 'reserved' ? 'none' : c.pull });
       });
-      const inp: SolveInput = { mcu, closed: this.closed, pos: this.pos, light: this.light, temp: this.temp, extra: this.extras(this.last), inPrev: this.driven };
-      const now0 = this.now();
-      const elapsed = this.hasCaps ? Math.max(0, now0 - this.capT) / this.clockHz : 0;
-      if (this.hasCaps) {
-        // fester Zeitschritt CAP_STEP; ein Rest kürzer als ein Schritt kommt in die letzte Rechnung
-        let rest = elapsed, k = 0;
-        inp.capV = this.capV;
-        while (rest > CAP_STEP * 1.5 && k++ < 5000) {
-          const q = solve(this.circuit, { ...inp, dt: CAP_STEP }, this.ledOn);
-          inp.capV = q.capV; this.ledOn = q.ledOn; rest -= CAP_STEP;
-          this.record(this.capT + (elapsed - rest) * this.clockHz, q.v);
-        }
-        inp.dt = Math.max(rest, 1e-9);
-      }
+      const now = this.now();
+      // Bis jetzt galten die alten Eingaben, erst ab jetzt die neuen
+      if (this.hasCaps) this.advance(now);
+      const seen = this.hasCaps && this.capInp ? { v: this.capNet } : this.last;
+      if (seen) this.flip555(seen.v, now);
+      const inp: SolveInput = {
+        mcu, closed: new Map(this.closed), pos: new Map(this.pos), light: new Map(this.light), temp: new Map(this.temp),
+        extra: this.extras(seen), inPrev: this.driven,
+      };
+      if (this.hasCaps) { inp.capV = this.capV; inp.dt = 1e-9; }
       let r = solve(this.circuit, inp, this.ledOn);
-      for (let k = 0; k < 4; k++) {
-        const chg = this.clockChips(r);
+      for (let k = 0; k < 6; k++) {
+        const chg = this.clockChips(r), flip = this.flip555(r.v, now);
         const extra = this.extras(r);
-        if (!chg && JSON.stringify(extra) === JSON.stringify(inp.extra)) break;
+        if (!chg && !flip && JSON.stringify(extra) === JSON.stringify(inp.extra)) break;
         inp.extra = extra;
         r = solve(this.circuit, inp, r.ledOn);
       }
       this.busDevices(r);
-      const now = this.now();
-      if (this.hasCaps) {
-        // eingeschwungen: Änderung unter 0,1 mV je Schritt (dU/dt = I/C) → keine Schritte bis zur nächsten Änderung
-        let dv = 0;
-        for (const p of this.circuit.config.bauteile) if (p.typ === 'kondensator') dv = Math.max(dv, Math.abs(r.capI.get(p.id) ?? 0) / capFarad(p) * CAP_STEP);
-        const still = dv < 1e-4;
-        this.capV = r.capV; this.capT = now;
-        this.capDue = still ? Infinity : now + Math.max(1, Math.round(CAP_STEP * this.clockHz));
-        this.setDue();
-      }
       for (const p of pins) {
         const net = this.circuit.netOf.get('MCU:' + p)!;
         if (r.external.has(p) && r.state[net] === 'mid') { if (!this.midSince.has(p)) this.midSince.set(p, now); }
@@ -406,6 +535,15 @@ export class AufbauScene implements SimScene {
         if (!r.external.has(p)) continue;
         const want = r.external.get(p)!;
         if (this.driven.get(p) !== want) { this.driven.set(p, want); this.io.drive(p, want); }
+      }
+      if (this.hasCaps) {
+        // nächsten Schritt vorausrechnen: Er endet an der ersten Schaltschwelle, damit Flanken zeitrichtig kommen
+        this.capInp = inp; this.capNet = r.v;
+        const s = this.capNext(inp, this.capV, r.v, CAP_MAX);
+        const still = s.h >= CAP_MAX && s.dv < CAP_STILL;
+        this.ahead = still ? null : s;
+        this.capDue = still ? Infinity : now + Math.max(1, Math.ceil(s.h * this.clockHz));
+        this.setDue();
       }
     } finally { this.busy = false; }
   }
@@ -479,7 +617,7 @@ export class AufbauScene implements SimScene {
     return this.last?.pinVoltage.get(pin) ?? null;
   }
 
-  /** PWM des Port-Pins in einem Netz (für Servo und Summer) */
+  /** PWM des Port-Pins oder Takt eines TLC555 in einem Netz (für Servo und Summer) */
   private pwmOf(node: string, now: number): { hz: number; duty: number } | null {
     const n = this.circuit.netOf.get(node);
     if (n === undefined) return null;
@@ -488,12 +626,16 @@ export class AufbauScene implements SimScene {
       const t = this.pwm.get(m);
       if (t && t.period > 0 && now - t.lastRise < 3 * t.period && t.period < 0.1 * this.clockHz) return { hz: this.clockHz / t.period, duty: Math.min(1, t.high / t.period) };
     }
+    for (const [id, s] of this.t555) {
+      const t = s.pwm;
+      if (this.circuit.netOf.get(id + ':OUT') === n && t.period > 0 && now - t.lastRise < 3 * t.period && t.period < 0.1 * this.clockHz) return { hz: this.clockHz / t.period, duty: Math.min(1, t.high / t.period) };
+    }
     return null;
   }
 
   view(): AufbauView {
     const now = this.now();
-    if (!this.last) this.update();
+    if (!this.last || (this.hasCaps && now > this.capT)) this.update();   // Kondensatorspannung bis zum Bild fortschreiben
     const r = this.last;
     const dt = Math.max(0, now - this.ledSince);
     const span = Math.max(1, now - this.viewSince);
@@ -525,6 +667,7 @@ export class AufbauScene implements SimScene {
       pins.push({ pin: p, arduino: p === 'PC13' ? 'B1' : pinLabel(p), mode: c.mode, pull: c.pull, level: c.driven ? (this.lv.get(p) ?? c.level) : v !== null ? v >= 1.65 : c.level, v, pwm, ma });
     });
     if (r) for (const [k, i] of r.led) if (i > 0.02) live.push({ level: 'warnung', text: `${k}: LED-Strom ${(i * 1000).toFixed(0)} mA – zu hoch, Vorwiderstand vergrößern.`, part: k.split(' ')[0], fix: 'Einen größeren Vorwiderstand nehmen (z. B. 220 Ω).' });
+    if (r) for (const p of this.cfg.bauteile) if (p.typ === 'kondensator' && num(p.eig.uf, 10) >= 1 && (this.capV.get(p.id) ?? 0) < -0.5) live.push({ level: 'warnung', text: `${p.id}: Elko ist verpolt – Anschluss 1 (+) liegt tiefer als Anschluss 2 (−).`, part: p.id, fix: 'Den Kondensator umdrehen: + an die höhere Spannung.' });
     const servo: Record<string, number | null> = {}, buzz: Record<string, number> = {}, relay: Record<string, boolean> = {};
     const chips: Record<string, ChipView> = {};
     for (const p of this.cfg.bauteile) {
@@ -546,6 +689,7 @@ export class AufbauScene implements SimScene {
         relay[p.id] = vs !== null && vm !== null && vp !== null && vs - vm > 1.5 && vp - vm >= 4.5;
       }
       if (p.typ === 'hc595') { const s = this.sr.get(p.id)!; chips[p.id] = { shift: s.shift, out: s.out, on: this.powered(r, p) !== null }; }
+      if (p.typ === 'tlc555') chips[p.id] = { out: this.t555.get(p.id)!.q ? 1 : 0, on: this.powered(r, p, 'VDD') !== null };
       if (p.typ === 'pcf8574') { const s = this.pcf.get(p.id)!; chips[p.id] = { latch: s.latch, addr: s.dev.address, on: s.attached }; }
       if (p.typ === 'lcd1602') {
         const s = this.lcd.get(p.id)!;

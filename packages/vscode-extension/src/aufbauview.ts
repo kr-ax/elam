@@ -150,8 +150,8 @@ export const AUFBAU_JS = String.raw`
   const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, autoFit: false, stageInit: false, b1Held: false, b1Up: null, probes: {} };
   try { const st0 = vscode.getState() || {}; AE.flow = !!st0.aeFlow; if (st0.aeZoom2) AE.zoom = Math.max(0.2, Math.min(4, Number(st0.aeZoom2) || 0)); if (st0.aeLib === false) AE.libOpen = false; } catch (x) {}
   const AE_HI = '#f97316', AE_LO = '#3b82f6', AE_MID = '#a855f7', AE_OFF = '#6b7280', AE_SHORT = '#ef4444';
-  const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', pcf8574: 'IC', lcd1602: 'LCD' };
-  const AE_DEFAULT = { widerstand: { ohm: 220 }, led: { farbe: 'rot' }, poti: { ohm: 10000, start: 50 }, verteiler: { laenge: 600 }, ldr: { hell: 50 }, tmp36: { temperatur: 20 }, siebenseg: { farbe: 'rot', gemeinsam: 'kathode' }, lcd1602: { adresse: '0x27' } };
+  const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', pcf8574: 'IC', tlc555: 'IC', kondensator: 'C', lcd1602: 'LCD' };
+  const AE_DEFAULT = { widerstand: { ohm: 220 }, led: { farbe: 'rot' }, poti: { ohm: 10000, start: 50 }, verteiler: { laenge: 600 }, ldr: { hell: 50 }, tmp36: { temperatur: 20 }, siebenseg: { farbe: 'rot', gemeinsam: 'kathode' }, lcd1602: { adresse: '0x27' }, kondensator: { uf: 10 } };
   const AE_MODE = { input: 'Eingang', output: 'Ausgang', af: 'Alternativfunktion', analog: 'Analog' };
   function aeNum(x, d) { const n = Number(x); return isFinite(n) ? n : d; }
   const AE_NET_WORD = { high: 'HIGH', low: 'LOW', mid: 'Zwischenpegel', kurz: 'Kurzschluss!', offen: 'offen (kein fester Pegel)' };
@@ -349,7 +349,7 @@ export const AUFBAU_JS = String.raw`
         lt.addEventListener('pointerdown', (e) => labelDrag(e, p.id, lt));
       }
       if (p.typ === 'ldr' || p.typ === 'tmp36') P.valT = text(labelG, p.box[2] + 6, (p.box[1] + p.box[3]) / 2 + 4, '', 10.5, '#fde68a', 600, 'start');
-      else if (p.typ === 'hc595' || p.typ === 'pcf8574' || p.typ === 'summer' || p.typ === 'lcd1602') P.valT = text(labelG, p.lx, p.box[3] + 16, '', 10, '#fde68a', 600);
+      else if (p.typ === 'hc595' || p.typ === 'pcf8574' || p.typ === 'tlc555' || p.typ === 'summer' || p.typ === 'lcd1602') P.valT = text(labelG, p.lx, p.box[3] + 16, '', 10, '#fde68a', 600);
       if (P.valT) P.valT.setAttribute('class', 'ae-valt');
       const tip = (t) => { el('title', {}, pg).textContent = t; };
       if (p.typ === 'taster') {
@@ -952,6 +952,11 @@ export const AUFBAU_JS = String.raw`
       const set = (k, v) => { const cfg = aeClone(A.config); const q = cfg.bauteile.find((x) => x.id === p.id); q.eig = q.eig || {}; q.eig[k] = v; commit(cfg); };
       const e = p.eig || {};
       if (p.typ === 'widerstand') { const s = ctxField(m, 'Widerstand', selectEl([[100, '100 Ω'], [150, '150 Ω'], [220, '220 Ω'], [330, '330 Ω'], [470, '470 Ω'], [680, '680 Ω'], [1000, '1 kΩ'], [2200, '2,2 kΩ'], [4700, '4,7 kΩ'], [10000, '10 kΩ'], [22000, '22 kΩ'], [47000, '47 kΩ'], [100000, '100 kΩ']], String(aeNum(e.ohm, 220)))); s.onchange = () => set('ohm', Number(s.value)); }
+      if (p.typ === 'kondensator') {
+        const C = [[0.001, '1 nF'], [0.0047, '4,7 nF'], [0.01, '10 nF'], [0.047, '47 nF'], [0.1, '100 nF'], [0.47, '470 nF'], [1, '1 µF'], [4.7, '4,7 µF'], [10, '10 µF'], [47, '47 µF'], [100, '100 µF'], [470, '470 µF'], [1000, '1000 µF']], v = aeNum(e.uf, 10);
+        if (!C.some((c) => c[0] === v)) C.push([v, String(v).replace('.', ',') + ' µF']);
+        const s = ctxField(m, 'Kapazität', selectEl(C, String(v))); s.onchange = () => set('uf', Number(s.value));
+      }
       if (p.typ === 'led' || p.typ === 'siebenseg') { const s = ctxField(m, 'Farbe', selectEl([['rot', 'rot'], ['gruen', 'grün'], ['gelb', 'gelb'], ['blau', 'blau'], ['weiss', 'weiß']], String(e.farbe || 'rot').replace('ü', 'ue').replace('ß', 'ss'))); s.onchange = () => set('farbe', s.value); }
       if (p.typ === 'siebenseg') { const s = ctxField(m, 'Gemeinsamer Anschluss', selectEl([['kathode', 'Kathode (COM an GND)'], ['anode', 'Anode (COM an 3,3 V)']], String(e.gemeinsam || 'kathode'))); s.onchange = () => set('gemeinsam', s.value); }
       if (p.typ === 'taster') { const c = ctxField(m, 'prellt', inputEl('checkbox', e.prellt)); c.onchange = () => set('prellt', c.checked); }
@@ -1324,6 +1329,7 @@ export const AUFBAU_JS = String.raw`
         if (typ === 'summer') { const hz = live ? (sc.buzz[id] || 0) : 0; if (P.wave) P.wave.setAttribute('opacity', hz ? 1 : 0); if (P.valT) P.valT.textContent = hz ? '♪ ' + Math.round(hz) + ' Hz' : ''; }
         if (typ === 'relais') { const on = live && !!sc.relay[id]; P.relon.forEach((r) => r.setAttribute('opacity', on ? 1 : 0)); }
         if (typ === 'hc595' && P.valT) { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? 'Q7…Q0 = ' + c.out.toString(2).padStart(8, '0') : 'nicht versorgt') : ''; }
+        if (typ === 'tlc555' && P.valT) { const c = live && sc.chips[id]; P.valT.textContent = c && !c.on ? 'nicht versorgt' : ''; }
         if (typ === 'pcf8574' && P.valT) { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? '0x' + c.addr.toString(16) + ' · P7…P0 = ' + c.latch.toString(2).padStart(8, '0') : 'nicht am I2C-Bus') : ''; }
         if (typ === 'lcd1602') {
           const c = live && sc.chips[id];

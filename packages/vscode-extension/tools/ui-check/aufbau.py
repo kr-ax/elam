@@ -140,7 +140,7 @@ with sync_playwright() as p:
         pg.keyboard.press('Escape'); check(pg.locator('#ae-ctx').count() == 0, f'{tag} Esc schließt Kontextmenü')
         pg.locator('#ae-tb .ae-editbtn').click(); pg.wait_for_timeout(120)
         pg.click('#ae-tb button[aria-label^="Ganzen Aufbau"]'); pg.wait_for_timeout(50)
-        check(pg.locator('#ae-lib .ae-tile').count() == 19, f'{tag} Bibliothek mit 19 Bauteilen ({pg.locator("#ae-lib .ae-tile").count()})')
+        check(pg.locator('#ae-lib .ae-tile').count() == 21, f'{tag} Bibliothek mit 21 Bauteilen ({pg.locator("#ae-lib .ae-tile").count()})')
         check(pg.get_attribute('#ae-tb .ae-editbtn', 'aria-label') == 'Bearbeiten beenden', f'{tag} Knopf Fertig')
         pg.keyboard.press('b'); pg.wait_for_timeout(30)
         check(pg.locator('#ae-lib').is_hidden(), f'{tag} Bibliothek eingeklappt (B)')

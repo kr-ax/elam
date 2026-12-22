@@ -196,3 +196,23 @@ test('LCD 1602: „Hallo ELAM“ und Zähler', () => {
   assert.equal(c.lines![0].trim(), 'Hallo ELAM');
   assert.match(c.lines![1], /^Zaehler: \d/);
 });
+
+// ---- seit 0.22.0 ----
+test('Kondensator: nach τ etwa 63 % von 1023', () => {
+  const s = start('kondensator', { bauteile: [{ ...R('R1'), eig: { ohm: 10000 } }, P('kondensator', 'C1', { uf: 10 })],
+    'drähte': [['Platine:D7', 'R1:1'], ['R1:2', 'C1:1'], ['C1:2', 'Platine:GND'], ['C1:1', 'Platine:A0']] });
+  s.run(4500);
+  const v = lines(s, 'nach tau: ').map((l) => Number(l.slice(10)));
+  assert.ok(v.length >= 2, s.console());
+  assert.ok(v.every((x) => Math.abs(x - 647) < 12), v.join(' '));
+});
+
+test('TLC555: pulseIn misst die berechnete Frequenz', () => {
+  const s = start('tlc555', { bauteile: [P('tlc555', 'IC1'), { ...R('R1'), eig: { ohm: 10000 } }, { ...R('R2'), eig: { ohm: 10000 } }, P('kondensator', 'C1', { uf: 1 })],
+    'drähte': [['IC1:VDD', 'Platine:3V3'], ['IC1:RESET', 'Platine:3V3'], ['IC1:GND', 'Platine:GND'], ['Platine:3V3', 'R1:1'], ['R1:2', 'IC1:DISCH'], ['IC1:DISCH', 'R2:1'],
+      ['R2:2', 'IC1:THRES'], ['IC1:TRIG', 'IC1:THRES'], ['IC1:THRES', 'C1:1'], ['C1:2', 'Platine:GND'], ['IC1:OUT', 'Platine:D6']] });
+  s.run(800);
+  const v = lines(s, 'f = ').slice(1, -1).map((l) => parseFloat(l.slice(4))), f = 1.44 / (30000 * 1e-6);
+  assert.ok(v.length >= 3, s.console());
+  assert.ok(v.every((x) => Math.abs(x - f) < 0.02 * f), `${v.join(' ')} statt ${f}`);
+});

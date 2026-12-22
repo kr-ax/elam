@@ -100,3 +100,18 @@ test('Beispiel sketches/aufbau-lcd: Temperatur auf dem LCD, B1 schaltet das Lich
   sim.sceneParam('t' + lcdCfg.bauteile.findIndex((p) => p.id === 'T1'), -12); run(500);
   assert.equal(lcd().lines![1].trim(), '-12,0 C');
 });
+
+test('Beispiel sketches/aufbau-555: 1,47 Hz und 48,9 % (Entladeschalter 30 Ω), keine Befunde', () => {
+  const c = parseAufbau(readFileSync(join(FIX, '..', '..', '..', '..', '..', 'sketches', 'aufbau-555', 'aufbau.elam'), 'utf8')).config!;
+  assert.deepEqual(checkAufbau(buildCircuit(c)), []);
+  const sim = new Simulator();
+  sim.load(new Uint8Array(readFileSync(join(FIX, 'aufbau-555.elf'))));
+  sim.setSpeed(1); sim.setScene('aufbau', { aufbau: c }); sim.setInputs({});
+  sim.start();
+  let now = Date.now() + 1;
+  for (let t = 0; t < 5000; t += 10) { now += 10; sim.tick(now, 5000); }
+  const txt = sim.snapshot().console!.items.map((x) => String.fromCharCode(x[2])).join('').split('\n').filter((l) => l.startsWith('f = '));
+  assert.ok(txt.length >= 2, txt.join('|'));
+  const m = /f = ([\d.]+) Hz, Tastgrad = ([\d.]+) %/.exec(txt[0])!;
+  assert.ok(Math.abs(Number(m[1]) - 1.47) < 0.01 && Math.abs(Number(m[2]) - 48.9) < 0.3, m[0]);
+});

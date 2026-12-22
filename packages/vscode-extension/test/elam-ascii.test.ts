@@ -39,7 +39,7 @@ test('Schreiben: nur ASCII, Schlüssel draehte, Farben ohne Umlaute, Format 2, T
 
 test('mitgelieferte Vorlagen sind ASCII und Format 2', () => {
   const root = join(import.meta.dirname, '..', '..', '..', 'sketches');
-  for (const f of ['aufbau-beispiel/aufbau.elam', 'aufbau-lcd/aufbau.elam', 'vorlage-blinkly/aufbau.elam', 'vorlage-arduino/Blinkly/aufbau.elam']) {
+  for (const f of ['aufbau-beispiel/aufbau.elam', 'aufbau-lcd/aufbau.elam', 'aufbau-555/aufbau.elam', 'vorlage-blinkly/aufbau.elam', 'vorlage-arduino/Blinkly/aufbau.elam']) {
     const t = readFileSync(join(root, f), 'utf8');
     assert.match(t, ASCII, f);
     const j = JSON.parse(t);
