@@ -7,14 +7,16 @@
 # Nur dieser Teil: LANG_TEIL=beob, ohne ihn: LANG_TEIL=rest
 # Versuchsaufbau (seit Stufe 5), nur dieser Teil: LANG_TEIL=aufbau. Zeichnung, Bibliothek, Menüleiste, Kontextmenüs, Eigenschaften, Prüfkasten,
 # Wertanzeige, EEPROM-Inhalt, geteilte Ansicht; Zoom, Ausschnitt, Auswahl, Werkzeug, angefangener Draht, Suche, Messspitzen, Rückgängig bleiben.
-# Aufruf: for g in gen gen-aufbau gen-nav gen-kap4 gen-beob gen-lang-aufbau; do node tools/ui-check/$g.ts /tmp/m0-ui; done && M0_UI=/tmp/m0-ui python3 tools/ui-check/lang.py
+# Bauteilbeschreibungen (seit Stufe 6), nur dieser Teil: LANG_TEIL=teile. Blatt im ELAM-Fenster und eigenes Fenster, alle Bauteile: Bild mit
+# Anschlüssen, Tabellen, Knöpfe, Beispielcode; beim Umschalten bleibt derselbe Abschnitt oben.
+# Aufruf: for g in gen gen-aufbau gen-nav gen-kap4 gen-beob gen-lang-aufbau gen-lang-teile; do node tools/ui-check/$g.ts /tmp/m0-ui; done && M0_UI=/tmp/m0-ui python3 tools/ui-check/lang.py
 import io, json, os, tempfile
 from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright
 OUT = os.environ.get('M0_UI', os.path.join(tempfile.gettempdir(), 'm0-ui'))
 load = lambda n: json.load(open(os.path.join(OUT, n), encoding='utf-8'))
 AE, SER, SNAPS, K4, BEOB = load('aufbau-data.json'), load('nav-snaps.json')['crossing'], load('snaps.json'), load('kap4-snaps.json'), load('beob.json')
-AEL = load('lang-aufbau.json')
+AEL, TEILE = load('lang-aufbau.json'), load('lang-teile.json')
 TEIL = os.environ.get('LANG_TEIL', '')
 SIM = ['scene', 'sceneParam', 'sceneCmd', 'inputs', 'bounce', 'start', 'pause', 'reset', 'load', 'solution', 'speed']
 # Bereiche, die schon ganz übersetzt sind; jede Stufe ergänzt hier ihre Ansichten
@@ -313,13 +315,69 @@ def aufbau(b, theme, w):
     c = pg.evaluate("() => (window.__posted.filter(m => m.cmd === 'aufbauSave')[0] || { value: { config: { bauteile: [{}] } } }).value.config"); check(c['bauteile'][-1].get('id') == 'LSW1' and c['bauteile'][-1].get('typ') == 'endschalter' and {d[2] for d in c.get('draehte', [])} == {d['farbe'] for d in [a for a in L['en'] if a['key'] == 'beispiel.elam'][0]['config']['draehte']}, f'{tag}: neues Bauteil {c["bauteile"][-1]}')
     pg.close()
 
+# ---------- Bauteilbeschreibungen ----------
+JS_TEIL = r"""root => {
+  const R = document.querySelector(root), W = R.getBoundingClientRect(), out = {}, box = e => e.getBoundingClientRect();
+  if (R.scrollWidth > R.clientWidth + 1) out.breit = 'breiter als das Fenster';
+  R.querySelectorAll('p, li, td, th, h2, button, span').forEach((e, i) => {
+    if (/[äöüßÄÖÜ„]|\b(und|oder|nicht|der|das|mit|ist)\b/.test(e.textContent) && LANGEN) out['deutsch' + i] = 'deutsch: ' + e.textContent;
+    const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(), c = box(e);
+    if (b.width && (b.right > W.right + 1 || b.right > c.right + 1 && e.tagName !== 'SPAN')) out['rand' + i] = 'ragt hinaus: ' + e.textContent; });
+  const tab = R.querySelector('.pins table'), img = R.querySelector('.pi-img');
+  if (tab && img && box(tab).width < 180) out.tabelle = 'Tabelle nur ' + Math.round(box(tab).width) + ' px breit';
+  const pre = R.querySelector('pre'); if (pre) out._pre = pre.scrollWidth - pre.clientWidth;
+  if (img) { const S = box(img), T = [...img.querySelectorAll('text')].filter(t => t.textContent.trim()).map((t, i) => [i, t.textContent, box(t)]);
+    for (const [i, s, b] of T) if (b.left < S.left - 1 || b.right > S.right + 1 || b.top < S.top - 1 || b.bottom > S.bottom + 1) out['bild' + i] = 'ragt aus dem Bild: ' + s;
+    for (const [i, s, a] of T) for (const [j, t, b] of T) if (i < j && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3) out['bild' + i + '/' + j] = 'im Bild übereinander: ' + s + ' / ' + t; }
+  return out;
+}"""
+JS_OBEN = "([root, top]) => { const S = [...document.querySelectorAll(root + ' section')], y = top ? document.querySelector(top).getBoundingClientRect().top : 0; return S.filter(s => s.getBoundingClientRect().top <= y + 2).length; }"
+JS_ENDE = "root => { const e = root === 'main' ? document.documentElement : document.querySelector(root); return e.scrollTop + e.clientHeight >= e.scrollHeight - 2; }"   # kürzerer Text: weiter hinunter geht es nicht
+STUB = '<script nonce="abc">window.__p=[];window.acquireVsCodeApi=()=>({postMessage:(m)=>__p.push(m),getState:()=>window.name?JSON.parse(window.name):undefined,setState:(s)=>{window.name=JSON.stringify(s)}});</script>'
+def teile(b, theme, w):
+    tag = f'Bauteil {theme}/{w}'
+    start = open(os.path.join(OUT, f'page_start_{theme}.html'), encoding='utf-8').read()
+    vars_ = '<style nonce="abc">' + start.split('<style nonce="abc">')[-1].split('</style>')[0] + 'body{background:var(--vscode-editor-background)}</style>'
+    pg, pw = (b.new_page(viewport={'width': w, 'height': 900}) for _ in (0, 1))
+    for q in (pg, pw): q.on('pageerror', lambda e: errs.append(str(e))); q.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
+    pg.goto('file://' + os.path.join(OUT, f'page_start_{theme}.html'))
+    send = lambda m: (pg.evaluate("m => window.postMessage(m, '*')", m), pg.wait_for_timeout(25))
+    f = os.path.join(OUT, f'teil_{theme}_{w}.html')
+    def win(t, l): open(f, 'w', encoding='utf-8').write(TEILE[l][t]['win'].replace('<style nonce', STUB + '<style nonce', 1).replace('</head>', vars_ + '</head>')); pw.goto('file://' + f)
+    def vergleich(t, n, de, en):
+        for i, x in en.items(): check(i in de if i != '_pre' else x <= max(de.get(i, 0), 0) + 60, f'{tag} {t} {n}: {x}')
+    for t in TEILE['de']:
+        send(TEILE['de'][t]['sheet']); d = pg.evaluate(JS_TEIL.replace('LANGEN', 'false'), '#ps-body')
+        if t in ('led', 'max7219', 'mcp3008', 'drv8833'): pg.screenshot(path=os.path.join(OUT, f'teil_{t}_de_{theme}_{w}.png'))
+        n = pg.locator('#ps-body section').count(); stellen = [None, 1, n - 1] if t in ('led', 'ds3231', 'motor') else [n // 2]
+        for k in stellen:
+            pg.evaluate("k => { const b = $('ps-body'); b.scrollTop = 0; if (k !== null) b.scrollTop = b.querySelectorAll('section')[k].getBoundingClientRect().top - b.getBoundingClientRect().top + 30; }", k)
+            o0 = pg.evaluate(JS_OBEN, ['#ps-body', '#ps-body']); pg.evaluate('() => { window.__posted = []; }')
+            send({'type': 'lang', 'lang': 'en'}); check([(m['cmd'], m['value'].get('typ')) for m in pg.evaluate('window.__posted') if m['cmd'] == 'partInfo'] == [('partInfo', t)], f'{tag} {t}: Beschreibung nicht neu angefordert')
+            send(TEILE['en'][t]['sheet']); o1, ende = pg.evaluate(JS_OBEN, ['#ps-body', '#ps-body']), pg.evaluate(JS_ENDE, '#ps-body'); check(o0 == o1 or ende, f'{tag} {t}: Rollstand im Blatt {o0} → {o1}')
+            if k is None: check(pg.evaluate("$('ps-body').scrollTop") == 0, f'{tag} {t}: Blatt nicht mehr oben')
+            e = pg.evaluate(JS_TEIL.replace('LANGEN', 'true'), '#ps-body'); send({'type': 'lang', 'lang': 'de'}); send(TEILE['de'][t]['sheet'])
+            check(ende or pg.evaluate(JS_OBEN, ['#ps-body', '#ps-body']) == o0, f'{tag} {t}: Rollstand nach Rückweg')
+        vergleich(t, 'Blatt', d, e)
+        if t in ('led', 'max7219', 'mcp3008', 'drv8833', 'lm75'): send({'type': 'lang', 'lang': 'en'}); send(TEILE['en'][t]['sheet']); pg.evaluate("$('ps-body').scrollTop = 0"); pg.screenshot(path=os.path.join(OUT, f'teil_{t}_en_{theme}_{w}.png')); send({'type': 'lang', 'lang': 'de'})
+        # andere Beschreibung beginnt oben
+        send(TEILE['de']['led' if t != 'led' else 'taster']['sheet']); check(pg.evaluate("$('ps-body').scrollTop") == 0, f'{tag} {t}: nächste Beschreibung beginnt nicht oben')
+        win(t, 'de'); d = pw.evaluate(JS_TEIL.replace('LANGEN', 'false'), 'body')
+        pw.evaluate("k => { scrollTo(0, 0); scrollBy(0, document.querySelectorAll('section')[k].getBoundingClientRect().top + 30); }", stellen[-1] if t != 'led' else 1); pw.wait_for_timeout(40); o0 = pw.evaluate(JS_OBEN, ['main', None])
+        win(t, 'en'); pw.wait_for_timeout(20); o1 = pw.evaluate(JS_OBEN, ['main', None]); check(o0 == o1 or pw.evaluate(JS_ENDE, 'main'), f'{tag} {t}: Rollstand im Fenster {o0} → {o1}'); vergleich(t, 'Fenster', d, pw.evaluate(JS_TEIL.replace('LANGEN', 'true'), 'body'))
+        if t in ('led', 'max7219', 'mcp3008', 'drv8833', 'lm75'): pw.evaluate('scrollTo(0, 0)'); pw.screenshot(path=os.path.join(OUT, f'teilwin_{t}_en_{theme}_{w}.png'), full_page=True)
+        if pw.locator('#open').count():
+            pw.click('#open'); pw.click('#copy'); check([m['cmd'] for m in pw.evaluate('__p')] == ['openCode', 'copyCode'] and pw.inner_text('#done') == 'copied', f'{tag} {t}: Knöpfe im Fenster')
+    pg.close(); pw.close()
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     for theme in ('dark', 'light'):
         for w in (700, 1280):
             if TEIL in ('', 'beob'): beob(b, theme, w)
             if TEIL in ('', 'aufbau'): aufbau(b, theme, w)
-            if TEIL in ('beob', 'aufbau'): continue
+            if TEIL in ('', 'teile'): teile(b, theme, w)
+            if TEIL in ('beob', 'aufbau', 'teile'): continue
             tag = f'{theme}/{w}'
             pg = b.new_page(viewport={'width': w, 'height': 900})
             pg.on('pageerror', lambda e: errs.append(str(e)))

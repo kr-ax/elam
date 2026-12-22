@@ -1,0 +1,16 @@
+{
+  "elam": 2,
+  "titel": "Blinkly with LED at D13",
+  "aufgabe": "The LED LED1 at D13 (PA5) blinks together with the LED LD4 on the NUCLEO: 0.5 s on, 0.5 s off. Extend the circuit for your own programs.",
+  "bauteile": [
+    { "id": "R1", "typ": "widerstand", "x": 790, "y": 348.8, "eig": { "ohm": 220 } },
+    { "id": "LED1", "typ": "led", "x": 879, "y": 236, "eig": { "farbe": "rot" } },
+    { "id": "PR1", "typ": "verteiler", "x": 40, "y": 690, "eig": { "laenge": 1020 } }
+  ],
+  "draehte": [
+    ["Platine:CN10-11", "R1:1", "orange"],
+    ["R1:2", "LED1:A", "orange", [[900, 359.6]]],
+    ["LED1:K", "PR1:-", "schwarz", [[935, 332]]],
+    ["Platine:CN10-20", "PR1:-", "schwarz", [[672, 431.6]]]
+  ]
+}

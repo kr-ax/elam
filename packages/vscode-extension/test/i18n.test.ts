@@ -14,15 +14,13 @@ import { LOCKED } from '../src/scenes/nucleo-board.ts';
 import { FILES, read, scan, type Found } from './i18n-scan.ts';
 
 /** Noch nicht übersetzte Dateien und höchstens so viele offene Texte. Jede Stufe macht die Liste kürzer, in Stufe 7 ist sie leer. */
-const OPEN: Record<string, number> = {
-  'partinfo.ts': 769,
-};
+const OPEN: Record<string, number> = {};
 /** in beiden Sprachen gleich */
-const SAME = new Set(['Start', 'Pause', 'Reset', 'Simulation', 'Pins', 'Timer', 'MQTT', 'Details', 'Arduino IDE', 'Pinout', 'Pipeline', 'Stack', 'Hazards', 'Flash', 'Alexander Kramer{8}', 'Blinkly', 'Segment a', 'Segment b', 'Segment c', 'Segment d', 'Segment e', 'Segment f', 'Segment g', 'Forwarding', 'Bubble', 'Variable', 'SRAM', 'Cursor', 'Pin', 'Flag', 'Interrupt', 'Info', 'Pull-down', 'Pull-up', 'Pull', 'Open-Drain', 'Push-Pull', 'Stall + Forwarding',
+const SAME = new Set(['Start', 'Pause', 'Reset', 'Simulation', 'Pins', 'Timer', 'MQTT', 'Details', 'Arduino IDE', 'Pinout', 'Pipeline', 'Stack', 'Hazards', 'Flash', 'Alexander Kramer{9}', 'Blinkly', 'Segment a', 'Segment b', 'Segment c', 'Segment d', 'Segment e', 'Segment f', 'Segment g', 'Forwarding', 'Bubble', 'Variable', 'SRAM', 'Cursor', 'Pin', 'Flag', 'Interrupt', 'Info', 'Pull-down', 'Pull-up', 'Pull', 'Open-Drain', 'Push-Pull', 'Stall + Forwarding',
   // MQTT: Namen aus der Norm
   'Fixed Header', 'Remaining Length', 'Variable Header', 'Payload', 'Connect Flags', 'Keepalive', 'Session Present', 'Packet Identifier', 'Last Will', 'Topic', 'Clients', 'Client', 'Broker', 'App']);
 /** Dateien, deren Texte erst beim Anzeigen durch T(variable) gehen: Hier genügt der Eintrag im Wörterbuch */
-const DATA = ['aufbau-art.ts', 'aufbau-info.ts', 'aufbau-parts.ts', 'scenarios.ts', 'elamview.ts', 'scenes/aufbau-model.ts', 'scenes/conveyor.ts', 'scenes/crossing.ts', 'scenes/mqtt-broker.ts', 'scenes/rfid.ts', 'scenes/shiftreg.ts', 'scenes/weather.ts'];
+const DATA = ['aufbau-art.ts', 'aufbau-info.ts', 'aufbau-parts.ts', 'scenarios.ts', 'elamview.ts', 'partinfo.ts', 'scenes/aufbau-model.ts', 'scenes/conveyor.ts', 'scenes/crossing.ts', 'scenes/mqtt-broker.ts', 'scenes/rfid.ts', 'scenes/shiftreg.ts', 'scenes/weather.ts'];
 /** keine Anzeigetexte */
 const IGNORE: Record<string, string[]> = { 'extension.ts': ['(nicht gespeichert)/{0}{1}.elam', 'Documents'],
   'scenarios.ts': ['Port A', 'Port B', ...['A0', 'A1', 'A2', 'A3', 'A4', 'D11', 'D12', 'D13'].map((p) => 'Arduino ' + p)],   // pinNote, in beiden Sprachen gleich
@@ -33,6 +31,7 @@ const IGNORE: Record<string, string[]> = { 'extension.ts': ['(nicht gespeichert)
   'aufbau-info.ts': ['// ---------- Pins (von ELAM aus der Aufbau-Datei) ----------'],   // Markierung im Sketch, in beiden Sprachen erkannt
   'aufbau-parts-ein.ts': ['Trig', 'Echo'],   // Anschlüsse
   'aufbauview.ts': ['nicht versorgt', 'nicht am I2C-Bus', 'keine', 'rotate(10 8 22)'],   // Kennungen, Drahtfarbe im Format
+  'partinfo.ts': ['Trig', 'Echo', 'orange', '1 kHz', 'SDA = D14, SCL = D15', 'A2 = A1 = A0 = GND', 'ON = LOW', 'Bit 0 = IN1'],   // Anschlüsse und Kommentare, in beiden Sprachen gleich
   'scenes/aufbau-model.ts': ['Trig', 'Echo', 'Platine'],
   'scenes/aufbau.ts': ['Trig', 'Echo', 'Platine'],
   'scenes/weather.ts': ['AT version:2.2.0.0 (ESP8266, Simulation in ELAM)'] };   // Antwort des Moduls auf der UART
@@ -45,8 +44,8 @@ const isOpen = (f: string, x: Found): boolean => !SAME.has(x.text) && !kern(x.te
 /** Namen der Bauteile und Signale (label, pinNote) */
 const names = (o: unknown): string[] => (o && typeof o === 'object' ? Object.entries(o).flatMap(([k, v]) => ((k === 'label' || k === 'pinNote') && typeof v === 'string' ? [v] : names(v))) : []);
 const partNames = new Set(SCENARIOS.flatMap((s) => names(s.parts)));
-/** Tabellen, deren Texte erst über T(variable) laufen: Namen und Anschlüsse der Bauteile, belegte Stifte */
-const TABLES = new Set([...['scenes/aufbau-model.ts', 'aufbau-info.ts'].flatMap((f) => [...read(f).matchAll(/'([^'\n]+)'/g)].map((m) => m[1])), ...Object.values(LOCKED)]);
+/** Tabellen, deren Texte erst über T(variable) laufen: Namen, Anschlüsse und Beschreibungen der Bauteile (samt Kommentaren der Codes), belegte Stifte */
+const TABLES = new Set([...[...read('partinfo.ts').matchAll(/\/\/ (.+?)\s*$/gm)].map((m) => m[1]), ...['scenes/aufbau-model.ts', 'aufbau-info.ts', 'partinfo.ts'].flatMap((f) => [...read(f).matchAll(/'([^'\n]+)'/g)].map((m) => m[1])), ...Object.values(LOCKED)]);
 
 test('jeder Schlüssel in T(), M() und TR() hat eine Übersetzung', () => {
   const missing = [...scans].flatMap(([f, s]) => [...s.keys].filter((k) => !Object.hasOwn(EN, k)).map((k) => `${f}: ${k}`));

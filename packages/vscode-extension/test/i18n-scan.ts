@@ -37,6 +37,7 @@ export function scan(source: string): Scan {
     if (/_JS$/.test(name) || (text.length > 600 && /\bfunction \w+\(|\bconst \w+ =/.test(text) && !/^\s*</.test(text) && name !== 'code')) return code(text, line);
     if (name === 'code' || /#include|void (setup|loop)\(/.test(text)) {   // Beispielcode: Kommentare zählen
       for (const m of text.matchAll(/\/\/(.*)$|\/\*([\s\S]*?)\*\//gm)) { const c = norm(m[1] ?? m[2]); if (/[a-zäöü]{3}/i.test(c)) out.found.push({ text: c, line, kind: 'code' }); }
+      for (const m of text.matchAll(/\.print(?:ln)?\("([^"]*)"\)/g)) if (/[a-zäöü]{3}/i.test(m[1])) out.found.push({ text: norm(m[1]), line, kind: 'code' });   // Ausgaben auf Serial und LCD
       return;
     }
     if (/<\/?[a-z][^>]*>?/i.test(text)) return html(text, line);

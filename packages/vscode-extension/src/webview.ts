@@ -1,5 +1,5 @@
 /** HTML der Simulator-Oberfläche (Webview). Enthält keine externen Ressourcen. */
-import { I18N_JS, type Lang } from './i18n.ts';
+import { I18N_JS, SCROLL_KEEP_JS, type Lang } from './i18n.ts';
 import { WEB } from './i18n/en/index.ts';
 import { SCENARIOS, DEFAULT_SCENARIO, scenarioInfos } from './scenarios.ts';
 import { ELAM_CSS, ELAM_ICON, START_HTML } from './elamview.ts';
@@ -2559,9 +2559,11 @@ ${CONSOLE_JS}
   $('reset').onclick = () => post('reset');
   // Beschreibung als Blatt (seit 0.18.2): ✕ oder Esc schließt, „↗ In eigenem Fenster“ öffnet das VS-Code-Fenster wie bis 0.18.1
   let psTyp = null;
-  function psOpen(m) {
-    psTyp = m.typ; $('ps-title').textContent = m.title; $('ps-body').innerHTML = m.html; $('ps-body').scrollTop = 0;
-    const sh = $('psheet'); const was = !sh.hidden; sh.hidden = false;
+${SCROLL_KEEP_JS}  function psOpen(m) {
+    const sh = $('psheet'), body = $('ps-body'), was = !sh.hidden, top = () => body.getBoundingClientRect().top;
+    const at = was && psTyp === m.typ ? scrollAt(top(), body.firstElementChild) : null;   // gleiche Beschreibung in der anderen Sprache: Stelle behalten
+    psTyp = m.typ; $('ps-title').textContent = m.title; body.innerHTML = '<div>' + m.html + '</div>'; sh.hidden = false;
+    body.scrollTop = 0; if (at) body.scrollTop = scrollBack(top(), body.firstElementChild, at);
     const o = $('ps-open'), c = $('ps-copy'), d = $('ps-done');
     if (o) o.onclick = () => post('partCode', { typ: psTyp, cmd: 'openCode' });
     if (c) c.onclick = () => { post('partCode', { typ: psTyp, cmd: 'copyCode' }); d.textContent = TR('kopiert'); setTimeout(() => { d.textContent = ''; }, 1500); };

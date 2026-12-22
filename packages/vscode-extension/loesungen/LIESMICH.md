@@ -7,6 +7,9 @@ STM32duino 3.1.0 (framework-arduinoststm32 4.30100.0). Fremdcode und Lizenzen: `
 Neu bauen: `sketches/musterloesungen/erzeuge.py` legt je Lösung ein PlatformIO-Projekt und ein Sammelprojekt an.
 Das Codeschloss braucht `lib_deps = chris--a/Keypad@^3.1.1`. Geprüft werden die ELFs mit `test/loesungen.test.ts`.
 
+Englische Fassung der Quelltexte: `quellen/en/`, gleiche Dateinamen. Verschieden sind nur Kommentare und Ausgaben
+(`test/i18n-codes.test.ts`); die ELFs sind aus den deutschen Quelltexten gebaut.
+
 | ELF | Quelle |
 |---|---|
 | `ampel-schleife-7seg.elf` | `quellen/loesung_ampel_schleife_7seg.cpp` |

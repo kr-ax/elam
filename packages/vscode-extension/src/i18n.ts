@@ -26,8 +26,10 @@ export function T(key: string, ...args: unknown[]): string {
   return fill(en ?? key.replace(/\|[^|\s]+$/, ''), args);
 }
 
-/** Beispielcode: nur die Kommentare werden übersetzt */
-export const codeT = (code: string): string => (lang === 'en' ? code.replace(/(\/\/\s*)(.*?)(\s*)$/gm, (_m, a, c, z) => a + T(c) + z) : code);
+/** Beispielcode: übersetzt nur Kommentare und die Texte in print/println (Serial, LCD); Leerzeichen am Rand bleiben */
+export const codeT = (code: string): string => (lang !== 'en' ? code : code
+  .replace(/(\.print(?:ln)?\(")(\s*)([^"]*?)(\s*"\))/g, (_m, a, b, t, z) => a + b + T(t) + z)
+  .replace(/(\/\/\s*)(.*?)(\s*)$/gm, (_m, a, c, z) => a + T(c) + z));
 
 /** Meldung merken (Schlüssel und Werte) */
 export const M = (key: string, ...args: unknown[]): Msg => [key, ...args];
@@ -73,4 +75,12 @@ export const I18N_JS = `
     });
   }
   langSet(LANG0);
+`;
+
+/** Rollstand als Abschnitt und Anteil darin: So bleibt beim Umschalten der Sprache dieselbe Stelle oben, auch wenn die Texte verschieden lang sind.
+ *  `scrollAt(top, box)` liefert ihn, `scrollBack(top, box, stand)` rechnet zurück, um wie viel zu rollen ist (box = Element mit den Abschnitten, top = Oberkante des sichtbaren Teils). */
+export const SCROLL_KEEP_JS = `
+  const secTops = (box) => [box.getBoundingClientRect().top].concat([].map.call(box.querySelectorAll('section'), (s) => s.getBoundingClientRect().top), [box.lastElementChild ? box.lastElementChild.getBoundingClientRect().bottom : 0]);
+  const scrollAt = (top, box) => { const t = secTops(box); let i = 0; while (i < t.length - 2 && t[i + 1] <= top + 1) i++; return [i, (top - t[i]) / Math.max(1, t[i + 1] - t[i])]; };
+  const scrollBack = (top, box, k) => { const t = secTops(box), i = Math.min(k[0], t.length - 2); return t[i] + k[1] * (t[i + 1] - t[i]) - top; };
 `;

@@ -8,7 +8,7 @@ import { SimClient } from './simclient.ts';
 import { SCENE_IDS } from './scenes/scene.ts';
 import { getWebviewHtml } from './webview.ts';
 import { SCENARIOS } from './scenarios.ts';
-import { PART_DOCS, partInfoBody, partInfoHtml } from './partinfo.ts';
+import { partCodeText, partInfoBody, partInfoHtml } from './partinfo.ts';
 import { elamFileHtml, summarizeElam, type ElamOpen } from './elamfile.ts';
 import { ART_DEFS } from './aufbau-art.ts';
 import { PART_TYPES, PART_NAMES, type PartType } from './scenes/aufbau-model.ts';
@@ -139,10 +139,9 @@ function disposeAll(): void {
   sim = undefined;
 }
 
-/** Beschreibung eines Bauteils im eigenen Fenster neben dem Aufbau öffnen (seit 0.18.0) */
 /** Beispielcode eines Bauteils im Editor öffnen oder kopieren */
 async function partCode(t: PartType, cmd: string): Promise<void> {
-  const code = PART_DOCS[t]?.code;
+  const code = partCodeText(t);
   if (!code) return;
   if (cmd === 'openCode') {
     const doc = await vscode.workspace.openTextDocument({ language: 'cpp', content: '#include <Arduino.h>\n\n' + code });

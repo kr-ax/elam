@@ -7,6 +7,7 @@
  * (test/partinfo-code.test.ts, ELF-Dateien unter test/fixtures/partinfo/).
  */
 import { partThumb } from './aufbau-parts.ts';
+import { SCROLL_KEEP_JS, T, codeT, getLang } from './i18n.ts';
 import { PART_NAMES, PART_PINS, type PartType } from './scenes/aufbau-model.ts';
 
 export interface PartDoc {
@@ -1246,6 +1247,9 @@ void loop() {
   },
 };
 
+/** Beispielcode in der eingestellten Sprache; Variablennamen und Ablauf sind in beiden gleich */
+export const partCodeText = (typ: PartType): string => codeT(PART_DOCS[typ]?.code ?? '');
+
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Bild des Bauteils mit beschrifteten Anschlüssen (SVG) */
@@ -1271,35 +1275,35 @@ export function partInfoSvg(typ: PartType): string {
   let svg = a.svg.replace(/<text (?:transform="[^"]*rotate\(-90\)"|x="[^"]*" y="[^"]*") font-size="4\.8"[^>]*>[^<]*<\/text>/g, '');
   if (['bc547', 'diode', 'motor', 'hc595', 'hc165', 'hct125', 'pcf8574', 'at24c02'].includes(typ)) svg = svg.replace(/<text [^>]*fill="#9aa7bd"[^>]*>[^<]*<\/text>/g, '');   // Pinnamen stehen schon groß daneben
   const mx = typ === 'max7219' ? 42 : 30, x0 = Math.min(0, ...xs) - mx, y0 = Math.min(0, ...ys) - pad, x1 = Math.max(a.w, ...xs) + mx, y1 = Math.max(a.h, ...ys) + pad + 4;
-  return `<svg class="pi-img" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="${esc(PART_NAMES[typ])} mit Anschlüssen">${svg}${labels}</svg>`;
+  return `<svg class="pi-img" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="${esc(T('{0} mit Anschlüssen', T(PART_NAMES[typ])))}">${svg}${labels}</svg>`;
 }
 
 /** Inhalt der Beschreibung (Überschrift und Abschnitte); `pre` = Vorsilbe für die IDs der Knöpfe (seit 0.18.2 auch im ELAM-Fenster) */
 export function partInfoBody(typ: PartType, pre = ''): string {
   const d = PART_DOCS[typ];
-  const name = PART_NAMES[typ];
-  const list = (xs: string[]): string => xs.map((x) => `<p>${esc(x)}</p>`).join('');
+  const name = T(PART_NAMES[typ]);
+  const list = (xs: string[]): string => xs.map((x) => `<p>${esc(T(x))}</p>`).join('');
   const body = d ? `
-  <p class="kurz">${esc(d.kurz)}</p>
-  <section><h2>Anschlüsse</h2><div class="pins">${partInfoSvg(typ)}<table>${d.pins.map(([n, t]) => `<tr><th>${esc(n)}</th><td>${esc(t)}</td></tr>`).join('')}</table></div></section>
-  <section><h2>Daten</h2><ul>${d.daten.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
-  <section><h2>So funktioniert es</h2>${list(d.funktion)}</section>
-  <section><h2>Anschließen</h2>${list(d.anschluss)}</section>
-  <section><h2>In ELAM bedienen</h2>${list(d.elam)}</section>
-  ${d.besonderheiten ? `<section><h2>Besonderheiten</h2><ul>${d.besonderheiten.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
-  <section><h2>Beispiel (STM32duino)</h2>
-    <div class="cbar"><button id="${pre}open" type="button">Im Editor öffnen</button><button id="${pre}copy" type="button" class="sec">Kopieren</button><span id="${pre}done" role="status"></span></div>
-    <pre><code>${esc(d.code)}</code></pre></section>`
-    : `<p class="kurz">Für dieses Bauteil gibt es noch keine ausführliche Beschreibung.</p>
-  <section><h2>Anschlüsse</h2><div class="pins">${partInfoSvg(typ)}<table>${PART_PINS[typ].map((n) => `<tr><th>${esc(n)}</th><td></td></tr>`).join('')}</table></div></section>`;
+  <p class="kurz">${esc(T(d.kurz))}</p>
+  <section><h2>${T('Anschlüsse')}</h2><div class="pins">${partInfoSvg(typ)}<table>${d.pins.map(([n, t]) => `<tr><th>${esc(T(n))}</th><td>${esc(T(t))}</td></tr>`).join('')}</table></div></section>
+  <section><h2>${T('Daten|Überschrift')}</h2><ul>${d.daten.map((x) => `<li>${esc(T(x))}</li>`).join('')}</ul></section>
+  <section><h2>${T('So funktioniert es')}</h2>${list(d.funktion)}</section>
+  <section><h2>${T('Anschließen')}</h2>${list(d.anschluss)}</section>
+  <section><h2>${T('In ELAM bedienen')}</h2>${list(d.elam)}</section>
+  ${d.besonderheiten ? `<section><h2>${T('Besonderheiten')}</h2><ul>${d.besonderheiten.map((x) => `<li>${esc(T(x))}</li>`).join('')}</ul></section>` : ''}
+  <section><h2>${T('Beispiel (STM32duino)')}</h2>
+    <div class="cbar"><button id="${pre}open" type="button">${T('Im Editor öffnen')}</button><button id="${pre}copy" type="button" class="sec">${T('Kopieren')}</button><span id="${pre}done" role="status"></span></div>
+    <pre><code>${esc(partCodeText(typ))}</code></pre></section>`
+    : `<p class="kurz">${T('Für dieses Bauteil gibt es noch keine ausführliche Beschreibung.')}</p>
+  <section><h2>${T('Anschlüsse')}</h2><div class="pins">${partInfoSvg(typ)}<table>${PART_PINS[typ].map((n) => `<tr><th>${esc(n)}</th><td></td></tr>`).join('')}</table></div></section>`;
   return `<h1>${esc(name)}</h1>${body}`;
 }
 
 /** HTML des Beschreibungsfensters (eigenes VS-Code-Fenster, „↗ In eigenem Fenster“) */
 export function partInfoHtml(typ: PartType, nonce: string, cspSource: string, defs: string): string {
-  const name = PART_NAMES[typ];
+  const name = T(PART_NAMES[typ]);
   return `<!DOCTYPE html>
-<html lang="de"><head><meta charset="UTF-8">
+<html lang="${getLang()}"><head><meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src ${cspSource} data:;">
 <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${esc(name)}</title>
 <style nonce="${nonce}">
@@ -1321,12 +1325,17 @@ export function partInfoHtml(typ: PartType, nonce: string, cspSource: string, de
   #done { opacity: .75; font-size: .9em; }
 </style></head>
 <body><svg class="pi-defs" width="0" height="0" aria-hidden="true">${defs}</svg>
-${partInfoBody(typ)}
+<main>${partInfoBody(typ)}</main>
 <script nonce="${nonce}">
   const vscode = acquireVsCodeApi();
+${SCROLL_KEEP_JS}
+  // Rollstand merken: Beim Umschalten der Sprache wird die Seite neu geladen
+  const TYP = '${typ}', box = document.querySelector('main'), old = vscode.getState();
+  if (old && old.typ === TYP) window.scrollBy(0, scrollBack(0, box, old.at));
+  window.addEventListener('scroll', () => vscode.setState({ typ: TYP, at: scrollAt(0, box) }));
   const o = document.getElementById('open'), c = document.getElementById('copy'), dn = document.getElementById('done');
   if (o) o.onclick = () => vscode.postMessage({ cmd: 'openCode' });
-  if (c) c.onclick = () => { vscode.postMessage({ cmd: 'copyCode' }); dn.textContent = 'kopiert'; setTimeout(() => { dn.textContent = ''; }, 1500); };
+  if (c) c.onclick = () => { vscode.postMessage({ cmd: 'copyCode' }); dn.textContent = ${JSON.stringify(T('kopiert'))}; setTimeout(() => { dn.textContent = ''; }, 1500); };
 </script>
 </body></html>`;
 }
