@@ -111,7 +111,7 @@ export const ELAM_CSS = `
   .toolsw .tico.pio { background: #f5822a; } .toolsw .tico.ard { background: #00979d; font-size: 14px; }
   /* Szene: Elam zwischen zwei gleich großen Tafeln */
   .stscene { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 7%; width: 100%; margin-top: auto; padding-top: 22px;
-    max-width: clamp(420px, calc((100vh - 372px) * 2.05), 1120px); }
+    --w: min(100cqw, clamp(420px, (100vh - 372px) * 2.05, 1120px)); max-width: var(--w); }
   .stscene > * { min-width: 0; box-sizing: border-box; }
   .stscene svg { display: block; width: 100%; height: auto; overflow: visible; }
   .stthing { flex: 128 1 0; background: none; border: 0; padding: 0 0 26px; border-radius: 12px; cursor: pointer; }
@@ -124,16 +124,16 @@ export const ELAM_CSS = `
     background: linear-gradient(var(--fl1) 0, var(--fl2) 190px); border-top: 2px solid var(--fll); }
   .startpage .ston { fill: #5eead4; } .startpage .stoff { fill: #3d4860; }
   /* Sprechblase mit den drei Schritten: rechts oben neben dem Kopf, über der zeigenden Hand; schmal über Elam */
-  .stbub { position: absolute; z-index: 2; left: 86%; bottom: 84%; width: max-content; max-width: min(340px, 29cqw); box-sizing: border-box; padding: 12px 18px 12px 12px; border-radius: 16px;
+  .stbub { position: absolute; z-index: 2; left: 94%; bottom: 84%; width: max-content; max-width: min(340px, 50cqw - var(--w) * .232 - 4px); box-sizing: border-box; padding: 12px 18px 12px 12px; border-radius: 16px;
     background: var(--bub); color: var(--bubt); font-size: 14.5px; line-height: 1.45; box-shadow: 0 8px 26px rgba(0,0,0,.28); }
   .stbub::before { content: ''; position: absolute; left: 14px; bottom: -13px; border: 9px solid transparent; border-top: 14px solid var(--bub); border-bottom: 0; }
   .stbub ol { margin: 0; padding-left: 24px; } .stbub li + li { margin-top: 5px; }
   .startpage:not(.ard) .tl-ard, .startpage.ard .tl-pio { display: none; }
-  @container (max-width: 760px) {
+  @container (max-width: 860px) {
     .startpage h3 { font-size: 26px; }
     .stscene { gap: 3%; margin-top: 0; }
     .stfloor { height: calc(1400px + 26px + 11cqw); }
-    .stbub { position: relative; left: auto; bottom: auto; width: auto; max-width: none; margin: 0 -40% 22px; }
+    .stbub { position: relative; left: 50%; bottom: auto; width: min(360px, 100cqw); max-width: none; transform: translateX(-50%); margin: 0 0 22px; }
     .stbub::before { left: 50%; margin-left: -9px; }
   }
   .kbd { font-family: var(--vscode-editor-font-family, monospace); font-size: .85em; padding: 0 5px; border-radius: 4px;
