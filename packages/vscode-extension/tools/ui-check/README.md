@@ -56,4 +56,4 @@ node tools/ui-check/gen.ts D && node tools/ui-check/gen-kap4.ts D && M0_UI=D pyt
 ```
 Wertanzeige mit Regler (seit 0.23.0): `gen-uhr.ts`, dann `werte.py`.
 
-Deutsch/Englisch (seit 0.25.0): `gen.ts`, `gen-aufbau.ts`, `gen-nav.ts`, dann `lang.py` (700 und 1280 px, hell und dunkel; `SCOPE` nennt die schon übersetzten Bereiche).
+Deutsch/Englisch (seit 0.25.0): `gen.ts`, `gen-aufbau.ts`, `gen-nav.ts`, `gen-kap4.ts`, dann `lang.py` (700 und 1280 px, hell und dunkel; `SCOPE` nennt die schon übersetzten Bereiche).

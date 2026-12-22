@@ -16,6 +16,7 @@
  *
  * NICHT modelliert: OE (Ausgänge immer an), SRCLR, QH' (Kaskadierung), Laufzeiten/Setup-Zeiten, Ausgangsstrom.
  */
+import { M, type Msg } from '../i18n.ts';
 import type { SimScene, SceneCmd, SceneIO } from './scene.ts';
 
 export const SHIFTREG = {
@@ -68,7 +69,7 @@ export class ShiftRegScene implements SimScene {
   private pressedAt = { b1: -Infinity, b2: -Infinity };
   private releaseAt: Record<'b1' | 'b2', number> = { b1: Infinity, b2: Infinity };
   private pause = false;
-  private pauseMsg: string | null = null;
+  private pauseMsg: Msg | null = null;
 
   constructor(opts: { clockHz: number }) { this.clockHz = opts.clockHz; }
   private now(): number { return this.io ? this.io.now() : 0; }
@@ -82,7 +83,7 @@ export class ShiftRegScene implements SimScene {
   }
 
   command(_cmd: SceneCmd): boolean { return false; }
-  takePause(): string | null { const m = this.pauseMsg; this.pauseMsg = null; return m; }
+  takePause(): Msg | null { const m = this.pauseMsg; this.pauseMsg = null; return m; }
 
   param(name: string, value: number, cycle: number): boolean {
     if (name === 'pause') { this.pause = value !== 0; return true; }
@@ -128,7 +129,7 @@ export class ShiftRegScene implements SimScene {
       tr.latch = cycle; tr.value = this.out;
       this.transfers.push(tr); if (this.transfers.length > 4) this.transfers.shift();
       this.cur = null;
-      if (this.pause) this.pauseMsg = `Übernommen (RCLK): Ausgänge = 0b${this.out.toString(2).padStart(8, '0')}. Weiter mit ▶ Start.`;
+      if (this.pause) this.pauseMsg = M('Übernommen (RCLK): Ausgänge = 0b{0}. Weiter mit ▶ Start.', this.out.toString(2).padStart(8, '0'));
     }
   }
 

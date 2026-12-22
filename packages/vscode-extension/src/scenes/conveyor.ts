@@ -20,7 +20,7 @@
  * NICHT modelliert: Motorspannung/-strom in Volt/Ampere, Gegen-EMK-Bremse, Haftreibung, Drehrichtung, Rutschen des
  * Bandes, unterschiedliche Flaschen, Lichtschranke, Stau am Bandende.
  */
-import { DEC } from '../i18n.ts';
+import { DEC, T } from '../i18n.ts';
 import type { SimScene, SceneCmd, SceneIO } from './scene.ts';
 import type { CheckStatus } from './crossing.ts';
 
@@ -87,9 +87,11 @@ export interface ConveyorView {
 
 type Ev = { at: number; kind: 'evalStart' | 'evalStop'; press: number };
 
+// i18n-aus: Auswertung, seit 0.9.0 nicht mehr angezeigt
 const LABELS: Record<ConveyorCheck['id'], string> = {
   A1: 'Start', A2: 'Stop', A3: 'Lampe', B1: 'PWM', B2: 'Geschwindigkeiten', C1: 'Sanftanlauf', C2: 'Sanftauslauf',
 };
+// i18n-an
 
 export class ConveyorScene implements SimScene {
   readonly sceneId = 'conveyor' as const;
@@ -120,7 +122,7 @@ export class ConveyorScene implements SimScene {
   private bottles: Array<{ id: number; at: number; fallen: boolean }> = [];
   private nextK = 0;
   private stats = { delivered: 0, fallen: 0, tipEvents: 0 };
-  private lastTip: { t: number; cause: string } | null = null;
+  private lastTip: { t: number; cause: () => string } | null = null;
   // Auswertung
   private queue: Ev[] = [];
   private nextSample = 0;
@@ -306,14 +308,14 @@ export class ConveyorScene implements SimScene {
     this.stats.tipEvents++;
     const m = this.meter(c);
     const accel = this.ub - this.v;
-    const cause = m.hz > 0 && m.hz < 50 && m.duty > 0.02 && m.duty < 0.98
-      ? `Band ruckelt (PWM ${fmt1(m.hz)} Hz – zu langsam)`
-      : accel > 0 ? 'Anfahren zu ruckartig' : 'Bremsen zu ruckartig';
+    const slow = m.hz > 0 && m.hz < 50 && m.duty > 0.02 && m.duty < 0.98;
+    const cause = (): string => (slow ? T('Band ruckelt (PWM {0} Hz – zu langsam)', fmt1(m.hz)) : accel > 0 ? T('Anfahren zu ruckartig') : T('Bremsen zu ruckartig'));
     this.lastTip = { t: this.sec(c), cause };
     if (this.runUp && accel > 0) this.runUp.tipped = true;
     if (this.runDown && accel < 0) this.runDown.tipped = true;
   }
 
+  // i18n-aus: Auswertung, seit 0.9.0 nicht mehr angezeigt
   /** Anfahren/Auslaufen verfolgen (C1/C2). */
   private track(c: number): void {
     const { still, softFrac } = CONVEYOR;
@@ -378,6 +380,7 @@ export class ConveyorScene implements SimScene {
     }
   }
 
+  // i18n-an
   private set(id: ConveyorCheck['id'], status: CheckStatus, text: string): void {
     this.checks.set(id, { status, text });
   }
@@ -393,10 +396,12 @@ export class ConveyorScene implements SimScene {
       const c = this.checks.get(id);
       const star = id === 'C1' || id === 'C2';
       if (c) return { id, label: LABELS[id], status: c.status, text: c.text, star };
+      // i18n-aus: Auswertung, seit 0.9.0 nicht mehr angezeigt
       const idle: Record<string, string> = {
         A1: 'Start drücken', A2: 'Stop drücken', A3: 'wird bei Start/Stop geprüft', B1: this.used ? 'keine Pulse' : 'Motor noch nicht angesteuert',
         B2: `0 von ${CONVEYOR.levels}`, C1: 'aus dem Stand auf ≥ 80 %', C2: 'aus ≥ 80 % bis zum Stillstand',
       };
+      // i18n-an
       return { id, label: LABELS[id], status: star || id === 'B2' ? 'open' : 'off', text: idle[id], star };
     });
     return {
@@ -406,7 +411,7 @@ export class ConveyorScene implements SimScene {
       load: (this.ub - this.v) / CONVEYOR.tip,
       travel: this.x, lamp: this.lamp, pressed: { ...this.pressed },
       bottles: this.bottles.map((b) => ({ id: b.id, x: this.x - b.at, fallen: b.fallen })),
-      stats: { ...this.stats }, lastTip: this.lastTip, checks,
+      stats: { ...this.stats }, lastTip: this.lastTip && { t: this.lastTip.t, cause: this.lastTip.cause() }, checks,
     };
   }
 }

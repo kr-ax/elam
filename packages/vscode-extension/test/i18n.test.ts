@@ -2,60 +2,40 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { EN, KERN, PARTS } from '../src/i18n/en/index.ts';
+import { EN, KERN, PARTS, WEB } from '../src/i18n/en/index.ts';
 import { DEC, I18N_JS, LOC, M, T, TK, TM, setLang } from '../src/i18n.ts';
-import { SCENARIOS } from '../src/scenarios.ts';
+import { SCENARIOS, scenarioInfos } from '../src/scenarios.ts';
 import { getWebviewHtml } from '../src/webview.ts';
 import { elamFileHtml, summarizeElam } from '../src/elamfile.ts';
+import { RFID } from '../src/scenes/rfid.ts';
 import { Simulator } from '../src/simulator.ts';
 import { FILES, read, scan, type Found } from './i18n-scan.ts';
 
 /** Noch nicht übersetzte Dateien und höchstens so viele offene Texte. Jede Stufe macht die Liste kürzer, in Stufe 7 ist sie leer. */
 const OPEN: Record<string, number> = {
-  'adcview.ts': 32,
   'aufbau-art.ts': 11,
   'aufbau-info.ts': 86,
   'aufbau-parts-ein.ts': 2,
   'aufbau-parts.ts': 17,
   'aufbauview.ts': 167,
-  'awningview.ts': 29,
-  'bottlesview.ts': 28,
   'chipview.ts': 62,
   'consoleview.ts': 6,
-  'conveyorview.ts': 17,
-  'crossingview.ts': 42,
-  'keypadview.ts': 13,
   'mqttview.ts': 100,
   'partinfo.ts': 769,
-  'pcfview.ts': 37,
-  'rfidview.ts': 27,
-  'rpmview.ts': 29,
-  'scenarios.ts': 453,
   'scenes/aufbau-model.ts': 165,
   'scenes/aufbau.ts': 36,
-  'scenes/conveyor.ts': 32,
-  'scenes/crossing.ts': 71,
-  'scenes/mqtt-broker.ts': 2,
-  'scenes/pcf8574.ts': 4,
-  'scenes/rfid.ts': 3,
-  'scenes/shiftreg.ts': 9,
-  'scenes/stepper.ts': 2,
-  'scenes/weather.ts': 12,
-  'servomotorview.ts': 49,
-  'servoview.ts': 7,
-  'shiftregview.ts': 25,
-  'stepperview.ts': 20,
   'timerview.ts': 121,
   'timingview.ts': 39,
-  'weatherview.ts': 58,
   'webview.ts': 251,
 };
 /** in beiden Sprachen gleich */
-const SAME = new Set(['Start', 'Pause', 'Reset', 'Simulation', 'Pins', 'Timer', 'MQTT', 'Details', 'Arduino IDE', 'Pinout', 'Pipeline', 'Stack', 'Hazards', 'Flash', 'Alexander Kramer{8}']);
+const SAME = new Set(['Start', 'Pause', 'Reset', 'Simulation', 'Pins', 'Timer', 'MQTT', 'Details', 'Arduino IDE', 'Pinout', 'Pipeline', 'Stack', 'Hazards', 'Flash', 'Alexander Kramer{8}', 'Blinkly', 'Segment a', 'Segment b', 'Segment c', 'Segment d', 'Segment e', 'Segment f', 'Segment g']);
 /** Dateien, deren Texte erst beim Anzeigen durch T(variable) gehen: Hier genügt der Eintrag im Wörterbuch */
-const DATA = ['scenarios.ts', 'elamview.ts'];
+const DATA = ['scenarios.ts', 'elamview.ts', 'scenes/conveyor.ts', 'scenes/crossing.ts', 'scenes/mqtt-broker.ts', 'scenes/rfid.ts', 'scenes/shiftreg.ts', 'scenes/weather.ts'];
 /** keine Anzeigetexte */
-const IGNORE: Record<string, string[]> = { 'extension.ts': ['(nicht gespeichert)/{0}{1}.elam', 'Documents'] };
+const IGNORE: Record<string, string[]> = { 'extension.ts': ['(nicht gespeichert)/{0}{1}.elam', 'Documents'],
+  'scenarios.ts': ['Port A', 'Port B', 'Arduino D11 · gegen GND', 'Arduino A0 · gegen GND', ...['A0', 'A1', 'A2', 'A3', 'A4', 'D11', 'D12', 'D13'].map((p) => 'Arduino ' + p)],   // pinNote, steht nirgends
+  'scenes/weather.ts': ['AT version:2.2.0.0 (ESP8266, Simulation in ELAM)'] };   // Antwort des Moduls auf der UART
 
 const scans = new Map(FILES.map((f) => [f, scan(read(f))]));
 const kern = (t: string): boolean => Object.hasOwn(KERN, t);
@@ -72,7 +52,7 @@ test('Wörterbuch: nichts doppelt, Platzhalter und Auszeichnung gleich, nichts v
   for (const [part, d] of Object.entries(PARTS)) for (const k of Object.keys(d)) { assert.ok(!seen.has(k), `„${k}“ steht in ${seen.get(k)} und ${part}`); seen.set(k, part); }
   const marks = (s: string): string[] => (s.match(/\{\d\}|<\/?(?:b|i|code|sub|sup|span|small|br)\b/g) ?? []).sort();
   for (const [k, v] of [...Object.entries(EN), ...Object.entries(KERN)]) { assert.ok(v.trim(), k); assert.deepEqual(marks(v), marks(k), k); }
-  const used = new Set([...SCENARIOS.map((s) => s.title), ...[...scans.values()].flatMap((s) => [...s.keys, ...s.statics, ...s.found.map((x) => x.text)])]);
+  const used = new Set([...SCENARIOS.map((s) => s.title), ...RFID.cards.map((c) => c.name), ...[...scans.values()].flatMap((s) => [...s.keys, ...s.statics, ...s.found.map((x) => x.text)])]);
   assert.deepEqual(Object.keys(EN).filter((k) => !used.has(k) && !/^[\d,]+×$/.test(k)), []);
 });
 
@@ -83,6 +63,28 @@ test('keine deutschen Texte an T() vorbei (offene Dateien werden je Stufe wenige
     assert.ok(open.length <= max, `${f}: ${open.length} offen, erlaubt ${max}\n` + (max ? '' : open.map((x) => `  ${x.line}: ${x.text}`).join('\n')));
     assert.ok(max === 0 || open.length > 0, `${f} ist fertig: aus OPEN streichen`);
   }
+});
+
+test('Webview bekommt alle Texte, die sie selbst übersetzt, und die Beschreibungen fertig in beiden Sprachen', () => {
+  const need = [...scans].filter(([f]) => /^(webview|\w+view)\.ts$/.test(f)).flatMap(([f, x]) => [...x.keys].filter((k) => !Object.hasOwn(WEB, k)).map((k) => `${f}: ${k}`));
+  assert.deepEqual(need, []);
+  const de = Object.fromEntries(SCENARIOS.filter((x) => x.info).map((x) => [x.id, x.info])), en = scenarioInfos('en');
+  assert.deepEqual(scenarioInfos('de'), de);
+  const texts = (o: unknown): string[] => (typeof o === 'string' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(texts) : []);
+  for (const id of Object.keys(de)) {
+    const a = texts(de[id]), b = texts(en[id]);
+    assert.equal(b.length, a.length, id);
+    assert.deepEqual(b.filter((t) => /[äöüßÄÖÜ„]|\d,\d|\b(und|oder|nicht|der|die|das|ist|mit|je)\b/.test(t)), [], id);
+    const code = (t: string): string => t.replace(/\/\/.*$/gm, '');
+    assert.equal(code(en[id].code?.text ?? ''), code(de[id]!.code?.text ?? ''), 'nur Kommentare');
+  }
+});
+
+test('Szenen: gemerkte Meldungen folgen der Sprache', () => {
+  const m = M('Nach dem Schritt angehalten (Spule A{0}, Spule B{1}). Weiter mit „Nächster Schritt“ oder ▶ Start.', '+', M(' aus'));
+  assert.equal(TM(m), 'Nach dem Schritt angehalten (Spule A+, Spule B aus). Weiter mit „Nächster Schritt“ oder ▶ Start.');
+  setLang('en');
+  try { assert.equal(TM(m), 'Paused after the step (coil A+, coil B off). Continue with “Next step” or ▶ Start.'); } finally { setLang('de'); }
 });
 
 test('Kerntexte: alle Meldungen des ELF-Laders, der Fehler und der Pipeline-Hinweise werden erkannt', () => {

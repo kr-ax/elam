@@ -81,7 +81,7 @@ export const CROSSING_JS = String.raw`
     const roadL = crossX(XC.roadFromM), roadR = crossX(XC.roadToM), roadC = (roadL + roadR) / 2;
     const TY = 230;                 // Gleismitte
     const VK = 4;                   // Straße: 4 px je m (wie die Breite)
-    text(g, XW / 2, 18, part.label, 18, '#e8edf5', 600);
+    text(g, XW / 2, 18, TR(part.label), 18, '#e8edf5', 600);
     const status = text(g, XL, 40, '', 13, '#ffcf5a', 700, 'start');
 
     // Straße (senkrecht)
@@ -101,7 +101,7 @@ export const CROSSING_JS = String.raw`
     el('path', { d: 'M' + XL + ' ' + (TY - 8) + ' H' + XR + ' M' + XL + ' ' + (TY + 8) + ' H' + XR, stroke: '#c9ced8', 'stroke-width': 2.6, fill: 'none' }, g);
     // Autos: über dem Gleis, unter dem Zug
     const carLayer = el('g', {}, g);
-    xn(text(g, XL + 2, TY + 30, 'Zug fährt nach rechts →', 11, '#9aa7bd', 400, 'start'));
+    xn(text(g, XL + 2, TY + 30, TR('Zug fährt nach rechts →'), 11, '#9aa7bd', 400, 'start'));
 
     // Gleiskontakte E und A mit Pin-Schildern
     function contact(sM, letter, sig, up) {
@@ -110,10 +110,10 @@ export const CROSSING_JS = String.raw`
       text(g, x + 10, TY - 20, letter + ' (' + sM + ' m)', 11.5, '#ffcf5a', 700, 'start');
       if (up) {
         el('path', { d: 'M' + x + ' ' + (TY - 13) + ' V198', stroke: '#c9ced8', 'stroke-width': 2, fill: 'none', 'stroke-dasharray': '4 3' }, g);
-        pinTag(g, x + 34, 152, sig.signal, 'Kontakt ' + letter, '#ffcf5a');
+        pinTag(g, x + 34, 152, sig.signal, TR('Kontakt {0}', letter), '#ffcf5a');
       } else {
         el('path', { d: 'M' + x + ' ' + (TY + 13) + ' V350', stroke: '#c9ced8', 'stroke-width': 2, fill: 'none', 'stroke-dasharray': '4 3' }, g);
-        pinTag(g, x, 350, sig.signal, 'Kontakt ' + letter, '#ffcf5a');
+        pinTag(g, x, 350, sig.signal, TR('Kontakt {0}', letter), '#ffcf5a');
       }
       return r;
     }
@@ -144,13 +144,13 @@ export const CROSSING_JS = String.raw`
     const EX = XW - 80;                // Pin-Schilder der Endlagen
     // Pin-Schilder der Lampen und des Antriebs (oben)
     const cbx = roadL - 44;
-    pinTag(g, cbx - 262, 56, part.lamps[0].signal, 'Lampe L', '#ff6a6a');
-    pinTag(g, cbx - 140, 56, part.lamps[1].signal, 'Lampe R', '#ff6a6a');
+    pinTag(g, cbx - 262, 56, part.lamps[0].signal, TR('Lampe L'), '#ff6a6a');
+    pinTag(g, cbx - 140, 56, part.lamps[1].signal, TR('Lampe R'), '#ff6a6a');
     // PA1: unter dem PA6-Schild entlang (nicht hindurch) zur linken Lampe
     el('path', { d: 'M' + (cbx - 262) + ' 102 V112 H' + (cbx - 12) + ' V128', stroke: '#c9ced8', 'stroke-width': 1.6, 'stroke-dasharray': '4 3', fill: 'none' }, g);
     el('path', { d: 'M' + (cbx - 84) + ' 72 H' + (cbx + 12) + ' V128', stroke: '#c9ced8', 'stroke-width': 1.6, 'stroke-dasharray': '4 3', fill: 'none' }, g);
-    if (SV) pinTag(g, PX, 56, part.servo.signal, 'Servo', '#7fd0ff');
-    else pinTag(g, PX, 56, part.barrier.signal, 'Schranke', '#7fd0ff');
+    if (SV) pinTag(g, PX, 56, part.servo.signal, TR('Servo'), '#7fd0ff');
+    else pinTag(g, PX, 56, part.barrier.signal, TR('Schranke'), '#7fd0ff');
 
     // Schrankenbäume: oben links (schließt nach rechts), unten rechts (schließt nach links)
     const BL = (roadR - roadL) + 10;   // Baum reicht über die ganze Straße
@@ -169,13 +169,13 @@ export const CROSSING_JS = String.raw`
     if (SV) pivots.forEach((p) => {
       const bx = p.x - 15, by = p.y + (p.sy < 0 ? -30 : 16);
       el('rect', { x: bx, y: by, width: 30, height: 14, rx: 3, fill: '#2f64c4', stroke: '#bfe0ff', 'stroke-width': 1 }, g);
-      text(g, p.x, by + 10.5, 'Servo', 8.5, '#e8edf5', 700);
+      text(g, p.x, by + 10.5, TR('Servo'), 8.5, '#e8edf5', 700);
     });
     // Endlagenschalter am unteren Antrieb
     const endTxt = text(g, roadR + 22, TY + 70, '', 12, '#c9ced8', 700, 'start');
     const servoTxt = SV ? text(g, XL, 412, '', 12, '#7fd0ff', 600, 'start') : null;
-    pinTag(g, EX, 280, part.endDown.signal, 'unten', '#b6e36a');
-    pinTag(g, EX, 350, part.endUp.signal, 'oben', '#b6e36a');
+    pinTag(g, EX, 280, part.endDown.signal, TR('unten'), '#b6e36a');
+    pinTag(g, EX, 350, part.endUp.signal, TR('oben'), '#b6e36a');
     el('path', { d: 'M' + (pivots[1].x + 8) + ' ' + pivots[1].y + ' H' + (EX - 80) + ' V303 H' + (EX - 56) + ' M' + (EX - 80) + ' 303 V373 H' + (EX - 56), stroke: '#b6e36a', 'stroke-width': 1.6, 'stroke-dasharray': '4 3', fill: 'none' }, g);
     const endLeds = [el('circle', { cx: EX - 64, cy: 303, r: 5, fill: '#b6e36a', opacity: 0.2 }, g), el('circle', { cx: EX - 64, cy: 373, r: 5, fill: '#b6e36a', opacity: 0.2 }, g)];
 
@@ -197,7 +197,7 @@ export const CROSSING_JS = String.raw`
 
     // Warnsymbol „Beinahe-Unfall!“ (nüchtern, ohne drastische Darstellung)
     const warn = el('g', { opacity: 0 }, g);
-    el('title', {}, warn).textContent = 'Beinahe-Unfall!';
+    el('title', {}, warn).textContent = TR('Beinahe-Unfall!');
     el('path', { d: 'M' + roadC + ' ' + (TY - 84) + ' l17 30 h-34 z', fill: '#ffcf5a', stroke: '#10151f', 'stroke-width': 2 }, warn);
     text(warn, roadC, TY - 59, '!', 20, '#10151f', 800);
     const hint = xn(text(g, XL, 428, '', 12, '#9aa7bd', 400, 'start'));
@@ -207,10 +207,10 @@ export const CROSSING_JS = String.raw`
     ui.textContent = '';
     ui.hidden = false;
     const bar = document.createElement('div'); bar.className = 'xbar';
-    const bNow = document.createElement('button'); bNow.id = 'x-now'; bNow.textContent = 'Nächster Zug jetzt';
-    bNow.title = 'Nur möglich, wenn kein Zug im Bild ist';
+    const bNow = document.createElement('button'); bNow.id = 'x-now'; bNow.textContent = TR('Nächster Zug jetzt');
+    bNow.title = TR('Nur möglich, wenn kein Zug im Bild ist');
     bNow.onclick = () => post('sceneCmd', 'trainNow');
-    const lab = document.createElement('label'); lab.textContent = 'Zugabstand ';
+    const lab = document.createElement('label'); lab.textContent = TR('Zugabstand ');
     const sel = document.createElement('select'); sel.id = 'x-int';
     XC.intervals.forEach((v) => { const o = document.createElement('option'); o.value = String(v); o.textContent = v + ' s'; sel.appendChild(o); });
     sel.value = String(interval);
@@ -259,13 +259,13 @@ export const CROSSING_JS = String.raw`
       cA.setAttribute('fill-opacity', inp.PA0 ? 0.7 : 0.08);
       endLeds[0].setAttribute('opacity', inp.PA4 ? 1 : 0.2);
       endLeds[1].setAttribute('opacity', inp.PB1 ? 1 : 0.2);
-      endTxt.textContent = 'Schranke ' + Math.round(deg) + '°' + (sc && sc.barrierDir > 0 ? ' ↓' : sc && sc.barrierDir < 0 ? ' ↑' : '');
+      endTxt.textContent = TR('Schranke {0}°{1}', Math.round(deg), sc && sc.barrierDir > 0 ? ' ↓' : sc && sc.barrierDir < 0 ? ' ↑' : '');
       if (servoTxt) {
         const sv = sc ? sc.servo : null;
-        if (!sv || sv.widthMs === null) servoTxt.textContent = 'Servo: keine Pulse an ' + part.servo.signal;
+        if (!sv || sv.widthMs === null) servoTxt.textContent = TR('Servo: keine Pulse an {0}', part.servo.signal);
         else {
           const w = xf(sv.widthMs, 2) + ' ms', per = sv.periodMs === null ? '–' : xf(sv.periodMs, sv.periodMs < 5 ? 2 : 1) + ' ms';
-          servoTxt.textContent = 'Servo: Puls ' + w + ' · Periode ' + per + (sv.recognized ? ' → Soll ' + Math.round(sv.targetDeg) + '°' : ' – nicht erkannt') + (sv.active ? '' : ' · Pulse fehlen');
+          servoTxt.textContent = TR('Servo: Puls {0} · Periode {1}{2}{3}', w, per, sv.recognized ? TR(' → Soll {0}°', Math.round(sv.targetDeg)) : TR(' – nicht erkannt'), sv.active ? '' : TR(' · Pulse fehlen'));
           servoTxt.setAttribute('fill', sv.recognized && sv.active ? '#7fd0ff' : '#ff8a5a');
         }
       }
@@ -284,17 +284,17 @@ export const CROSSING_JS = String.raw`
       warn.setAttribute('opacity', nm ? 1 : 0);
       status.setAttribute('fill', nm ? '#ff8a5a' : '#ffcf5a');
       if (!sc) {
-        status.textContent = 'Kein Zug: ELF laden und ▶ Start drücken';
+        status.textContent = TR('Kein Zug: ELF laden und ▶ Start drücken');
         hint.textContent = '';
       } else if (nm) {
-        status.textContent = '⚠ Beinahe-Unfall! Ein Auto ist auf dem Übergang, während der Zug ihn befährt.';
-        hint.textContent = 'Autos haben ' + xf(sc.cars.waitedS, 0) + ' s gewartet · ' + sc.cars.passed + ' Autos durchgefahren';
+        status.textContent = TR('⚠ Beinahe-Unfall! Ein Auto ist auf dem Übergang, während der Zug ihn befährt.');
+        hint.textContent = TR('Autos haben {0} s gewartet · {1} Autos durchgefahren', xf(sc.cars.waitedS, 0), sc.cars.passed);
       } else {
-        status.textContent = (vis || tr.phase !== 'Ruhe' ? 'Zug ' + tr.k + ' · ' + tr.phase + ' · ' + xf(tr.rel) + ' s' : 'Ruhe') + ' · nächster Zug in ' + xf(sc.nextTrainS, 0) + ' s';
-        hint.textContent = 'Autos haben ' + xf(sc.cars.waitedS, 0) + ' s gewartet · ' + sc.cars.passed + ' Autos durchgefahren';
+        status.textContent = TR('{0} · nächster Zug in {1} s', vis || tr.phase !== 'Ruhe' ? TR('Zug {0} · {1} · {2} s', tr.k, TR(tr.phase), xf(tr.rel)) : TR('Ruhe'), xf(sc.nextTrainS, 0));
+        hint.textContent = TR('Autos haben {0} s gewartet · {1} Autos durchgefahren', xf(sc.cars.waitedS, 0), sc.cars.passed);
       }
       bNow.disabled = !sc || !sc.canTrainNow;
-      nxt.textContent = sc ? 'nächster Zug in ' + xf(sc.nextTrainS, 0) + ' s' : '';
+      nxt.textContent = sc ? TR('nächster Zug in {0} s', xf(sc.nextTrainS, 0)) : '';
       if (sc && sc.intervalS !== interval && document.activeElement !== sel) { /* Anzeige folgt der Simulation */ sel.value = String(sc.intervalS); interval = sc.intervalS; }
     }
     return {
@@ -307,14 +307,14 @@ export const CROSSING_JS = String.raw`
   function renderInfo(scenario) {
     const box = $('info');
     box.textContent = '';
-    const inf = scenario.info;
+    const inf = LANG === 'en' && DATA.infoEn[scenario.id] ? DATA.infoEn[scenario.id] : scenario.info;
     const aufg = scenario.parts.some((p) => p.type === 'aufbau') ? (scenario.description || '') : '';   // seit 0.20.0
     box.hidden = !inf && !aufg;
     if (!inf && !aufg) return;
     const d = document.createElement('details'); d.id = 'info-d';
     d.open = !!(vscode.getState() || {}).infoOpen;
     d.addEventListener('toggle', () => saveState({ infoOpen: d.open }));
-    const sm = document.createElement('summary'); sm.textContent = 'Beschreibung'; sm.title = 'Ein- und Ausgänge, Zeitverhalten'; d.appendChild(sm);
+    const sm = document.createElement('summary'); sm.textContent = TR('Beschreibung'); sm.title = TR('Ein- und Ausgänge, Zeitverhalten'); d.appendChild(sm);
     const h = (t) => { const e = document.createElement('h4'); e.textContent = t; d.appendChild(e); };
     const table = (head, rows, pinCol) => {
       const t = document.createElement('table'); t.className = 'xinfo';
@@ -328,11 +328,11 @@ export const CROSSING_JS = String.raw`
       });
       d.appendChild(t);
     };
-    if (aufg) { h('Aufgabe'); const pa = document.createElement('p'); pa.className = 'xaufg'; pa.textContent = aufg; d.appendChild(pa); }
+    if (aufg) { h(TR('Aufgabe')); const pa = document.createElement('p'); pa.className = 'xaufg'; pa.textContent = aufg; d.appendChild(pa); }
     if (!inf) { box.appendChild(d); return; }
-    h('Ein- und Ausgänge (aus Sicht des Mikrocontrollers)');
-    table(['Pin', 'Arduino', 'Richtung', 'Bedeutung', 'Pegel'], inf.io.map((r) => [r.pin, r.arduino, r.dir === 'in' ? 'Eingang' : 'Ausgang', r.meaning, r.level]), 0);
-    h('Zeitverhalten');
+    h(TR('Ein- und Ausgänge (aus Sicht des Mikrocontrollers)'));
+    table([TR('Pin'), TR('Arduino'), TR('Richtung'), TR('Bedeutung'), TR('Pegel')], inf.io.map((r) => [r.pin, r.arduino, r.dir === 'in' ? TR('Eingang') : TR('Ausgang'), r.meaning, r.level]), 0);
+    h(TR('Zeitverhalten'));
     const dl = document.createElement('dl'); dl.className = 'xtime';
     inf.timing.forEach((x) => { const dt = document.createElement('dt'); dt.textContent = x.object; const dd = document.createElement('dd'); dd.textContent = x.text; dl.appendChild(dt); dl.appendChild(dd); });
     d.appendChild(dl);
@@ -341,8 +341,8 @@ export const CROSSING_JS = String.raw`
     if (inf.code) { h(inf.code.caption); const pre = document.createElement('pre'); pre.className = 'xcode'; pre.textContent = inf.code.text; d.appendChild(pre); }
     if (inf.diagram) { h(inf.diagram.caption); d.appendChild(infoDiagram(inf.diagram)); }
     if (inf.checks) {
-      h('Was ausgewertet wird');
-      table(['Nr.', 'Teil', 'bestanden, wenn …'], inf.checks.map((c) => [c.id, c.part, c.text]), 0);
+      h(TR('Was ausgewertet wird'));
+      table(['Nr.', TR('Teil'), TR('bestanden, wenn …')], inf.checks.map((c) => [c.id, c.part, c.text]), 0);
     }
     if (inf.notes) {
       const ul = document.createElement('ul'); ul.className = 'xnotes';
@@ -364,7 +364,7 @@ export const CROSSING_JS = String.raw`
     });
     el('line', { class: 'ax', x1: LW, y1: yb, x2: W - 16, y2: yb }, svg);
     for (let t = 0; t <= dg.tMax; t += 5) { el('line', { class: 'ax', x1: X(t), y1: yb, x2: X(t), y2: yb + 3 }, svg); }
-    const ax = el('text', { class: 'm', x: W - 16, y: H - 2, 'text-anchor': 'end' }, svg); ax.textContent = 'Zeit ab Erscheinen des Zuges in s';
+    const ax = el('text', { class: 'm', x: W - 16, y: H - 2, 'text-anchor': 'end' }, svg); ax.textContent = TR('Zeit ab Erscheinen des Zuges in s');
     dg.rows.forEach((r, i) => {
       const y0 = top + i * RH, y1 = y0 + RH - 8;
       const lt = el('text', { x: 4, y: y0 + RH / 2 + 2 }, svg); lt.textContent = r.label;

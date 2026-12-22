@@ -9,9 +9,11 @@
  * NICHT modelliert: Sitzungen (Clean Session = 0), Wiederholen nach Zeitüberschreitung (DUP), Warteschlangen für
  * Offline-Clients, Benutzer/Passwort, $SYS-Topics.
  */
+import { M, T, TM, type Msg } from '../i18n.ts';
 import * as P from './mqtt-proto.ts';
 
 export interface MqttPacketLog { seq: number; t: number; from: string; to: string; bytes: number[]; note?: string }
+type Log = Omit<MqttPacketLog, 'note'> & { note?: Msg };
 export interface MqttClientView { id: string; name: string; role: string; online: boolean; keepalive: number; lastSeen: number; will: P.Will | null; since: number; reason: string }
 export interface MqttSubView { client: string; filter: string; qos: number }
 export interface MqttRetainView { topic: string; payload: string; qos: number; t: number; from: string }
@@ -22,7 +24,7 @@ export class MqttBroker {
   readonly clients: MqttClientView[] = [];
   readonly subs: MqttSubView[] = [];
   readonly retained: MqttRetainView[] = [];
-  readonly packets: MqttPacketLog[] = [];
+  readonly packets: Log[] = [];
   private seq = 0;
   private ids = new Map<string, number>();
   /** Zustellung an einen Client (z. B. Wetterstation → +MQTTSUBRECV) */
@@ -30,7 +32,7 @@ export class MqttBroker {
   /** Abstand zwischen zwei Paketen eines Ablaufs (s) */
   dt = 0.004;
 
-  private note = '';
+  private note: Msg = '';
   log(t: number, from: string, to: string, bytes: number[]): number {
     this.packets.push({ seq: ++this.seq, t, from, to, bytes, ...(this.note ? { note: this.note } : {}) });
     const c = this.client(from);
@@ -113,17 +115,17 @@ export class MqttBroker {
       if (!c.online || c.keepalive === 0 || t - c.lastSeen < 1.5 * c.keepalive) continue;
       const tl = c.lastSeen + 1.5 * c.keepalive;
       Object.assign(c, { online: false, since: tl, reason: 'Keepalive abgelaufen' });
-      if (c.will) { const w = c.will; this.note = 'Last Will von ' + c.name; t = this.route(tl, c.id, w.topic, w.msg, w.qos, w.retain); this.note = ''; }
+      if (c.will) { const w = c.will; this.note = M('Last Will von {0}', M(c.name)); t = this.route(tl, c.id, w.topic, w.msg, w.qos, w.retain); this.note = ''; }
     }
     return t;
   }
   view(now: number) {
     return {
       t: now,
-      clients: this.clients.map((c) => ({ ...c })),
+      clients: this.clients.map((c) => ({ ...c, name: T(c.name), role: T(c.role), reason: c.reason && T(c.reason) })),
       subs: this.subs.map((s) => ({ ...s })),
       retained: this.retained.map((r) => ({ ...r })),
-      packets: this.packets.filter((p) => p.t <= now + 1e-9).slice(-300),
+      packets: this.packets.filter((p) => p.t <= now + 1e-9).slice(-300).map((p): MqttPacketLog => ({ ...p, note: p.note && TM(p.note) })),
     };
   }
 }

@@ -18,6 +18,7 @@
  * NICHT modelliert: Interrupt-Ausgang INT, Einschaltwert (alle Ausgänge 1 = alle LEDs aus – das gilt hier auch),
  * Ausgangsströme, Adressvarianten PCF8574A (0x38 …).
  */
+import { M, type Msg } from '../i18n.ts';
 import type { SimScene, SceneCmd, SceneIO } from './scene.ts';
 import type { Stm32C031I2cModel, I2cDevice, I2cTransfer } from '@m0plus/core';
 
@@ -55,7 +56,7 @@ export class PcfScene implements SimScene {
   private pressedAt = -Infinity;
   private releaseAt = Infinity;
   private pause = false;
-  private pauseMsg: string | null = null;
+  private pauseMsg: Msg | null = null;
   private dev: I2cDevice;
 
   constructor(opts: { clockHz: number; i2c: () => Stm32C031I2cModel | null }) {
@@ -79,8 +80,9 @@ export class PcfScene implements SimScene {
       bus.attachDevice(this.dev);
       bus.onStop = (t) => {
         if (!this.pause) return;
-        const what = t.addrAck ? `${t.read ? 'Lesen von' : 'Schreiben an'} 0x${t.address.toString(16).padStart(2, '0')}: ${t.bytes.map((b) => '0x' + b.value.toString(16).toUpperCase().padStart(2, '0')).join(' ')}` : `Adresse 0x${t.address.toString(16).padStart(2, '0')} ohne Antwort (NACK)`;
-        this.pauseMsg = `Telegramm fertig (STOP): ${what}. Weiter mit ▶ Start.`;
+        const adr = '0x' + t.address.toString(16).padStart(2, '0'), bytes = t.bytes.map((b) => '0x' + b.value.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+        this.pauseMsg = !t.addrAck ? M('Telegramm fertig (STOP): Adresse {0} ohne Antwort (NACK). Weiter mit ▶ Start.', adr)
+          : t.read ? M('Telegramm fertig (STOP): Lesen von {0}: {1}. Weiter mit ▶ Start.', adr, bytes) : M('Telegramm fertig (STOP): Schreiben an {0}: {1}. Weiter mit ▶ Start.', adr, bytes);
       };
     }
   }
@@ -97,7 +99,7 @@ export class PcfScene implements SimScene {
   }
 
   command(_cmd: SceneCmd): boolean { return false; }
-  takePause(): string | null { const m = this.pauseMsg; this.pauseMsg = null; return m; }
+  takePause(): Msg | null { const m = this.pauseMsg; this.pauseMsg = null; return m; }
 
   param(name: string, value: number, cycle: number): boolean {
     if (name === 'pause') { this.pause = value !== 0; return true; }

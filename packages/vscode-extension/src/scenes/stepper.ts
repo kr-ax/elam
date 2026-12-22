@@ -28,6 +28,7 @@
  * NICHT modelliert: Induktivität/Stromanstieg, Rastmoment ohne Strom, Last, Trägheit/Überschwingen, Mikroschritt,
  * Freilaufdioden, Spannungsabfall der Transistoren, ENA/ENB (fest an), Übertemperatur.
  */
+import { M, type Msg } from '../i18n.ts';
 import type { SimScene, SceneCmd, SceneIO } from './scene.ts';
 
 export const STEPPER = {
@@ -103,7 +104,7 @@ export class StepperScene implements SimScene {
   private started = false;
   /** „Nächster Schritt“: wartet auf eine Änderung der Spulenströme, hält dann `pauseAfterMs` später an */
   private armed = false;
-  private pauseMsg: string | null = null;
+  private pauseMsg: Msg | null = null;
 
   constructor(opts: { clockHz: number }) {
     this.clockHz = opts.clockHz;
@@ -133,11 +134,11 @@ export class StepperScene implements SimScene {
     this.due = Infinity;
     this.armed = false;
     const [a, b] = this.coils();
-    const sign = (c: number) => (c > 0 ? '+' : c < 0 ? '−' : ' aus');
-    this.pauseMsg = `Nach dem Schritt angehalten (Spule A${sign(a)}, Spule B${sign(b)}). Weiter mit „Nächster Schritt“ oder ▶ Start.`;
+    const sign = (c: number): Msg => (c > 0 ? '+' : c < 0 ? '−' : M(' aus'));
+    this.pauseMsg = M('Nach dem Schritt angehalten (Spule A{0}, Spule B{1}). Weiter mit „Nächster Schritt“ oder ▶ Start.', sign(a), sign(b));
   }
   nextEventCycles(): number { return Math.max(0, this.due - this.now()); }
-  takePause(): string | null { const m = this.pauseMsg; this.pauseMsg = null; return m; }
+  takePause(): Msg | null { const m = this.pauseMsg; this.pauseMsg = null; return m; }
 
   private posAt(c: number): number {
     const d = (c - this.at) * this.speed;

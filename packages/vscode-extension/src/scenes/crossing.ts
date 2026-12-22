@@ -309,6 +309,7 @@ export const BLINK_GAP_S = 0.75;
 /** Toleranz je Flanke (s) */
 const TOL = 0.02;
 
+// i18n-aus: Auswertung, seit 0.9.0 nicht mehr angezeigt
 const LABELS: Record<CheckResult['id'], string> = {
   A1: 'Blinklicht', A2: 'Takt 1 Hz', A3: 'Wechselblinker',
   B1: 'Einschalten', B2: 'bis Zug vorbei', B3: 'Ausschalten', B4: 'Ruhe',
@@ -556,6 +557,7 @@ function finish(checks: CheckResult[], k: number, t0: number, nearMiss: boolean)
   };
 }
 
+// i18n-an
 // ------------------------------------------------------------------ Szene (zustandsbehaftet, zyklengenau)
 
 export interface SceneIO {

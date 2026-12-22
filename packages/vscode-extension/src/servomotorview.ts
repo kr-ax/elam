@@ -24,10 +24,10 @@ export const SERVOMOTOR_JS = String.raw`
     const rot = (e, a, cx, cy) => e.setAttribute('transform', 'rotate(' + a.toFixed(2) + ' ' + cx + ' ' + cy + ')');
     // Richtung eines Winkels (0° = links, 90° = oben, 180° = rechts; Draufsicht, im Uhrzeigersinn)
     const dirX = (a) => -Math.cos(a * Math.PI / 180), dirY = (a) => -Math.sin(a * Math.PI / 180);
-    text(g, 550, 18, part.label, 18, C_TXT, 600);
+    text(g, 550, 18, TR(part.label), 18, C_TXT, 600);
 
     // ================= Außenansicht (von oben)
-    panel(10, 30, 345, 310, 'Außenansicht (von oben)');
+    panel(10, 30, 345, 310, TR('Außenansicht (von oben)'));
     const HX = 150, HY = 222, R = 108;
     for (let a = 0; a <= 180; a += 15) {
       const big = a % 45 === 0, r1 = R - (big ? 10 : 6);
@@ -39,7 +39,7 @@ export const SERVOMOTOR_JS = String.raw`
     el('rect', { x: HX - 46, y: HY + 18, width: 92, height: 13, rx: 3, fill: '#2a5bb8', stroke: '#bfe0ff', 'stroke-width': 1 }, g);
     el('rect', { x: HX - 46, y: HY + 66, width: 92, height: 13, rx: 3, fill: '#2a5bb8', stroke: '#bfe0ff', 'stroke-width': 1 }, g);
     el('rect', { x: HX - 30, y: HY - 22, width: 60, height: 112, rx: 6, fill: '#2f64c4', stroke: '#bfe0ff', 'stroke-width': 1.5 }, g);
-    text(g, HX, HY + 54, 'Servo', 13, '#dcecff', 700);
+    text(g, HX, HY + 54, TR('Servo'), 13, '#dcecff', 700);
     // Soll-Marke (gestrichelte Linie und Dreieck auf der Skala)
     const sollLine = el('path', { d: '', stroke: C_SOLL, 'stroke-width': 1.6, 'stroke-dasharray': '5 4', fill: 'none' }, g);
     const sollTri = el('path', { d: '', fill: C_SOLL }, g);
@@ -53,16 +53,16 @@ export const SERVOMOTOR_JS = String.raw`
     [['#8b5a2b', -6], ['#e5484d', 0], ['#ff9f2e', 6]].forEach((w) => {
       el('path', { d: 'M' + (HX + 30) + ' ' + (HY + 40 + w[1]) + ' H' + (TX - 56), stroke: w[0], 'stroke-width': 2.4, fill: 'none' }, g);
     });
-    pinTag(g, TX, TY, part.servo.signal, 'Servo', C_IST);
-    text(g, 20, 268, 'Kabel:', 11, C_DIM, 700, 'start');
-    text(g, 20, 283, 'orange = Signal', 11, '#ff9f2e', 600, 'start');
-    text(g, 20, 298, 'rot = +5 V', 11, '#ff7a7d', 600, 'start');
-    text(g, 20, 313, 'braun = GND', 11, '#c08a5a', 600, 'start');
-    const istA = text(g, 212, 324, '', 17, C_IST, 800, 'start');
-    const sollA = text(g, 292, 324, '', 13, C_SOLL, 700, 'start');
+    pinTag(g, TX, TY, part.servo.signal, TR('Servo'), C_IST);
+    text(g, 20, 268, TR('Kabel:'), 11, C_DIM, 700, 'start');
+    text(g, 20, 283, TR('orange = Signal'), 11, '#ff9f2e', 600, 'start');
+    text(g, 20, 298, TR('rot = +5 V'), 11, '#ff7a7d', 600, 'start');
+    text(g, 20, 313, TR('braun = GND'), 11, '#c08a5a', 600, 'start');
+    const istA = text(g, LANG === 'en' ? 176 : 212, 324, '', 17, C_IST, 800, 'start');
+    const sollA = text(g, LANG === 'en' ? 276 : 292, 324, '', 13, C_SOLL, 700, 'start');
 
     // ================= Innenansicht (Deckel ab, von oben)
-    panel(365, 30, 725, 310, 'Innenansicht (Deckel abgenommen, von oben)');
+    panel(365, 30, 725, 310, TR('Innenansicht (Deckel abgenommen, von oben)'));
     el('rect', { x: 385, y: 62, width: 350, height: 222, rx: 10, fill: 'none', stroke: '#2f64c4', 'stroke-width': 1.4, 'stroke-dasharray': '6 4' }, g);
     function gearPath(cx, cy, r, z) {
       const h = 3.5; let d = '';
@@ -106,12 +106,12 @@ export const SERVOMOTOR_JS = String.raw`
     text(g, PX + (PR + 2) * dirX(trk1) + 6, PYc + (PR + 2) * dirY(trk1) + 16, '5 V', 10, C_DIM, 600);
     const wiper = el('path', { d: 'M' + PX + ' ' + PYc + ' L' + (PX - PR - 4) + ' ' + PYc, stroke: C_IST, 'stroke-width': 3, 'stroke-linecap': 'round' }, g);
     el('circle', { cx: PX, cy: PYc, r: 4, fill: C_IST }, g);
-    text(g, M1, 236, 'Motor + Ritzel', 11, C_DIM, 600);
-    text(g, M2, 112, 'Zwischenrad', 11, C_DIM, 600);
-    text(g, M3, 244, 'Abtriebsrad', 11, C_DIM, 600);
-    text(g, PX, 236, 'Potentiometer', 11, C_DIM, 600);
-    xn(text(g, PX, 250, '(gleiche Achse)', 10, C_DIM, 400));
-    xn(text(g, 410, 274, 'Getriebe 1 : ' + SM.ratio + ' (vereinfacht): Motor dreht ' + SM.ratio + '-mal so weit wie der Hebel', 11, C_DIM, 600, 'start'));
+    text(g, M1, 236, TR('Motor + Ritzel'), 11, C_DIM, 600);
+    text(g, M2, 112, TR('Zwischenrad'), 11, C_DIM, 600);
+    text(g, M3, 244, TR('Abtriebsrad'), 11, C_DIM, 600);
+    text(g, PX, 236, TR('Potentiometer'), 11, C_DIM, 600);
+    xn(text(g, PX, 250, TR('(gleiche Achse)'), 10, C_DIM, 400));
+    xn(text(g, 410, 274, TR('Getriebe 1 : {0} (vereinfacht): Motor dreht {1}-mal so weit wie der Hebel', SM.ratio, SM.ratio), 11, C_DIM, 600, 'start'));
     const potTxt = text(g, PX, 112, '', 12, C_IST, 700);
     // Leitungen: Motor ← Elektronik (2 Adern), Poti → Elektronik, Signal → Elektronik
     const wA = el('path', { d: 'M' + (M1 - 30) + ' ' + (GY - 7) + ' H392 V318 H790', stroke: '#6c7890', 'stroke-width': 2, fill: 'none' }, g);
@@ -120,30 +120,30 @@ export const SERVOMOTOR_JS = String.raw`
     const polB = text(g, 380, GY + 22, '', 14, C_TXT, 800);
     el('path', { d: 'M' + (PX + PR + 8) + ' ' + PYc + ' H790', stroke: C_IST, 'stroke-width': 1.6, fill: 'none' }, g);
     el('path', { d: 'M760 60 V90 H790', stroke: '#ff9f2e', 'stroke-width': 1.6, fill: 'none' }, g);
-    text(g, 756, 56, 'Signal ' + part.servo.signal, 10.5, '#ff9f2e', 600, 'end');
+    text(g, 756, 56, TR('Signal {0}', part.servo.signal), 10.5, '#ff9f2e', 600, 'end');
     // Regelelektronik
     const EX = 790, EW = 290;
     el('rect', { x: EX, y: 62, width: EW, height: 266, rx: 8, fill: '#16233a', stroke: '#2f64c4', 'stroke-width': 1.4 }, g);
-    text(g, EX + EW / 2, 80, 'Regelelektronik', 13, '#bfe0ff', 700);
-    text(g, EX + 12, 104, 'Soll (aus der Pulsbreite)', 11.5, C_DIM, 600, 'start');
+    text(g, EX + EW / 2, 80, TR('Regelelektronik'), 13, '#bfe0ff', 700);
+    text(g, EX + 12, 104, TR('Soll (aus der Pulsbreite)'), 11.5, C_DIM, 600, 'start');
     const eSoll = text(g, EX + EW - 12, 104, '', 14, C_SOLL, 800, 'end');
-    text(g, EX + 12, 132, 'Ist (vom Potentiometer)', 11.5, C_DIM, 600, 'start');
+    text(g, EX + 12, 132, TR('Ist (vom Potentiometer)'), 11.5, C_DIM, 600, 'start');
     const eIst = text(g, EX + EW - 12, 132, '', 14, C_IST, 800, 'end');
     el('path', { d: 'M' + (EX + 12) + ' 144 H' + (EX + EW - 12), stroke: '#33405a', 'stroke-width': 1 }, g);
-    text(g, EX + 12, 164, 'Abweichung = Soll − Ist', 11.5, C_DIM, 600, 'start');
+    text(g, EX + 12, 164, TR('Abweichung = Soll − Ist'), 11.5, C_DIM, 600, 'start');
     const eDiff = text(g, EX + EW - 12, 164, '', 14, C_TXT, 800, 'end');
     const eBox = el('rect', { x: EX + 12, y: 178, width: EW - 24, height: 54, rx: 6, fill: '#10151f', stroke: '#4a566c', 'stroke-width': 1.2 }, g);
     const eOut1 = text(g, EX + EW / 2, 200, '', 13.5, C_TXT, 800);
     const eOut2 = text(g, EX + EW / 2, 221, '', 11.5, C_DIM, 600);
-    text(g, EX + 12, 256, 'Motordrehzahl', 11.5, C_DIM, 600, 'start');
+    text(g, EX + 12, 256, TR('Motordrehzahl'), 11.5, C_DIM, 600, 'start');
     el('rect', { x: EX + 12, y: 264, width: EW - 24, height: 12, rx: 4, fill: '#10151f', stroke: '#4a566c' }, g);
     const eBar = el('rect', { x: EX + 12, y: 264, width: 0, height: 12, rx: 4, fill: '#3ddc6a' }, g);
     const eSpd = text(g, EX + EW - 12, 256, '', 11.5, C_TXT, 600, 'end');
-    xn(text(g, EX + 12, 300, 'große Abweichung → schnell,', 10.5, C_DIM, 400, 'start'));
-    xn(text(g, EX + 12, 315, 'kleine → langsam, null → Motor steht', 10.5, C_DIM, 400, 'start'));
+    xn(text(g, EX + 12, 300, TR('große Abweichung → schnell,'), 10.5, C_DIM, 400, 'start'));
+    xn(text(g, EX + 12, 315, TR('kleine → langsam, null → Motor steht'), 10.5, C_DIM, 400, 'start'));
 
     // ================= Funktionsweise
-    panel(10, 350, 1080, 262, 'Funktionsweise');
+    panel(10, 350, 1080, 262, TR('Funktionsweise'));
     const meas = text(g, 120, 368, '', 13.5, C_IST, 700, 'start');
     // Pulsfolge (idealisiert aus gemessener Pulsbreite und Periode)
     const PX0 = 40, PPM = 11, PW = 45, YH = 410, YL = 450;
@@ -161,7 +161,7 @@ export const SERVOMOTOR_JS = String.raw`
     const perTxt = text(g, PX0, YL + 36, '', 11.5, C_DIM, 600);
     // Skala Pulsbreite → Sollwinkel
     const SX0 = 80, SPM = 220, SY = 548;
-    text(g, 22, 500, 'Pulsbreite → Sollwinkel', 12, C_TXT, 700, 'start');
+    text(g, 22, 500, TR('Pulsbreite → Sollwinkel'), 12, C_TXT, 700, 'start');
     el('path', { d: 'M' + (SX0 - 30) + ' ' + SY + ' H' + (SX0 + 2 * SPM + 30), stroke: '#6c7890', 'stroke-width': 2 }, g);
     el('path', { d: 'M' + SX0 + ' ' + SY + ' H' + (SX0 + 2 * SPM), stroke: C_SOLL, 'stroke-width': 4, opacity: 0.5 }, g);
     [0.5, 1.0, 1.5, 2.0, 2.5].forEach((ms) => {
@@ -174,7 +174,7 @@ export const SERVOMOTOR_JS = String.raw`
     const sCap = text(g, 22, 598, '', 11, C_DIM, 400, 'start');
     // Merktabelle
     const TBX = 610, TBW = 465, TBY = 378, RH = 30;
-    const cols = [['Pulsbreite', 0], ['Tastgrad', 110], ['Winkel', 210], ['analogWrite (16 Bit)', 300]];
+    const cols = [[TR('Pulsbreite'), 0], [TR('Tastgrad'), 110], [TR('Winkel'), 210], [TR('analogWrite (16 Bit)'), 300]];
     cols.forEach((c) => text(g, TBX + 14 + c[1], TBY + 18, c[0], 11.5, C_DIM, 700, 'start'));
     const rowsMs = [0.5, 1.0, 1.5, 2.0, 2.5];
     const rowBg = rowsMs.map((ms, i) => el('rect', { x: TBX, y: TBY + 26 + i * RH, width: TBW, height: RH - 3, rx: 4, fill: '#10151f', stroke: '#26304a' }, g));
@@ -185,7 +185,7 @@ export const SERVOMOTOR_JS = String.raw`
       text(g, TBX + 224, y, Math.round((ms - SM.minMs) / (SM.maxMs - SM.minMs) * 180) + '°', 12.5, C_SOLL, 700, 'start');
       text(g, TBX + 314, y, String(Math.round(duty * 65535)), 12.5, C_TXT, 600, 'start');
     });
-    xn(text(g, TBX, TBY + 26 + 5 * RH + 14, 'Periode 20 ms (50 Hz) · Tastgrad = Pulsbreite / Periode · analogWrite-Wert = Tastgrad · 65 535', 10.5, C_DIM, 400, 'start'));
+    xn(text(g, TBX, TBY + 26 + 5 * RH + 14, TR('Periode 20 ms (50 Hz) · Tastgrad = Pulsbreite / Periode · analogWrite-Wert = Tastgrad · 65 535'), 10.5, C_DIM, 400, 'start'));
 
     const ui = $('scene-ui');
     ui.textContent = '';
@@ -200,18 +200,18 @@ export const SERVOMOTOR_JS = String.raw`
       rot(g2, -a * SM.ratio / 4, M2, GY); rot(g2p, -a * SM.ratio / 4, M2, GY);
       rot(g1, (a * SM.ratio) % 360, M1, GY);
       wiper.setAttribute('d', 'M' + PX + ' ' + PYc + ' L' + (PX + (PR + 4) * dirX(a)).toFixed(1) + ' ' + (PYc + (PR + 4) * dirY(a)).toFixed(1));
-      istA.textContent = 'Ist ' + Math.round(a) + '°';
+      istA.textContent = TR('Ist {0}°', Math.round(a));
       eIst.textContent = Math.round(a) + '° · ' + smf(a / 180 * SM.potV, 2) + ' V';
       potTxt.textContent = 'U = ' + smf(a / 180 * SM.potV, 2) + ' V';
       const tgt = sc ? sc.targetDeg : null;
       if (tgt === null) {
         sollLine.setAttribute('d', ''); sollTri.setAttribute('d', '');
-        sollA.textContent = 'Soll: –'; eSoll.textContent = '–'; eDiff.textContent = '–';
+        sollA.textContent = TR('Soll: –'); eSoll.textContent = '–'; eDiff.textContent = '–';
       } else {
         sollLine.setAttribute('d', 'M' + HX + ' ' + HY + ' L' + (HX + (R - 4) * dirX(tgt)).toFixed(1) + ' ' + (HY + (R - 4) * dirY(tgt)).toFixed(1));
         const tx = HX + (R - 1) * dirX(tgt), ty = HY + (R - 1) * dirY(tgt), nx = -dirX(tgt), ny = -dirY(tgt);
         sollTri.setAttribute('d', 'M' + tx.toFixed(1) + ' ' + ty.toFixed(1) + ' L' + (tx + 10 * nx - 5 * ny).toFixed(1) + ' ' + (ty + 10 * ny + 5 * nx).toFixed(1) + ' L' + (tx + 10 * nx + 5 * ny).toFixed(1) + ' ' + (ty + 10 * ny - 5 * nx).toFixed(1) + ' Z');
-        sollA.textContent = 'Soll ' + Math.round(tgt) + '°';
+        sollA.textContent = TR('Soll {0}°', Math.round(tgt));
         eSoll.textContent = Math.round(tgt) + '°';
         const d = Math.round(tgt) - Math.round(a);
         eDiff.textContent = (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d) + '°';
@@ -219,13 +219,13 @@ export const SERVOMOTOR_JS = String.raw`
       const spd = sc ? sc.speed : 0, on = !!(sc && sc.powered);
       const k = Math.min(1, Math.abs(spd) / SM.maxSpeed);
       eBar.setAttribute('width', ((EW - 24) * k).toFixed(1));
-      eSpd.textContent = spd === 0 ? 'steht' : Math.round(k * 100) + ' %';
+      eSpd.textContent = spd === 0 ? TR('steht') : Math.round(k * 100) + ' %';
       let o1, o2, oc;
-      if (!sc) { o1 = 'Keine Firmware'; o2 = 'ELF laden und ▶ Start drücken'; oc = C_SOLL; }
-      else if (!on) { o1 = 'Regelung aus – Motor stromlos'; o2 = tgt === null ? 'noch kein erkannter Puls' : 'keine erkannten Pulse mehr'; oc = C_WARN; }
-      else if (spd > 0) { o1 = 'Motor dreht → Winkel wird größer'; o2 = 'Abweichung positiv'; oc = '#3ddc6a'; }
-      else if (spd < 0) { o1 = 'Motor dreht → Winkel wird kleiner'; o2 = 'Abweichung negativ (Strom umgepolt)'; oc = '#3ddc6a'; }
-      else { o1 = 'Motor steht'; o2 = 'Soll = Ist erreicht'; oc = C_TXT; }
+      if (!sc) { o1 = TR('Keine Firmware'); o2 = TR('ELF laden und ▶ Start drücken'); oc = C_SOLL; }
+      else if (!on) { o1 = TR('Regelung aus – Motor stromlos'); o2 = tgt === null ? TR('noch kein erkannter Puls') : TR('keine erkannten Pulse mehr'); oc = C_WARN; }
+      else if (spd > 0) { o1 = TR('Motor dreht → Winkel wird größer'); o2 = TR('Abweichung positiv'); oc = '#3ddc6a'; }
+      else if (spd < 0) { o1 = TR('Motor dreht → Winkel wird kleiner'); o2 = TR('Abweichung negativ (Strom umgepolt)'); oc = '#3ddc6a'; }
+      else { o1 = TR('Motor steht'); o2 = TR('Soll = Ist erreicht'); oc = C_TXT; }
       eOut1.textContent = o1; eOut1.setAttribute('fill', oc); eOut2.textContent = o2;
       eBox.setAttribute('stroke', oc === C_TXT ? '#4a566c' : oc);
       // Motoranschlüsse: Polung je Drehrichtung
@@ -241,11 +241,11 @@ export const SERVOMOTOR_JS = String.raw`
       } else motArc.setAttribute('d', '');
       // Messzeile und Pulsfolge
       const pu = sc ? sc.pulse : null;
-      if (!sc) { meas.textContent = 'Keine Firmware: ELF laden und ▶ Start drücken'; meas.setAttribute('fill', C_SOLL); }
-      else if (pu.widthMs === null) { meas.textContent = 'Servo: keine Pulse an ' + part.servo.signal; meas.setAttribute('fill', C_WARN); }
+      if (!sc) { meas.textContent = TR('Keine Firmware: ELF laden und ▶ Start drücken'); meas.setAttribute('fill', C_SOLL); }
+      else if (pu.widthMs === null) { meas.textContent = TR('Servo: keine Pulse an {0}', part.servo.signal); meas.setAttribute('fill', C_WARN); }
       else {
         const per = pu.periodMs === null ? '–' : smf(pu.periodMs, pu.periodMs < 5 ? 2 : 1) + ' ms';
-        meas.textContent = 'Servo: Puls ' + smf(pu.widthMs, 2) + ' ms · Periode ' + per + (pu.recognized ? ' → Soll ' + Math.round(tgt) + '°' : ' – nicht erkannt') + (pu.active ? '' : ' · Pulse fehlen');
+        meas.textContent = TR('Servo: Puls {0} ms · Periode {1}{2}{3}', smf(pu.widthMs, 2), per, pu.recognized ? TR(' → Soll {0}°', Math.round(tgt)) : TR(' – nicht erkannt'), pu.active ? '' : TR(' · Pulse fehlen'));
         meas.setAttribute('fill', pu.recognized && pu.active ? C_IST : C_WARN);
       }
       let d = '';
@@ -261,19 +261,19 @@ export const SERVOMOTOR_JS = String.raw`
           d += ' H' + (PX0 + nx * PPM).toFixed(1);
         }
         pulseHl.setAttribute('width', (Math.min(PW, w) * PPM).toFixed(1));
-        pwTxt.textContent = 'Pulsbreite ' + smf(w, 2) + ' ms';
+        pwTxt.textContent = TR('Pulsbreite {0} ms', smf(w, 2));
         if (per && per <= PW && per >= 3) {
           const y = YL + 8;
           perArrow.setAttribute('d', 'M' + PX0 + ' ' + y + ' H' + (PX0 + per * PPM).toFixed(1) + ' M' + (PX0 + 5) + ' ' + (y - 3) + ' L' + PX0 + ' ' + y + ' L' + (PX0 + 5) + ' ' + (y + 3) + ' M' + (PX0 + per * PPM - 5).toFixed(1) + ' ' + (y - 3) + ' L' + (PX0 + per * PPM).toFixed(1) + ' ' + y + ' L' + (PX0 + per * PPM - 5).toFixed(1) + ' ' + (y + 3));
         } else perArrow.setAttribute('d', '');
         perTxt.setAttribute('x', (PX0 + PW * PPM / 2).toFixed(1));
-        perTxt.textContent = per ? 'Periode ' + smf(per, per < 5 ? 2 : 1) + ' ms (' + smf(1000 / per, 0) + ' Hz) · Tastgrad ' + smf(w / per * 100, 1) + ' %' : '';
+        perTxt.textContent = per ? TR('Periode {0} ms ({1} Hz) · Tastgrad {2} %', smf(per, per < 5 ? 2 : 1), smf(1000 / per, 0), smf(w / per * 100, 1)) : '';
         const mx = Math.max(SX0 - 30, Math.min(SX0 + 2 * SPM + 30, SX0 + (w - SM.minMs) * SPM));
         sMark.setAttribute('d', 'M' + mx.toFixed(1) + ' ' + (SY - 2) + ' l-7 -13 h14 Z');
         sMark.setAttribute('fill', pu.recognized ? '#ff9f2e' : C_WARN);
         sCap.textContent = pu.recognized
-          ? 'Puls ' + smf(w, 2) + ' ms → Soll ' + Math.round(tgt) + '° (0,5 ms = 0° … 2,5 ms = 180°, dazwischen gleichmäßig)'
-          : 'Puls ' + smf(w, 2) + ' ms: zu ' + (w < SM.acceptMinMs ? 'kurz' : 'lang') + ' – der Servo erkennt ihn nicht (erkannt: ' + smf(SM.acceptMinMs, 1) + ' … ' + smf(SM.acceptMaxMs, 1) + ' ms)';
+          ? TR('Puls {0} ms → Soll {1}° (0,5 ms = 0° … 2,5 ms = 180°, dazwischen gleichmäßig)', smf(w, 2), Math.round(tgt))
+          : w < SM.acceptMinMs ? TR('Puls {0} ms: zu kurz – der Servo erkennt ihn nicht (erkannt: {1} … {2} ms)', smf(w, 2), smf(SM.acceptMinMs, 1), smf(SM.acceptMaxMs, 1)) : TR('Puls {0} ms: zu lang – der Servo erkennt ihn nicht (erkannt: {1} … {2} ms)', smf(w, 2), smf(SM.acceptMinMs, 1), smf(SM.acceptMaxMs, 1));
       } else {
         pulseHl.setAttribute('width', 0); pwTxt.textContent = ''; perArrow.setAttribute('d', ''); perTxt.textContent = '';
         sMark.setAttribute('d', ''); sCap.textContent = '';

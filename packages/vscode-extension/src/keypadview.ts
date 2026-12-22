@@ -17,7 +17,7 @@ export const KEYPAD_JS = String.raw`
   function drawKeypad(g, part, id) {
     const K = DATA.keypad;
     const C_TXT = '#e8edf5', C_DIM = '#9aa7bd', C_LINE = '#5b6b82', C_HOT = '#f5a524', C_GRN = '#3cff6e';
-    text(g, 550, 18, part.label, 18, C_TXT, 600);
+    text(g, 550, 18, TR(part.label), 18, C_TXT, 600);
     const RY = [100, 170, 240, 310], CX = [300, 390, 480, 570];
     const BOT = 432;
 
@@ -44,7 +44,7 @@ export const KEYPAD_JS = String.raw`
 
     // ================= Matrix
     el('rect', { x: 150, y: 30, width: 500, height: 392, rx: 8, fill: '#121927', stroke: '#33405a', 'stroke-dasharray': '6 4' }, g);
-    text(g, 162, 48, 'Tastenmatrix 4×4', 12.5, C_DIM, 700, 'start');
+    text(g, 162, 48, TR('Tastenmatrix 4×4'), 12.5, C_DIM, 700, 'start');
     const rowLine = [], rowHot = [], rowLv = [], rowTag = [];
     RY.forEach((y, r) => {
       rowTag.push(tag(70, y - 22, 120, K.rows[r], 'R' + (r + 1)));
@@ -58,7 +58,7 @@ export const KEYPAD_JS = String.raw`
       el('rect', { x: PX - 5, y: y - 31, width: 10, height: 19, fill: '#10151f', stroke: '#c9d3e3', 'stroke-width': 1.4 }, g);
       el('circle', { cx: PX, cy: y, r: 3.4, fill: '#9aa7bb' }, g);
       text(g, PX + 9, y - 18, '10 k', 9.5, C_DIM, 400, 'start');
-      text(g, PX - 7, y - 36, '3,3 V', 9, C_DIM, 400, 'end');
+      text(g, PX - 7, y - 36, TR('3,3 V'), 9, C_DIM, 400, 'end');
     });
     const colHot = [], colLv = [], colLv2 = [], colTag = [];
     CX.forEach((x, c) => {
@@ -84,15 +84,15 @@ export const KEYPAD_JS = String.raw`
 
     // ================= Schaltschrank
     el('rect', { x: 665, y: 30, width: 310, height: 446, rx: 8, fill: '#121927', stroke: '#33405a' }, g);
-    text(g, 677, 48, 'Schaltschrank (Vorderansicht)', 12.5, C_DIM, 700, 'start');
+    text(g, 677, 48, TR('Schaltschrank (Vorderansicht)'), 12.5, C_DIM, 700, 'start');
     el('rect', { x: 690, y: 62, width: 250, height: 370, rx: 6, fill: '#4a5568', stroke: '#2b3444', 'stroke-width': 3 }, g);
     const gap = el('rect', { x: 920, y: 72, width: 10, height: 350, fill: '#0b0f16', opacity: 0 }, g);
     el('rect', { x: 700, y: 72, width: 222, height: 350, rx: 4, fill: '#5b6678', stroke: '#3a4558', 'stroke-width': 2 }, g);
     [100, 380].forEach((y) => el('rect', { x: 694, y: y, width: 8, height: 26, rx: 2, fill: '#2b3444' }, g));
     el('polygon', { points: '840,84 868,132 812,132', fill: '#f2c230', stroke: '#1a1a1a', 'stroke-width': 2 }, g);
     el('polyline', { points: '843,96 833,113 845,113 836,128', fill: 'none', stroke: '#1a1a1a', 'stroke-width': 3 }, g);
-    text(g, 840, 150, 'Zutritt nur für', 10.5, C_TXT);
-    text(g, 840, 163, 'Elektrofachkräfte', 10.5, C_TXT);
+    text(g, 840, 150, TR('Zutritt nur für'), 10.5, C_TXT);
+    text(g, 840, 163, TR('Elektrofachkräfte'), 10.5, C_TXT);
     const bolt = el('rect', { x: 912, y: 246, width: 24, height: 12, rx: 2, fill: '#c9d3e3', stroke: '#2b3444' }, g);
     const KX = 745, KY = 214;
     el('rect', { x: KX - 12, y: KY - 34, width: 134, height: 178, rx: 8, fill: '#10151f', stroke: '#2b3444', 'stroke-width': 2 }, g);
@@ -112,9 +112,9 @@ export const KEYPAD_JS = String.raw`
     const doorTxt = text(g, 815, 454, '', 13.5, C_TXT, 700);
     // Ausgänge rechts
     const outs = [
-      { pin: K.green, sub: 'Grün', y: 96, path: 'M989 96 H' + (KX + 22) + ' V' + (KY - 25) },
-      { pin: K.red, sub: 'Rot', y: 182, path: 'M989 182 H1000 M989 182 H' + (KX + 96) + ' V' + (KY - 17) },
-      { pin: K.door, sub: 'Tür', y: 300, path: 'M989 300 H960 V252 H936' },
+      { pin: K.green, sub: TR('Grün'), y: 96, path: 'M989 96 H' + (KX + 22) + ' V' + (KY - 25) },
+      { pin: K.red, sub: TR('Rot'), y: 182, path: 'M989 182 H1000 M989 182 H' + (KX + 96) + ' V' + (KY - 17) },
+      { pin: K.door, sub: TR('Tür'), y: 300, path: 'M989 300 H960 V252 H936' },
     ].map((o) => {
       const w = el('path', { d: o.path, stroke: C_LINE, 'stroke-width': 2, fill: 'none' }, g);
       const t = tag(1045, o.y - 22, 110, o.pin, o.sub);
@@ -131,15 +131,15 @@ export const KEYPAD_JS = String.raw`
     let bounce = !!st.keypadBounce;
     const lab = document.createElement('label');
     const cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'kp-bounce'; cb.checked = bounce;
-    lab.appendChild(cb); lab.appendChild(document.createTextNode('Tasten prellen (' + K.bounceMs + ' ms)'));
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(TR('Tasten prellen ({0} ms)', K.bounceMs)));
     cb.onchange = () => { bounce = cb.checked; saveState({ keypadBounce: bounce }); post('sceneParam', { name: 'bounce', value: bounce ? 1 : 0 }); };
     const hint = document.createElement('span'); hint.className = 'xhint';
-    hint.textContent = 'Tasten mit der Maus drücken – gedrückt halten = Taste gedrückt';
+    hint.textContent = TR('Tasten mit der Maus drücken – gedrückt halten = Taste gedrückt');
     lab.title = hint.textContent;
     bar.appendChild(lab); bar.appendChild(hint);
     ui.appendChild(bar);
 
-    const drvTxt = (d) => (d === 'low' ? 'Ausgang LOW' : d === 'high' ? 'Ausgang HIGH' : 'Eingang');
+    const drvTxt = (d) => (d === 'low' ? TR('Ausgang LOW') : d === 'high' ? TR('Ausgang HIGH') : TR('Eingang'));
     function update(out, s) {
       const sc = s && s.scene && s.scene.id === 'keypad' ? s.scene : null;
       const contact = sc ? sc.contact : [], held = sc ? sc.held : [];
@@ -182,7 +182,7 @@ export const KEYPAD_JS = String.raw`
       ledR.setAttribute('fill', red ? '#ff4d4d' : '#3a1616'); ledRg.setAttribute('opacity', red ? 0.25 : 0);
       gap.setAttribute('opacity', door ? 1 : 0);
       bolt.setAttribute('x', door ? 936 : 912); bolt.setAttribute('width', door ? 12 : 24);
-      doorTxt.textContent = !sc ? '' : door ? 'Tür entriegelt · Türöffner an' : 'Tür verriegelt · Türöffner aus';
+      doorTxt.textContent = !sc ? '' : door ? TR('Tür entriegelt · Türöffner an') : TR('Tür verriegelt · Türöffner aus');
       doorTxt.setAttribute('fill', door ? C_GRN : C_TXT);
       [green, red, door].forEach((v, i) => {
         outs[i].w.setAttribute('stroke', v ? C_HOT : C_LINE);

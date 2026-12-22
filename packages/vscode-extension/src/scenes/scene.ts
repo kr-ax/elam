@@ -18,6 +18,7 @@ import type { BottlesView } from './bottles.ts';
 import type { AwningView } from './awning.ts';
 import type { WeatherView } from './weather.ts';
 import type { AufbauView } from './aufbau.ts';
+import type { Msg } from '../i18n.ts';
 
 export type { SceneIO };
 
@@ -46,7 +47,7 @@ export interface SimScene {
   setOption?(value: number): void;
   command(cmd: SceneCmd): boolean;
   /** Haltewunsch der Szene (seit 0.12.1, Schrittmotor „Nächster Schritt“): Meldung oder null; liest und löscht ihn */
-  takePause?(): string | null;
+  takePause?(): Msg | null;
   /** Eingabe der Oberfläche (Taster): `level` false = gegen GND gedrückt, null = losgelassen */
   uiInput?(pin: string, level: boolean | null, cycle: number): void;
   /**

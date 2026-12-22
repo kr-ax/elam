@@ -27,33 +27,33 @@ export const AWNING_JS = String.raw`
       if (sub) text(g, cx, y + 36, sub, 12, color, 600);
     }
     const wire = (d, color) => el('path', { d: d, stroke: color || C_LINE, 'stroke-width': 1.8, fill: 'none', 'stroke-dasharray': '4 3' }, g);
-    text(g, 550, 18, part.label, 18, C_TXT, 600);
+    text(g, 550, 18, TR(part.label), 18, C_TXT, 600);
     const status = text(g, 22, 44, '', 13, C_HOT, 700, 'start');
 
     // ================= Bedienpult (im Café)
     el('rect', { x: 10, y: 56, width: 300, height: 470, rx: 8, fill: '#121927', stroke: '#33405a' }, g);
-    text(g, 160, 74, 'Bedienpult im Café', 11.5, C_DIM, 700);
+    text(g, 160, 74, TR('Bedienpult im Café'), 11.5, C_DIM, 700);
     // Anzeige
     el('rect', { x: 34, y: 86, width: 66, height: 96, rx: 6, fill: '#0b0e14', stroke: '#3b4659' }, g);
     const SEGR = [[48, 94, 38, 7], [86, 100, 7, 32], [86, 136, 7, 32], [48, 166, 38, 7], [41, 136, 7, 32], [41, 100, 7, 32], [48, 130, 38, 7]];
     const segs = SEGR.map((r) => el('rect', { x: r[0], y: r[1], width: r[2], height: r[3], rx: 3, fill: '#3a1414' }, g));
-    text(g, 67, 198, 'Windstufe', 10.5, C_DIM, 600);
-    tag(225, 112, 130, 'PB0 … PB6', 'Segmente', C_SEG);
+    text(g, 67, 198, TR('Windstufe'), 10.5, C_DIM, 600);
+    tag(225, 112, 130, 'PB0 … PB6', TR('Segmente'), C_SEG);
     wire('M100 134 H160', C_SEG);
     // Warnleuchte
     const glow = el('circle', { cx: 67, cy: 236, r: 30, fill: C_ORA, opacity: 0 }, g);
     const dome = el('path', { d: 'M53 252 V230 A14 14 0 0 1 81 230 V252 Z', fill: '#5a3b1f', stroke: '#ffcb8f', 'stroke-width': 1.2 }, g);
     el('rect', { x: 46, y: 252, width: 42, height: 8, rx: 2, fill: '#6b768c' }, g);
-    text(g, 67, 278, 'Warnleuchte', 10.5, C_DIM, 600);
-    tag(225, 216, 130, A.warn.pin, 'Warnung', C_ORA);
+    text(g, 67, 278, TR('Warnleuchte'), 10.5, C_DIM, 600);
+    tag(225, 216, 130, A.warn.pin, TR('Warnung'), C_ORA);
     wire('M88 238 H160', C_ORA);
     // TASTER
-    const btn = el('g', { class: 'btn', cursor: 'pointer', role: 'button', 'aria-label': 'TASTER' }, g);
+    const btn = el('g', { class: 'btn', cursor: 'pointer', role: 'button', 'aria-label': TR('TASTER') }, g);
     const btnC = el('circle', { cx: 67, cy: 322, r: 24, fill: '#3d7be0', stroke: '#24508f', 'stroke-width': 2 }, btn);
     text(btn, 67, 327, '▲▼', 13, '#0b1a33', 800);
-    text(g, 67, 362, 'TASTER', 11.5, C_TXT, 700);
-    xn(text(g, 67, 376, 'gedrückt halten', 9.5, C_DIM));
-    tag(225, 300, 130, A.taster.pin, 'Taster', C_HOT);
+    text(g, 67, 362, TR('TASTER'), 11.5, C_TXT, 700);
+    xn(text(g, 67, 376, TR('gedrückt halten'), 9.5, C_DIM));
+    tag(225, 300, 130, A.taster.pin, TR('Taster'), C_HOT);
     wire('M91 322 H160', C_HOT);
     let pressed = false;
     const press = (on) => { if (on === pressed) return; pressed = on; btnC.setAttribute('fill', on ? '#2a5aa8' : '#3d7be0'); post('sceneParam', { name: 'taster', value: on ? 1 : 0 }); };
@@ -62,7 +62,7 @@ export const AWNING_JS = String.raw`
     btn.addEventListener('pointercancel', () => press(false));
     btn.addEventListener('lostpointercapture', () => press(false));
     // DIP-Schalter gegen GND
-    text(g, 160, 400, 'GRENZSTUFE', 11, C_DIM, 600);
+    text(g, 160, 400, TR('GRENZSTUFE'), 11, C_DIM, 600);
     el('rect', { x: 40, y: 408, width: 240, height: 58, rx: 4, fill: '#2a64b8', stroke: '#1b427a' }, g);
     text(g, 50, 420, 'ON', 9, '#dfe9fb', 700, 'start');
     const knobs = [];
@@ -79,7 +79,7 @@ export const AWNING_JS = String.raw`
     function drawDip() {
       for (let bit = 0; bit < 4; bit++) knobs[bit].setAttribute('y', (dip >> bit) & 1 ? 418 : 438);
       const bin = [3, 2, 1, 0].map((b) => (dip >> b) & 1).join('');
-      dipTxt.textContent = 'ON: ' + bin + '₂ = ' + dip + ' · Pins lesen ' + [3, 2, 1, 0].map((b) => (dip >> b) & 1 ? 0 : 1).join('') + '₂';
+      dipTxt.textContent = TR('ON: {0}₂ = {1} · Pins lesen {2}₂', bin, dip, [3, 2, 1, 0].map((b) => (dip >> b) & 1 ? 0 : 1).join(''));
     }
     drawDip();
 
@@ -100,10 +100,10 @@ export const AWNING_JS = String.raw`
     el('path', { d: quad(K0 - 0.02, TOP - 6, K1 + 0.02, TOP), fill: '#5c6478' }, g);
     el('path', { d: quad(0.15, GY - 150, 0.5, GY), fill: '#20252f', stroke: '#6b768c', 'stroke-width': 1.2 }, g);
     el('circle', { cx: WX + DVX * 0.44, cy: GY - 72 + DVY * 0.44, r: 2.2, fill: '#9aa7bd' }, g);
-    text(g, WX + DVX * 0.33, GY - 160 + DVY * 0.33, 'Tür', 9.5, C_DIM, 600);
+    text(g, WX + DVX * 0.33, GY - 160 + DVY * 0.33, TR('Tür'), 9.5, C_DIM, 600);
     el('path', { d: quad(0.75, 280, 1.3, 350), fill: '#2b4766', stroke: '#8893a8', 'stroke-width': 1.5 }, g);
     el('path', { d: 'M' + W(1.025, 280) + ' L' + W(1.025, 350) + ' M' + W(0.75, 315) + ' L' + W(1.3, 315), stroke: '#8893a8', 'stroke-width': 1.2 }, g);
-    text(g, 1088, GY - 2, 'Terrasse', 10, C_DIM, 600, 'end');
+    text(g, 1088, GY - 2, TR('Terrasse'), 10, C_DIM, 600, 'end');
     // Tisch und Stühle
     const table = (x) => {
       el('rect', { x: x - 34, y: 408, width: 68, height: 6, rx: 2, fill: '#8a6a45' }, g);
@@ -131,11 +131,11 @@ export const AWNING_JS = String.raw`
     text(g, WX + 13, P0y + 4, 'M', 11, '#fff', 700);
     const motArrow = text(g, WX + 13, P0y + 34, '', 13, C_BLUE, 800);
     const endsw = el('rect', { x: WX + 24, y: P0y - 12, width: 8, height: 12, rx: 2, fill: '#4a4f58', stroke: '#2b2f36' }, g);
-    text(g, WX - 4, P0y + 30, 'Kassette', 9.5, C_DIM, 600, 'end');
+    text(g, WX - 4, P0y + 30, TR('Kassette'), 9.5, C_DIM, 600, 'end');
     // Anschlüsse oben in einer Reihe
-    tag(560, 50, 120, A.in.pin, 'Einfahren', C_BLUE);
-    tag(700, 50, 120, A.out.pin, 'Ausfahren', C_BLUE);
-    tag(840, 50, 120, A.end.pin, 'Endschalter', C_HOT);
+    tag(560, 50, 120, A.in.pin, TR('Einfahren'), C_BLUE);
+    tag(700, 50, 120, A.out.pin, TR('Ausfahren'), C_BLUE);
+    tag(840, 50, 120, A.end.pin, TR('Endschalter'), C_HOT);
     wire('M' + (WX + 6) + ' ' + (P0y - 16) + ' V100 H560 V94', C_BLUE);
     wire('M' + (WX + 16) + ' ' + (P0y - 16) + ' V106 H700 V94', C_BLUE);
     wire('M' + (WX + 28) + ' ' + (P0y - 12) + ' V112 H840 V94', C_HOT);
@@ -149,8 +149,8 @@ export const AWNING_JS = String.raw`
       el('path', { d: 'M' + MX + ' ' + (MY - 4) + ' L' + x.toFixed(1) + ' ' + y.toFixed(1), stroke: '#c4ccda', 'stroke-width': 2 }, star);
       el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 7, fill: '#e6ebf3', stroke: '#8893a8' }, star);
     }
-    text(g, MX, MY - 26, 'Anemometer', 10.5, C_DIM, 600);
-    tag(1030, 300, 130, A.wind.pin, 'Wind', C_HOT);
+    text(g, MX, MY - 26, TR('Anemometer'), 10.5, C_DIM, 600);
+    tag(1030, 300, 130, A.wind.pin, TR('Wind'), C_HOT);
     wire('M' + (MX + 3) + ' 322 H965', C_HOT);
     // Wind
     const windTxt = text(g, 1030, 386, '', 14, C_TXT, 700);
@@ -161,7 +161,7 @@ export const AWNING_JS = String.raw`
 
     // ================= Signal des Anemometers
     el('rect', { x: 340, y: 482, width: 750, height: 64, rx: 6, fill: '#0b0e14', stroke: '#3b4659' }, g);
-    text(g, 350, 498, 'Signal an ' + A.wind.pin + ' (letzte Sekunde)', 11, C_DIM, 700, 'start');
+    text(g, 350, 498, TR('Signal an {0} (letzte Sekunde)', A.wind.pin), 11, C_DIM, 700, 'start');
     const SX0 = 350, SX1 = 900, SHI = 508, SLO = 536;
     const sig = el('path', { d: '', class: 'sg', stroke: C_SIG, 'stroke-width': 2, fill: 'none' }, g);
     const sigTxt = text(g, 995, 526, '', 11.5, C_DIM, 600);
@@ -171,9 +171,9 @@ export const AWNING_JS = String.raw`
     ui.textContent = '';
     ui.hidden = false;
     const xb = document.createElement('div'); xb.className = 'xbar';
-    const lm = document.createElement('label'); lm.textContent = 'Wind: ';
+    const lm = document.createElement('label'); lm.textContent = TR('Wind: ');
     const sm = document.createElement('select'); sm.id = 'aw-mode';
-    [['hand', 'einstellen'], ['storm', 'Gewitter (60 s)']].forEach((m) => { const o = document.createElement('option'); o.value = m[0]; o.textContent = m[1]; sm.appendChild(o); });
+    [['hand', TR('einstellen')], ['storm', TR('Gewitter (60 s)')]].forEach((m) => { const o = document.createElement('option'); o.value = m[0]; o.textContent = m[1]; sm.appendChild(o); });
     sm.value = storm ? 'storm' : 'hand';
     lm.appendChild(sm);
     const ls = document.createElement('label');
@@ -186,7 +186,7 @@ export const AWNING_JS = String.raw`
     const lb = document.createElement('label'); lb.className = 'chk';
     const cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'aw-bounce'; cb.checked = bounce;
     cb.onchange = () => { bounce = cb.checked; saveState({ awBounce: bounce }); post('sceneParam', { name: 'bounce', value: bounce ? 1 : 0 }); };
-    lb.appendChild(cb); lb.appendChild(document.createTextNode(' TASTER prellt'));
+    lb.appendChild(cb); lb.appendChild(document.createTextNode(TR(' TASTER prellt')));
     xb.appendChild(lm); xb.appendChild(ls); xb.appendChild(lb);
     ui.appendChild(xb);
 
@@ -243,20 +243,20 @@ export const AWNING_JS = String.raw`
       const armPath = (k) => { const S = sh(k), E = P(1, k); return 'M' + pt(S) + ' L' + pt([(S[0] + E[0]) / 2, (S[1] + E[1]) / 2 + 22 * (1 - pos)]) + ' L' + pt([E[0], E[1] + 3]); };
       armF.setAttribute('d', show ? armPath(0.15) : ''); armN.setAttribute('d', show ? armPath(0.85) : '');
       if (!sc) {
-        status.textContent = 'Markise eingefahren';
+        status.textContent = TR('Markise eingefahren');
         status.setAttribute('fill', C_DIM);
-        sig.setAttribute('d', ''); sigTxt.textContent = ''; windTxt.textContent = wind + ' km/h'; windSub.textContent = storm ? 'Gewitter' : 'Wind'; warnTxt.textContent = '';
+        sig.setAttribute('d', ''); sigTxt.textContent = ''; windTxt.textContent = wind + ' km/h'; windSub.textContent = storm ? TR('Gewitter') : TR('Wind'); warnTxt.textContent = '';
         endsw.setAttribute('fill', C_HOT); motArrow.textContent = '';
         streaks.forEach((p) => p.setAttribute('opacity', 0));
         return;
       }
       const pct = Math.round(sc.pos * 100);
-      status.textContent = sc.conflict ? 'AUSFAHREN und EINFAHREN gleichzeitig HIGH · Motor blockiert'
-        : sc.dir > 0 ? 'Markise fährt aus · ' + pct + ' %' : sc.dir < 0 ? 'Markise fährt ein · ' + pct + ' %'
-        : sc.pos >= 1 ? 'Markise ganz ausgefahren' + (sc.outOn ? ' · Motor hat selbst abgeschaltet' : '')
-        : sc.endHigh ? 'Markise eingefahren' + (sc.inOn ? ' · Motor drückt gegen den Anschlag' : '') : 'Markise steht · ' + pct + ' % ausgefahren';
+      status.textContent = sc.conflict ? TR('AUSFAHREN und EINFAHREN gleichzeitig HIGH · Motor blockiert')
+        : sc.dir > 0 ? TR('Markise fährt aus · {0} %', pct) : sc.dir < 0 ? TR('Markise fährt ein · {0} %', pct)
+        : sc.pos >= 1 ? TR('Markise ganz ausgefahren{0}', sc.outOn ? TR(' · Motor hat selbst abgeschaltet') : '')
+        : sc.endHigh ? TR('Markise eingefahren{0}', sc.inOn ? TR(' · Motor drückt gegen den Anschlag') : '') : TR('Markise steht · {0} % ausgefahren', pct);
       status.setAttribute('fill', sc.conflict ? C_RED : sc.dir !== 0 ? C_HOT : C_DIM);
-      warnTxt.textContent = sc.conflict ? '⚠ beide Wicklungen bestromt' : '';
+      warnTxt.textContent = sc.conflict ? TR('⚠ beide Wicklungen bestromt') : '';
       mot.setAttribute('fill', sc.conflict ? C_RED : sc.outOn ? C_BLUE : sc.inOn ? C_ORA : '#2a4a6e');
       motArrow.textContent = sc.conflict ? '!' : sc.dir > 0 ? '→' : sc.dir < 0 ? '←' : '';
       motArrow.setAttribute('fill', sc.conflict ? C_RED : sc.dir > 0 ? C_BLUE : C_ORA);
@@ -269,7 +269,7 @@ export const AWNING_JS = String.raw`
         kids[2 * k + 1].setAttribute('cx', x.toFixed(1)); kids[2 * k + 1].setAttribute('cy', y.toFixed(1));
       }
       windTxt.textContent = fmt(sc.wind, 0) + ' km/h';
-      windSub.textContent = sc.storm ? 'Gewitter' : 'Wind (eingestellt)';
+      windSub.textContent = sc.storm ? TR('Gewitter') : TR('Wind (eingestellt)');
       streaks.forEach((p, i) => { p.setAttribute('opacity', Math.min(0.9, sc.wind / 50).toFixed(2)); p.setAttribute('stroke-dashoffset', (-(sc.t * sc.wind * 3 + i * 17) % 48).toFixed(1)); });
       // Signal der letzten Sekunde aus den Flanken
       const xOf = (ago) => SX1 - (SX1 - SX0) * Math.min(1, ago);
@@ -280,7 +280,7 @@ export const AWNING_JS = String.raw`
       ev.forEach((e) => { const x = xOf(e[0]).toFixed(1); d += ' H' + x + ' V' + (e[1] ? SHI : SLO); lv = e[1]; });
       d += ' H' + SX1;
       sig.setAttribute('d', d);
-      sigTxt.textContent = sc.hz < 0.05 ? 'kein Wind · keine Impulse' : 'f = ' + fmt(sc.hz, 1) + ' Hz · T = ' + fmt(1000 / sc.hz, 1) + ' ms';
+      sigTxt.textContent = sc.hz < 0.05 ? TR('kein Wind · keine Impulse') : 'f = ' + fmt(sc.hz, 1) + ' Hz · T = ' + fmt(1000 / sc.hz, 1) + ' ms';
       btnC.setAttribute('fill', sc.held || pressed ? '#2a5aa8' : '#3d7be0');
     }
     return { update: update, init() {

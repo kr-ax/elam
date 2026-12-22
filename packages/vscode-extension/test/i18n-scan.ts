@@ -46,7 +46,7 @@ export function scan(source: string): Scan {
     const sf = ts.createSourceFile('x.ts', src, ts.ScriptTarget.Latest, true);
     const nameOf = (n: ts.Node): string => {
       let p = n.parent;
-      while (p && (ts.isAsExpression(p) || ts.isBinaryExpression(p) || ts.isParenthesizedExpression(p))) p = p.parent;
+      while (p && (ts.isAsExpression(p) || ts.isTaggedTemplateExpression(p) || ts.isBinaryExpression(p) || ts.isParenthesizedExpression(p))) p = p.parent;
       return p && (ts.isVariableDeclaration(p) || ts.isPropertyAssignment(p)) ? p.name.getText() : '';
     };
     const visit = (n: ts.Node): void => {
@@ -68,6 +68,7 @@ export function scan(source: string): Scan {
     };
     visit(sf);
   }
-  code(source, 1);
+  // Texte, die nirgends angezeigt werden: Zeilen zwischen „// i18n-aus“ und „// i18n-an“
+  code(source.replace(/\/\/ i18n-aus[\s\S]*?\/\/ i18n-an\b/g, (m) => m.replace(/[^\n]/g, '')), 1);
   return out;
 }

@@ -13,7 +13,7 @@ export const STEPPER_JS = String.raw`
     const C_TXT = '#e8edf5', C_DIM = '#9aa7bd', C_ON = '#3ddc6a', C_HI = '#ffcf5a', C_WARN = '#ff8a5a';
     const COL = { A: '#ff9f2e', B: '#5fd4e0' };
     const stf = (x, d) => x.toFixed(d).replace('.', DEC);
-    text(g, 550, 18, part.label, 18, C_TXT, 600);
+    text(g, 550, 18, TR(part.label), 18, C_TXT, 600);
     const defs = el('defs', {}, g);
     ['A', 'B'].forEach((k) => {
       const m = el('marker', { id: 'stArr' + k + id, viewBox: '0 0 10 10', refX: 5, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto' }, defs);
@@ -21,9 +21,9 @@ export const STEPPER_JS = String.raw`
     });
     // Treiber-Rahmen
     el('rect', { x: 188, y: 28, width: 420, height: 482, rx: 10, fill: '#121927', stroke: '#33405a', 'stroke-width': 1.4, 'stroke-dasharray': '6 4' }, g);
-    text(g, 200, 46, 'Treiber: zwei H-Brücken', 12.5, C_DIM, 700, 'start');
+    text(g, 200, 46, TR('Treiber: zwei H-Brücken'), 12.5, C_DIM, 700, 'start');
     el('circle', { cx: 486, cy: 42, r: 3.6, fill: '#121927', stroke: '#9aa7bd', 'stroke-width': 1.5 }, g);
-    xn(text(g, 494, 46, '= invertierter Eingang', 10.5, C_DIM, 600, 'start'));
+    xn(text(g, 494, 46, TR('= invertierter Eingang'), 10.5, C_DIM, 600, 'start'));
 
     const XL = 275, XR = 545, XM = (XL + XR) / 2;
     const bridges = [];
@@ -32,7 +32,7 @@ export const STEPPER_JS = String.raw`
       // Schienen
       el('path', { d: 'M' + XL + ' ' + (y0 + 20) + ' H' + XR, stroke: '#e5484d', 'stroke-width': 2.2 }, g);
       el('path', { d: 'M' + XL + ' ' + (y0 + 190) + ' H' + XR, stroke: '#6c7890', 'stroke-width': 2.2 }, g);
-      text(g, XM, y0 + 14, '+U (Motorspannung)', 10.5, '#ff7a7d', 600);
+      text(g, XM, y0 + 14, TR('+U (Motorspannung)'), 10.5, '#ff7a7d', 600);
       text(g, XM, y0 + 184, '0 V (GND)', 10.5, C_DIM, 600);
       // senkrechte Leitungen beider Halbbrücken
       [XL, XR].forEach((x) => el('path', { d: 'M' + x + ' ' + (y0 + 20) + ' V' + (y0 + 40) + ' M' + x + ' ' + (y0 + 80) + ' V' + (y0 + 125) + ' M' + x + ' ' + (y0 + 165) + ' V' + (y0 + 190), stroke: '#6c7890', 'stroke-width': 1.6 }, g));
@@ -43,7 +43,7 @@ export const STEPPER_JS = String.raw`
       for (let i = 0; i < 5; i++) cd += ' a10 10 0 0 1 20 0';
       b.coil = el('path', { d: cd, stroke: COL[k], 'stroke-width': 2.4, fill: 'none', opacity: 0.45 }, g);
       [XL, XR].forEach((x) => el('circle', { cx: x, cy: cy, r: 3.5, fill: '#9aa7bd' }, g));
-      text(g, XM, cy + 24, 'Spule ' + k + ' (im Motor)', 11.5, COL[k], 700);
+      text(g, XM, cy + 24, TR('Spule {0} (im Motor)', k), 11.5, COL[k], 700);
       b.cur = text(g, XM, cy + 42, '', 11, C_DIM, 600);
       // Stromweg (über den Leitungen)
       b.path = el('path', { d: '', stroke: COL[k], 'stroke-width': 4, fill: 'none', opacity: 0.9, 'stroke-linejoin': 'round' }, g);
@@ -83,7 +83,7 @@ export const STEPPER_JS = String.raw`
     // ================= Motor
     const MX = 850, MY = 200, RO = 138, RI = 116, RS = 62, RR = 50;
     el('rect', { x: 625, y: 28, width: 465, height: 482, rx: 10, fill: '#121927', stroke: '#33405a', 'stroke-width': 1.2 }, g);
-    text(g, 637, 46, 'Schrittmotor (aufgeschnitten)', 12.5, C_DIM, 700, 'start');
+    text(g, 637, 46, TR('Schrittmotor (aufgeschnitten)'), 12.5, C_DIM, 700, 'start');
     el('circle', { cx: MX, cy: MY, r: (RO + RI) / 2, fill: 'none', stroke: '#4a566c', 'stroke-width': RO - RI }, g);
     // Pole: 0 oben (A), 90 rechts (B), 180 unten (A), 270 links (B)
     const poles = [0, 90, 180, 270].map((a) => {
@@ -97,8 +97,8 @@ export const STEPPER_JS = String.raw`
       const lt = text(g, MX + dx * (RO + 18), MY + dy * (RO + 18) + 6, '', 17, C_TXT, 800);
       return { a: a, k: k, wind: wind, lt: lt };
     });
-    text(g, MX - 30, MY - RO - 6, 'Spule A', 11, COL.A, 700, 'end');
-    text(g, MX + RO + 10, MY - 26, 'Spule B', 11, COL.B, 700, 'start');
+    text(g, MX - 30, MY - RO - 6, TR('Spule A'), 11, COL.A, 700, 'end');
+    text(g, MX + RO + 10, MY - 26, TR('Spule B'), 11, COL.B, 700, 'start');
     // Feldrichtung
     const fieldLine = el('path', { d: '', stroke: C_HI, 'stroke-width': 1.6, 'stroke-dasharray': '5 4', fill: 'none' }, g);
     // Rotor (Dauermagnet): Nordpol rot nach oben bei 0°
@@ -111,7 +111,7 @@ export const STEPPER_JS = String.raw`
     const stepTxt = text(g, 637, 402, '', 12.5, C_TXT, 600, 'start');
     const warnTxt = text(g, 637, 420, '', 12, C_WARN, 700, 'start');
     // Vollschritt-Folge
-    text(g, 637, 444, 'Vollschritt-Folge', 11.5, C_DIM, 700, 'start');
+    text(g, 637, 444, TR('Vollschritt-Folge'), 11.5, C_DIM, 700, 'start');
     const CX = [790, 825, 860, 895];
     ['IN1', 'IN2', 'IN3', 'IN4'].forEach((h, k) => text(g, CX[k], 444, h, 11.5, C_DIM, 700));
     const SEQ = [['1', '1 0 0 0', 'A+ → 0°'], ['2', '0 0 1 0', 'B+ → 90°'], ['3', '0 1 0 0', 'A− → 180°'], ['4', '0 0 0 1', 'B− → 270°']];
@@ -123,8 +123,8 @@ export const STEPPER_JS = String.raw`
       text(g, 930, y + 10.5, r[2], 11, C_DIM, 600, 'start');
       return bg;
     });
-    xn(text(g, 1080, 46, 'Modell: 4 Schritte je Umdrehung', 10.5, C_DIM, 400, 'end'));
-    xn(text(g, 1080, 61, 'echte Motoren: 200 Schritte (1,8°)', 10.5, C_DIM, 400, 'end'));
+    xn(text(g, 1080, 46, TR('Modell: 4 Schritte je Umdrehung'), 10.5, C_DIM, 400, 'end'));
+    xn(text(g, 1080, 61, TR('echte Motoren: 200 Schritte (1,8°)'), 10.5, C_DIM, 400, 'end'));
 
     // Bedienleiste (seit 0.12.1): „Nächster Schritt“ läuft bis zur nächsten Änderung der Spulenströme und hält
     // kurz danach an (Rotor steht), damit sich Stromwege und Transistoren in Ruhe ansehen lassen.
@@ -132,11 +132,11 @@ export const STEPPER_JS = String.raw`
     ui.textContent = '';
     ui.hidden = false;
     const bar = document.createElement('div'); bar.className = 'xbar';
-    const bStep = document.createElement('button'); bStep.id = 'st-next'; bStep.textContent = 'Nächster Schritt ⏭';
-    bStep.title = 'Simulation läuft bis zum nächsten Schritt (die Spulenströme ändern sich) und hält dann an.';
+    const bStep = document.createElement('button'); bStep.id = 'st-next'; bStep.textContent = TR('Nächster Schritt ⏭');
+    bStep.title = TR('Simulation läuft bis zum nächsten Schritt (die Spulenströme ändern sich) und hält dann an.');
     bStep.onclick = () => post('sceneCmd', 'nextStep');
     const stHint = document.createElement('span'); stHint.className = 'xhint';
-    stHint.textContent = 'läuft bis zum nächsten Schritt und hält dann an';
+    stHint.textContent = TR('läuft bis zum nächsten Schritt und hält dann an');
     bar.appendChild(bStep); bar.appendChild(stHint);
     ui.appendChild(bar);
 
@@ -169,12 +169,12 @@ export const STEPPER_JS = String.raw`
           b.arrows[1].setAttribute('d', 'M' + (XM - c * 4) + ' ' + (cy - 14) + ' H' + (XM + c * 4));
           b.arrows[2].setAttribute('d', 'M' + (xe - ins) + ' ' + (y0 + 171) + ' V' + (y0 + 177));
           b.coil.setAttribute('opacity', 1);
-          b.cur.textContent = 'Strom ' + (c > 0 ? 'von links nach rechts (' + b.k + '+)' : 'von rechts nach links (' + b.k + '−)');
+          b.cur.textContent = c > 0 ? TR('Strom von links nach rechts ({0}+)', b.k) : TR('Strom von rechts nach links ({0}−)', b.k);
           b.cur.setAttribute('fill', COL[b.k]);
         } else {
           b.path.setAttribute('d', ''); b.arrows.forEach((a) => a.setAttribute('d', ''));
           b.coil.setAttribute('opacity', 0.45);
-          b.cur.textContent = sc ? 'kein Strom (' + q[0] + ' = ' + q[1] + ' = ' + (L ? 1 : 0) + ')' : '';
+          b.cur.textContent = sc ? TR('kein Strom ({0} = {1} = {2})', q[0], q[1], L ? 1 : 0) : '';
           b.cur.setAttribute('fill', C_DIM);
         }
       });
@@ -200,14 +200,14 @@ export const STEPPER_JS = String.raw`
       } else fieldLine.setAttribute('d', '');
       const norm = ((rot % 360) + 360) % 360;
       if (!sc) {
-        angTxt.textContent = 'Keine Firmware: ELF laden und ▶ Start drücken'; angTxt.setAttribute('fill', C_HI);
+        angTxt.textContent = TR('Keine Firmware: ELF laden und ▶ Start drücken'); angTxt.setAttribute('fill', C_HI);
         stepTxt.textContent = ''; warnTxt.textContent = '';
       } else {
         angTxt.setAttribute('fill', C_TXT);
-        angTxt.textContent = 'Rotor ' + stf(norm, 0) + '°' + (sc.moving ? ' (dreht)' : '') + ' · ' + stf(rot / 360, 2) + ' Umdrehungen';
+        angTxt.textContent = TR('Rotor {0}°{1} · {2} Umdrehungen', stf(norm, 0), sc.moving ? TR(' (dreht)') : '', stf(rot / 360, 2));
         const st = Math.abs(sc.steps - Math.round(sc.steps)) < 1e-6 ? String(Math.round(sc.steps)) : stf(sc.steps, 1);
-        stepTxt.textContent = 'Schritte (Ansteuerung): ' + st + (sc.field === null ? ' · Spulen stromlos' : ' · Feld ' + stf(sc.field, 0) + '° (gestrichelt)');
-        warnTxt.textContent = sc.lost ? '⚠ ' + Math.abs(sc.lost) + ' Schritt' + (Math.abs(sc.lost) === 1 ? '' : 'e') + ' verloren (seit Start) – Schritte zu schnell?' : '';
+        stepTxt.textContent = TR('Schritte (Ansteuerung): {0}{1}', st, sc.field === null ? TR(' · Spulen stromlos') : TR(' · Feld {0}° (gestrichelt)', stf(sc.field, 0)));
+        warnTxt.textContent = sc.lost ? (Math.abs(sc.lost) === 1 ? TR('⚠ 1 Schritt verloren (seit Start) – Schritte zu schnell?') : TR('⚠ {0} Schritte verloren (seit Start) – Schritte zu schnell?', Math.abs(sc.lost))) : '';
       }
       const key = (inp.IN1 ? 1 : 0) + '' + (inp.IN2 ? 1 : 0) + (inp.IN3 ? 1 : 0) + (inp.IN4 ? 1 : 0);
       SEQ.forEach((r, i) => {

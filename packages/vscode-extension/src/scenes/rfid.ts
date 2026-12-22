@@ -17,6 +17,7 @@
  * NICHT modelliert: Lesereichweite/Antenne, Wiederholung bei liegender Karte (der echte Leser sendet einmal je
  * Annäherung), Wiegand- und Magnetstreifen-Ausgabe, Pin „Tag in Range“, Toleranzen der Baudrate.
  */
+import { M, type Msg } from '../i18n.ts';
 import type { SimScene, SceneCmd, SceneIO } from './scene.ts';
 
 const hex2 = (b: number): string => b.toString(16).toUpperCase().padStart(2, '0');
@@ -77,7 +78,7 @@ export class RfidScene implements SimScene {
   private frameEnd = 0;
   private frames: RfidFrame[] = [];
   private pause = false;
-  private pauseMsg: string | null = null;
+  private pauseMsg: Msg | null = null;
   /** nur für Tests (Vergleichstest): Verzögerung der nächsten Karte in ms */
   private delayMs = 0;
 
@@ -97,7 +98,7 @@ export class RfidScene implements SimScene {
   }
 
   command(_cmd: SceneCmd): boolean { return false; }
-  takePause(): string | null { const m = this.pauseMsg; this.pauseMsg = null; return m; }
+  takePause(): Msg | null { const m = this.pauseMsg; this.pauseMsg = null; return m; }
 
   param(name: string, value: number, cycle: number): boolean {
     if (name === 'pause') { this.pause = value !== 0; return true; }
@@ -141,7 +142,7 @@ export class RfidScene implements SimScene {
     if (!this.edges.length && this.sending !== null && n >= this.frameEnd) {
       const c = RFID.cards[this.sending];
       this.sending = null;
-      if (this.pause) this.pauseMsg = `Telegramm vollständig: Karte „${c.name}“ (${c.bytes.length} Bytes). Weiter mit ▶ Start.`;
+      if (this.pause) this.pauseMsg = M('Telegramm vollständig: Karte „{0}“ ({1} Bytes). Weiter mit ▶ Start.', M(c.name), c.bytes.length);
     }
     this.plan();
   }

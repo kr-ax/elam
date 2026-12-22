@@ -4,7 +4,7 @@ import { EN, KERN } from './i18n/en/index.ts';
 
 export type Lang = 'de' | 'en';
 /** Text mit Werten, der erst beim Anzeigen übersetzt wird (z. B. gemerkte Meldungen) */
-export type Msg = string | readonly [key: string, ...args: unknown[]];
+export type Msg = string | readonly [key: string, ...args: unknown[]];   // ein Wert darf selbst eine Msg sein
 
 let lang: Lang = 'de';
 /** Dezimalzeichen und Gebietsschema der gewählten Sprache: x.toFixed(2).replace('.', DEC), n.toLocaleString(LOC) */
@@ -26,10 +26,13 @@ export function T(key: string, ...args: unknown[]): string {
   return fill(en ?? key.replace(/\|[^|\s]+$/, ''), args);
 }
 
+/** Beispielcode: nur die Kommentare werden übersetzt */
+export const codeT = (code: string): string => (lang === 'en' ? code.replace(/(\/\/\s*)(.*?)(\s*)$/gm, (_m, a, c, z) => a + T(c) + z) : code);
+
 /** Meldung merken (Schlüssel und Werte) */
 export const M = (key: string, ...args: unknown[]): Msg => [key, ...args];
 /** Gemerkte Meldung in der aktuellen Sprache; Texte aus dem Kern (auch als Wert) werden mit übersetzt */
-export const TM = (m: Msg): string => (typeof m === 'string' ? TK(m) : T(m[0], ...m.slice(1).map((a) => (typeof a === 'string' ? TK(a) : a))));
+export const TM = (m: Msg): string => (typeof m === 'string' ? TK(m) : T(m[0], ...m.slice(1).map((a) => (typeof a === 'string' ? TK(a) : Array.isArray(a) ? TM(a as unknown as Msg) : a))));
 
 let kern: Array<[RegExp, string]> | undefined;
 /** Fertige deutsche Texte aus dem Kern (packages/core bleibt unverändert): Muster aus i18n/en/kern.ts */

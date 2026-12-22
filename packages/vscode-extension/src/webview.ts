@@ -1,7 +1,7 @@
 /** HTML der Simulator-Oberfläche (Webview). Enthält keine externen Ressourcen. */
 import { I18N_JS, type Lang } from './i18n.ts';
-import { EN } from './i18n/en/index.ts';
-import { SCENARIOS, DEFAULT_SCENARIO } from './scenarios.ts';
+import { WEB } from './i18n/en/index.ts';
+import { SCENARIOS, DEFAULT_SCENARIO, scenarioInfos } from './scenarios.ts';
 import { ELAM_CSS, ELAM_ICON, START_HTML } from './elamview.ts';
 import { CHIP_CSS, CHIP_HTML, CHIP_JS, chipData } from './chipview.ts';
 import { TIMING_CSS, TIMING_HTML, TIMING_JS } from './timingview.ts';
@@ -39,7 +39,7 @@ import { DUSK } from './scenes/dusk.ts';
 export function getWebviewHtml(nonce: string, cspSource: string, version = '', lang: Lang = 'de'): string {
   const ver = String(version).replace(/[^0-9A-Za-z.+-]/g, '');
   // '<' maskieren, damit die JSON-Daten das <script>-Element nie vorzeitig beenden können
-  const scenarioJson = JSON.stringify({ en: EN, scenarios: SCENARIOS, fallback: DEFAULT_SCENARIO, chip: chipData(), crossing: CROSSING, conveyor: CONVEYOR, tank: TANK, dusk: DUSK, servomotor: SERVOMOTOR_DATA, keypad: KEYPAD, rpm: RPM, bottles: BOTTLES, awning: AWNING, weather: WEATHER, rfid: RFID, shiftreg: SHIFTREG, pcf: PCF }).replace(/</g, '\\u003c');
+  const scenarioJson = JSON.stringify({ en: WEB, scenarios: SCENARIOS, infoEn: scenarioInfos('en'), fallback: DEFAULT_SCENARIO, chip: chipData(), crossing: CROSSING, conveyor: CONVEYOR, tank: TANK, dusk: DUSK, servomotor: SERVOMOTOR_DATA, keypad: KEYPAD, rpm: RPM, bottles: BOTTLES, awning: AWNING, weather: WEATHER, rfid: RFID, shiftreg: SHIFTREG, pcf: PCF }).replace(/</g, '\\u003c');
   return /* html */ `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
@@ -702,6 +702,7 @@ ${I18N_JS}
     if (sub) text(parent, cx, y + 38, sub, 12, fill, 600);
   }
   /** Gibt { update(outputs) } zurück. Jede Bauteilart legt sich in ein <g>. */
+  const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   function drawLed(g, part, id) {
     const c = part.color;
     const defs = el('defs', {}, g);
@@ -716,7 +717,7 @@ ${I18N_JS}
     el('stop', { offset: '0', 'stop-color': c, 'stop-opacity': '0.65' }, halo);
     el('stop', { offset: '1', 'stop-color': c, 'stop-opacity': '0' }, halo);
 
-    text(g, 0, 18, part.label, 18, '#e8edf5', 600);
+    text(g, 0, 18, TR(part.label), 18, '#e8edf5', 600);
 
     // Zuleitungen
     el('path', { d: 'M-18 180 V212 L-60 253', stroke: '#c9ced8', 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' }, g);
@@ -738,13 +739,13 @@ ${I18N_JS}
     pinTag(g, -60, 252, part.signal, 'LED', '#ffcf5a');
     pinTag(g, 60, 252, 'GND', '', '#8fa3c0');
 
-    const state = text(g, 0, 42, 'AUS', 14, '#9aa7bd', 700);
+    const state = text(g, 0, 42, TR('AUS'), 14, '#9aa7bd', 700);
     return {
       update(out) {
         const on = !!out[part.signal];
         glow.setAttribute('opacity', on ? 1 : 0);
         litBody.setAttribute('opacity', on ? 1 : 0);
-        state.textContent = on ? 'AN  ·  ' + part.signal + ' = HIGH' : 'AUS  ·  ' + part.signal + ' = LOW';
+        state.textContent = on ? TR('AN  ·  {0} = HIGH', part.signal) : TR('AUS  ·  {0} = LOW', part.signal);
         state.setAttribute('fill', on ? part.color : '#9aa7bd');
       },
     };
@@ -752,7 +753,7 @@ ${I18N_JS}
   /** Ampel: Gehäuse mit Lampen von oben nach unten; jede Lampe trägt ihr Pin-Schild und leuchtet bei HIGH. */
   function drawTraffic(g, part, id) {
     const hx = -70;
-    text(g, 0, 18, part.label, 18, '#e8edf5', 600);
+    text(g, 0, 18, TR(part.label), 18, '#e8edf5', 600);
     el('rect', { x: hx - 3, y: 234, width: 6, height: 18, fill: '#c9ced8' }, g);
     el('rect', { x: hx - 62, y: 26, width: 124, height: 210, rx: 18, fill: '#1b2230', stroke: '#6c7890', 'stroke-width': 2 }, g);
     const ups = [];
@@ -768,7 +769,7 @@ ${I18N_JS}
       const lit = el('circle', { cx: hx, cy: cy, r: 24, fill: lamp.color, opacity: 0 }, g);
       const shine = el('circle', { cx: hx - 7, cy: cy - 8, r: 6, fill: '#ffffff', opacity: 0 }, g);
       el('path', { d: 'M' + (hx + 62) + ' ' + cy + ' H' + (hx + 100), stroke: '#c9ced8', 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' }, g);
-      pinTag(g, hx + 156, cy - 23, lamp.signal, lamp.label.charAt(0).toUpperCase() + lamp.label.slice(1), lamp.color);
+      pinTag(g, hx + 156, cy - 23, lamp.signal, cap1(TR(lamp.label)), lamp.color);
       ups.push(function (out) {
         const on = !!out[lamp.signal];
         glow.setAttribute('opacity', on ? 1 : 0);
@@ -790,7 +791,7 @@ ${I18N_JS}
     const disp = part.display || null;
     const dy = disp ? 130 : 0;
     const top = g;
-    text(top, 400, 18, part.label, 18, '#e8edf5', 600);
+    text(top, 400, 18, TR(part.label), 18, '#e8edf5', 600);
 
     // 7-Segment-Anzeige (oben links), Segmente a bis g = PB0 bis PB6
     const segUps = [];
@@ -811,14 +812,14 @@ ${I18N_JS}
         const tx = 132 + i * 58;
         el('rect', { x: tx - 27, y: 60, width: 54, height: 44, rx: 7, fill: '#10151f', stroke: seg.color, 'stroke-width': 1.5 }, top);
         text(top, tx, 77, seg.signal, 13, seg.color, 700);
-        text(top, tx, 95, 'Seg. ' + seg.label.slice(-1), 11, seg.color, 600);
+        text(top, tx, 95, TR('Seg. {0}', seg.label.slice(-1)), 11, seg.color, 600);
       });
       // Sammelleitung: je Segment eine Leitung von der Anzeige zum Pin-Schild (unter den Schildern zusammengefasst)
       const busY = 116, lastX = 132 + (disp.segments.length - 1) * 58;
       let bus = 'M' + (dx0 + 78) + ' ' + busY + ' H' + lastX;
       disp.segments.forEach(function (seg, i) { bus += ' M' + (132 + i * 58) + ' ' + busY + ' V103'; });
       el('path', { d: bus, stroke: '#c9ced8', 'stroke-width': 3, 'stroke-linecap': 'round', fill: 'none' }, top);
-      text(top, 330, 52, disp.label, 12, '#9aa7bd');
+      text(top, 330, 52, TR(disp.label), 12, '#9aa7bd');
     }
 
     g = el('g', { transform: 'translate(0,' + dy + ')' }, top);
@@ -842,7 +843,7 @@ ${I18N_JS}
       const lit = el('circle', { cx: hx, cy: cy, r: 24, fill: lamp.color, opacity: 0 }, g);
       const shine = el('circle', { cx: hx - 7, cy: cy - 8, r: 6, fill: '#ffffff', opacity: 0 }, g);
       el('path', { d: 'M' + (hx + 62) + ' ' + cy + ' H' + (hx + 100), stroke: '#c9ced8', 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' }, g);
-      pinTag(g, hx + 156, cy - 23, lamp.signal, lamp.label.charAt(0).toUpperCase() + lamp.label.slice(1), lamp.color);
+      pinTag(g, hx + 156, cy - 23, lamp.signal, cap1(TR(lamp.label)), lamp.color);
       ups.push({ update: function (out) {
         const on = !!out[lamp.signal];
         glow.setAttribute('opacity', on ? 1 : 0);
@@ -866,13 +867,13 @@ ${I18N_JS}
     el('path', { d: 'M' + (lp.x + 12) + ' ' + (lp.y + 12) + ' H' + (lp.x + lp.w - 12) + ' V' + (lp.y + lp.h / 2) + ' H' + (lp.x + 12) + ' V' + (lp.y + lp.h - 12) + ' H' + (lp.x + lp.w - 12), stroke: '#ffcf5a', 'stroke-opacity': 0.5, 'stroke-width': 2, fill: 'none' }, g);
     // Anschluss beginnt an der Schleife selbst (nicht am Fahrbahnrand) und endet im Pin-Schild
     el('path', { d: 'M' + (lp.x + lp.w / 2) + ' ' + (lp.y + lp.h) + ' V264', stroke: '#c9ced8', 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none' }, g);
-    pinTag(g, lp.x + lp.w / 2, 262, loop.signal, 'Schleife', '#ffcf5a');
-    const stateTxt = text(g, 150, 100, 'Schleife frei', 14, '#9aa7bd', 700);
-    xn(text(g, 150, 82, 'Auto mit der Maus ziehen (bleibt in seiner Spur)', 12, '#9aa7bd'));
+    pinTag(g, lp.x + lp.w / 2, 262, loop.signal, TR('Schleife'), '#ffcf5a');
+    const stateTxt = text(g, 150, 100, TR('Schleife frei'), 14, '#9aa7bd', 700);
+    xn(text(g, 150, 82, TR('Auto mit der Maus ziehen (bleibt in seiner Spur)'), 12, '#9aa7bd'));
 
     // Auto (von oben, fährt nach rechts) – bleibt in der rechten Spur
     const CW = 88, CH = 40;
-    const car = el('g', { tabindex: 0, role: 'slider', 'aria-label': 'Auto verschieben (Pfeiltasten)', 'aria-valuemin': 0, 'aria-valuemax': 100, class: 'car' }, g);
+    const car = el('g', { tabindex: 0, role: 'slider', 'aria-label': TR('Auto verschieben (Pfeiltasten)'), 'aria-valuemin': 0, 'aria-valuemax': 100, class: 'car' }, g);
     el('rect', { x: 0, y: 0, width: CW, height: CH, rx: 11, fill: '#4aa3ff', stroke: '#1d4f86', 'stroke-width': 2 }, car);
     el('rect', { x: 53, y: 5, width: 17, height: CH - 10, rx: 5, fill: '#bfe0ff', opacity: 0.9 }, car);
     el('rect', { x: 18, y: 5, width: 28, height: CH - 10, rx: 6, fill: '#2f7fd1' }, car);
@@ -895,7 +896,7 @@ ${I18N_JS}
       const on = onLoop();
       loopRect.setAttribute('fill-opacity', on ? 0.35 : 0.06);
       loopRect.setAttribute('stroke-width', on ? 4 : 2.5);
-      stateTxt.textContent = on ? 'Schleife besetzt · ' + loop.signal + ' = HIGH' : 'Schleife frei · ' + loop.signal + ' = LOW';
+      stateTxt.textContent = on ? TR('Schleife besetzt · {0} = HIGH', loop.signal) : TR('Schleife frei · {0} = LOW', loop.signal);
       stateTxt.setAttribute('fill', on ? '#ffcf5a' : '#9aa7bd');
       if (inputLevels[loop.signal] !== on) {
         inputLevels[loop.signal] = on;
@@ -949,7 +950,7 @@ ${I18N_JS}
       post('bounce', { pins: [btn.signal, rst.signal], ms: bounce.on ? bounce.ms : 0 });
       saveState({ bounceOn: bounce.on, bounceMs: bounce.ms });
     }
-    text(g, 450, 18, part.label, 18, '#e8edf5', 600);
+    text(g, 450, 18, TR(part.label), 18, '#e8edf5', 600);
     const defs = el('defs', {}, g);
     const defsGrad = function (gid, c0, c1) {
       const gr = el('linearGradient', { id: gid + id, x1: '0', y1: '0', x2: '0', y2: '1' }, defs);
@@ -1000,7 +1001,7 @@ ${I18N_JS}
       const dim = el('circle', { cx: cx, cy: cy, r: 16, fill: lamp.color, opacity: 0.16 }, g);
       const lit = el('circle', { cx: cx, cy: cy, r: 16, fill: lamp.color, opacity: 0 }, g);
       const shine = el('circle', { cx: cx - 5, cy: cy - 6, r: 4, fill: '#ffffff', opacity: 0 }, g);
-      text(g, cx, 96, l[2] === 'frei' ? 'Platz frei' : 'Haus voll', 11.5, '#9aa7bd', 600);
+      text(g, cx, 96, l[2] === 'frei' ? TR('Platz frei') : TR('Haus voll'), 11.5, '#9aa7bd', 600);
       lampUps.push(function (out) {
         const on = !!out[lamp.signal];
         glow.setAttribute('opacity', on ? 1 : 0); lit.setAttribute('opacity', on ? 1 : 0);
@@ -1010,7 +1011,7 @@ ${I18N_JS}
 
     // ---- Zähl-Taster (Drucktaster auf Gehäuse)
     function makeButton(cx, cy, r, cLo, cHi, caption, sig, big) {
-      const grp = el('g', { tabindex: 0, role: 'button', 'aria-label': caption + ' (gedrückt halten, auch Leertaste)', class: 'pbtn' }, g);
+      const grp = el('g', { tabindex: 0, role: 'button', 'aria-label': TR('{0} (gedrückt halten, auch Leertaste)', caption), class: 'pbtn' }, g);
       el('rect', { x: cx - r - 14, y: cy - 12, width: 2 * (r + 14), height: r + 34 + (big ? 6 : 0), rx: 12, fill: '#2b3242', stroke: '#6c7890', 'stroke-width': 2 }, grp);
       el('ellipse', { cx: cx, cy: cy + 4, rx: r + 5, ry: r - 2, fill: '#10151f' }, grp);
       el('circle', { cx: cx, cy: cy + 10, r: r + 2, fill: '#10151f' }, grp);
@@ -1022,8 +1023,8 @@ ${I18N_JS}
       el('rect', { x: cx - 6, y: bottom, width: 12, height: 292 - bottom, fill: '#8a93a6', stroke: '#5c667a', 'stroke-width': 1.5 }, g);
       return { grp: grp, cap: cap, body: body, cLo: cLo, cHi: cHi };
     }
-    const b1 = makeButton(400, 142, 30, 'capd', 'cap', 'Besucher zählen', btn.signal, true);
-    const b2 = makeButton(540, 142, 20, 'rcapd', 'rcap', 'Zähler auf 0', rst.signal, false);
+    const b1 = makeButton(400, 142, 30, 'capd', 'cap', TR('Besucher zählen'), btn.signal, true);
+    const b2 = makeButton(540, 142, 20, 'rcapd', 'rcap', TR('Zähler auf 0'), rst.signal, false);
     const pressed = {};
     function applyPress(b, sig, on) {
       if (!!pressed[sig] === on) return;
@@ -1044,11 +1045,11 @@ ${I18N_JS}
       b.grp.addEventListener('keyup', function (ev) { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); byKey = false; applyPress(b, sig, false); } });
       b.grp.addEventListener('blur', function () { if (byKey) { byKey = false; applyPress(b, sig, false); } });
     });
-    xn(text(g, 400, 112, 'Maus gedrückt halten oder Leertaste', 11, '#9aa7bd'));
+    xn(text(g, 400, 112, TR('Maus gedrückt halten oder Leertaste'), 11, '#9aa7bd'));
 
     // ---- 7-Segment-Anzeige (rechts)
     const dx0 = 618, dy0 = 40;
-    text(g, dx0 + 70, 34, disp.label, 13, '#9aa7bd', 600);
+    text(g, dx0 + 70, 34, TR(disp.label), 13, '#9aa7bd', 600);
     el('rect', { x: dx0, y: dy0, width: 140, height: 212, rx: 14, fill: '#0b0e14', stroke: '#6c7890', 'stroke-width': 2.5 }, g);
     const T2 = 18, L2 = 86, X = dx0 + 24, Y = dy0 + 23;
     const Hh = function (cy) { return (X + 3) + ',' + cy + ' ' + (X + 3 + T2 / 2) + ',' + (cy - T2 / 2) + ' ' + (X + 3 + L2 - T2 / 2) + ',' + (cy - T2 / 2) + ' ' + (X + 3 + L2) + ',' + cy + ' ' + (X + 3 + L2 - T2 / 2) + ',' + (cy + T2 / 2) + ' ' + (X + 3 + T2 / 2) + ',' + (cy + T2 / 2); };
@@ -1066,16 +1067,16 @@ ${I18N_JS}
       text(g, 840, ty + 18, seg.signal, 12.5, seg.color, 700);
       el('path', { d: 'M' + (dx0 + 140) + ' ' + (ty + 13) + ' H788', stroke: '#c9ced8', 'stroke-opacity': 0.55, 'stroke-width': 1.5, fill: 'none' }, g);
     });
-    const DIGITS = { 63: '0', 6: '1', 91: '2', 79: '3', 102: '4', 109: '5', 125: '6', 7: '7', 127: '8', 111: '9', 64: '–', 0: '(aus)' };
-    const digitTxt = text(g, dx0 + 70, 274, 'Anzeige: –', 13, '#e8edf5', 700);
-    xn(text(g, dx0 + 70, 290, 'gemeinsame Kathode: Segment an bei HIGH', 10.5, '#9aa7bd'));
+    const DIGITS = { 63: '0', 6: '1', 91: '2', 79: '3', 102: '4', 109: '5', 125: '6', 7: '7', 127: '8', 111: '9', 64: '–', 0: TR('(aus)') };
+    const digitTxt = text(g, dx0 + 70, 274, TR('Anzeige: –'), 13, '#e8edf5', 700);
+    xn(text(g, dx0 + 70, 290, TR('gemeinsame Kathode: Segment an bei HIGH'), 10.5, '#9aa7bd'));
 
     // ---- Verdrahtung (unten links): Taster gegen Masse
     const wire = el('g', {}, g);
     const levelTxt = {};
     function drawWire() {
       wire.textContent = '';
-      [[btn, 322, b1, 'Zählen'], [rst, 400, b2, 'Reset']].forEach(function (row) {
+      [[btn, 322, b1, TR('Zählen')], [rst, 400, b2, TR('Reset')]].forEach(function (row) {
         const sg = row[0], y = row[1], isDown = !!pressed[sg.signal];
         pinTag(wire, 62, y, sg.signal, row[3], '#ffcf5a');
         el('path', { d: 'M118 ' + (y + 23) + ' H196', stroke: '#c9ced8', 'stroke-width': 3, 'stroke-linecap': 'round', fill: 'none' }, wire);
@@ -1084,18 +1085,18 @@ ${I18N_JS}
         el('circle', { cx: 266, cy: y + 23, r: 4, fill: '#c9ced8' }, wire);
         el('path', { d: 'M266 ' + (y + 23) + ' H298', stroke: '#c9ced8', 'stroke-width': 3, 'stroke-linecap': 'round', fill: 'none' }, wire);
         pinTag(wire, 354, y, 'GND', '', '#8fa3c0');
-        text(wire, 231, y + 52, isDown ? 'Taster geschlossen' : 'Taster offen', 11.5, isDown ? '#ffcf5a' : '#9aa7bd', 600);
+        text(wire, 231, y + 52, isDown ? TR('Taster geschlossen') : TR('Taster offen'), 11.5, isDown ? '#ffcf5a' : '#9aa7bd', 600);
         const lv = text(wire, 80, y + 64, '', 11.5, '#9aa7bd', 700);
         levelTxt[sg.signal] = lv;
       });
-      xn(text(wire, 190, 482, 'Pull-up im Controller: pinMode(…, INPUT_PULLUP)', 11, '#9aa7bd'));
+      xn(text(wire, 190, 482, TR('Pull-up im Controller: pinMode(…, INPUT_PULLUP)'), 11, '#9aa7bd'));
     }
     drawWire();
 
     // ---- Mini-Oszilloskop (unten rechts)
     const SX = 444, SY = 306, SW = 446, SH = 198;
     el('rect', { x: SX, y: SY, width: SW, height: SH, rx: 12, fill: '#0b0e14', stroke: '#6c7890', 'stroke-width': 2 }, g);
-    text(g, SX + 14, SY + 22, 'Oszilloskop ' + btn.signal + ' · letzte Flanke', 13, '#e8edf5', 700).setAttribute('text-anchor', 'start');
+    text(g, SX + 14, SY + 22, TR('Oszilloskop {0} · letzte Flanke', btn.signal), 13, '#e8edf5', 700).setAttribute('text-anchor', 'start');
     const px0 = SX + 44, px1 = SX + SW - 26, py0 = SY + 118, py1 = SY + 156;
     const scope = el('g', {}, g);
     const info1 = text(g, SX + 14, SY + 76, '', 12, '#ffcf5a', 700); info1.setAttribute('text-anchor', 'start');
@@ -1104,19 +1105,19 @@ ${I18N_JS}
     const ctl = el('g', {}, g);
     function drawCtl() {
       ctl.textContent = '';
-      const tg = el('g', { class: 'clk', role: 'switch', tabindex: 0, 'aria-checked': bounce.on ? 'true' : 'false', 'aria-label': 'Prellen der Taster' }, ctl);
-      el('title', {}, tg).textContent = 'Schaltet das Prellen der Taster im Simulator an oder aus';
+      const tg = el('g', { class: 'clk', role: 'switch', tabindex: 0, 'aria-checked': bounce.on ? 'true' : 'false', 'aria-label': TR('Prellen der Taster') }, ctl);
+      el('title', {}, tg).textContent = TR('Schaltet das Prellen der Taster im Simulator an oder aus');
       el('rect', { x: SX + SW - 150, y: SY + 8, width: 40, height: 20, rx: 10, fill: bounce.on ? '#3ddc6a' : '#4a566c' }, tg);
       el('circle', { cx: SX + SW - 150 + (bounce.on ? 30 : 10), cy: SY + 18, r: 8, fill: '#ffffff' }, tg);
-      text(ctl, SX + SW - 102, SY + 23, bounce.on ? 'Prellen an' : 'Prellen aus', 12, '#e8edf5', 700).setAttribute('text-anchor', 'start');
+      text(ctl, SX + SW - 102, SY + 23, bounce.on ? TR('Prellen an') : TR('Prellen aus'), 12, '#e8edf5', 700).setAttribute('text-anchor', 'start');
       const toggle = function () { bounce.on = !bounce.on; sendBounce(); drawCtl(); };
       tg.addEventListener('click', toggle);
       tg.addEventListener('keydown', function (ev) { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); toggle(); } });
-      text(ctl, SX + 14, SY + 52, 'Prelldauer des Tasters:', 11.5, bounce.on ? '#e8edf5' : '#9aa7bd', 600).setAttribute('text-anchor', 'start');
+      text(ctl, SX + 14, SY + 52, TR('Prelldauer des Tasters:'), 11.5, bounce.on ? '#e8edf5' : '#9aa7bd', 600).setAttribute('text-anchor', 'start');
       [1, 2, 5, 10, 20].forEach(function (ms, i) {
         const cx = SX + 160 + i * 46;
-        const chip = el('g', { class: 'clk', role: 'button', tabindex: 0, 'aria-label': 'Prelldauer ' + ms + ' Millisekunden' }, ctl);
-        el('title', {}, chip).textContent = 'So lange (' + ms + ' ms) springt der Pegel beim Drücken und Loslassen hin und her, bevor er ruhig ist';
+        const chip = el('g', { class: 'clk', role: 'button', tabindex: 0, 'aria-label': TR('Prelldauer {0} Millisekunden', ms) }, ctl);
+        el('title', {}, chip).textContent = TR('So lange ({0} ms) springt der Pegel beim Drücken und Loslassen hin und her, bevor er ruhig ist', ms);
         const sel = bounce.ms === ms;
         el('rect', { x: cx, y: SY + 38, width: 42, height: 18, rx: 9, fill: sel && bounce.on ? '#ffcf5a' : 'none', stroke: bounce.on ? '#ffcf5a' : '#4a566c', 'stroke-width': 1.4, opacity: bounce.on ? 1 : 0.5 }, chip);
         text(chip, cx + 21, SY + 51, ms + ' ms', 11, sel && bounce.on ? '#10151f' : '#e8edf5', 700);
@@ -1140,8 +1141,8 @@ ${I18N_JS}
       text(scope, px0 - 6, py0 + 4, 'HIGH', 10, '#9aa7bd').setAttribute('text-anchor', 'end');
       text(scope, px0 - 6, py1 + 4, 'LOW', 10, '#9aa7bd').setAttribute('text-anchor', 'end');
       if (a.length < 4) {
-        info1.textContent = 'Noch keine Flanke aufgezeichnet';
-        info2.textContent = 'Taster drücken – hier erscheint die Pegelfolge am Pin.';
+        info1.textContent = TR('Noch keine Flanke aufgezeichnet');
+        info2.textContent = TR('Taster drücken – hier erscheint die Pegelfolge am Pin.');
         info1.setAttribute('fill', '#9aa7bd');
         return;
       }
@@ -1178,9 +1179,9 @@ ${I18N_JS}
       }
       el('path', { d: d, fill: 'none', stroke: '#2b3242', 'stroke-width': 6, 'stroke-linejoin': 'miter' }, scope);
       el('path', { d: d, fill: 'none', stroke: n > 2 ? '#ff8a4a' : '#ffcf5a', 'stroke-width': 2.4, 'stroke-linejoin': 'miter' }, scope);
-      info1.textContent = n === 1 ? 'Eine saubere Flanke' : n + ' Pegelwechsel in ' + (span * 1000).toFixed(span < 0.01 ? 2 : 1).replace('.', DEC) + ' ms';
+      info1.textContent = n === 1 ? TR('Eine saubere Flanke') : TR('{0} Pegelwechsel in {1} ms', n, (span * 1000).toFixed(span < 0.01 ? 2 : 1).replace('.', DEC));
       info1.setAttribute('fill', n > 2 ? '#ff8a4a' : '#ffcf5a');
-      info2.textContent = n === 1 ? 'So sieht ein idealer Taster aus.' : (lvl ? (falls > 0 ? 'Loslassen: ' + falls + ' × HIGH→LOW – zählt ein naives Programm mit!' : 'Prellen beim Loslassen: Hin und Her, dann Ruhe.') : falls + ' × HIGH→LOW bei 1 Druck!');
+      info2.textContent = n === 1 ? TR('So sieht ein idealer Taster aus.') : (lvl ? (falls > 0 ? TR('Loslassen: {0} × HIGH→LOW – zählt ein naives Programm mit!', falls) : TR('Prellen beim Loslassen: Hin und Her, dann Ruhe.')) : TR('{0} × HIGH→LOW bei 1 Druck!', falls));
     }
 
     return {
@@ -1188,13 +1189,13 @@ ${I18N_JS}
         lampUps.forEach(function (u) { u(out); });
         segUps.forEach(function (u) { u(out); });
         let m = 0; for (let i = 0; i < 7; i++) m |= segOn[i] << i;
-        digitTxt.textContent = 'Anzeige: ' + (DIGITS[m] !== undefined ? DIGITS[m] : '?');
+        digitTxt.textContent = TR('Anzeige: {0}', DIGITS[m] !== undefined ? DIGITS[m] : '?');
         if (typeof T !== 'undefined') {
           [btn, rst].forEach(function (sg) {
             const a = T.ev[sg.signal], lv = levelTxt[sg.signal];
             if (!lv) return;
             const v = a && a.length ? a[a.length - 1] : 1;
-            lv.textContent = 'Pegel am Pin: ' + (v ? 'HIGH (1)' : 'LOW (0)');
+            lv.textContent = TR('Pegel am Pin: {0}', v ? 'HIGH (1)' : 'LOW (0)');
             lv.setAttribute('fill', v ? '#9aa7bd' : '#ffcf5a');
           });
         }
