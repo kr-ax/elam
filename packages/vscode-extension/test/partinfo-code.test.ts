@@ -264,3 +264,11 @@ test('Ultraschall: Konsole zeigt den Abstand', () => {
     assert.ok(Math.abs(x - cm) < Math.max(0.5, cm * 0.02), `${cm} cm: ${x}`);
   }
 });
+
+test('Besonderheiten: eigener Abschnitt bei TLC555 und allen Eingabe-Bauteilen', () => {
+  for (const typ of ['tlc555', 'dip8', 'endschalter', 'gabel', 'pir', 'drehgeber', 'ultraschall'] as PartType[]) {
+    const d = PART_DOCS[typ].besonderheiten; assert.ok(d && d.length, typ);
+    assert.ok(partInfoHtml(typ, 'n', 'csp', '').includes('<h2>Besonderheiten</h2>'), typ);
+  }
+  assert.ok(!partInfoHtml('led' as PartType, 'n', 'csp', '').includes('Besonderheiten'));
+});

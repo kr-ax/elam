@@ -22,6 +22,8 @@ export interface PartDoc {
   anschluss: string[];
   /** Bedienung in ELAM und was die Simulation vereinfacht */
   elam: string[];
+  /** Worauf man achten muss: Unterschiede zwischen echtem Bauteil und ELAM, Fallen beim Programmieren (seit 0.22.0) */
+  besonderheiten?: string[];
   /** Beispielcode (STM32duino), Pins als Konstanten */
   code: string;
 }
@@ -517,8 +519,9 @@ void loop() {
     funktion: ['Zwei Komparatoren vergleichen TRIG mit ⅓ VDD und THRES mit ⅔ VDD. Sie setzen ein Flipflop und setzen es zurück. Das Flipflop steuert OUT und den Entladeschalter an DISCH.',
       'Astabil (Takt): Der Kondensator pendelt zwischen ⅓ und ⅔ VDD. f ≈ 1,44 / ((R1 + 2 · R2) · C), Tastgrad = (R1 + R2) / (R1 + 2 · R2).',
       'Monostabil (ein Puls je Trigger): t ≈ 1,1 · R · C.'],
-    anschluss: ['Immer: VDD an 3V3, GND an GND, RESET an VDD.', 'Astabil: VDD → R1 → DISCH → R2 → THRES und TRIG → Kondensator → GND. R1 mindestens 1 kΩ.', 'Monostabil: VDD → R → THRES und DISCH → Kondensator → GND; Taster von TRIG nach GND und 10 kΩ von TRIG nach VDD.', 'Zum Messen mit pulseIn einen Pin mit Nummer 0 … 7 nehmen, z. B. D6 (PB5). An D7 (PA15) misst pulseIn mit STM32duino falsch.'],
-    elam: ['Die Betriebsart ergibt sich nur aus der Verdrahtung.', 'Im Lauf eine Messspitze an den Kondensator setzen: Unter „Signale“ sieht man die Kurve zwischen 1,1 V und 2,2 V.', 'Bei Frequenzen über etwa 2 kHz kann die Simulation langsamer als in Echtzeit laufen.'],
+    anschluss: ['Immer: VDD an 3V3, GND an GND, RESET an VDD.', 'Astabil: VDD → R1 → DISCH → R2 → THRES und TRIG → Kondensator → GND. R1 mindestens 1 kΩ.', 'Monostabil: VDD → R → THRES und DISCH → Kondensator → GND; Taster von TRIG nach GND und 10 kΩ von TRIG nach VDD.'],
+    elam: ['Die Betriebsart ergibt sich nur aus der Verdrahtung.', 'Im Lauf eine Messspitze an den Kondensator setzen: Unter „Signale“ sieht man die Kurve zwischen 1,1 V und 2,2 V.'],
+    besonderheiten: ['pulseIn misst mit STM32duino nur an Pins mit Nummer 0 … 7 richtig, z. B. an D6 (PB5) oder PB2. An den anderen Pins, z. B. D7 (PA15), misst es falsch.', 'Bei Frequenzen über etwa 2 kHz kann die Simulation langsamer als in Echtzeit laufen.'],
     code: `const uint32_t TAKT = D6;       // Ausgang OUT des TLC555
 
 void setup() {
@@ -543,7 +546,8 @@ void loop() {
     daten: ['8 einzelne Schließer im Gehäuse DIP-16', 'nur für kleine Ströme, zum Einstellen und nicht zum häufigen Schalten'],
     funktion: ['Jeder Schieber verbindet in Stellung ON seine beiden Anschlüsse. Die acht Schalter sind voneinander unabhängig.', 'Liest man sie als Binärzahl, ergeben acht Schalter die Werte 0 … 255.'],
     anschluss: ['Eine Reihe gemeinsam an GND, die andere an Eingänge, im Sketch INPUT_PULLUP: ON = LOW.'],
-    elam: ['Im Lauf auf einen Schieber klicken.', 'Start-Stellung beim Bearbeiten im Kontextmenü: Zahl 0 … 255, Schalter 1 hat den Wert 1.', 'Die Schalter prellen nicht.'],
+    elam: ['Im Lauf auf einen Schieber klicken.', 'Start-Stellung beim Bearbeiten im Kontextmenü: Zahl 0 … 255, Schalter 1 hat den Wert 1.'],
+    besonderheiten: ['Echte Schalter prellen beim Umschalten, in ELAM schalten sie sauber.'],
     code: `const uint32_t DIP[8] = {D2, D3, D4, D5, D6, D7, D8, D9};   // Schalter 1 … 8 gegen GND
 int alt = -1;
 
@@ -573,10 +577,11 @@ void loop() {
   endschalter: {
     kurz: 'Ein Endschalter meldet, dass ein bewegtes Teil seine Endlage erreicht hat.',
     pins: [['COM', 'gemeinsamer Anschluss'], ['NO', 'Schließer (normally open): betätigt mit COM verbunden'], ['NC', 'Öffner (normally closed): in Ruhe mit COM verbunden']],
-    daten: ['Mikroschalter mit Rollenhebel, 1 Umschalter', 'Kontakte prellen beim Umschalten einige Millisekunden'],
+    daten: ['Mikroschalter mit Rollenhebel, 1 Umschalter'],
     funktion: ['Drückt ein Teil auf den Hebel, springt der Kontakt um: COM–NC öffnet und COM–NO schließt.', 'Sicherheitsschaltungen benutzen den Öffner (NC). Bricht ein Draht, meldet der Eingang dasselbe wie „betätigt“, und die Maschine hält an.'],
     anschluss: ['COM an GND, NC an den Eingang, im Sketch INPUT_PULLUP: in Ruhe LOW, betätigt oder Drahtbruch HIGH.', 'Mit NO statt NC ist es umgekehrt: betätigt = LOW.'],
-    elam: ['Im Lauf klicken: betätigen, noch einmal klicken: loslassen.', 'Startzustand beim Bearbeiten im Kontextmenü.', 'Der Endschalter prellt in ELAM nicht.'],
+    elam: ['Im Lauf klicken: betätigen, noch einmal klicken: loslassen.', 'Startzustand beim Bearbeiten im Kontextmenü.'],
+    besonderheiten: ['Ein echter Endschalter prellt beim Umschalten einige Millisekunden, in ELAM schaltet er sauber. Für echte Anlagen im Sketch entprellen.'],
     code: `const uint32_t ENDE = D2;       // Öffner (NC) gegen GND
 const uint32_t LED1 = D7;
 
@@ -598,10 +603,11 @@ void loop() {
   gabel: {
     kurz: 'Eine Gabellichtschranke erkennt ohne Berührung, ob etwas in ihrem Spalt ist – z. B. zum Zählen oder für die Drehzahl.',
     pins: [['VCC', 'Versorgung 3,3 V'], ['GND', 'Masse'], ['DO', 'Digitalausgang: unterbrochen = HIGH, frei = LOW']],
-    daten: ['Modul mit Infrarot-LED, Fototransistor und Komparator LM393', 'Versorgung 3,3 … 5 V; der Ausgang folgt der Versorgung, deshalb hier 3V3', 'Je nach Hersteller kann der Pegel umgekehrt sein – am echten Modul nachmessen'],
+    daten: ['Modul mit Infrarot-LED, Fototransistor und Komparator LM393', 'Versorgung 3,3 … 5 V; der Ausgang folgt der Versorgung, deshalb hier 3V3'],
     funktion: ['Auf einer Seite der Gabel sitzt eine Infrarot-LED, auf der anderen ein Fototransistor. Eine Blende im Spalt unterbricht das Licht.', 'Der Komparator macht daraus ein sauberes digitales Signal. Sein Ausgang hat einen offenen Kollektor, ein Pull-up von 10 kΩ sitzt auf dem Modul.'],
     anschluss: ['VCC an 3V3, GND an GND, DO direkt an einen Eingang (INPUT).'],
     elam: ['Im Lauf klicken: Die Blende kommt in den Spalt, noch einmal klicken: Sie geht heraus.', 'Die grüne LED auf dem Modul leuchtet, solange das Licht frei ist.'],
+    besonderheiten: ['In ELAM gilt: unterbrochen = HIGH. Bei manchen Modulen ist es umgekehrt. Am echten Modul zuerst nachmessen.', 'Der Ausgang führt den Pegel der Versorgung: an 5 V auch 5 V.'],
     code: `const uint32_t SCHRANKE = D2;   // DO des Moduls
 int anzahl = 0;
 int alt = LOW;
@@ -625,10 +631,11 @@ void loop() {
   pir: {
     kurz: 'Der HC-SR501 meldet Bewegungen von Menschen und Tieren über deren Wärmestrahlung.',
     pins: [['VCC', 'Versorgung 5 V'], ['OUT', 'Ausgang 3,3 V: Bewegung = HIGH'], ['GND', 'Masse']],
-    daten: ['Versorgung ab 4,5 V, Ausgangspegel 3,3 V', 'Reichweite einige Meter', 'Haltezeit am Einsteller von wenigen Sekunden bis etwa 5 Minuten'],
+    daten: ['Versorgung 4,5 … 20 V, Ausgang HIGH = 3,3 V', 'Reichweite bis etwa 7 m, Winkel etwa 110°', 'Haltezeit am Einsteller: etwa 5 s bis 5 min'],
     funktion: ['Ein pyroelektrischer Sensor (PIR) reagiert auf Änderungen der Infrarotstrahlung. Die weiße Linsenkuppel teilt das Sichtfeld in Zonen. Geht ein Mensch von Zone zu Zone, ändert sich das Signal.', 'Nach einer Bewegung bleibt OUT für die Haltezeit HIGH. Jede weitere Bewegung startet die Haltezeit neu.'],
     anschluss: ['VCC an 5V, GND an GND, OUT direkt an einen Eingang (INPUT).'],
-    elam: ['Im Lauf klicken: eine Bewegung.', 'Haltezeit beim Bearbeiten im Kontextmenü (Vorgabe 3 s).', 'Nicht nachgebildet: die Einschaltzeit von etwa einer Minute und die kurze Sperrzeit nach der Haltezeit.'],
+    elam: ['Im Lauf klicken: eine Bewegung.', 'Haltezeit beim Bearbeiten im Kontextmenü (Vorgabe 3 s).'],
+    besonderheiten: ['Nach dem Einschalten braucht der echte Sensor etwa eine Minute. In dieser Zeit kann er bis zu dreimal ohne Bewegung melden. In ELAM ist er sofort bereit.', 'Nach der Haltezeit ist der echte Sensor kurz gesperrt, üblich sind 2,5 s. In ELAM gibt es diese Sperrzeit nicht.', 'ELAM rechnet mit der Steckbrücke auf H: Jede Bewegung startet die Haltezeit neu. Auf L zählt nur die erste Bewegung.', 'Die Vorgabe 3 s ist kürzer als bei vielen echten Modulen, damit man im Unterricht nicht lange wartet.'],
     code: `const uint32_t MELDER = D2;     // OUT des HC-SR501
 const uint32_t LED1 = D7;
 
@@ -650,10 +657,11 @@ void loop() {
   drehgeber: {
     kurz: 'Der KY-040 ist ein Drehknopf ohne Anschlag. Er meldet jede Raste und die Drehrichtung; drücken kann man ihn auch.',
     pins: [['CLK', 'Spur A'], ['DT', 'Spur B'], ['SW', 'Taster gegen GND'], ['+', 'Versorgung 3,3 V für die Pull-ups'], ['GND', 'Masse']],
-    daten: ['20 Rasten je Umdrehung', 'Pull-ups 10 kΩ für CLK und DT auf dem Modul, für SW keiner', 'mechanische Kontakte, prellen in Wirklichkeit'],
+    daten: ['20 Rasten je Umdrehung', 'Pull-ups 10 kΩ für CLK und DT auf dem Modul, für SW keiner'],
     funktion: ['Zwei Kontakte schalten beim Drehen versetzt nach GND. In der Raste sind beide offen, also HIGH.', 'Rechts herum fällt zuerst CLK, links herum zuerst DT. Fällt CLK und ist DT noch HIGH, wurde also rechts gedreht.', 'So wird aus zwei Signalen mit Versatz (Quadratur) eine Position mit Richtung.'],
     anschluss: ['+ an 3V3, GND an GND, CLK und DT an Eingänge (INPUT genügt), SW mit INPUT_PULLUP.', 'CLK am besten an einen Interrupt: Eine Raste dauert nur wenige Millisekunden.'],
-    elam: ['Im Lauf: Mausrad über dem Knopf dreht je Schritt um eine Raste, Maustaste halten drückt den Knopf.', 'Eine Raste dauert 8 ms, die Flanken liegen je 2 ms auseinander und prellen nicht.'],
+    elam: ['Im Lauf: Mausrad über dem Knopf dreht je Schritt um eine Raste, Maustaste halten drückt den Knopf.'],
+    besonderheiten: ['Echte Kontakte prellen, in ELAM schalten sie sauber. Mit dem echten Drehgeber zählt das Beispiel deshalb manchmal zu viel; dann im Interrupt entprellen.', 'In ELAM dauert eine Raste immer 8 ms, die Flanken liegen je 2 ms auseinander.', 'SW hat auf dem Modul keinen Pull-up: Ohne INPUT_PULLUP hängt der Eingang in der Luft.'],
     code: `const uint32_t CLK = D2;
 const uint32_t DT = D3;
 const uint32_t SW = D4;
@@ -692,10 +700,11 @@ void loop() {
   ultraschall: {
     kurz: 'Der HC-SR04P misst Abstände mit Ultraschall. Er ist die Ausführung für 3,3 V.',
     pins: [['VCC', 'Versorgung 3,3 V'], ['Trig', 'Eingang: HIGH-Puls von mindestens 10 µs startet eine Messung'], ['Echo', 'Ausgang: HIGH-Puls, so lang wie die Laufzeit des Schalls'], ['GND', 'Masse']],
-    daten: ['Messbereich etwa 2 … 400 cm', 'Ultraschall mit 40 kHz', 'Versorgung 3 … 5,5 V; Echo hat den Pegel der Versorgung, deshalb hier 3V3', 'Der ältere HC-SR04 (ohne P) braucht 5 V.'],
+    daten: ['Messbereich 2 … 400 cm, Genauigkeit etwa 3 mm, Messwinkel etwa 15°', 'Ultraschall mit 40 kHz', 'Versorgung 3,3 … 5 V; Echo hat den Pegel der Versorgung, deshalb hier 3V3'],
     funktion: ['Nach dem Puls an Trig sendet der Sensor einen kurzen Ultraschall-Ton. Echo ist so lange HIGH, wie der Schall zum Hindernis und zurück braucht.', 'Schallgeschwindigkeit 343 m/s bei 20 °C: 1 cm Abstand sind 2 cm Weg, also etwa 58,3 µs. Abstand in cm = Pulsdauer in µs / 58,3.'],
-    anschluss: ['VCC an 3V3, GND an GND, Trig an einen Ausgang, Echo an einen Eingang.', 'Für pulseIn einen Pin mit Nummer 0 … 7 nehmen, z. B. D6 (PB5). An D7 (PA15) misst pulseIn mit STM32duino falsch.'],
-    elam: ['Im Lauf: Mausrad oder Ziehen verschiebt das Hindernis.', 'Abstand am Start beim Bearbeiten im Kontextmenü.', 'Echo beginnt 0,45 ms nach dem Trig-Puls. Streuung und Messungen ohne Echo sind nicht nachgebildet.'],
+    anschluss: ['VCC an 3V3, GND an GND, Trig an einen Ausgang, Echo an einen Eingang.'],
+    elam: ['Im Lauf: Mausrad oder Ziehen verschiebt das Hindernis.', 'Abstand am Start beim Bearbeiten im Kontextmenü.'],
+    besonderheiten: ['pulseIn misst mit STM32duino nur an Pins mit Nummer 0 … 7 richtig, z. B. an D6 (PB5) oder PB2. An den anderen Pins, z. B. D7 (PA15), misst es falsch.', 'Zwischen zwei Messungen mindestens 60 ms warten, damit kein altes Echo stört.', 'Nur die Ausführung für 3,3 V (HC-SR04P) verwenden. Der ältere HC-SR04 braucht 5 V und gibt an Echo 5 V aus.', 'ELAM misst genau und immer mit Echo. Echte Messwerte schwanken etwas. Schräge oder weiche Flächen werfen den Schall schlecht zurück, dann fehlt das Echo und pulseIn liefert 0.', 'Echo beginnt in ELAM 0,45 ms nach dem Trig-Puls. Das ist ein angenommener Wert.'],
     code: `const uint32_t TRIG = D5;
 const uint32_t ECHO = D6;       // PB5: pulseIn braucht einen Pin mit Nummer 0 … 7
 
@@ -757,6 +766,7 @@ export function partInfoBody(typ: PartType, pre = ''): string {
   <section><h2>So funktioniert es</h2>${list(d.funktion)}</section>
   <section><h2>Anschließen</h2>${list(d.anschluss)}</section>
   <section><h2>In ELAM bedienen</h2>${list(d.elam)}</section>
+  ${d.besonderheiten ? `<section><h2>Besonderheiten</h2><ul>${d.besonderheiten.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
   <section><h2>Beispiel (STM32duino)</h2>
     <div class="cbar"><button id="${pre}open" type="button">Im Editor öffnen</button><button id="${pre}copy" type="button" class="sec">Kopieren</button><span id="${pre}done" role="status"></span></div>
     <pre><code>${esc(d.code)}</code></pre></section>`
