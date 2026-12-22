@@ -11,6 +11,7 @@
  * Entwurf: Projekt-Docs `claude/steckbrett/p2-bauteile.py`.
  */
 import { dipswitch, limitswitch, lightgate, pir, encoder, ultrasonic } from './aufbau-parts-ein.ts';
+import { transistor, diode, dcmotor, drv8833, stepper } from './aufbau-parts-akt.ts';
 import { num, usCm, normColor, capFarad, PART_PINS, BB_COLS, type AufbauPart, type PartType } from './scenes/aufbau-model.ts';
 
 export interface Art { svg: string; w: number; h: number; pins: Record<string, [number, number]>; scale: number;
@@ -301,6 +302,11 @@ export function artFor(p: AufbauPart): Art {
     case 'pir': return pir();
     case 'drehgeber': return encoder();
     case 'ultraschall': return ultrasonic(usCm(p.eig.abstand));
+    case 'bc547': return transistor();
+    case 'diode': return diode();
+    case 'motor': return dcmotor();
+    case 'drv8833': return drv8833();
+    case 'schrittmotor': return stepper();
   }
 }
 
@@ -346,6 +352,11 @@ export function partLabel(p: AufbauPart): string {
     case 'drehgeber': return `${p.id} Drehgeber`;
     case 'ultraschall': return `${p.id} Ultraschall`;
     case 'lcd1602': return `${p.id} LCD 1602`;
+    case 'bc547': return `${p.id} BC547`;
+    case 'diode': return `${p.id} 1N4148`;
+    case 'motor': return `${p.id} Motor`;
+    case 'drv8833': return `${p.id} DRV8833`;
+    case 'schrittmotor': return `${p.id} Schrittmotor`;
     default: return p.id;
   }
 }

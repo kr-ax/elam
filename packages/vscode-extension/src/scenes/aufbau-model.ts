@@ -25,6 +25,10 @@
  *    mit der Spannung des vorigen Schritts (`SolveInput.dt`, `capV`). Ohne dt ist der Kondensator offen.
  *  - Digitaleingang (seit 0.22.0): sicher LOW bis V_IL = 0,3·VDD (0,99 V), sicher HIGH ab V_IH = 0,7·VDD (2,31 V),
  *    dazwischen unbestimmt („mid“); geschaltet wird um VDD/2 mit 200 mV Hysterese (`SolveInput.inPrev`).
+ *  - Diode 1N4148 (seit 0.22.0): U_F 0,7 V + 2 Ω. Transistor BC547: Basis-Emitter als Diode (0,68 V + 40 Ω), Kollektor
+ *    gesättigt (0,08 V + 1,2 Ω) oder, wenn der Basisstrom dafür nicht reicht, I_C = B · I_B mit B = 200.
+ *  - Zweige (`SolveInput.branches`): Spannung + Leitwert zwischen zwei Knoten – Motorwicklung mit Gegenspannung, Schalter
+ *    der H-Brücken im DRV8833, Spulen des Schrittmotors. Ohne Induktivität: Spannungsspitzen beim Abschalten fehlen.
  *  - Netz ohne Verbindung zu einer Spannungsquelle → „offen“; feste Quellen mit verschiedener Spannung in einer
  *    Gruppe → „Kurzschluss“; Strom aus einem Port-Pin über 25 mA → „überlastet“.
  *  - Strom je Draht (für die Stromfluss-Anzeige, seit 0.17.3): Ströme der Bauteile an ihren Anschlüssen, im Netz
@@ -75,11 +79,35 @@ export function t555Next(q: boolean, u: T555In): boolean {
   return q;
 }
 
+// Aktoren (seit 0.22.0)
+/** 1N4148: etwa 0,72 V bei 10 mA, 0,9 V bei 100 mA; Dauerstrom höchstens 200 mA */
+export const D_VF = 0.7, D_RS = 2, D_IMAX = 0.2;
+/** BC547B (onsemi): U_BE 0,7 V bei I_B 0,5 mA, 0,9 V bei 5 mA; U_CEsat 90 mV bei 10 mA, 200 mV bei 100 mA; B ≈ 200; I_C höchstens 100 mA */
+export const T_VBE = 0.68, T_RB = 40, T_VCE = 0.08, T_RCE = 1.2, T_B = 200, T_ICMAX = 0.1;
+/** Kleinmotor Bauform 130 (Pololu 1117: bei 6 V 11500 1/min und 70 mA im Leerlauf, 800 mA blockiert): R = 7,5 Ω, Gegenspannung je 1/min */
+export const MOT_R = 7.5, MOT_KE = (6 - 0.07 * 7.5) / 11500, MOT_I0 = 0.07;
+/** angenommen: Losbrechstrom, Last durch den Flügel (A je V² Gegenspannung), Anlauf-Zeitkonstante in s */
+export const MOT_ISTART = 0.15, MOT_KF = 0.014, MOT_TAU = 0.1;
+/** DRV8833 (TI SLVSAR1): Schalter nach VCC 0,2 Ω, nach GND 0,16 Ω, Pull-down der Eingänge 150 kΩ, Versorgung ab 2,7 V; Pull-up an EEP angenommen */
+export const DRV_RH = 0.2, DRV_RL = 0.16, DRV_RPD = 150_000, DRV_VMIN = 2.7, DRV_REEP = 47_000;
+/** ULN2003A (TI SLRS027): U_CE 0,9 V bei 100 mA, Eingang 2,7 kΩ + zwei Basis-Emitter-Strecken; schaltet hier ab 2 V */
+export const ULN_VCE = 0.9, ULN_RIN = 2700, ULN_VBE = 1.4, ULN_VON = 2;
+/** 28BYJ-48: 50 Ω je Spule, 4096 Halbschritte je Umdrehung (5,625°/64); Schritte je s aus dem Stand / nach Beschleunigen (Datenblatt: mindestens) */
+export const ST_RCOIL = 50, ST_STEPS = 4096, ST_FSTART = 600, ST_FMAX = 1000;
+/** angenommen: So lange (s) muss ein Spulenmuster anliegen, damit der Läufer folgt (Pins werden nacheinander geschaltet) */
+export const ST_SETTLE = 2e-4;
+/** Stellung des Läufers (0 … 7 Halbschritte) für ein Spulenmuster (Bit 0 = A … Bit 3 = D); null = keine eindeutige Stellung */
+export function coilPhase(pat: number): number | null {
+  const x = (pat & 1) - ((pat >> 2) & 1), y = ((pat >> 1) & 1) - ((pat >> 3) & 1);
+  return x === 0 && y === 0 ? null : (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
+}
+
 export type PartType =
   | 'widerstand' | 'led' | 'rgb-led' | 'taster' | 'schalter' | 'poti' | 'verteiler'      // 0.17.0
   | 'steckbrett' | 'ldr' | 'tmp36' | 'reed' | 'summer' | 'servo' | 'relais' | 'siebenseg' | 'ledbalken'   // 0.17.2
   | 'hc595' | 'pcf8574' | 'lcd1602'                                                        // 0.17.4
-  | 'kondensator' | 'tlc555' | 'dip8' | 'endschalter' | 'gabel' | 'pir' | 'drehgeber' | 'ultraschall';                                                              // 0.22.0
+  | 'kondensator' | 'tlc555' | 'dip8' | 'endschalter' | 'gabel' | 'pir' | 'drehgeber' | 'ultraschall'
+  | 'bc547' | 'diode' | 'motor' | 'drv8833' | 'schrittmotor';                                // 0.22.0
 
 const SEG = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'];
 const BAR = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -98,6 +126,9 @@ export const PART_PINS: Readonly<Record<PartType, readonly string[]>> = {
   dip8: Array.from({ length: 16 }, (_, i) => String(i + 1)),   // Schalter n: Pin n ↔ Pin 17 − n
   endschalter: ['COM', 'NO', 'NC'], gabel: ['VCC', 'GND', 'DO'], pir: ['VCC', 'OUT', 'GND'],
   drehgeber: ['CLK', 'DT', 'SW', '+', 'GND'], ultraschall: ['VCC', 'Trig', 'Echo', 'GND'],
+  bc547: ['C', 'B', 'E'], diode: ['A', 'K'], motor: ['1', '2'],
+  drv8833: ['IN1', 'IN2', 'VCC', 'GND', 'IN3', 'IN4', 'EEP', 'OUT1', 'OUT2', 'OUT3', 'OUT4', 'ULT'],
+  schrittmotor: ['IN1', 'IN2', 'IN3', 'IN4', '-', '+'],
 };
 export const PART_NAMES: Readonly<Record<PartType, string>> = {
   widerstand: 'Widerstand', led: 'LED', 'rgb-led': 'RGB-LED', taster: 'Taster', schalter: 'Schiebeschalter', poti: 'Poti', verteiler: 'Verteiler',
@@ -107,6 +138,7 @@ export const PART_NAMES: Readonly<Record<PartType, string>> = {
   kondensator: 'Kondensator', tlc555: 'Timer TLC555',
   dip8: 'DIP-Schalter 8-fach', endschalter: 'Endschalter', gabel: 'Gabellichtschranke', pir: 'Bewegungsmelder HC-SR501',
   drehgeber: 'Drehgeber KY-040', ultraschall: 'Ultraschallsensor HC-SR04P',
+  bc547: 'Transistor BC547', diode: 'Diode 1N4148', motor: 'Kleinmotor', drv8833: 'Motortreiber DRV8833', schrittmotor: 'Schrittmotor 28BYJ-48',
 };
 /** alle Typen, die das Rechenmodell kennt (die Datei darf sie enthalten) */
 export const MODEL_TYPES = Object.keys(PART_PINS) as PartType[];
@@ -316,7 +348,11 @@ export interface McuPinState {
 /** zusätzliche Quelle an einem Knoten (Ausgang eines Bausteins): Spannung V über Leitwert G */
 export interface ExtraSource { node: string; V: number; G: number }
 
+/** Zweig a → b: I = (U_a − U_b − u) · G (Motorwicklung, Schalter einer H-Brücke, Spule), seit 0.22.0 */
+export interface Branch { id: string; a: string; b: string; u: number; G: number }
+
 export interface SolveInput {
+  branches?: Branch[];
   mcu: Map<string, McuPinState>;
   /** Kontakt geschlossen: Taster, Reedkontakt; Schalter: true = Stellung 2–3 */
   closed: Map<string, boolean>;
@@ -339,6 +375,10 @@ export interface SolveInput {
 
 export type NetState = 'high' | 'low' | 'mid' | 'offen' | 'kurz';
 export interface SolveResult {
+  /** Strom je Halbleiter (A): Diode "D1", Transistor "T1:B" (Basis), "T1:C" (Kollektor) */
+  semi: Map<string, number>;
+  /** Strom je Zweig (A, a → b) */
+  branchI: Map<string, number>;
   /** Spannung je Netz (null = offen) */
   v: Array<number | null>;
   state: NetState[];
@@ -360,13 +400,13 @@ export interface SolveResult {
   capI: Map<string, number>;
 }
 
-interface Diode { key: string; a: number; k: number; vf: number; aNode: string; kNode: string }
+interface Diode { key: string; a: number; k: number; vf: number; rs: number; semi: boolean; aNode: string; kNode: string }
 const BAR_VF = (i: number): number => (i <= 6 ? 2.1 : i <= 8 ? 2.0 : 1.9);
 
 /** Dioden (LEDs) der Schaltung */
 function diodes(c: Circuit): Diode[] {
   const out: Diode[] = [];
-  const d = (key: string, a: string, k: string, vf: number): void => { out.push({ key, a: c.netOf.get(a)!, k: c.netOf.get(k)!, vf, aNode: a, kNode: k }); };
+  const d = (key: string, a: string, k: string, vf: number, rs = LED_RS, semi = false): void => { out.push({ key, a: c.netOf.get(a)!, k: c.netOf.get(k)!, vf, rs, semi, aNode: a, kNode: k }); };
   for (const p of c.config.bauteile) {
     const n = (pin: string): string => p.id + ':' + pin;
     if (p.typ === 'led') d(p.id, n('A'), n('K'), LED_VF[normColor(p.eig.farbe)]);
@@ -376,6 +416,9 @@ function diodes(c: Circuit): Diode[] {
       const vf = LED_VF[normColor(p.eig.farbe)];
       for (const s of SEG) anode ? d(p.id + ':' + s, n('COM'), n(s), vf) : d(p.id + ':' + s, n(s), n('COM'), vf);
     }
+    if (p.typ === 'diode') d(p.id, n('A'), n('K'), D_VF, D_RS, true);
+    if (p.typ === 'bc547') d(p.id + ':B', n('B'), n('E'), T_VBE, T_RB, true);
+    if (p.typ === 'schrittmotor') for (const i of [1, 2, 3, 4]) d(p.id + ':IN' + i, n('IN' + i), n('-'), ULN_VBE, ULN_RIN, true);
     if (p.typ === 'ledbalken') for (const i of BAR) d(p.id + ':' + i, n('A' + i), n('K' + i), BAR_VF(i));
   }
   return out;
@@ -427,6 +470,7 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
     if (p.typ === 'ldr') cond(n('1'), n('2'), ldrOhm(inp.light?.get(p.id) ?? num(p.eig.hell, 50) / 100));
     if (p.typ === 'drehgeber') { cond(n('CLK'), n('+'), R_MODUL); cond(n('DT'), n('+'), R_MODUL); }
     if (p.typ === 'relais') cond(n('S'), n('-'), 1000);
+    if (p.typ === 'drv8833') { for (const i of [1, 2, 3, 4]) cond(n('IN' + i), n('GND'), DRV_RPD); cond(n('EEP'), n('VCC'), DRV_REEP); }
     if (p.typ === 'summer') cond(n('+'), n('-'), 2000);
     if (p.typ === 'lcd1602') { cond(n('SDA'), n('VCC'), 4700); cond(n('SCL'), n('VCC'), 4700); }
     if (p.typ === 'tmp36') {
@@ -453,27 +497,42 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
     if (p.typ !== 'kondensator') continue;
     caps.push({ id: p.id, a: p.id + ':1', b: p.id + ':2', G: capFarad(p) / dt, v0: inp.capV?.get(p.id) ?? 0 });
   }
+  const br = (inp.branches ?? []).filter((b) => c.netOf.has(b.a) && c.netOf.has(b.b));
   const ds = diodes(c);
+  const ts = c.config.bauteile.filter((p) => p.typ === 'bc547').map((p) => ({ id: p.id, C: gn(p.id + ':C'), B: gn(p.id + ':B'), E: gn(p.id + ':E') }));
   let on = new Set<string>(ledOnHint ?? []);
   const run = (): Map<number, number> & { driven?: Set<number> } => {
     const res = linearSolve(
       elems.map((e) => ({ a: gn(e.a), b: gn(e.b), G: e.G })),
       srcs.map((s) => ({ gr: gn(s.node), V: s.V, G: s.G })),
-      [...ds.filter((d) => on.has(d.key)).map((d) => ({ a: g(d.a), k: g(d.k), vf: d.vf, G: 1 / LED_RS })),
+      [...ds.filter((d) => on.has(d.key)).map((d) => ({ a: g(d.a), k: g(d.k), vf: d.vf, G: 1 / d.rs })),
+        ...ts.filter((t) => on.has(t.id + ':B') && !on.has(t.id + ':act') && !on.has(t.id + ':cut')).map((t) => ({ a: t.C, k: t.E, vf: T_VCE, G: 1 / T_RCE })),
+        ...br.map((b) => ({ a: gn(b.a), k: gn(b.b), vf: b.u, G: b.G })),
         ...caps.map((k) => ({ a: gn(k.a), k: gn(k.b), vf: k.v0, G: k.G }))],
       fixedV, short,
+      ts.filter((t) => on.has(t.id + ':act')).map((t) => ({ c: t.C, b: t.B, e: t.E, gm: T_B / T_RB, vf: T_VBE })),
     );
     const m = res.V as Map<number, number> & { driven?: Set<number> };
     m.driven = res.driven;
     return m;
   };
   let V = run();
-  for (let iter = 0; iter < 16; iter++) {
+  for (let iter = 0; iter < 32; iter++) {
     const next = new Set<string>();
     for (const d of ds) {
       const va = V.get(g(d.a)), vk = V.get(g(d.k));
       if (va === undefined || vk === undefined) continue;
-      if (on.has(d.key) ? (va - vk - d.vf) / LED_RS > 1e-6 : va - vk > d.vf + 1e-6) next.add(d.key);
+      if (on.has(d.key) ? (va - vk - d.vf) / d.rs > 1e-6 : va - vk > d.vf + 1e-6) next.add(d.key);
+    }
+    for (const t of ts) {
+      if (!next.has(t.id + ':B')) continue;
+      const vb = V.get(t.B), vc = V.get(t.C), ve = V.get(t.E);
+      if (!on.has(t.id + ':B') || vb === undefined || vc === undefined || ve === undefined) continue;   // erst gesättigt versuchen
+      const ib = Math.max(0, (vb - ve - T_VBE) / T_RB), sat = (vc - ve - T_VCE) / T_RCE;
+      if (on.has(t.id + ':act')) { if (vc - ve >= T_VCE + T_RCE * T_B * ib - 1e-6) next.add(t.id + ':act'); }
+      else if (on.has(t.id + ':cut')) { if (sat < 1e-6) next.add(t.id + ':cut'); }
+      else if (sat > T_B * ib + 1e-7) next.add(t.id + ':act');
+      else if (sat < -1e-6) next.add(t.id + ':cut');
     }
     const same = next.size === on.size && [...next].every((k) => on.has(k));
     on = next;
@@ -493,10 +552,14 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
   }
   const VN = (node: string): number => V.get(gn(node)) ?? 0;
   const led = new Map<string, number>();
-  for (const d of ds) led.set(d.key, on.has(d.key) ? Math.max(0, (VN(d.aNode) - VN(d.kNode) - d.vf) / LED_RS) : 0);
+  const semi = new Map<string, number>(), branchI = new Map<string, number>();
+  for (const d of ds) (d.semi ? semi : led).set(d.key, on.has(d.key) ? Math.max(0, (VN(d.aNode) - VN(d.kNode) - d.vf) / d.rs) : 0);
+  for (const t of ts) semi.set(t.id + ':C', !on.has(t.id + ':B') || on.has(t.id + ':cut') || !driven.has(t.C) ? 0
+    : on.has(t.id + ':act') ? T_B * semi.get(t.id + ':B')! : Math.max(0, (VN(t.id + ':C') - VN(t.id + ':E') - T_VCE) / T_RCE));
+  for (const b of br) branchI.set(b.id, driven.has(gn(b.a)) && driven.has(gn(b.b)) ? (VN(b.a) - VN(b.b) - b.u) * b.G : 0);
   const capV = new Map<string, number>(), capI = new Map<string, number>();
   for (const k of caps) { const u = VN(k.a) - VN(k.b); capV.set(k.id, u); capI.set(k.id, (u - k.v0) * k.G); }
-  if (inp.lite) return { v, state, led, pinCurrent: new Map(), external: new Map(), pinVoltage: new Map(), wireCurrent: [], capV, capI, partCurrent: new Map(), ledOn: on };
+  if (inp.lite) return { semi, branchI, v, state, led, pinCurrent: new Map(), external: new Map(), pinVoltage: new Map(), wireCurrent: [], capV, capI, partCurrent: new Map(), ledOn: on };
   const pinCurrent = new Map<string, number>();
   for (const s of srcs) if (s.pin) pinCurrent.set(s.pin, (s.V - (short.has(gn(s.node)) ? 0 : VN(s.node))) * s.G);
   const external = new Map<string, boolean | null>();
@@ -514,7 +577,10 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
   const addInj = (node: string, i: number): void => { inj.set(node, (inj.get(node) ?? 0) + i); };
   for (const e of elems) { const i = (VN(e.a) - VN(e.b)) * e.G; addInj(e.a, -i); addInj(e.b, i); }
   for (const s of srcs) if (!short.has(gn(s.node))) addInj(s.node, (s.V - VN(s.node)) * s.G);
-  for (const d of ds) { const i = led.get(d.key)!; if (i > 0) { addInj(d.aNode, -i); addInj(d.kNode, i); } }
+  /** Strom durch zweipolige Teile a → b (Dioden, Transistor, Zweige) */
+  const two: Array<[string, string, number]> = [...ds.map((d) => [d.aNode, d.kNode, (d.semi ? semi : led).get(d.key)!] as [string, string, number]),
+    ...ts.map((t) => [t.id + ':C', t.id + ':E', semi.get(t.id + ':C')!] as [string, string, number]), ...br.map((b) => [b.a, b.b, branchI.get(b.id)!] as [string, string, number])];
+  for (const [a, b, i] of two) if (i !== 0) { addInj(a, -i); addInj(b, i); }
   for (const k of caps) { const i = capI.get(k.id)!; addInj(k.a, -i); addInj(k.b, i); }
   if (!caps.length) for (const p of c.config.bauteile) if (p.typ === 'kondensator') {
     // ohne Zeitschritt offen: Spannung aus den Netzen, sonst bleibt der alte Stand
@@ -526,7 +592,7 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
   const pinI = new Map<string, number>();
   const addPin = (node: string, i: number): void => { pinI.set(node, (pinI.get(node) ?? 0) + i); };
   for (const e of elems) { const i = (VN(e.a) - VN(e.b)) * e.G; addPin(e.a, i); addPin(e.b, -i); }
-  for (const d of ds) { const i = led.get(d.key)!; addPin(d.aNode, i); addPin(d.kNode, -i); }
+  for (const [a, b, i] of two) { addPin(a, i); addPin(b, -i); }
   for (const k of caps) { const i = capI.get(k.id)!; addPin(k.a, i); addPin(k.b, -i); }
   const partCurrent = new Map<string, number>();
   for (const [node, i] of pinI) {
@@ -534,7 +600,7 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
     if (!id || id === 'MCU') continue;
     partCurrent.set(id, Math.max(partCurrent.get(id) ?? 0, Math.abs(i)));
   }
-  return { v, state, led, pinCurrent, external, pinVoltage, wireCurrent, capV, capI, partCurrent, ledOn: on };
+  return { semi, branchI, v, state, led, pinCurrent, external, pinVoltage, wireCurrent, capV, capI, partCurrent, ledOn: on };
 }
 
 /** Ströme auf Drähten und Kontakten aus den Knotenströmen (Spannbaum je Netz; feste Quellen gleichen aus). */
@@ -583,6 +649,8 @@ function linearSolve(
   srcs: Array<{ gr: number; V: number; G: number }>,
   ledsOn: Array<{ a: number; k: number; vf: number; G: number }>,
   fixedV: Map<number, number>, short: Set<number>,
+  /** gesteuerte Stromquellen c → e: I = gm · (U_b − U_e − vf) (Transistor im Verstärkerbetrieb) */
+  gms: Array<{ c: number; b: number; e: number; gm: number; vf: number }> = [],
 ): { V: Map<number, number>; driven: Set<number> } {
   const adj = new Map<number, number[]>();
   const link = (a: number, b: number): void => {
@@ -592,6 +660,7 @@ function linearSolve(
   };
   for (const c of conds) link(c.a, c.b);
   for (const d of ledsOn) link(d.a, d.k);
+  for (const t of gms) link(t.c, t.e);
   const driven = new Set<number>();
   const stack: number[] = [...fixedV.keys(), ...short, ...srcs.map((s) => s.gr)];
   while (stack.length) { const x = stack.pop()!; if (driven.has(x)) continue; driven.add(x); for (const y of adj.get(x) ?? []) stack.push(y); }
@@ -615,6 +684,12 @@ function linearSolve(
     const ia = col.get(d.a), ik = col.get(d.k);
     if (ia !== undefined) A[ia][n] += G * d.vf;
     if (ik !== undefined) A[ik][n] -= G * d.vf;
+  }
+  for (const t of gms) for (const [gr, sg] of [[t.c, 1], [t.e, -1]] as const) {
+    const i = col.get(gr);
+    if (i === undefined || t.c === t.e) continue;
+    for (const [q, w] of [[t.b, t.gm], [t.e, -t.gm]] as const) { const j = col.get(q); if (j !== undefined) A[i][j] += sg * w; else A[i][n] -= sg * w * (fixed(q) ?? 0); }
+    A[i][n] += sg * t.gm * t.vf;
   }
   for (let i = 0; i < n; i++) A[i][i] += 1e-12;
   for (let i = 0; i < n; i++) {
@@ -720,6 +795,20 @@ export function checkAufbau(c: Circuit): Problem[] {
     if (p.typ === 'servo') needs(p, 'V+', 'GND', 'der Servo', true);
     if (p.typ === 'relais') needs(p, '+', '-', 'das Relais-Modul', true);
     if (p.typ === 'lcd1602') needs(p, 'VCC', 'GND', 'die Anzeige', true);
+    if (p.typ === 'schrittmotor') needs(p, '+', '-', 'der Schrittmotor', true);
+    if (p.typ === 'drv8833') needs(p, 'VCC', 'GND', 'der Motortreiber');
+    if (p.typ === 'bc547') {
+      const b = net(p, 'B'), m = mcuIn(b);
+      if (m.length && isSink(net(p, 'E'))) out.push({ level: 'warnung', text: `${p.id}: Basis ohne Vorwiderstand an ${m.join('/')} – in Wirklichkeit fließt zu viel Strom.`, part: p.id, fix: 'Einen Widerstand (z. B. 1 kΩ) zwischen Pin und Basis setzen.' });
+      for (const q of ['C', 'B', 'E']) if (partsIn(net(p, q)).length <= 1 && !isSource(net(p, q)) && net(p, q) !== gnd) out.push({ level: 'warnung', text: `${p.id}: Anschluss ${q} ist nicht angeschlossen.`, part: p.id, fix: q === 'E' ? 'E mit GND verbinden.' : q === 'B' ? 'B über einen Widerstand (z. B. 1 kΩ) mit einem Pin des Controllers verbinden.' : 'Den Verbraucher zwischen Versorgung und C anschließen.' });
+    }
+    if (p.typ === 'motor') {
+      const n1 = net(p, '1'), n2 = net(p, '2'), m = [...new Set([...mcuIn(n1), ...mcuIn(n2)])];
+      if (m.length) out.push({ level: 'fehler', text: `${p.id} hängt direkt an ${m.join('/')} – der Pin liefert höchstens ${I_MAX_PIN * 1000} mA, der Motor braucht viel mehr.`, part: p.id, fix: 'Den Motor über einen Motortreiber DRV8833 anschließen.' });
+      // Freilaufdiode: Anode am geschalteten Ende (Kollektor), Kathode am anderen
+      const free = (k: number, o: number): boolean => c.config.bauteile.some((d) => d.typ === 'diode' && net(d, 'A') === k && net(d, 'K') === o);
+      for (const [k, o] of [[n1, n2], [n2, n1]]) if (k !== o && partsIn(k).some((x) => typeOf(x) === 'bc547' && x.endsWith(':C')) && !free(k, o)) out.push({ level: 'hinweis', text: `${p.id}: Freilaufdiode fehlt – beim Abschalten entsteht in Wirklichkeit eine hohe Spannungsspitze am Transistor.`, part: p.id, fix: 'Eine Diode parallel zum Motor setzen: Kathode (Ring) an die Versorgung, Anode an den Kollektor.' });
+    }
     if (p.typ === 'pir') needs(p, 'VCC', 'GND', 'der Bewegungsmelder', true);
     const mod = p.typ === 'gabel' ? ['VCC', 'die Lichtschranke', 'DO'] : p.typ === 'drehgeber' ? ['+', 'der Drehgeber', 'CLK', 'DT'] : p.typ === 'ultraschall' ? ['VCC', 'der Sensor', 'Echo'] : null;
     if (mod) {
@@ -734,7 +823,7 @@ export function checkAufbau(c: Circuit): Problem[] {
     }
     if (p.typ === 'hc595' || p.typ === 'pcf8574') needs(p, 'VCC', 'GND', `der Baustein ${p.typ === 'hc595' ? '74HC595' : 'PCF8574'}`);
     // offene Eingänge an Bausteinen
-    const inputs = p.typ === 'hc595' ? ['DS', 'SHCP', 'STCP', 'OE', 'MR'] : p.typ === 'pcf8574' ? ['A0', 'A1', 'A2', 'SDA', 'SCL'] : p.typ === 'tlc555' ? ['TRIG', 'THRES', 'RESET'] : p.typ === 'ultraschall' ? ['Trig'] : [];
+    const inputs = p.typ === 'hc595' ? ['DS', 'SHCP', 'STCP', 'OE', 'MR'] : p.typ === 'pcf8574' ? ['A0', 'A1', 'A2', 'SDA', 'SCL'] : p.typ === 'tlc555' ? ['TRIG', 'THRES', 'RESET'] : p.typ === 'ultraschall' ? ['Trig'] : p.typ === 'schrittmotor' ? ['IN1', 'IN2', 'IN3', 'IN4'] : [];
     for (const q of inputs) {
       const n = net(p, q);
       if (partsIn(n).length <= 1 && !mcuIn(n).length && n !== gnd && n !== v33 && n !== v5) out.push({ level: 'warnung', text: `${p.id}: Eingang ${q} ist nicht angeschlossen.`, part: p.id, fix: `${q} mit einem Pin des Controllers, mit GND oder mit 3V3 verbinden.` });

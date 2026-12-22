@@ -115,3 +115,19 @@ test('Beispiel sketches/aufbau-555: 1,47 Hz und 48,9 % (Entladeschalter 30 Ω), 
   const m = /f = ([\d.]+) Hz, Tastgrad = ([\d.]+) %/.exec(txt[0])!;
   assert.ok(Math.abs(Number(m[1]) - 1.47) < 0.01 && Math.abs(Number(m[2]) - 48.9) < 0.3, m[0]);
 });
+
+test('Beispiel sketches/aufbau-aktoren: Poti stellt Drehrichtung und Zeiger, LED über BC547, keine Befunde', () => {
+  const c = parseAufbau(readFileSync(join(FIX, '..', '..', '..', '..', '..', 'sketches', 'aufbau-aktoren', 'aufbau.elam'), 'utf8')).config!;
+  assert.deepEqual(checkAufbau(buildCircuit(c)), []);
+  const sim = new Simulator();
+  sim.load(new Uint8Array(readFileSync(join(FIX, 'aufbau-aktoren.elf'))));
+  sim.setSpeed(1); sim.setScene('aufbau', { aufbau: c }); sim.setInputs({});
+  sim.start();
+  let now = Date.now() + 1;
+  const run = (ms: number): AufbauView => { for (let t = 0; t < ms; t += 10) { now += 10; sim.tick(now, 5000); } sim.snapshot(); for (let t = 0; t < 50; t += 10) { now += 10; sim.tick(now, 5000); } return sim.snapshot().scene as AufbauView; };
+  const p = 'p' + c.bauteile.findIndex((x) => x.id === 'P1');
+  const a = run(2500); assert.ok(a.motor.M1.rpm > 2500 && a.led.LED1 > 0.3, JSON.stringify([a.motor, a.led])); assert.ok(Math.abs(a.step.SM1.deg - 63) < 1, String(a.step.SM1.deg));
+  sim.sceneParam(p, 50); const h = run(3000); assert.equal(h.motor.M1.rpm, 0); assert.ok(h.led.LED1 < 0.01); assert.ok(Math.abs(h.step.SM1.deg) < 0.1);
+  sim.sceneParam(p, 0); const l = run(3500); assert.ok(l.motor.M1.rpm < -5000); assert.ok(Math.abs(l.step.SM1.deg + 90) < 0.1);
+  assert.deepEqual(l.live, []);
+});

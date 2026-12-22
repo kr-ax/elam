@@ -35,6 +35,9 @@ const PIN_ROLE: Partial<Record<PartType, Record<string, ['in' | 'out', string]>>
   pir: { OUT: ['in', 'Bewegung = HIGH'] },
   drehgeber: { CLK: ['in', 'Spur A, fällt beim Rechtsdrehen zuerst'], DT: ['in', 'Spur B'], SW: ['in', 'gedrückt = LOW'] },
   ultraschall: { Trig: ['out', 'HIGH-Puls ab 10 µs = Messung starten'], Echo: ['in', 'Pulsdauer etwa 58 µs je cm (pulseIn)'] },
+  bc547: { B: ['out', 'HIGH = Transistor leitet'], C: ['in', 'Transistor leitet = LOW'] },
+  drv8833: { IN1: ['out', 'Brücke 1: IN1 HIGH, IN2 LOW = rechts'], IN2: ['out', 'Brücke 1: IN1 LOW, IN2 HIGH = links'], IN3: ['out', 'Brücke 2: IN3 HIGH, IN4 LOW = rechts'], IN4: ['out', 'Brücke 2: IN3 LOW, IN4 HIGH = links'], EEP: ['out', 'LOW = Schlafmodus'], ULT: ['in', 'LOW = Störung (INPUT_PULLUP)'] },
+  schrittmotor: { IN1: ['out', 'HIGH = Spule A an'], IN2: ['out', 'HIGH = Spule B an'], IN3: ['out', 'HIGH = Spule C an'], IN4: ['out', 'HIGH = Spule D an'] },
   pcf8574: { SDA: ['out', 'I2C-Daten'], SCL: ['out', 'I2C-Takt'] },
   lcd1602: { SDA: ['out', 'I2C-Daten'], SCL: ['out', 'I2C-Takt'] },
 };
@@ -69,6 +72,7 @@ export function aufbauInfo(cfg: AufbauConfig): ScenarioInfo {
         for (const q of new Set(behind)) {
           names.push(`${partLabel(q!)} über ${partLabel(p)}`);
           if (q!.typ === 'led' || q!.typ === 'ledbalken' || q!.typ === 'siebenseg' || q!.typ === 'rgb-led') level = 'HIGH = an';
+          if (q!.typ === 'bc547') level = 'HIGH = Transistor leitet';
           if (q!.typ === 'ldr' || q!.typ === 'widerstand') { dir = 'in'; level = 'Spannungsteiler (analogRead)'; }
         }
         continue;
@@ -142,7 +146,7 @@ export function pinBlock(cfg: AufbauConfig, file: string): string {
         if (behind) { cand = behind.id; break; }
         continue;
       }
-      const multi = ['dip8', 'drehgeber', 'ultraschall', 'tlc555', 'hc595', 'pcf8574', 'lcd1602', 'rgb-led', 'siebenseg', 'ledbalken', 'servo', 'tmp36', 'poti', 'relais'].includes(p.typ);
+      const multi = ['drv8833', 'schrittmotor', 'dip8', 'drehgeber', 'ultraschall', 'tlc555', 'hc595', 'pcf8574', 'lcd1602', 'rgb-led', 'siebenseg', 'ledbalken', 'servo', 'tmp36', 'poti', 'relais'].includes(p.typ);
       cand = multi ? `${id}_${pn.replace('+', 'PLUS').replace('-', 'MINUS').replace('COM2', 'COM')}` : id;
       break;
     }

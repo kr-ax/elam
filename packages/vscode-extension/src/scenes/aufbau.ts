@@ -20,6 +20,10 @@
  * (≈ 100 µA, als 33 kΩ). TLC555 (seit 0.22.0): Komparatoren, Flipflop, Ausgang und Entladeschalter nach Datenblatt; die
  * Betriebsart ergibt sich nur aus der Verdrahtung. LCD: HD44780 im 4-Bit-Betrieb (P0 RS, P1 RW, P2 E, P3 Licht, P4 … P7 D4 … D7).
  *
+ * Aktoren (seit 0.22.0): Kleinmotor = Wicklung mit Gegenspannung; die Drehzahl wird in Schritten bis 2 ms aus dem Strom
+ * gerechnet. DRV8833: Schalter der H-Brücken als Zweige. Schrittmotor: Das Spulenmuster bestimmt die Stellung des Läufers;
+ * er folgt höchstens 3 Halbschritten auf einmal und nur bis zu den Schrittfrequenzen im Datenblatt.
+ *
  * Anzeige: Netzzustände, Strom je Draht, LED-Helligkeit (Zeitanteil seit dem letzten Bild), PWM je Port-Pin,
  * Servo-Winkel, Summer-Frequenz, Relais, Zustände der Bausteine, LCD-Text, Laufzeit-Hinweise.
  */
@@ -30,6 +34,8 @@ import {
   type AufbauConfig, type AufbauPart, type Circuit, type ExtraSource, type McuPinState, type NetState, type Problem, type SolveResult,
   CAP_STEP, V_IL, V_IH, V_SW_UP, V_SW_DN, type SolveInput,
   t555Next, t555Roh, T555_RCONT, T555_RDIS, T555_RESET, T555_ROL, type T555In,
+  D_IMAX, T_ICMAX, MOT_R, MOT_KE, MOT_I0, MOT_ISTART, MOT_KF, MOT_TAU, DRV_RH, DRV_RL, DRV_VMIN,
+  ULN_VCE, ULN_VON, ST_RCOIL, ST_STEPS, ST_FSTART, ST_FMAX, ST_SETTLE, coilPhase, type Branch,
   dipStart, usCm, R_MODUL, US_DELAY, US_S_PER_CM, US_TRIG,
 } from './aufbau-model.ts';
 const fmtV = (x: number): string => x.toFixed(2).replace('.', ',');
@@ -57,6 +63,10 @@ export interface ChipView { shift?: number; out?: number; latch?: number; addr?:
 
 export interface AufbauView {
   id: 'aufbau';
+  /** Kleinmotor: Drehzahl (1/min, positiv = rechts herum), Winkel des Flügels in Grad (60-mal langsamer gezeichnet) */
+  motor: Record<string, { rpm: number; deg: number }>;
+  /** Schrittmotor: Winkel der Abtriebswelle in Grad, eingeschaltete Spulen (Bit 0 = A) */
+  step: Record<string, { deg: number; coils: number; on: boolean }>;
   t: number;
   nets: NetState[];
   v: Array<number | null>;
@@ -190,6 +200,16 @@ export class AufbauScene implements SimScene {
   // TLC555 (seit 0.22.0): Flipflop, zugleich Ausgang und (umgekehrt) Entladeschalter; Takt am Ausgang für den Summer
   private t555 = new Map<string, { q: boolean; pwm: PwmTrack }>();
   private queueDue = Infinity;
+  // Aktoren (seit 0.22.0). Motor: Gegenspannung e (V), Umdrehungen; Schrittmotor: Stellung in Halbschritten
+  private mot = new Map<string, { e: number; rev: number; revView: number; still: boolean }>();
+  private motT = 0;
+  private motDue = Infinity;
+  private stp = new Map<string, { pos: number; pat: number; at: number; wait: boolean; last: number; f: number; lost: number; lostF: number }>();
+  private stpDue = Infinity;
+  /** Transistor überlastet: letzter Zeitpunkt, Zeitpunkt und Wert der letzten Spitze (Warnung bleibt kurz stehen, sonst flackert sie bei PWM) */
+  private tOver = new Map<string, [number, number, number]>();
+  /** Transistor schaltet im Takt (für den Summer) */
+  private tPwm = new Map<string, PwmTrack & { on: boolean }>();
   /** Ultraschall: Trig ist HIGH seit … (Zyklen) */
   private trigAt = new Map<string, number>();
   // Spannungsverlauf aller Netze für Messspitzen (seit 0.22.0)
@@ -230,6 +250,89 @@ export class AufbauScene implements SimScene {
     this.initParts();
   }
 
+  /** Motoren bis `now` fortschreiben; der Strom gilt seit der letzten Rechnung */
+  private advanceMotors(now: number): void {
+    const dt = Math.max(0, now - this.motT) / this.clockHz;
+    this.motT = now;
+    for (const [id, m] of this.mot) {
+      const e0 = m.e;
+      if (!m.still) {
+        m.e += this.motorAcc(m.e, this.last?.branchI.get(id) ?? 0) * dt;
+        if (e0 !== 0 && m.e * e0 < 0) m.e = 0;   // Reibung hält an, dreht nicht zurück
+      }
+      m.rev += ((e0 + m.e) / 2 / MOT_KE / 60) * dt;
+    }
+  }
+  /** Änderung der Gegenspannung (V/s) aus Strom minus Reibung und Flügel */
+  private motorAcc(e: number, i: number): number {
+    if (e === 0 && Math.abs(i) <= MOT_ISTART) return 0;
+    const dir = Math.sign(e) || Math.sign(i);
+    return (MOT_R / MOT_TAU) * (i - dir * (MOT_I0 + MOT_KF * e * e));
+  }
+
+  /** Spulenmuster der Schrittmotoren lesen; ein neues Muster wirkt erst, wenn es kurz ansteht */
+  private coils(r: SolveResult, now: number): void {
+    for (const p of this.cfg.bauteile) {
+      if (p.typ !== 'schrittmotor') continue;
+      const s = this.stp.get(p.id)!, pat = this.stepOn(r, p) === null ? 0 : this.coilPat(r, p);
+      for (let k = 0; k < 4; k++) this.ledLevel.set(`${p.id}:${k + 1}`, (pat >> k) & 1);
+      if (pat === s.pat) continue;
+      s.pat = pat; s.at = now; s.wait = true;
+    }
+    this.stepDue();
+  }
+  private stepDue(): void {
+    this.stpDue = Infinity;
+    for (const s of this.stp.values()) if (s.wait) this.stpDue = Math.min(this.stpDue, s.at + Math.round(ST_SETTLE * this.clockHz));
+    this.setDue();
+  }
+  private runSteps(now: number): void {
+    for (const s of this.stp.values()) {
+      if (!s.wait || now < s.at + Math.round(ST_SETTLE * this.clockHz)) continue;
+      s.wait = false;
+      const ph = coilPhase(s.pat);
+      if (ph === null) continue;
+      const d = ((((ph - s.pos) % 8) + 12) % 8) - 4;   // −4 … 3; −4 = genau gegenüber, dorthin zieht nichts
+      const f = s.last < 0 ? 0 : this.clockHz / Math.max(1, s.at - s.last);
+      s.last = s.at;
+      if (d === 0) continue;
+      if (f > 1.05 * Math.max(ST_FSTART, Math.min(ST_FMAX, s.f * 1.25))) { s.f = 0; s.lost = now; s.lostF = f; continue; }
+      s.f = f;
+      if (d !== -4) s.pos += d;
+    }
+    this.stepDue();
+  }
+  /** Versorgungsspannung der Treiberplatine, null = zu wenig */
+  private stepOn(r: Pick<SolveResult, 'v'>, p: AufbauPart): number | null { const v = this.powered(r, p, '+', '-'); return v !== null && v >= 4 ? v : null; }
+  private coilPat(r: Pick<SolveResult, 'v'>, p: AufbauPart): number {
+    let x = 0;
+    for (let k = 0; k < 4; k++) if ((this.netV(r, this.node(p, 'IN' + (k + 1))) ?? 0) >= ULN_VON) x |= 1 << k;
+    return x;
+  }
+  /** DRV8833: null = nicht versorgt, sonst wach? (EEP HIGH) */
+  private drvOn(r: Pick<SolveResult, 'v'>, p: AufbauPart): boolean | null {
+    const v = this.powered(r, p);
+    return v === null || v < DRV_VMIN ? null : this.hi(r, this.node(p, 'EEP'));
+  }
+  /** Zweige der Aktoren: Motorwicklungen, Schalter der H-Brücken, Spulen */
+  private branches(r: Pick<SolveResult, 'v'> | null): Branch[] {
+    const out: Branch[] = [];
+    for (const p of this.cfg.bauteile) {
+      const n = (q: string): string => this.node(p, q);
+      if (p.typ === 'motor') out.push({ id: p.id, a: n('1'), b: n('2'), u: this.mot.get(p.id)!.e, G: 1 / MOT_R });
+      if (p.typ === 'schrittmotor' && r && this.stepOn(r, p) !== null) {
+        const pat = this.coilPat(r, p);
+        for (let k = 0; k < 4; k++) if ((pat >> k) & 1) out.push({ id: `${p.id}:${k + 1}`, a: n('+'), b: n('-'), u: ULN_VCE, G: 1 / ST_RCOIL });
+      }
+      if (p.typ === 'drv8833' && r && this.drvOn(r, p)) for (const k of [1, 3]) {
+        const a = this.hi(r, n('IN' + k)), b = this.hi(r, n('IN' + (k + 1)));
+        if (!a && !b) continue;   // Leerlauf: alle vier Schalter offen
+        for (const [q, on] of [[k, a && !b], [k + 1, b && !a]] as const) out.push(on ? { id: `${p.id}:H${q}`, a: n('VCC'), b: n('OUT' + q), u: 0, G: 1 / DRV_RH } : { id: `${p.id}:L${q}`, a: n('OUT' + q), b: n('GND'), u: 0, G: 1 / DRV_RL });
+      }
+    }
+    return out;
+  }
+
   private lcdAddr(p: AufbauPart): number {
     const a = String(p.eig.adresse ?? '0x27');
     const n = a.toLowerCase().startsWith('0x') ? parseInt(a, 16) : Number(a);
@@ -251,6 +354,12 @@ export class AufbauScene implements SimScene {
       if (p.typ === 'poti') this.pos.set(p.id, Math.min(100, Math.max(0, num(p.eig.start, 50))) / 100);
       if (p.typ === 'ldr') this.light.set(p.id, Math.min(100, Math.max(0, num(p.eig.hell, 50))) / 100);
       if (p.typ === 'tmp36') this.temp.set(p.id, Math.min(125, Math.max(-40, num(p.eig.temperatur, 20))));
+    }
+    this.mot.clear(); this.stp.clear(); this.tPwm.clear(); this.tOver.clear();
+    for (const p of this.cfg.bauteile) {
+      if (p.typ === 'motor') this.mot.set(p.id, { e: 0, rev: 0, revView: 0, still: true });
+      if (p.typ === 'schrittmotor') this.stp.set(p.id, { pos: 0, pat: 0, at: 0, wait: false, last: -1, f: 0, lost: -1, lostF: 0 });
+      if (p.typ === 'bc547') this.tPwm.set(p.id, { on: false, lastRise: -1, lastFall: -1, period: 0, high: 0 });
     }
     this.closed.set('B1', false);
     for (const s of this.sr.values()) { s.shift = 0; s.out = 0; s.prevSh = false; s.prevSt = false; }
@@ -275,7 +384,7 @@ export class AufbauScene implements SimScene {
     this.capV.clear(); this.capT = now; this.capDue = Infinity; this.midSince.clear();
     this.capH = CAP_STEP; this.capInp = null; this.capNet = []; this.ahead = null;
     this.trace = []; this.traceLast = []; this.traceEpoch++;
-    this.queueDue = Infinity; this.setDue();
+    this.queueDue = Infinity; this.motT = now; this.motDue = Infinity; this.stpDue = Infinity; this.last = null; this.setDue();
     this.update();
   }
 
@@ -544,19 +653,20 @@ export class AufbauScene implements SimScene {
       const now = this.now();
       // Bis jetzt galten die alten Eingaben, erst ab jetzt die neuen
       if (this.hasCaps) this.advance(now);
+      if (this.mot.size) this.advanceMotors(now);
       const seen = this.hasCaps && this.capInp ? { v: this.capNet } : this.last;
       if (seen) this.flip555(seen.v, now);
       const inp: SolveInput = {
         mcu, closed: new Map(this.closed), pos: new Map(this.pos), light: new Map(this.light), temp: new Map(this.temp),
-        extra: this.extras(seen), inPrev: this.driven,
+        extra: this.extras(seen), branches: this.branches(seen), inPrev: this.driven,
       };
       if (this.hasCaps) { inp.capV = this.capV; inp.dt = 1e-9; }
       let r = solve(this.circuit, inp, this.ledOn);
       for (let k = 0; k < 6; k++) {
         const chg = this.clockChips(r), flip = this.flip555(r.v, now);
-        const extra = this.extras(r);
-        if (!chg && !flip && JSON.stringify(extra) === JSON.stringify(inp.extra)) break;
-        inp.extra = extra;
+        const extra = this.extras(r), branches = this.branches(r);
+        if (!chg && !flip && JSON.stringify([extra, branches]) === JSON.stringify([inp.extra, inp.branches])) break;
+        inp.extra = extra; inp.branches = branches;
         r = solve(this.circuit, inp, r.ledOn);
       }
       this.busDevices(r);
@@ -570,6 +680,28 @@ export class AufbauScene implements SimScene {
       for (const [k, on] of this.ledLevel) if (on > 0) this.ledAcc.set(k, (this.ledAcc.get(k) ?? 0) + dt * on);
       this.ledSince = now;
       this.ledLevel = new Map([...r.led].map(([k, i]) => [k, i > 0 ? Math.min(1, 0.25 + i / 0.008) : 0]));
+      for (const [k, i] of r.semi) if (!k.includes(':IN') && !k.endsWith(':B')) this.ledLevel.set(k.replace(':C', ''), i > 1e-4 ? 1 : 0);   // „leitet“
+      if (this.stp.size) this.coils(r, now);
+      for (const p of this.cfg.bauteile) if (p.typ === 'drv8833') {   // Drehrichtung je Brücke für die Pfeile
+        const on = this.drvOn(r, p);
+        for (const k of [1, 2]) {
+          const a = !!on && this.hi(r, this.node(p, 'IN' + (2 * k - 1))), b = !!on && this.hi(r, this.node(p, 'IN' + 2 * k));
+          this.ledLevel.set(`${p.id}:R${k}`, a && !b ? 1 : 0); this.ledLevel.set(`${p.id}:L${k}`, b && !a ? 1 : 0);
+        }
+      }
+      for (const [id, t] of this.tPwm) {
+        const on = r.semi.get(id + ':B')! > 1e-5, ic = r.semi.get(id + ':C')!, o = this.tOver.get(id);
+        if (ic > T_ICMAX) this.tOver.set(id, !o || ic >= o[2] || now - o[1] > 0.5 * this.clockHz ? [now, now, ic] : [now, o[1], o[2]]);
+        if (on === t.on) continue;
+        t.on = on;
+        if (on) { if (t.lastRise >= 0) t.period = now - t.lastRise; t.lastRise = now; } else { if (t.lastRise >= 0) t.high = now - t.lastRise; t.lastFall = now; }
+      }
+      if (this.mot.size) {
+        let run = false;
+        for (const [id, m] of this.mot) { m.still = Math.abs(this.motorAcc(m.e, r.branchI.get(id) ?? 0)) * MOT_TAU < MOT_KE; run ||= !m.still; }
+        this.motDue = run ? now + Math.round(0.002 * this.clockHz) : Infinity;
+        this.setDue();
+      }
       this.ledOn = r.ledOn;
       this.last = r;
       this.record(now, r.v);
@@ -617,11 +749,13 @@ export class AufbauScene implements SimScene {
     while (this.queue.length && this.queue[0].at <= now) { const e = this.queue.shift()!; this.closed.set(e.id, e.closed); changed = true; }
     this.queueDue = this.queue.length ? this.queue[0].at : Infinity;
     if (now >= this.capDue) { this.capDue = Infinity; changed = true; }
+    if (now >= this.motDue) { this.motDue = Infinity; changed = true; }
+    if (now >= this.stpDue) this.runSteps(now);
     this.setDue();
     if (changed) this.update();
   }
 
-  private setDue(): void { this.due = Math.min(this.queueDue, this.capDue); }
+  private setDue(): void { this.due = Math.min(this.queueDue, this.capDue, this.motDue, this.stpDue); }
 
   nextEventCycles(): number { return this.due === Infinity ? Infinity : Math.max(0, this.due - this.now()); }
   command(_cmd: SceneCmd): boolean { return false; }
@@ -707,9 +841,16 @@ export class AufbauScene implements SimScene {
     return null;
   }
 
+  /** Takt eines Transistors, dessen Kollektor in diesem Netz liegt */
+  private tSwitch(node: string, now: number): { hz: number; duty: number } | null {
+    const n = this.circuit.netOf.get(node);
+    for (const [id, t] of this.tPwm) if (this.circuit.netOf.get(id + ':C') === n && t.period > 0 && now - t.lastRise < 3 * t.period && t.period < 0.1 * this.clockHz) return { hz: this.clockHz / t.period, duty: Math.min(1, t.high / t.period) };
+    return null;
+  }
+
   view(): AufbauView {
     const now = this.now();
-    if (!this.last || (this.hasCaps && now > this.capT)) this.update();   // Kondensatorspannung bis zum Bild fortschreiben
+    if (!this.last || (this.hasCaps && now > this.capT) || (this.mot.size && now > this.motT)) this.update();   // Kondensatorspannung bis zum Bild fortschreiben
     const r = this.last;
     const dt = Math.max(0, now - this.ledSince);
     const span = Math.max(1, now - this.viewSince);
@@ -719,6 +860,7 @@ export class AufbauScene implements SimScene {
       led[k] = now - this.viewSince > 0.002 * this.clockHz ? Math.min(1, acc / span) : lvl;
     }
     this.ledAcc.clear(); this.ledSince = now; this.viewSince = now;
+    const motor: AufbauView['motor'] = {}, step: AufbauView['step'] = {};
     const pins: AufbauPinView[] = [];
     const pwmNet = r ? r.state.map(() => false) : [];
     const live: Problem[] = [];
@@ -742,6 +884,20 @@ export class AufbauScene implements SimScene {
     });
     if (r) for (const [k, i] of r.led) if (i > 0.02) live.push({ level: 'warnung', text: `${k}: LED-Strom ${(i * 1000).toFixed(0)} mA – zu hoch, Vorwiderstand vergrößern.`, part: k.split(' ')[0], fix: 'Einen größeren Vorwiderstand nehmen (z. B. 220 Ω).' });
     if (r) for (const p of this.cfg.bauteile) if (p.typ === 'kondensator' && num(p.eig.uf, 10) >= 1 && (this.capV.get(p.id) ?? 0) < -0.5) live.push({ level: 'warnung', text: `${p.id}: Elko ist verpolt – Anschluss 1 (+) liegt tiefer als Anschluss 2 (−).`, part: p.id, fix: 'Den Kondensator umdrehen: + an die höhere Spannung.' });
+    if (r) for (const p of this.cfg.bauteile) {
+      if (p.typ === 'diode') { const i = r.semi.get(p.id)!; if (i > D_IMAX) live.push({ level: 'warnung', text: `${p.id}: Diodenstrom ${(i * 1000).toFixed(0)} mA – erlaubt sind ${D_IMAX * 1000} mA.`, part: p.id, fix: 'Polung prüfen (Ring = Kathode) oder den Strom mit einem Widerstand begrenzen.' }); }
+      if (p.typ === 'motor') {
+        const m = this.mot.get(p.id)!, rpm = span > 0.002 * this.clockHz ? ((m.rev - m.revView) / (span / this.clockHz)) * 60 : m.e / MOT_KE;
+        m.revView = m.rev;
+        motor[p.id] = { rpm: Math.abs(rpm) < 15 ? 0 : Math.round(rpm / 10) * 10, deg: Math.round(((m.rev * 6) % 360) * 10) / 10 };
+      }
+      if (p.typ === 'schrittmotor') {
+        const s = this.stp.get(p.id)!;
+        step[p.id] = { deg: (s.pos * 360) / ST_STEPS, coils: s.pat, on: this.stepOn(r, p) !== null };
+        if (s.lost >= 0 && now - s.lost < 0.5 * this.clockHz) live.push({ level: 'warnung', text: `${p.id} verliert Schritte: ${Math.round(s.lostF)} Schritte je Sekunde. Aus dem Stand gehen etwa ${ST_FSTART}, mit Beschleunigen etwa ${ST_FMAX}.`, part: p.id, fix: 'Zwischen den Schritten länger warten (mindestens 2 ms) oder langsam anfahren.' });
+      }
+    }
+    for (const [id, [at, , i]] of this.tOver) if (now - at < 0.5 * this.clockHz) live.push({ level: 'warnung', text: `${id}: Kollektorstrom ${(i * 1000).toFixed(0)} mA – der BC547 verträgt höchstens ${T_ICMAX * 1000} mA.`, part: id, fix: 'Verbraucher mit weniger Strom nehmen, für Motoren den Motortreiber DRV8833.' });
     const servo: Record<string, number | null> = {}, buzz: Record<string, number> = {}, relay: Record<string, boolean> = {};
     const chips: Record<string, ChipView> = {};
     for (const p of this.cfg.bauteile) {
@@ -754,6 +910,8 @@ export class AufbauScene implements SimScene {
         servo[p.id] = ok && s && ms >= 0.3 && ms <= 2.7 ? Math.min(180, Math.max(0, ((ms - 0.544) / (2.4 - 0.544)) * 180)) : null;
       }
       if (p.typ === 'summer') {
+        const t = this.tSwitch(this.node(p, '-'), now), vp = this.netV(r, this.node(p, '+'));
+        if (t) { buzz[p.id] = vp !== null && vp >= 2 && t.duty > 0.02 && t.duty < 0.98 ? t.hz : 0; continue; }   // Transistor schaltet nach GND
         const s = this.pwmOf(this.node(p, '+'), now);
         const gnd = this.netV(r, this.node(p, '-'));
         buzz[p.id] = s && gnd !== null && Math.abs(gnd) < 0.5 && s.duty > 0.02 && s.duty < 0.98 ? s.hz : 0;
@@ -765,6 +923,10 @@ export class AufbauScene implements SimScene {
       if (p.typ === 'hc595') { const s = this.sr.get(p.id)!; chips[p.id] = { shift: s.shift, out: s.out, on: this.powered(r, p) !== null }; }
       if (p.typ === 'tlc555') chips[p.id] = { out: this.t555.get(p.id)!.q ? 1 : 0, on: this.powered(r, p, 'VDD') !== null };
       if (p.typ === 'gabel' || p.typ === 'pir' || p.typ === 'ultraschall') chips[p.id] = { on: this.sensorOn(r, p) !== null };
+      if (p.typ === 'drv8833') {
+        const on = this.drvOn(r, p);   // latch: 1 = wach (EEP HIGH)
+        chips[p.id] = { on: on !== null, latch: on ? 1 : 0 };
+      }
       if (p.typ === 'pcf8574') { const s = this.pcf.get(p.id)!; chips[p.id] = { latch: s.latch, addr: s.dev.address, on: s.attached }; }
       if (p.typ === 'lcd1602') {
         const s = this.lcd.get(p.id)!;
@@ -779,7 +941,7 @@ export class AufbauScene implements SimScene {
       }
     }
     return {
-      id: 'aufbau', t: now / this.clockHz,
+      id: 'aufbau', t: now / this.clockHz, motor, step,
       nets: r ? r.state : [], v: r ? r.v : [], pwmNet,
       netOf: Object.fromEntries(this.circuit.netOf),
       wireMa: r ? r.wireCurrent.map((x) => Math.round(x * 1e6) / 1000) : [],

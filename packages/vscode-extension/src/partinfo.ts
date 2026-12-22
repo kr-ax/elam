@@ -726,6 +726,159 @@ void loop() {
 }
 `,
   },
+
+  bc547: {
+    kurz: 'Der BC547 ist ein NPN-Transistor. Ein kleiner Strom in die Basis schaltet einen größeren Strom vom Kollektor zum Emitter.',
+    pins: [['C', 'Kollektor: an den Verbraucher'], ['B', 'Basis: über einen Widerstand (z. B. 1 kΩ) an einen Ausgang'], ['E', 'Emitter: an GND']],
+    daten: ['Kollektorstrom höchstens 100 mA, Spannung U_CE höchstens 45 V', 'Stromverstärkung B der Gruppe B (BC547B): 200 … 450', 'Basis-Emitter-Spannung etwa 0,7 V', 'Restspannung U_CE im eingeschalteten Zustand: etwa 0,1 V bei 10 mA, 0,2 V bei 100 mA'],
+    funktion: ['Liegt der Ausgang auf HIGH, fließt ein Basisstrom I_B = (3,3 V − 0,7 V) / R_B, bei 1 kΩ also etwa 2,6 mA. Der Transistor leitet, der Verbraucher liegt an GND.', 'Bei LOW fließt kein Basisstrom, der Transistor sperrt.', 'Als Schalter muss er übersteuert sein: Der Basisstrom soll deutlich größer sein als I_C / B. Sonst bleibt am Transistor viel Spannung stehen und er wird heiß.'],
+    anschluss: ['Verbraucher zwischen Versorgung und C, E an GND, B über 1 kΩ an einen Ausgang.', 'So lassen sich auch Verbraucher an 5 V schalten. Der Pin sieht nur die 0,7 V an der Basis.'],
+    elam: ['Der gelbe Pfeil zeigt, dass Kollektorstrom fließt.', 'Den Strom zeigt der Tooltip am Bauteil, die Spannung am Kollektor eine Messspitze.'],
+    besonderheiten: ['Der Transistor kehrt um: Ausgang HIGH zieht den Kollektor auf LOW. Der Verbraucher ist dabei an.', 'Nie ohne Basiswiderstand anschließen, sonst fließt zu viel Strom aus dem Pin.', 'Spulen (Motor, Relais) brauchen eine Freilaufdiode. ELAM rechnet die Spannungsspitze beim Abschalten nicht, in Wirklichkeit zerstört sie den Transistor.', 'Über 100 mA warnt ELAM nur. Ein echter BC547 geht dabei kaputt. Der Kleinmotor zieht beim Anlaufen mehrere 100 mA und ist für den BC547 zu groß.', 'ELAM rechnet fest mit B = 200. Echte Transistoren streuen stark, deshalb den Basisstrom großzügig wählen.', 'Die Reihenfolge der Beine (C, B, E) gilt für den BC547. Andere Typen sind anders belegt, z. B. der 2N2222.'],
+    code: `const uint32_t TRANSISTOR = D7;  // -> 1 kΩ -> Basis; LED mit 150 Ω zwischen 5V und Kollektor
+
+void setup() {
+  pinMode(TRANSISTOR, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(TRANSISTOR, HIGH);  // Transistor leitet, LED an
+  delay(500);
+  digitalWrite(TRANSISTOR, LOW);   // Transistor sperrt, LED aus
+  delay(500);
+}
+`,
+  },
+  diode: {
+    kurz: 'Die 1N4148 ist eine schnelle kleine Diode. Sie lässt Strom nur von der Anode zur Kathode durch.',
+    pins: [['A', 'Anode'], ['K', 'Kathode, am schwarzen Ring zu erkennen']],
+    daten: ['Durchlassspannung etwa 0,7 V, höchstens 1 V bei 10 mA', 'Dauerstrom höchstens 200 mA', 'Sperrspannung 75 V, kurzzeitig 100 V', 'schaltet in 4 ns um'],
+    funktion: ['In Durchlassrichtung fallen etwa 0,7 V ab. In Sperrrichtung fließt praktisch kein Strom.', 'Als Freilaufdiode liegt sie parallel zu einer Spule und ist im Betrieb gesperrt. Beim Abschalten will der Spulenstrom weiterfließen. Er fließt dann im Kreis durch die Diode, die Spannung am Transistor bleibt klein.'],
+    anschluss: ['Freilaufdiode: Kathode (Ring) an die Versorgung, Anode an den Kollektor des Transistors.', 'Sonst immer mit einem Widerstand in Reihe, der den Strom begrenzt.'],
+    elam: ['Der gelbe Pfeil zeigt, dass Strom fließt.'],
+    besonderheiten: ['Eine Freilaufdiode zeigt in ELAM im Betrieb keine Wirkung, weil ELAM keine Induktivität rechnet. Fehlt sie am Motor mit BC547, steht ein Hinweis in der Prüfung.', 'Falsch herum eingebaut schließt eine Freilaufdiode die Versorgung über den Transistor kurz. ELAM warnt dann vor zu hohem Strom.', 'Für größere Motoren ist die 1N4148 zu schwach. Dort nimmt man z. B. eine 1N4001 oder 1N5819.', 'Die Durchlassspannung sinkt, wenn die Diode warm wird (etwa 2 mV je °C). ELAM rechnet ohne Temperatur.'],
+    code: `const uint32_t AUSGANG = D7;     // -> 220 Ω -> Anode, Kathode an GND
+const uint32_t MESSUNG = A0;     // an der Anode
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(AUSGANG, OUTPUT);
+  digitalWrite(AUSGANG, HIGH);
+}
+
+void loop() {
+  float u = analogRead(MESSUNG) * 3.3 / 1023;
+  Serial.print("U_F = ");         // Durchlassspannung in V
+  Serial.println(u);
+  delay(500);
+}
+`,
+  },
+  motor: {
+    kurz: 'Kleiner Gleichstrommotor (Bauform 130) mit Flügel. Die Drehzahl hängt von der Spannung ab, die Drehrichtung von der Polung.',
+    pins: [['1', 'Anschluss 1: + an 1 dreht rechts herum'], ['2', 'Anschluss 2: + an 2 dreht links herum']],
+    daten: ['Beispielmotor: 3 … 6 V, bei 6 V ohne Last 11500 1/min und 70 mA', 'Strom beim Anlaufen oder blockiert: 800 mA bei 6 V', 'Widerstand der Wicklung etwa 7,5 Ω'],
+    funktion: ['Beim Einschalten begrenzt nur der Widerstand der Wicklung den Strom, deshalb ist der Anlaufstrom groß. Dreht der Motor, erzeugt er eine Gegenspannung, und der Strom sinkt.', 'Mit PWM stellt man die mittlere Spannung und damit die Drehzahl ein.'],
+    anschluss: ['Nie direkt an einen Pin: Der liefert höchstens etwa 25 mA.', 'An OUT1 und OUT2 des Motortreibers DRV8833 anschließen.'],
+    elam: ['Über dem Motor stehen Drehzahl und Drehrichtung. Den Strom zeigt der Tooltip.', 'Der Flügel ist 60-mal langsamer gezeichnet, als er sich dreht.'],
+    besonderheiten: ['Kleiner Tastgrad: Der Motor läuft nicht an, weil die Haftreibung zu groß ist. Zum Anfahren kurz einen größeren Wert ausgeben.', 'Der Motor läuft nach dem Abschalten kurz nach. Vor dem Umpolen anhalten, sonst fließt ein sehr großer Strom.', 'Einen echten Motor aus einer eigenen Versorgung speisen und die GND-Anschlüsse verbinden. Am USB-Anschluss bricht beim Anlaufen leicht die Spannung ein, dann startet der Controller neu. In ELAM bleibt die Versorgung immer stabil.', 'Echte Motoren stören mit ihren Bürsten. Ein Kondensator mit 100 nF direkt am Motor hilft.', 'Widerstand, Leerlaufstrom und Drehzahl stammen aus den Daten eines Motors der Bauform 130. Die Last durch den Flügel, der Losbrechstrom (0,15 A) und die Anlaufzeit (Zeitkonstante 0,1 s) sind angenommen. ELAM rechnet ohne Induktivität.'],
+    code: `const uint32_t IN1 = D5;         // DRV8833, Motor an OUT1 und OUT2
+const uint32_t IN2 = D9;
+
+void setup() {
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  digitalWrite(IN2, LOW);         // Drehrichtung rechts
+}
+
+void loop() {
+  analogWrite(IN1, 255);          // volle Drehzahl
+  delay(1500);
+  analogWrite(IN1, 100);          // langsamer
+  delay(1500);
+  analogWrite(IN1, 0);            // Motor läuft aus
+  delay(1500);
+}
+`,
+  },
+  drv8833: {
+    kurz: 'Der DRV8833 enthält zwei H-Brücken. Damit steuert ein Controller zwei Gleichstrommotoren in beide Richtungen oder einen bipolaren Schrittmotor.',
+    pins: [['IN1', 'Eingang für OUT1'], ['IN2', 'Eingang für OUT2'], ['VCC', 'Versorgung für Motor und Baustein, 2,7 … 10,8 V'], ['GND', 'Masse'], ['IN3', 'Eingang für OUT3'], ['IN4', 'Eingang für OUT4'], ['EEP', 'LOW = Schlafmodus (nSLEEP), offen = wach'], ['OUT1', 'Motor 1'], ['OUT2', 'Motor 1'], ['OUT3', 'Motor 2'], ['OUT4', 'Motor 2'], ['ULT', 'Störung (nFAULT): LOW bei Überstrom oder Überhitzung, braucht einen Pull-up']],
+    daten: ['Versorgung 2,7 … 10,8 V, Eingänge ab 2 V HIGH (EEP ab 2,5 V)', 'je Brücke 1,5 A dauernd, 2 A kurzzeitig (je nach Gehäuse weniger)', 'Widerstand der eingeschalteten Schalter zusammen 0,36 Ω', 'Eingänge mit Pull-down 150 kΩ'],
+    funktion: ['Eine H-Brücke besteht aus vier Schaltern. Sie legt den Motor wahlweise mit + an OUT1 oder mit + an OUT2 an die Versorgung.', 'IN1 HIGH und IN2 LOW: rechts. IN1 LOW und IN2 HIGH: links. Beide LOW: Leerlauf, der Motor läuft aus. Beide HIGH: Der Motor ist kurzgeschlossen und bremst.', 'Für die Drehzahl gibt man an einem Eingang PWM aus.'],
+    anschluss: ['VCC an 5V, GND an GND, IN1 und IN2 an PWM-fähige Pins, den Motor an OUT1 und OUT2.'],
+    elam: ['Der gelbe Pfeil zeigt je Brücke die Stromrichtung im Motor.', 'Darunter steht „nicht versorgt“ oder „Schlafmodus“, wenn der Treiber nicht arbeitet.'],
+    besonderheiten: ['PWM an IN1 bei IN2 = LOW: In den Pausen läuft der Motor frei. Schon kleine Werte ergeben viel Drehzahl. PWM an IN2 bei IN1 = HIGH: In den Pausen bremst der Motor. Die Drehzahl folgt dem Tastgrad fast gleichmäßig, dafür zählt der Wert umgekehrt (0 = volle Drehzahl).', 'Für beide Richtungen mit PWM braucht der Motor zwei Pins mit eigenem Timer-Kanal, z. B. D5 und D9. D6 und D9 teilen sich einen Kanal. An D10 und D11 gibt ELAM mit analogWrite kein PWM aus (Ausgänge TIM1_CH2N und TIM1_CH1N), ein echter Controller schon.', 'Nach dem Aufwecken mit EEP 1 ms warten. ELAM schaltet sofort.', 'EEP ist im Baustein nach GND gezogen. Auf vielen Modulen hält eine Lötbrücke EEP auf HIGH, auf manchen fehlt sie. Dann EEP mit 3V3 verbinden. ELAM rechnet mit einem Pull-up von 47 kΩ (angenommen).', 'Die Namen EEP und ULT stehen so auf den Modulen. Im Datenblatt heißen sie nSLEEP und nFAULT. Bei anderen Modulen sind die Anschlüsse anders angeordnet.', 'ELAM meldet an ULT nie eine Störung und begrenzt den Strom nicht.'],
+    code: `const uint32_t IN1 = D5;         // Motor an OUT1 und OUT2
+const uint32_t IN2 = D9;
+
+void setup() {
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+}
+
+// v = -255 ... 255, negativ = links herum
+void fahre(int v) {
+  if (v >= 0) {
+    analogWrite(IN1, 255);        // rechts, in den Pausen bremsen
+    analogWrite(IN2, 255 - v);
+  } else {
+    analogWrite(IN1, 255 + v);
+    analogWrite(IN2, 255);        // links, in den Pausen bremsen
+  }
+}
+
+void loop() {
+  fahre(200);
+  delay(1500);
+  fahre(0);                       // anhalten
+  delay(500);
+  fahre(-200);
+  delay(1500);
+  fahre(0);
+  delay(500);
+}
+`,
+  },
+  schrittmotor: {
+    kurz: 'Der 28BYJ-48 ist ein kleiner Schrittmotor mit Getriebe. Die Treiberplatine mit dem ULN2003A schaltet seine vier Spulen.',
+    pins: [['IN1', 'HIGH = Spule A an'], ['IN2', 'HIGH = Spule B an'], ['IN3', 'HIGH = Spule C an'], ['IN4', 'HIGH = Spule D an'], ['-', 'GND'], ['+', 'Versorgung 5 V']],
+    daten: ['Versorgung 5 V, Spulenwiderstand 50 Ω, etwa 80 mA je Spule', 'Schrittwinkel im Halbschritt 5,625° / 64, also 4096 Halbschritte je Umdrehung', 'Schrittfrequenz laut Datenblatt mindestens 600 je Sekunde aus dem Stand, 1000 je Sekunde mit Beschleunigen', 'ULN2003A: Restspannung etwa 0,9 V, schaltet mit 3,3 V am Eingang sicher'],
+    funktion: ['Eingeschaltete Spulen ziehen den Läufer in eine Stellung. Schaltet man die Spulen der Reihe nach weiter, dreht er sich Schritt für Schritt.', 'Halbschritt: abwechselnd eine und zwei Spulen, A, AB, B, BC, C, CD, D, DA. Vollschritt: nur AB, BC, CD, DA, das sind 2048 Schritte je Umdrehung.', 'In umgekehrter Reihenfolge dreht der Motor zurück.'],
+    anschluss: ['+ an 5V, − an GND, IN1 bis IN4 an vier Ausgänge. Der Motor steckt schon an der Platine.'],
+    elam: ['Der Zeiger sitzt auf der Abtriebswelle, darunter steht der Winkel. Die LEDs A bis D zeigen die eingeschalteten Spulen.', 'Zu schnelle Schritte meldet ELAM: Der Motor verliert Schritte.'],
+    besonderheiten: ['Der Motor meldet seine Stellung nicht zurück. Das Programm muss die Schritte zählen. Eine Nullstellung braucht einen Endschalter.', 'Zwischen zwei Schritten 2 ms warten. Bei zu kurzer Wartezeit brummt der Motor und bleibt stehen.', 'Die Bibliothek Stepper erwartet die Pins in der Reihenfolge IN1, IN3, IN2, IN4.', 'Im Stand alle vier Ausgänge auf LOW setzen, sonst fließt weiter Strom und der Motor wird warm. Das Getriebe hält die Stellung.', 'Das echte Getriebe hat das Verhältnis 63,68 : 1, eine Umdrehung sind also etwa 4076 Halbschritte. ELAM rechnet mit 4096 wie das Datenblatt. Außerdem hat ein echtes Getriebe etwas Spiel.', 'Angenommen sind: rechts herum bei der Reihenfolge A, B, C, D, und ein Spulenmuster muss 0,2 ms anliegen, damit der Läufer folgt. Echte Motoren schaffen oft mehr als die Frequenzen im Datenblatt.'],
+    code: `const uint32_t SPULE[4] = {D2, D3, D4, D5};   // IN1 ... IN4
+const byte HALBSCHRITT[8] = {0b0001, 0b0011, 0b0010, 0b0110,
+                             0b0100, 0b1100, 0b1000, 0b1001};   // Bit 0 = IN1
+int stellung = 0;
+
+void schritt(int richtung) {      // 1 = rechts, -1 = links
+  stellung = (stellung + richtung + 8) % 8;
+  for (int i = 0; i < 4; i++) {
+    digitalWrite(SPULE[i], bitRead(HALBSCHRITT[stellung], i));
+  }
+  delay(2);
+}
+
+void setup() {
+  for (int i = 0; i < 4; i++) {
+    pinMode(SPULE[i], OUTPUT);
+  }
+}
+
+void loop() {
+  for (int i = 0; i < 1024; i++) {
+    schritt(1);                   // 90 Grad rechts
+  }
+  delay(500);
+  for (int i = 0; i < 1024; i++) {
+    schritt(-1);                  // 90 Grad zurück
+  }
+  delay(500);
+}
+`,
+  },
 };
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -749,7 +902,8 @@ export function partInfoSvg(typ: PartType): string {
   }).join('');
   const pad = dense ? (ent.some(([n]) => n.length > 4) ? 42 : 30) : 22;
   // senkrechte Pinnamen der Zeichnung (TLC555, DIP-Schalter) stehen hier schon groß daneben
-  const svg = a.svg.replace(/<text (?:transform="[^"]*rotate\(-90\)"|x="[^"]*" y="[^"]*") font-size="4\.8"[^>]*>[^<]*<\/text>/g, '');
+  let svg = a.svg.replace(/<text (?:transform="[^"]*rotate\(-90\)"|x="[^"]*" y="[^"]*") font-size="4\.8"[^>]*>[^<]*<\/text>/g, '');
+  if (['bc547', 'diode', 'motor'].includes(typ)) svg = svg.replace(/<text [^>]*fill="#9aa7bd"[^>]*>[^<]*<\/text>/g, '');   // Pinnamen stehen schon groß daneben
   const x0 = Math.min(0, ...xs) - 30, y0 = Math.min(0, ...ys) - pad, x1 = Math.max(a.w, ...xs) + 30, y1 = Math.max(a.h, ...ys) + pad + 4;
   return `<svg class="pi-img" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="${esc(PART_NAMES[typ])} mit Anschlüssen">${svg}${labels}</svg>`;
 }

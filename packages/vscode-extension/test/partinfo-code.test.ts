@@ -265,10 +265,42 @@ test('Ultraschall: Konsole zeigt den Abstand', () => {
   }
 });
 
-test('Besonderheiten: eigener Abschnitt bei TLC555 und allen Eingabe-Bauteilen', () => {
-  for (const typ of ['tlc555', 'dip8', 'endschalter', 'gabel', 'pir', 'drehgeber', 'ultraschall'] as PartType[]) {
+test('Besonderheiten: eigener Abschnitt bei TLC555, allen Eingabe-Bauteilen und Aktoren', () => {
+  for (const typ of ['tlc555', 'dip8', 'endschalter', 'gabel', 'pir', 'drehgeber', 'ultraschall', 'bc547', 'diode', 'motor', 'drv8833', 'schrittmotor'] as PartType[]) {
     const d = PART_DOCS[typ].besonderheiten; assert.ok(d && d.length, typ);
     assert.ok(partInfoHtml(typ, 'n', 'csp', '').includes('<h2>Besonderheiten</h2>'), typ);
   }
   assert.ok(!partInfoHtml('led' as PartType, 'n', 'csp', '').includes('Besonderheiten'));
+});
+
+// ---- seit 0.22.0: Aktoren ----
+test('BC547: LED an 5 V blinkt', () => {
+  const s = start('bc547', { bauteile: [P('bc547', 'T1'), { ...R('R1'), eig: { ohm: 1000 } }, { ...R('R2'), eig: { ohm: 150 } }, P('led', 'LED1', {}, 800)],
+    draehte: [['Platine:D7', 'R1:1'], ['R1:2', 'T1:B'], ['T1:E', 'Platine:GND'], ['Platine:5V', 'R2:1'], ['R2:2', 'LED1:A'], ['LED1:K', 'T1:C']] });
+  const v = sample(s, 8, 250, (x) => (x.led.LED1 ?? 0) > 0.1) as boolean[];
+  assert.ok(v.includes(true) && v.includes(false), v.join());
+});
+
+test('1N4148: Konsole zeigt etwa 0,7 V', () => {
+  const s = start('diode', { bauteile: [P('diode', 'D1'), R('R1')], draehte: [['Platine:D7', 'R1:1'], ['R1:2', 'D1:A'], ['D1:K', 'Platine:GND'], ['D1:A', 'Platine:A0']] });
+  s.run(1300);
+  const v = zahl(s, 'U_F = '); assert.ok(v.length >= 2 && v.every((x) => Math.abs(x - 0.72) < 0.02), s.console());
+});
+
+const MOT = { bauteile: [P('drv8833', 'IC1'), P('motor', 'M1', {}, 900)], draehte: [['IC1:VCC', 'Platine:5V'], ['IC1:GND', 'Platine:GND'], ['IC1:IN1', 'Platine:D5'], ['IC1:IN2', 'Platine:D9'], ['IC1:OUT1', 'M1:1'], ['IC1:OUT2', 'M1:2']] };
+test('Kleinmotor: schnell, langsamer, aus', () => {
+  const s = start('motor', MOT), v = sample(s, 9, 500, (x) => x.motor.M1.rpm) as number[];   // je 1,5 s
+  assert.ok(v[2] > 5500 && v[5] < 0.9 * v[2] && v[5] > 1500 && v[8] < 100, v.join(' '));
+});
+
+test('DRV8833: rechts, halt, links', () => {
+  const s = start('drv8833', MOT), v = sample(s, 16, 250, (x) => x.motor.M1.rpm) as number[];
+  assert.ok(Math.max(...v) > 3500 && Math.min(...v) < -3500 && v.some((x) => x === 0), v.join(' '));
+});
+
+test('Schrittmotor: 90° hin und zurück', () => {
+  const s = start('schrittmotor', { bauteile: [P('schrittmotor', 'SM1')], draehte: [['SM1:+', 'Platine:5V'], ['SM1:-', 'Platine:GND'], ...[2, 3, 4, 5].map((d, i) => ['Platine:D' + d, 'SM1:IN' + (i + 1)])] });
+  const v = sample(s, 22, 250, (x) => x.step.SM1.deg) as number[];
+  assert.ok(Math.abs(Math.max(...v) - 90) < 0.2, v.join(' ')); assert.ok(Math.abs(v.at(-1)! - 0) < 45, v.join(' '));
+  assert.ok(!s.view().live.length, 'keine Schrittverluste');
 });

@@ -150,7 +150,7 @@ export const AUFBAU_JS = String.raw`
   const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, autoFit: false, stageInit: false, b1Held: false, b1Up: null, probes: {} };
   try { const st0 = vscode.getState() || {}; AE.flow = !!st0.aeFlow; if (st0.aeZoom2) AE.zoom = Math.max(0.2, Math.min(4, Number(st0.aeZoom2) || 0)); if (st0.aeLib === false) AE.libOpen = false; } catch (x) {}
   const AE_HI = '#f97316', AE_LO = '#3b82f6', AE_MID = '#a855f7', AE_OFF = '#6b7280', AE_SHORT = '#ef4444';
-  const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', pcf8574: 'IC', tlc555: 'IC', kondensator: 'C', dip8: 'S', endschalter: 'ES', gabel: 'GL', pir: 'BM', drehgeber: 'DG', ultraschall: 'US', lcd1602: 'LCD' };
+  const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', pcf8574: 'IC', tlc555: 'IC', kondensator: 'C', dip8: 'S', endschalter: 'ES', gabel: 'GL', pir: 'BM', drehgeber: 'DG', ultraschall: 'US', lcd1602: 'LCD', bc547: 'T', diode: 'D', motor: 'M', drv8833: 'IC', schrittmotor: 'SM' };
   const AE_DEFAULT = { widerstand: { ohm: 220 }, led: { farbe: 'rot' }, poti: { ohm: 10000, start: 50 }, verteiler: { laenge: 600 }, ldr: { hell: 50 }, tmp36: { temperatur: 20 }, siebenseg: { farbe: 'rot', gemeinsam: 'kathode' }, lcd1602: { adresse: '0x27' }, kondensator: { uf: 10 }, pir: { halte: 3 }, ultraschall: { abstand: 20 } };
   const AE_MODE = { input: 'Eingang', output: 'Ausgang', af: 'Alternativfunktion', analog: 'Analog' };
   function aeNum(x, d) { const n = Number(x); return isFinite(n) ? n : d; }
@@ -349,7 +349,7 @@ export const AUFBAU_JS = String.raw`
         lt.addEventListener('pointerdown', (e) => labelDrag(e, p.id, lt));
       }
       if (p.typ === 'ldr' || p.typ === 'tmp36' || p.typ === 'gabel' || p.typ === 'pir' || p.typ === 'ultraschall') P.valT = text(labelG, p.box[2] + 6, (p.box[1] + p.box[3]) / 2 + 4, '', 10.5, '#fde68a', 600, 'start');
-      else if (p.typ === 'hc595' || p.typ === 'pcf8574' || p.typ === 'tlc555' || p.typ === 'summer' || p.typ === 'lcd1602') P.valT = text(labelG, p.lx, p.box[3] + 16, '', 10, '#fde68a', 600);
+      else if (p.typ === 'drv8833' || p.typ === 'schrittmotor' || p.typ === 'hc595' || p.typ === 'pcf8574' || p.typ === 'tlc555' || p.typ === 'summer' || p.typ === 'lcd1602') P.valT = text(labelG, p.lx, p.box[3] + 16, '', 10, '#fde68a', 600);
       if (P.valT) P.valT.setAttribute('class', 'ae-valt');
       const tip = (t) => { el('title', {}, pg).textContent = t; };
       if (p.typ === 'dip8') pg.querySelectorAll('.ae-hit').forEach((h) => {
@@ -1246,6 +1246,8 @@ export const AUFBAU_JS = String.raw`
       if (!P.ptr) return;
       P.ptr.setAttribute('transform', 'rotate(' + angle.toFixed(1) + ' ' + P.ptr.getAttribute('data-cx') + ' ' + P.ptr.getAttribute('data-cy') + ')');
     }
+    // Richtungspfeil: Betrag = Deckkraft, negativ = an der Mittelachse gespiegelt
+    function aeDir(e, d) { if (!e) return; e.setAttribute('opacity', d ? Math.max(0.3, Math.min(1, Math.abs(d))).toFixed(2) : 0); e.setAttribute('transform', d < 0 ? 'translate(' + 2 * Number(e.getAttribute('data-cx')) + ',0) scale(-1,1)' : ''); }
     function aeMap(P, x) { const a0 = Number(P.ptr.getAttribute('data-a0')), a1 = Number(P.ptr.getAttribute('data-a1')); return a0 + (a1 - a0) * x; }
     let lastSc = null, liveNow = false, lastS = null, lastOut = null;
     function flowTick(ts) {
@@ -1381,6 +1383,27 @@ export const AUFBAU_JS = String.raw`
         if (typ === 'tmp36' && sc && sc.temp[id] !== undefined) { P.pos = sc.temp[id]; if (P.valT) P.valT.textContent = '🌡 ' + P.pos + ' °C'; }
         if (typ === 'servo') { const a = live ? sc.servo[id] : null; if (a !== null && a !== undefined) aeRot(P, aeMap(P, a / 180)); if (P.val) P.val.textContent = a === null || a === undefined ? '' : Math.round(a) + '°'; }
         if (typ === 'summer') { const hz = live ? (sc.buzz[id] || 0) : 0; if (P.wave) P.wave.setAttribute('opacity', hz ? 1 : 0); if (P.valT) P.valT.textContent = hz ? '♪ ' + Math.round(hz) + ' Hz' : ''; }
+        if (typ === 'bc547' || typ === 'diode') P.relon.forEach((r) => r.setAttribute('opacity', L(id).toFixed(2)));
+        if (typ === 'motor') {
+          const m = live && sc.motor ? sc.motor[id] : null, n = m ? Math.abs(m.rpm) : 0, s = Math.min(1, n / 6000);
+          if (m) aeRot(P, m.deg);
+          P.g.querySelector('.ae-blade').setAttribute('opacity', (1 - 0.55 * s).toFixed(2));
+          P.g.querySelector('.ae-blur').setAttribute('opacity', (0.28 * s).toFixed(2));
+          aeDir(P.g.querySelector('.ae-dir'), n ? Math.sign(m.rpm) : 0);
+          if (P.val) P.val.textContent = m ? n + ' 1/min' : '';
+        }
+        if (typ === 'drv8833') {
+          const c = live && sc.chips[id];
+          P.g.querySelectorAll('.ae-dir').forEach((d, i) => { const a = L(id + ':R' + (i + 1)), b = L(id + ':L' + (i + 1)); aeDir(d, a >= b ? a : -b); });
+          if (P.valT) P.valT.textContent = !c ? '' : !c.on ? 'nicht versorgt' : c.latch ? '' : 'Schlafmodus';
+        }
+        if (typ === 'schrittmotor') {
+          const m = live && sc.step ? sc.step[id] : null;
+          if (m) aeRot(P, m.deg);
+          P.segs.forEach((sg) => sg.setAttribute('opacity', (0.12 + 0.88 * L(id + ':' + sg.getAttribute('data-k'))).toFixed(2)));
+          if (P.val) P.val.textContent = m ? m.deg.toFixed(1).replace('.', ',') + '°' : '';
+          if (P.valT) P.valT.textContent = m && !m.on ? 'nicht versorgt' : '';
+        }
         if (typ === 'relais') { const on = live && !!sc.relay[id]; P.relon.forEach((r) => r.setAttribute('opacity', on ? 1 : 0)); }
         if (typ === 'hc595' && P.valT) { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? 'Q7…Q0 = ' + c.out.toString(2).padStart(8, '0') : 'nicht versorgt') : ''; }
         if (typ === 'tlc555' && P.valT) { const c = live && sc.chips[id]; P.valT.textContent = c && !c.on ? 'nicht versorgt' : ''; }
