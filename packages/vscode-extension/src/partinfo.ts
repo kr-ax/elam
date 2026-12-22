@@ -357,6 +357,114 @@ void loop() {
 }
 `,
   },
+  hc165: {
+    kurz: 'Das Schieberegister 74HC165 macht aus 3 Leitungen 8 Eingänge: Es liest 8 Pegel gleichzeitig ein und gibt sie nacheinander aus.',
+    pins: [['PL', 'Laden: LOW übernimmt D0 … D7'], ['CP', 'Schiebetakt, steigende Flanke'], ['CE', 'Takt freigeben (LOW) – an GND'], ['D0 … D7', 'Eingänge'], ['DS', 'serieller Eingang für einen weiteren 74HC165, sonst an GND'], ['Q7', 'Ausgang, D7 zuerst'], ['/Q7', 'Ausgang invertiert'], ['VCC, GND', 'Versorgung 2 … 6 V, GND']],
+    daten: ['8 Bit, Takt bis 5 MHz (bei 2 V) bzw. 25 MHz (bei 4,5 V)', 'PL-Puls mindestens 100 ns (bei 2 V) bzw. 20 ns (bei 4,5 V)'],
+    funktion: ['PL = LOW lädt alle 8 Eingänge auf einmal. Danach liegt D7 schon an Q7. Jede steigende Flanke an CP schiebt das nächste Bit heraus: D6, D5 … D0.', 'Mehrere Bausteine: Q7 des einen an DS des nächsten, PL und CP gemeinsam. Dann entsprechend mehr Bits lesen.'],
+    anschluss: ['PL, CP und Q7 an drei Pins; CE und DS an GND, VCC an 3V3, GND an GND.', 'Taster oder DIP-Schalter: je Eingang 10 kΩ nach 3V3, den Kontakt nach GND. Unbenutzte Eingänge an GND.', 'Mit SPI: Q7 an D12, CP an D13, SPI_MODE0, wert = SPI.transfer(0).'],
+    elam: ['Die Wertanzeige zeigt die Pegel an D7 … D0.'],
+    besonderheiten: ['shiftIn setzt den Takt vor jedem Lesen auf HIGH. Deshalb muss CP schon vor dem Laden HIGH sein, sonst fehlt D7.', 'Q7 ist immer aktiv, es gibt keinen hochohmigen Zustand. Teilt sich der Baustein MISO mit anderen, meldet die Prüfung einen Fehler. Abhilfe: mit shiftIn an eigenen Pins lesen.', 'Auch CE wirkt als Takt: CE nur umschalten, solange CP HIGH ist.', 'Nach dem Einschalten steht 0 im Register; in Wirklichkeit ist der Inhalt zufällig.', 'Laufzeiten im Baustein rechnet ELAM nicht.'],
+    code: `const uint32_t PL = D6;         // Laden (LOW)
+const uint32_t CP = D5;         // Schiebetakt
+const uint32_t Q7 = D4;         // Daten
+
+byte lesen() {
+  digitalWrite(CP, HIGH);       // vor dem Laden HIGH, sonst fehlt D7
+  digitalWrite(PL, LOW);        // D0 ... D7 uebernehmen
+  digitalWrite(PL, HIGH);
+  return shiftIn(Q7, CP, MSBFIRST);
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(PL, OUTPUT);
+  pinMode(CP, OUTPUT);
+  pinMode(Q7, INPUT);
+  digitalWrite(PL, HIGH);
+}
+
+void loop() {
+  byte wert = lesen();
+  for (int i = 7; i >= 0; i--) Serial.print(bitRead(wert, i));   // D7 ... D0
+  Serial.println();
+  delay(500);
+}
+`,
+  },
+  mcp3008: {
+    kurz: 'Der A/D-Wandler MCP3008 misst bis zu 8 Spannungen mit 10 Bit und schickt die Werte über SPI.',
+    pins: [['CH0 … CH7', 'analoge Eingänge, 0 V bis VREF'], ['VDD', 'Versorgung 2,7 … 5,5 V'], ['VREF', 'Referenzspannung, höchstens VDD – an 3V3'], ['AGND, DGND', 'Masse, analog und digital – beide an GND'], ['CLK', 'Takt – an D13 (SCK)'], ['DOUT', 'Daten zum Controller – an D12 (MISO)'], ['DIN', 'Daten vom Controller – an D11 (MOSI)'], ['CS', 'Auswahl (LOW) – z. B. an D10']],
+    daten: ['10 Bit: Wert = 1024 · U / VREF, 0 … 1023', 'SPI-Takt höchstens 1,35 MHz (bei 2,7 V) bzw. 3,6 MHz (bei 5 V)', 'SPI-Modus 0 oder 3, höchstes Bit zuerst'],
+    funktion: ['Eine Messung sind 3 Bytes, solange CS LOW ist: Startbit 1, dann Betriebsart und Kanal, dann das Ergebnis.', 'Zweites Byte: 0x80 + Kanal · 16 misst CHx gegen GND. Der Wert steht in den unteren 2 Bits der zweiten und in der dritten Antwort.', 'Ohne das Bit 0x80 misst der Baustein die Differenz zweier Nachbarkanäle, z. B. CH0 − CH1.'],
+    anschluss: ['VDD und VREF an 3V3, AGND und DGND an GND, CLK an D13, DOUT an D12, DIN an D11, CS an D10.', 'Poti: Enden an 3V3 und GND, Schleifer an CH0.'],
+    elam: ['Die Wertanzeige zeigt die zuletzt gelesenen Kanäle mit ihren Werten.'],
+    besonderheiten: ['Für 3,3 V nennt das Datenblatt keinen höchsten Takt. ELAM warnt deshalb ab 1,35 MHz, ab 4,5 V Versorgung ab 3,6 MHz. Die Werte bleiben in ELAM richtig.', 'Unter 10 kHz Takt wird die Messung in Wirklichkeit ungenau.', 'Ein offener Eingang ergibt in ELAM 0, in Wirklichkeit einen zufälligen Wert.', 'Den Innenwiderstand der Quelle berücksichtigt ELAM beim Abtasten nicht. In Wirklichkeit braucht der Abtastkondensator (20 pF über 1 kΩ) eine niederohmige Quelle.', 'Bei der Differenzmessung darf der negative Eingang laut Datenblatt nur ±100 mV von AGND abweichen. ELAM prüft das nicht; negative Differenzen ergeben 0.', 'Werden mehr als 24 Takte gesendet, folgen die Bits noch einmal ab dem niedrigsten Bit, danach Nullen.'],
+    code: `#include <SPI.h>
+
+const uint32_t CS_AD = D10;     // CS des MCP3008
+
+int lesen(byte kanal) {         // 0 ... 7, Ergebnis 0 ... 1023
+  SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+  digitalWrite(CS_AD, LOW);
+  SPI.transfer(0x01);                              // Startbit
+  byte hoch = SPI.transfer(0x80 | (kanal << 4));   // CHx gegen GND
+  byte tief = SPI.transfer(0x00);
+  digitalWrite(CS_AD, HIGH);
+  SPI.endTransaction();
+  return ((hoch & 0x03) << 8) | tief;
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(CS_AD, OUTPUT);
+  digitalWrite(CS_AD, HIGH);
+  SPI.begin();
+}
+
+void loop() {
+  int wert = lesen(0);
+  Serial.print("CH0 = ");
+  Serial.print(wert);
+  Serial.print("  U = ");
+  Serial.print(wert * 3300L / 1024);
+  Serial.println(" mV");
+  delay(500);
+}
+`,
+  },
+  spule: {
+    kurz: 'Eine Spule speichert Energie im Magnetfeld. Ihr Strom ändert sich nicht sprunghaft. Mit einem Kondensator bildet sie einen Schwingkreis.',
+    pins: [['1', 'Anschluss 1'], ['2', 'Anschluss 2']],
+    daten: ['Induktivität in Henry: 1 mH = 1000 µH', 'Reihe Bourns RLB1014, z. B. 10 mH: 32 Ω, 45 mA, Güte 50 bei 79,6 kHz, Eigenresonanz 0,3 MHz', '100 µH: 0,85 Ω, 350 mA; 1 mH: 4,1 Ω, 160 mA; 100 mH: 300 Ω, 14 mA'],
+    funktion: ['Über einen Widerstand an eine Spannung gelegt, steigt der Strom nach einer e-Funktion an: τ = L / R.', 'Schwingkreis: Die Energie pendelt zwischen Spule und Kondensator, f₀ = 1 / (2π · √(L · C)). Die Widerstände dämpfen die Schwingung.', 'Wird der Strom plötzlich unterbrochen, entsteht eine hohe Spannung. Eine Freilaufdiode parallel zur Spule verhindert das.'],
+    anschluss: ['Reihenschwingkreis: D7 → 220 Ω → Spule → Kondensator → GND, gemessen wird am Kondensator.', 'Dazu vom Knoten vor der Spule je 220 Ω nach 3V3 und nach GND: So springt die Spannung nur zwischen 1,1 V und 2,2 V, und die Schwingung bleibt zwischen 0 V und 3,3 V.'],
+    elam: ['Induktivität beim Bearbeiten im Kontextmenü (Rechtsklick) wählen, 100 µH bis 100 mH.', 'Im Lauf mit Rechtsklick auf die Leitung eine Messspitze setzen: Die Schwingung steht unter „Signale“.'],
+    besonderheiten: ['Widerstand, Strom, Güte und Eigenresonanz stammen aus dem Datenblatt (Grenzwerte). Echte Spulen haben meist etwas weniger Widerstand.', 'Eigenkapazität aus der Eigenresonanz und Kernverluste aus der Güte sind berechnet. Sie begrenzen die Abschaltspitze.', 'Der Kern geht in ELAM nicht in Sättigung; zu viel Strom meldet eine Warnung.', 'Schutzdioden in den Pins rechnet ELAM nicht. Spannungen unter −0,3 V oder über 5,5 V an einem Pin meldet eine Warnung.', 'Im Beispiel braucht analogRead selbst etwa 0,2 ms. Die gemessene Kurve beginnt deshalb erst so lange nach dem Sprung.', 'Schnelle Schwingungen brauchen viele Rechenschritte. Schwingt der Kreis dauernd, läuft die Simulation langsamer.'],
+    code: `// 100 mH und 100 nF: f0 = 1 / (2 * pi * sqrt(L * C)) = 1592 Hz
+const uint32_t SPRUNG = D7;     // D7 -> 220 Ohm -> Knoten -> Spule -> Kondensator -> GND
+const uint32_t MESS = A0;       // A0 am Kondensator
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(SPRUNG, OUTPUT);
+}
+
+void loop() {
+  // Jeder Durchlauf misst einen Punkt, jedes Mal 20 us spaeter
+  for (int t = 0; t <= 2000; t += 20) {
+    digitalWrite(SPRUNG, LOW);
+    delay(10);                    // ausschwingen lassen
+    digitalWrite(SPRUNG, HIGH);   // Spannungssprung
+    delayMicroseconds(t);
+    int wert = analogRead(MESS);
+    Serial.print(t);
+    Serial.print(" us: ");
+    Serial.println(wert);
+  }
+}
+`,
+  },
   pcf8574: {
     kurz: 'Der Portexpander PCF8574 hat 8 Ein-/Ausgänge P0 … P7, die man über den I2C-Bus mit nur zwei Leitungen anspricht.',
     pins: [['SDA, SCL', 'I2C-Daten und -Takt – an D14 (PB9) und D15 (PB8), je mit Pull-up 4,7 kΩ nach 3V3'], ['A0 … A2', 'Adresswahl: an GND = Adresse 0x20'], ['P0 … P7', 'Ein-/Ausgänge (quasi-bidirektional)'], ['INT', 'meldet Änderungen an Eingängen (LOW)'], ['VCC, GND', 'Versorgung 2,5 … 6 V, GND']],
@@ -1084,10 +1192,10 @@ export function partInfoSvg(typ: PartType): string {
     const tx = left ? x - 6 : x, ty = below ? y + 14 : y - 6;
     return dot + `<text x="${tx}" y="${ty}" font-size="9" font-weight="700" text-anchor="${left ? 'end' : 'middle'}" fill="currentColor">${esc(n)}</text>`;
   }).join('');
-  const pad = dense ? (ent.some(([n]) => n.length > 4) ? 42 : 30) : 22;
+  const pad = dense ? (ent.some(([n]) => n.length > 4) ? 42 : typ === 'mcp3008' ? 36 : 30) : 22;
   // senkrechte Pinnamen der Zeichnung (TLC555, DIP-Schalter) stehen hier schon groß daneben
   let svg = a.svg.replace(/<text (?:transform="[^"]*rotate\(-90\)"|x="[^"]*" y="[^"]*") font-size="4\.8"[^>]*>[^<]*<\/text>/g, '');
-  if (['bc547', 'diode', 'motor', 'hc595', 'pcf8574', 'at24c02'].includes(typ)) svg = svg.replace(/<text [^>]*fill="#9aa7bd"[^>]*>[^<]*<\/text>/g, '');   // Pinnamen stehen schon groß daneben
+  if (['bc547', 'diode', 'motor', 'hc595', 'hc165', 'pcf8574', 'at24c02'].includes(typ)) svg = svg.replace(/<text [^>]*fill="#9aa7bd"[^>]*>[^<]*<\/text>/g, '');   // Pinnamen stehen schon groß daneben
   const x0 = Math.min(0, ...xs) - 30, y0 = Math.min(0, ...ys) - pad, x1 = Math.max(a.w, ...xs) + 30, y1 = Math.max(a.h, ...ys) + pad + 4;
   return `<svg class="pi-img" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="${esc(PART_NAMES[typ])} mit Anschlüssen">${svg}${labels}</svg>`;
 }

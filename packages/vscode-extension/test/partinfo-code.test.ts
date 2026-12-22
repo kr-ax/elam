@@ -266,7 +266,7 @@ test('Ultraschall: Konsole zeigt den Abstand', () => {
 });
 
 test('Besonderheiten: eigener Abschnitt bei TLC555, allen Eingabe-Bauteilen und Aktoren', () => {
-  for (const typ of ['tlc555', 'dip8', 'endschalter', 'gabel', 'pir', 'drehgeber', 'ultraschall', 'bc547', 'diode', 'motor', 'drv8833', 'schrittmotor', 'lm75', 'bh1750', 'ds3231', 'at24c02'] as PartType[]) {
+  for (const typ of ['tlc555', 'dip8', 'endschalter', 'gabel', 'pir', 'drehgeber', 'ultraschall', 'bc547', 'diode', 'motor', 'drv8833', 'schrittmotor', 'lm75', 'bh1750', 'ds3231', 'at24c02', 'hc165', 'mcp3008', 'spule'] as PartType[]) {
     const d = PART_DOCS[typ].besonderheiten; assert.ok(d && d.length, typ);
     assert.ok(partInfoHtml(typ, 'n', 'csp', '').includes('<h2>Besonderheiten</h2>'), typ);
   }
@@ -323,4 +323,41 @@ test('DS3231: Konsole zeigt die Uhrzeit; 24C02: Zähler überdauert Reset', () =
   const e = start('at24c02', { bauteile: [P('at24c02', 'X1'), { ...R('R1'), eig: { ohm: 4700 } }, { ...R('R2'), eig: { ohm: 4700 } }],
     'drähte': [...bus('X1'), ...['A0', 'A1', 'A2', 'WP'].map((q) => ['X1:' + q, 'Platine:GND']), ['R1:1', 'X1:SDA'], ['R1:2', 'Platine:3V3'], ['R2:1', 'X1:SCL'], ['R2:2', 'Platine:3V3']] });
   for (let i = 0; i < 3; i++) { e.run(900); assert.equal(e.console().trim(), 'Resets seit dem ersten Start: ' + i); e.sim.reset(); e.sim.start(); }
+});
+
+// ---- 0.24.0: SPI-Bausteine und Spule
+test('74HC165: Beispielcode liest den DIP-Schalter mit shiftIn, D7 fehlt nicht', () => {
+  const s = start('hc165', { bauteile: [P('hc165', 'IC1'), { ...P('dip8', 'S1'), eig: { stellung: 0x4d } }, ...Array.from({ length: 8 }, (_, i) => ({ ...R('R' + (i + 1)), eig: { ohm: 10000 } }))],
+    'drähte': [['IC1:VCC', 'Platine:3V3'], ['IC1:GND', 'Platine:GND'], ['IC1:CE', 'Platine:GND'], ['IC1:DS', 'Platine:GND'], ['IC1:PL', 'Platine:D6'], ['IC1:CP', 'Platine:D5'], ['IC1:Q7', 'Platine:D4'],
+      ...Array.from({ length: 8 }, (_, i) => [['IC1:D' + i, 'S1:' + (i + 1)], [`S1:${16 - i}`, 'Platine:GND'], [`R${i + 1}:1`, 'IC1:D' + i], [`R${i + 1}:2`, 'Platine:3V3']]).flat()] });
+  s.run(700);
+  assert.equal(s.console().trim().split('\n')[0].trim(), '10110010', s.console());
+  assert.equal(s.view().chips.IC1.inp, 0xb2);
+  s.sim.sceneParam('d1', 2 * 8 + 1); s.run(1000);   // Schalter 8 (D7) schließen
+  assert.equal(s.console().trim().split('\n').at(-1)!.trim(), '00110010');
+});
+
+test('MCP3008: Beispielcode misst das Poti über SPI, keine Warnung bei 1 MHz', () => {
+  const s = start('mcp3008', { bauteile: [P('mcp3008', 'IC1'), { ...P('poti', 'P1'), eig: { ohm: 10000, start: 25 } }],
+    'drähte': [['IC1:VDD', 'Platine:3V3'], ['IC1:VREF', 'Platine:3V3'], ['IC1:AGND', 'Platine:GND'], ['IC1:DGND', 'Platine:GND'], ['IC1:CLK', 'Platine:D13'], ['IC1:DOUT', 'Platine:D12'], ['IC1:DIN', 'Platine:D11'], ['IC1:CS', 'Platine:D10'],
+      ['P1:1', 'Platine:GND'], ['P1:2', 'Platine:3V3'], ['P1:S', 'IC1:CH0']] });
+  s.run(700);
+  assert.match(s.console(), /^CH0 = 256  U = 825 mV/);
+  s.sim.sceneParam('p1', 100); s.run(600);
+  assert.match(s.console().trim().split('\n').at(-1)!, /CH0 = 1023  U = 3296 mV/);
+  const v = s.view(); assert.equal(v.chips.IC1.ad, 'CH0 1023'); assert.deepEqual(v.live, []);
+});
+
+test('Spule: Beispielcode zeichnet die Schwingung des Reihenschwingkreises auf', () => {
+  const s = start('spule', { bauteile: [R('R1'), R('R2'), R('R3'), { ...P('spule', 'L1'), eig: { mh: 100 } }, { ...P('kondensator', 'C1'), eig: { uf: 0.1 } }],
+    'drähte': [['Platine:D7', 'R1:1'], ['R1:2', 'L1:1'], ['Platine:3V3', 'R2:1'], ['R2:2', 'L1:1'], ['L1:1', 'R3:1'], ['R3:2', 'Platine:GND'], ['L1:2', 'C1:1'], ['C1:2', 'Platine:GND'], ['C1:1', 'Platine:A0']] });
+  s.run(1250);
+  const w = [...s.console().matchAll(/^(\d+) us: (\d+)/gm)].map((m) => [Number(m[1]), Number(m[2])]).slice(0, 101);
+  assert.equal(w.length, 101, s.console());
+  const u = w.map((x) => x[1]), max = Math.max(...u), end = u.at(-1)!;
+  assert.ok(max > end * 1.15 && max < 1000 && Math.min(...u) > 300, `max ${max}, Ende ${end}, min ${Math.min(...u)}`);
+  const i = u.indexOf(max), j = u.indexOf(Math.min(...u.slice(i, i + 30)), i);
+  assert.ok(Math.abs(w[j][0] - w[i][0] - 320) <= 25, `halbe Periode ${w[j][0] - w[i][0]} µs statt 320 µs`);
+  assert.ok(u.every((x, k) => k === 0 || Math.abs(x - u[k - 1]) < 30), 'Kurve ohne Sprünge: ' + u.join(' '));
+  assert.deepEqual(s.view().live, []);
 });

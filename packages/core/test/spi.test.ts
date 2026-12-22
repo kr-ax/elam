@@ -43,3 +43,26 @@ test('MISO wird in der Bitmitte abgetastet; LSB zuerst; CPOL = 1 Ruhepegel HIGH'
   r.step(80);
   assert.equal(r.bus.read8(SPI + 0x0c), 0b00000011, 'Bits 0 und 1 = 1 (LSB zuerst)');
 });
+
+test('0.24.0: grobe Zeitschritte – jede Flanke wird einzeln gemeldet, MISO stimmt (Schieberegister an SCK/MISO)', () => {
+  for (const cr1 of [0, 2 << 3]) for (const schritt of [1, 5, 15, 40]) {   // ÷2 und ÷8, auch länger als ein ganzes Bit
+    let t = 0, reg = 0xb2, seq = 0, flanken = 0;
+    const bus = createStm32c031Bus(), gpio = attachStm32c031Gpio(bus, { now: () => t });
+    bus.write32(0x4002_1034, 0x01); bus.write32(0x4002_1040, 1 << 12);
+    // Baustein wie 74HC165: schiebt bei steigender Flanke, Q7 an MISO
+    const settle = (): void => {
+      for (const e of gpio.eventsSince(seq)) if (e.port === 'A' && e.pin === 5) { flanken++; if (e.level) reg = (reg << 1) & 0xff; }
+      gpio.setExternalLevel('A', 6, (reg & 0x80) !== 0);
+      seq = gpio.lastEventSeq;
+    };
+    const spi = attachStm32c031Spi(bus, gpio, { now: () => t, raise: () => {}, rcc: (o) => bus.read32(0x4002_1000 + o), settle });
+    bus.write32(GPIOA, (bus.read32(GPIOA) & ~(0x3f << 10)) | (0x2a << 10));
+    bus.write32(SPI + 0x04, 0x1700); bus.write32(SPI, cr1 | 0x344);
+    seq = gpio.lastEventSeq; settle();
+    bus.write8(SPI + 0x0c, 0);
+    while (t < 100) { t += schritt; spi.tick(); }
+    settle();
+    assert.equal(bus.read8(SPI + 0x0c), 0xb2, `Schritt ${schritt}, CR1 ${cr1}`);
+    assert.equal(flanken, 16, 'Flanken');
+  }
+});

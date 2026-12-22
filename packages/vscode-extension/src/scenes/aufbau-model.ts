@@ -29,6 +29,7 @@
  *    gesättigt (0,08 V + 1,2 Ω) oder, wenn der Basisstrom dafür nicht reicht, I_C = B · I_B mit B = 200.
  *  - Zweige (`SolveInput.branches`): Spannung + Leitwert zwischen zwei Knoten – Motorwicklung mit Gegenspannung, Schalter
  *    der H-Brücken im DRV8833, Spulen des Schrittmotors. Ohne Induktivität: Spannungsspitzen beim Abschalten fehlen.
+ *  - Spule (seit 0.24.0): L mit R_DC, Kernverlusten und Eigenkapazität aus dem Datenblatt, gleiche Zeitrechnung wie beim Kondensator.
  *  - Netz ohne Verbindung zu einer Spannungsquelle → „offen“; feste Quellen mit verschiedener Spannung in einer
  *    Gruppe → „Kurzschluss“; Strom aus einem Port-Pin über 25 mA → „überlastet“.
  *  - Strom je Draht (für die Stromfluss-Anzeige, seit 0.17.3): Ströme der Bauteile an ihren Anschlüssen, im Netz
@@ -108,7 +109,8 @@ export type PartType =
   | 'hc595' | 'pcf8574' | 'lcd1602'                                                        // 0.17.4
   | 'kondensator' | 'tlc555' | 'dip8' | 'endschalter' | 'gabel' | 'pir' | 'drehgeber' | 'ultraschall'
   | 'bc547' | 'diode' | 'motor' | 'drv8833' | 'schrittmotor'                                 // 0.22.0
-  | 'lm75' | 'bh1750' | 'ds3231' | 'at24c02';                                                                     // 0.23.0
+  | 'lm75' | 'bh1750' | 'ds3231' | 'at24c02'                                                 // 0.23.0
+  | 'hc165' | 'mcp3008' | 'spule';                                                                     // 0.23.0
 
 const SEG = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'];
 const BAR = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -133,6 +135,10 @@ export const PART_PINS: Readonly<Record<PartType, readonly string[]>> = {
   lm75: ['VCC', 'GND', 'SDA', 'SCL', 'OS'], bh1750: ['VCC', 'GND', 'SCL', 'SDA', 'ADDR'],   // Module CJMCU-75 und GY-302
   ds3231: ['32K', 'SQW', 'SCL', 'SDA', 'VCC', 'GND'],            // Modul ZS-042
   at24c02: ['A0', 'A1', 'A2', 'GND', 'SDA', 'SCL', 'WP', 'VCC'],   // DIP-8, Pin 1 … 8
+  // DIP-16, Pin 1 … 16; /Q7 = invertierter Ausgang
+  hc165: ['PL', 'CP', 'D4', 'D5', 'D6', 'D7', '/Q7', 'GND', 'Q7', 'DS', 'D0', 'D1', 'D2', 'D3', 'CE', 'VCC'],
+  mcp3008: ['CH0', 'CH1', 'CH2', 'CH3', 'CH4', 'CH5', 'CH6', 'CH7', 'DGND', 'CS', 'DIN', 'DOUT', 'CLK', 'AGND', 'VREF', 'VDD'],
+  spule: ['1', '2'],
 };
 export const PART_NAMES: Readonly<Record<PartType, string>> = {
   widerstand: 'Widerstand', led: 'LED', 'rgb-led': 'RGB-LED', taster: 'Taster', schalter: 'Schiebeschalter', poti: 'Poti', verteiler: 'Verteiler',
@@ -145,6 +151,7 @@ export const PART_NAMES: Readonly<Record<PartType, string>> = {
   bc547: 'Transistor BC547', diode: 'Diode 1N4148', motor: 'Kleinmotor', drv8833: 'Motortreiber DRV8833', schrittmotor: 'Schrittmotor 28BYJ-48',
   lm75: 'Temperatursensor LM75 (I2C)', bh1750: 'Lichtsensor BH1750 (I2C)',
   ds3231: 'Echtzeituhr DS3231 (I2C)', at24c02: 'EEPROM 24C02 (I2C)',
+  hc165: 'Schieberegister 74HC165 (Eingänge)', mcp3008: 'A/D-Wandler MCP3008 (SPI)', spule: 'Spule',
 };
 /** alle Typen, die das Rechenmodell kennt (die Datei darf sie enthalten) */
 export const MODEL_TYPES = Object.keys(PART_PINS) as PartType[];
@@ -182,6 +189,33 @@ export function i2cAddr(p: AufbauPart, def: number): number {
 }
 /** Kapazität in F aus `eig.uf` (µF, Vorgabe 10 µF) */
 export const capFarad = (p: AufbauPart): number => Math.max(1e-12, num(p.eig.uf, 10) * 1e-6);
+/**
+ * Spulen der Reihe Bourns RLB1014 (seit 0.24.0): Induktivität in mH → [R_DC in Ω (höchstens), I_DC in mA (höchstens),
+ * Eigenresonanz in MHz (mindestens), Güte Q, Messfrequenz der Güte in kHz].
+ */
+export const SPULEN: Readonly<Record<string, readonly [number, number, number, number, number]>> = {
+  0.1: [0.85, 350, 3.2, 45, 796], 0.22: [1.3, 280, 2.1, 40, 796], 0.47: [2.3, 210, 1.55, 35, 796], 1: [4.1, 160, 0.9, 50, 252], 2.2: [8.4, 110, 0.55, 50, 252],
+  4.7: [14, 65, 0.38, 45, 252], 10: [32, 45, 0.3, 50, 79.6], 22: [58, 28, 0.22, 45, 79.6], 47: [150, 20, 0.16, 35, 79.6], 100: [300, 14, 0.1, 30, 79.6],
+};
+export interface Spule { mH: number; L: number; R: number; Imax: number; /** Eigenkapazität */ C: number; /** Kernverluste als Widerstand parallel */ Rp: number }
+/**
+ * Kennwerte aus `eig.mh` (Vorgabe 10 mH); andere Werte bekommen die Kennwerte der nächsten Spule der Reihe.
+ * Eigenkapazität aus der Eigenresonanz: C = 1 / ((2πf)² · L). Kernverluste aus der Güte: Bei der Messfrequenz ist der gesamte
+ * Verlustwiderstand X/Q; was über R_DC hinausgeht, steht als Rp = X² / (X/Q − R_DC) parallel.
+ */
+export function spule(p: AufbauPart): Spule {
+  const mH = Math.min(100, Math.max(0.1, num(p.eig.mh, 10))), L = mH / 1000;
+  const d = (k: string): number => Math.abs(Math.log(Number(k) / mH));
+  const [R, I, f, Q, fq] = SPULEN[Object.keys(SPULEN).reduce((a, b) => (d(b) < d(a) ? b : a))];
+  const X = 2 * Math.PI * fq * 1e3 * L;
+  return { mH, L, R, Imax: I / 1000, C: 1 / ((2 * Math.PI * f * 1e6) ** 2 * L), Rp: X * X / Math.max(1e-3, X / Q - R) };
+}
+/** Maßstab, mit dem Spulenströme neben den Kondensatorspannungen stehen (1 mA ≙ 1 V), für die Fehlergrenze der Zeitrechnung */
+export const L_SCALE = 1000;
+/** MCP3008 (Microchip DS21295): Versorgung ab 2,7 V, höchster SPI-Takt bei 2,7 V und 5 V; für 3,3 V nennt das Datenblatt keinen Wert */
+export const MCP_VMIN = 2.7, MCP_FLOW = 1.35e6, MCP_F5 = 3.6e6;
+/** erlaubte Spannung an einem Port-Pin (DS13867): −0,3 V bis 5,5 V (FT-Pins als Digitaleingang) */
+export const PIN_VMIN = -0.3, PIN_VMAX = 5.5;
 /** Steckbrett: 30 Spalten, Löcher a–j, Schienen o+ o− (oben) und u+ u− (unten) mit je 30 Löchern */
 export const BB_COLS = 30;
 
@@ -379,7 +413,7 @@ export interface SolveInput {
   extra?: ExtraSource[];
   /** Zeitschritt in s seit dem letzten Stand von `capV` (fehlt = Kondensatoren offen) */
   dt?: number;
-  /** Spannung je Kondensator (Anschluss 1 − 2) am Ende des vorigen Schritts */
+  /** Spannung je Kondensator (Anschluss 1 − 2) am Ende des vorigen Schritts; je Spule "L1#" = Strom · L_SCALE und "L1~" = Spannung */
   capV?: Map<string, number>;
   /** vorher gelesener Pegel je Eingang (für die Hysterese) */
   inPrev?: Map<string, boolean | null>;
@@ -519,6 +553,17 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
     caps.push({ id: p.id, a: p.id + ':1', b: p.id + ':2', G: capFarad(p) / dt, v0: inp.capV?.get(p.id) ?? 0 });
   }
   const br = (inp.branches ?? []).filter((b) => c.netOf.has(b.a) && c.netOf.has(b.b));
+  // Spule (seit 0.24.0): L und R_DC in Reihe als Zweig, dessen Quellspannung den Strom des vorigen Schritts trägt; Eigenkapazität parallel
+  const coils: string[] = [];
+  for (const p of c.config.bauteile) {
+    if (p.typ !== 'spule') continue;
+    const s = spule(p), a = p.id + ':1', b = p.id + ':2';
+    cond(a, b, s.Rp);
+    if (dt === undefined || !(dt > 0)) { br.push({ id: p.id, a, b, u: 0, G: 1 / s.R }); continue; }
+    coils.push(p.id);
+    br.push({ id: p.id, a, b, u: (-s.L / dt) * (inp.capV?.get(p.id + '#') ?? 0) / L_SCALE, G: 1 / (s.R + s.L / dt) });
+    caps.push({ id: p.id + '~', a, b, G: s.C / dt, v0: inp.capV?.get(p.id + '~') ?? 0 });
+  }
   const ds = diodes(c);
   const ts = c.config.bauteile.filter((p) => p.typ === 'bc547').map((p) => ({ id: p.id, C: gn(p.id + ':C'), B: gn(p.id + ':B'), E: gn(p.id + ':E') }));
   let on = new Set<string>(ledOnHint ?? []);
@@ -580,6 +625,7 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
   for (const b of br) branchI.set(b.id, driven.has(gn(b.a)) && driven.has(gn(b.b)) ? (VN(b.a) - VN(b.b) - b.u) * b.G : 0);
   const capV = new Map<string, number>(), capI = new Map<string, number>();
   for (const k of caps) { const u = VN(k.a) - VN(k.b); capV.set(k.id, u); capI.set(k.id, (u - k.v0) * k.G); }
+  for (const id of coils) capV.set(id + '#', branchI.get(id)! * L_SCALE);
   if (inp.lite) return { semi, branchI, v, state, led, pinCurrent: new Map(), external: new Map(), pinVoltage: new Map(), wireCurrent: [], capV, capI, partCurrent: new Map(), ledOn: on };
   const pinCurrent = new Map<string, number>();
   for (const s of srcs) if (s.pin) pinCurrent.set(s.pin, (s.V - (short.has(gn(s.node)) ? 0 : VN(s.node))) * s.G);
@@ -603,7 +649,7 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
     ...ts.map((t) => [t.id + ':C', t.id + ':E', semi.get(t.id + ':C')!] as [string, string, number]), ...br.map((b) => [b.a, b.b, branchI.get(b.id)!] as [string, string, number])];
   for (const [a, b, i] of two) if (i !== 0) { addInj(a, -i); addInj(b, i); }
   for (const k of caps) { const i = capI.get(k.id)!; addInj(k.a, -i); addInj(k.b, i); }
-  if (!caps.length) for (const p of c.config.bauteile) if (p.typ === 'kondensator') {
+  if (dt === undefined || !(dt > 0)) for (const p of c.config.bauteile) if (p.typ === 'kondensator') {
     // ohne Zeitschritt offen: Spannung aus den Netzen, sonst bleibt der alte Stand
     const a = NN(p.id + ':1'), b = NN(p.id + ':2');
     capV.set(p.id, v[a] !== null && v[b] !== null ? v[a]! - v[b]! : inp.capV?.get(p.id) ?? 0); capI.set(p.id, 0);
@@ -811,7 +857,43 @@ export function checkAufbau(c: Circuit): Problem[] {
     if (!powered(np)) out.push({ level: 'hinweis', text: `${p.id}: ${plus} ist nicht mit 3V3/5V verbunden – ${what} arbeitet nicht.`, part: p.id, fix: `${plus} mit ${want5 ? '5V' : '3V3'} der Platine verbinden.` });
     else if (want5 && np !== v5) out.push({ level: 'warnung', text: `${p.id}: ${what} braucht 5 V an ${plus} (liegt an 3,3 V).`, part: p.id, fix: `${plus} an 5V statt an 3V3 anschließen.` });
   };
+  // Freilaufdiode: Anode am geschalteten Ende (Kollektor), Kathode am anderen
+  const freilauf = (p: AufbauPart): void => {
+    const n1 = net(p, '1'), n2 = net(p, '2');
+    const free = (k: number, o: number): boolean => c.config.bauteile.some((d) => d.typ === 'diode' && net(d, 'A') === k && net(d, 'K') === o);
+    for (const [k, o] of [[n1, n2], [n2, n1]]) if (k !== o && partsIn(k).some((x) => typeOf(x) === 'bc547' && x.endsWith(':C')) && !free(k, o)) out.push({ level: 'hinweis', text: `${p.id}: Freilaufdiode fehlt – beim Abschalten entsteht ${p.typ === 'motor' ? 'in Wirklichkeit ' : ''}eine hohe Spannungsspitze am Transistor.`, part: p.id, fix: `Eine Diode parallel ${p.typ === 'motor' ? 'zum Motor' : 'zur Spule'} setzen: Kathode (Ring) an die Versorgung, Anode an den Kollektor.` });
+  };
   for (const p of c.config.bauteile) {
+    if (p.typ === 'spule') freilauf(p);
+    if (p.typ === 'hc165') {
+      needs(p, 'VCC', 'GND', 'der Baustein 74HC165');
+      const o = [...mcuIn(net(p, 'Q7')), ...mcuIn(net(p, '/Q7'))];
+      if (v5 !== null && net(p, 'VCC') === v5 && o.length) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${o.join('/')} – besser 3,3 V verwenden.`, part: p.id, fix: 'VCC an 3V3 statt an 5V anschließen.' });
+      const D = Array.from({ length: 8 }, (_, i) => 'D' + i);
+      const offen = D.filter((q) => { const n = net(p, q); return partsIn(n).length <= 1 && !isSource(n) && n !== gnd; });
+      if (offen.length) out.push({ level: 'warnung', text: `${p.id}: ${offen.length > 1 ? 'Eingänge' : 'Eingang'} ${offen.join(', ')} ${offen.length > 1 ? 'sind' : 'ist'} nicht angeschlossen.`, part: p.id, fix: 'Unbenutzte Eingänge mit GND verbinden.' });
+      // nur Kontakte am Eingang: offener Kontakt = offener Eingang, der Baustein hat keine Pull-Widerstände
+      const lose = D.filter((q) => {
+        const n = net(p, q), rest = partsIn(n).filter((x) => !x.startsWith(p.id + ':'));
+        const um = rest.some((x) => (typeOf(x) === 'schalter' && x.endsWith(':2')) || (typeOf(x) === 'endschalter' && x.endsWith(':COM')));
+        return rest.length > 0 && !isSource(n) && n !== gnd && !um && rest.some((x) => ['taster', 'reed', 'dip8', 'schalter', 'endschalter'].includes(typeOf(x)!)) && rest.every((x) => ['taster', 'reed', 'dip8', 'schalter', 'endschalter', 'steckbrett'].includes(typeOf(x)!));
+      });
+      if (lose.length) out.push({ level: 'warnung', text: `${p.id}: ${lose.join(', ')} ohne Pull-Widerstand – bei offenem Kontakt ist der Pegel zufällig.`, part: p.id, fix: 'Je Eingang einen Widerstand (z. B. 10 kΩ) nach 3V3 setzen, den Kontakt nach GND.' });
+      // Q7 hat keinen Tri-State-Ausgang
+      for (const q of ['Q7', '/Q7']) {
+        const x = partsIn(net(p, q)).filter((y) => y !== `${p.id}:${q}` && ((typeOf(y) === 'mcp3008' && y.endsWith(':DOUT')) || (typeOf(y) === 'hc165' && /:\/?Q7$/.test(y) && c.config.bauteile.findIndex((z) => z.id === y.split(':')[0]) >= c.config.bauteile.indexOf(p)) || (typeOf(y) === 'hc595' && /:Q/.test(y))));
+        if (x.length) out.push({ level: 'fehler', text: `${p.id}: ${q} ist immer aktiv und liegt mit ${x.map((y) => y.replace(':', ' ')).join(', ')} an einer Leitung – die Ausgänge stören sich.`, part: p.id, fix: `${p.id} mit shiftIn an eigenen Pins lesen (${q} und CP nicht an den SPI-Pins).` });
+      }
+    }
+    if (p.typ === 'mcp3008') {
+      needs(p, 'VDD', 'DGND', 'der Baustein MCP3008');
+      const o = mcuIn(net(p, 'DOUT'));
+      if (v5 !== null && net(p, 'VDD') === v5 && o.length) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${o.join('/')} – besser 3,3 V verwenden.`, part: p.id, fix: 'VDD und VREF an 3V3 statt an 5V anschließen.' });
+      if (v5 !== null && net(p, 'VREF') === v5 && net(p, 'VDD') === v33) out.push({ level: 'warnung', text: `${p.id}: VREF liegt über VDD – erlaubt ist höchstens VDD.`, part: p.id, fix: 'VREF mit 3V3 verbinden.' });
+      if (net(p, 'AGND') !== gnd) out.push({ level: 'warnung', text: `${p.id}: AGND ist nicht mit GND verbunden.`, part: p.id, fix: 'AGND mit GND verbinden.' });
+      if (partsIn(net(p, 'VREF')).length <= 1 && !isSource(net(p, 'VREF'))) out.push({ level: 'warnung', text: `${p.id}: VREF ist nicht angeschlossen.`, part: p.id, fix: 'VREF mit 3V3 verbinden.' });
+      for (const q of c.config.bauteile.slice(0, c.config.bauteile.indexOf(p))) if (q.typ === 'mcp3008' && net(p, 'DOUT') === net(q, 'DOUT') && net(p, 'CS') === net(q, 'CS')) out.push({ level: 'fehler', text: `${q.id} und ${p.id} haben dieselbe CS-Leitung – beide antworten gleichzeitig.`, part: p.id, fix: `CS von ${p.id} an einen eigenen Pin des Controllers anschließen.` });
+    }
     if (p.typ === 'tmp36') needs(p, '+', '-', 'der Sensor');
     if (p.typ === 'bh1750') needs(p, 'VCC', 'GND', 'der Sensor');
     if (p.typ === 'servo') needs(p, 'V+', 'GND', 'der Servo', true);
@@ -827,9 +909,7 @@ export function checkAufbau(c: Circuit): Problem[] {
     if (p.typ === 'motor') {
       const n1 = net(p, '1'), n2 = net(p, '2'), m = [...new Set([...mcuIn(n1), ...mcuIn(n2)])];
       if (m.length) out.push({ level: 'fehler', text: `${p.id} hängt direkt an ${m.join('/')} – der Pin liefert höchstens ${I_MAX_PIN * 1000} mA, der Motor braucht viel mehr.`, part: p.id, fix: 'Den Motor über einen Motortreiber DRV8833 anschließen.' });
-      // Freilaufdiode: Anode am geschalteten Ende (Kollektor), Kathode am anderen
-      const free = (k: number, o: number): boolean => c.config.bauteile.some((d) => d.typ === 'diode' && net(d, 'A') === k && net(d, 'K') === o);
-      for (const [k, o] of [[n1, n2], [n2, n1]]) if (k !== o && partsIn(k).some((x) => typeOf(x) === 'bc547' && x.endsWith(':C')) && !free(k, o)) out.push({ level: 'hinweis', text: `${p.id}: Freilaufdiode fehlt – beim Abschalten entsteht in Wirklichkeit eine hohe Spannungsspitze am Transistor.`, part: p.id, fix: 'Eine Diode parallel zum Motor setzen: Kathode (Ring) an die Versorgung, Anode an den Kollektor.' });
+      freilauf(p);
     }
     if (p.typ === 'pir') needs(p, 'VCC', 'GND', 'der Bewegungsmelder', true);
     const mod = p.typ === 'gabel' ? ['VCC', 'die Lichtschranke', 'DO'] : p.typ === 'drehgeber' ? ['+', 'der Drehgeber', 'CLK', 'DT'] : p.typ === 'ultraschall' ? ['VCC', 'der Sensor', 'Echo'] : p.typ === 'lm75' ? ['VCC', 'der Sensor', 'OS'] : p.typ === 'ds3231' ? ['VCC', 'die Uhr', 'SQW'] : null;
@@ -846,7 +926,7 @@ export function checkAufbau(c: Circuit): Problem[] {
     if (p.typ === 'hc595' || p.typ === 'pcf8574' || p.typ === 'at24c02') needs(p, 'VCC', 'GND', `der Baustein ${p.typ === 'hc595' ? '74HC595' : p.typ === 'pcf8574' ? 'PCF8574' : '24C02'}`);
     if (p.typ === 'ds3231' && mcuIn(net(p, '32K')).length) out.push({ level: 'hinweis', text: `${p.id}: Der Ausgang 32K liefert in ELAM keinen Takt.`, part: p.id, fix: 'Den Ausgang SQW verwenden (1 Hz bis 8,192 kHz).' });
     // offene Eingänge an Bausteinen
-    const inputs = p.typ === 'hc595' ? ['DS', 'SHCP', 'STCP', 'OE', 'MR'] : p.typ === 'pcf8574' ? ['A0', 'A1', 'A2', 'SDA', 'SCL'] : p.typ === 'at24c02' ? ['A0', 'A1', 'A2', 'WP', 'SDA', 'SCL'] : p.typ === 'tlc555' ? ['TRIG', 'THRES', 'RESET'] : p.typ === 'ultraschall' ? ['Trig'] : p.typ === 'schrittmotor' ? ['IN1', 'IN2', 'IN3', 'IN4']
+    const inputs = p.typ === 'hc165' ? ['PL', 'CP', 'CE', 'DS'] : p.typ === 'mcp3008' ? ['CS', 'CLK', 'DIN'] : p.typ === 'hc595' ? ['DS', 'SHCP', 'STCP', 'OE', 'MR'] : p.typ === 'pcf8574' ? ['A0', 'A1', 'A2', 'SDA', 'SCL'] : p.typ === 'at24c02' ? ['A0', 'A1', 'A2', 'WP', 'SDA', 'SCL'] : p.typ === 'tlc555' ? ['TRIG', 'THRES', 'RESET'] : p.typ === 'ultraschall' ? ['Trig'] : p.typ === 'schrittmotor' ? ['IN1', 'IN2', 'IN3', 'IN4']
       : p.typ === 'bh1750' || p.typ === 'ds3231' || (p.typ === 'lm75' && partsIn(net(p, 'OS')).length <= 1 && !mcuIn(net(p, 'OS')).length) ? ['SDA', 'SCL'] : [];   // LM75 allein als Thermostat (nur OS) ist erlaubt
     for (const q of inputs) {
       const n = net(p, q);

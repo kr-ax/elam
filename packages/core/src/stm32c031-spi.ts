@@ -12,6 +12,9 @@
  *   Rahmen (Datenpacken) in die TX-FIFO (4 Bytes). Ist SPE = 1 und MSTR = 1, beginnt der nächste Rahmen sofort.
  *   Jeder Rahmen dauert (DS+1) · 2^(BR+1) Takte. SCK und MOSI erscheinen als Pinsignal (Flanken zyklengenau, jede
  *   Flanke ist ein Ereignis, Regel 0.8.1). MISO wird an der Abtastflanke vom Pin gelesen.
+ *   Seit 0.24.0: Dauert ein CPU-Schritt länger als ein halbes Bit (Interrupt-Eintritt, LDM/POP, schneller Takt), werden
+ *   alle Flanken dazwischen einzeln gemeldet, und `settle` lässt die Szene reagieren, bevor MISO abgetastet wird.
+ *   Vorher fielen solche Flanken weg: Der Baustein an MISO verlor einen Takt, das Byte war falsch.
  * - Empfangen: nach jedem Rahmen in die RX-FIFO (4 Bytes); RXNE bei FRXTH = 1 ab 1 Byte (bzw. 1 Rahmen > 8 Bit),
  *   bei FRXTH = 0 ab 2 Bytes. Lesen von DR (8 Bit: ein Rahmen, 16 Bit: zwei Rahmen bei DS ≤ 8) holt aus der FIFO.
  *   Volle RX-FIFO: neuer Rahmen geht verloren, OVR = 1.
@@ -40,6 +43,8 @@ export interface SpiOptions {
   rcc: (offset: number) => number;
   /** wird bei jedem Registerzugriff aufgerufen (Simulator schaltet den Ticker ein) */
   wake?: () => void;
+  /** Seit 0.24.0: vor jeder Abtastung von MISO; meldet die Flanken bis dahin an die Bausteine am Bus */
+  settle?: () => void;
 }
 
 export interface SpiFrame { cycle: number; bits: number; mosi: number; miso: number }
@@ -78,6 +83,8 @@ export function attachStm32c031Spi(bus: Bus, gpio: Stm32C031GpioModel, opt: SpiO
   let total = 0;
   let line = false;
   let sckLast = false, mosiLast = false;
+  let pos = 0;                      // bis zu diesem Zyklus sind Flanken und Abtastungen abgearbeitet
+  let at: number | null = null;     // Zyklus der Flanke, die gerade gemeldet wird (null = jetzt)
   const sckR = routes('SPI1_SCK'), mosiR = routes('SPI1_MOSI'), misoR = routes('SPI1_MISO');
 
   const clockOn = (): boolean => ((opt.rcc(cfg.rccOffset) >>> cfg.rccBit) & 1) !== 0;
@@ -125,8 +132,8 @@ export function attachStm32c031Spi(bus: Bus, gpio: Stm32C031GpioModel, opt: SpiO
   const sckK = new Set(sckR.map((r) => key(r.port, r.bit, r.af))), mosiK = new Set(mosiR.map((r) => key(r.port, r.bit, r.af)));
   gpio.afOutput = (port, pin, af) => {
     const k = key(port, pin, af);
-    if (sckK.has(k)) return clockOn() && (cr1 & 0x40) ? levels(now()).sck : null;
-    if (mosiK.has(k)) return clockOn() && (cr1 & 0x40) ? levels(now()).mosi : null;
+    if (sckK.has(k)) return clockOn() && (cr1 & 0x40) ? levels(at ?? now()).sck : null;
+    if (mosiK.has(k)) return clockOn() && (cr1 & 0x40) ? levels(at ?? now()).mosi : null;
     return prevAf ? prevAf(port, pin, af) : null;
   };
   const misoLevel = (): boolean => {
@@ -145,32 +152,48 @@ export function attachStm32c031Spi(bus: Bus, gpio: Stm32C031GpioModel, opt: SpiO
     lastIrq = want;
   };
 
+  /** Pegel zum Zyklus c melden, wenn sie sich geändert haben */
+  const emit = (c: number): void => {
+    const lv = levels(c);
+    if (lv.sck === sckLast && lv.mosi === mosiLast) return;
+    sckLast = lv.sck; mosiLast = lv.mosi;
+    gpio.peripheralOutputChanged(c);
+  };
+
   const startNext = (c: number): void => {
     if (cur || !enabled() || tx.length === 0) return;
     const data = tx.shift()!;
     cur = { s: c, bits: ds(), data, P: P(), miso: 0, sampled: 0 };
+    pos = c;
   };
 
-  /** Rechnet bis zum Zyklus n: Abtastungen, Rahmenende, nächster Rahmen. */
+  /** Rechnet bis zum Zyklus n, Flanke für Flanke: Abtastung, Rahmenende, nächster Rahmen, Pegel melden. */
   const advance = (n: number): void => {
     let guard = 0;
-    while (cur && guard++ < 10_000) {
-      const { s, bits, P: p } = cur;
-      // Abtastung in der Bitmitte (CPHA 0: erste Flanke, CPHA 1: zweite Flanke)
-      while (cur.sampled < bits && s + cur.sampled * p + p / 2 <= n) {
-        const k = cur.sampled++;
-        if (misoLevel()) cur.miso |= lsb() ? 1 << k : 1 << (bits - 1 - k);
+    try {
+      while (cur && guard++ < 100_000) {
+        const { s, bits, P: p } = cur, end = s + bits * p;
+        const t = nextChange(pos);
+        if (t > n) break;
+        // Abtastung in der Bitmitte (CPHA 0: erste Flanke, CPHA 1: zweite Flanke), mit dem Pegel vor dieser Flanke
+        if (cur.sampled < bits && t === s + cur.sampled * p + p / 2) {
+          at = pos;
+          opt.settle?.();
+          const k = cur.sampled++;
+          if (misoLevel()) cur.miso |= lsb() ? 1 << k : 1 << (bits - 1 - k);
+        }
+        pos = t; at = t;
+        if (t >= end) {
+          // Rahmen fertig
+          log.push({ cycle: s, bits, mosi: cur.data, miso: cur.miso }); if (log.length > 64) log = log.slice(-64);
+          total++;
+          if (bytesOf(rx.length + 1) <= 4) rx.push(cur.miso & ((1 << bits) - 1)); else ovr = true;
+          cur = null;
+          startNext(end);
+        }
+        emit(t);
       }
-      const end = s + bits * p;
-      if (n < end) break;
-      // Rahmen fertig
-      const frame = { cycle: s, bits, mosi: cur.data, miso: cur.miso };
-      log.push(frame); if (log.length > 64) log = log.slice(-64);
-      total++;
-      if (bytesOf(rx.length + 1) <= 4) rx.push(cur.miso & ((1 << bits) - 1)); else ovr = true;
-      cur = null;
-      startNext(end);
-    }
+    } finally { at = null; }
   };
 
   const sync = (): void => {
@@ -245,11 +268,7 @@ export function attachStm32c031Spi(bus: Bus, gpio: Stm32C031GpioModel, opt: SpiO
       if (!clockOn()) return false;
       const n = now();
       advance(n);
-      const lv = levels(n);
-      if (lv.sck !== sckLast || lv.mosi !== mosiLast) {
-        sckLast = lv.sck; mosiLast = lv.mosi;
-        gpio.peripheralOutputChanged(n);
-      }
+      emit(n);
       const l = !!cur;
       if (l !== line) line = l;
       updateIrq();

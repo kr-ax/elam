@@ -169,8 +169,8 @@ export const AUFBAU_JS = String.raw`
   const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, autoFit: false, stageInit: false, b1Held: false, b1Up: null, probes: {}, pinned: {} };
   try { const st0 = vscode.getState() || {}; AE.flow = !!st0.aeFlow; if (st0.aeZoom2) AE.zoom = Math.max(0.2, Math.min(4, Number(st0.aeZoom2) || 0)); if (st0.aeLib === false) AE.libOpen = false; } catch (x) {}
   const AE_HI = '#f97316', AE_LO = '#3b82f6', AE_MID = '#a855f7', AE_OFF = '#6b7280', AE_SHORT = '#ef4444';
-  const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', pcf8574: 'IC', tlc555: 'IC', kondensator: 'C', dip8: 'S', endschalter: 'ES', gabel: 'GL', pir: 'BM', drehgeber: 'DG', ultraschall: 'US', lcd1602: 'LCD', bc547: 'T', diode: 'D', motor: 'M', drv8833: 'IC', schrittmotor: 'SM', lm75: 'TS', bh1750: 'LS', ds3231: 'RTC', at24c02: 'IC' };
-  const AE_DEFAULT = { widerstand: { ohm: 220 }, led: { farbe: 'rot' }, poti: { ohm: 10000, start: 50 }, verteiler: { laenge: 600 }, ldr: { hell: 50 }, tmp36: { temperatur: 20 }, siebenseg: { farbe: 'rot', gemeinsam: 'kathode' }, lcd1602: { adresse: '0x27' }, kondensator: { uf: 10 }, pir: { halte: 3 }, ultraschall: { abstand: 20 }, lm75: { temperatur: 20, adresse: '0x48' }, bh1750: { lux: 300 }, ds3231: { startzeit: 'pc' } };
+  const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', hc165: 'IC', mcp3008: 'IC', spule: 'L', pcf8574: 'IC', tlc555: 'IC', kondensator: 'C', dip8: 'S', endschalter: 'ES', gabel: 'GL', pir: 'BM', drehgeber: 'DG', ultraschall: 'US', lcd1602: 'LCD', bc547: 'T', diode: 'D', motor: 'M', drv8833: 'IC', schrittmotor: 'SM', lm75: 'TS', bh1750: 'LS', ds3231: 'RTC', at24c02: 'IC' };
+  const AE_DEFAULT = { widerstand: { ohm: 220 }, led: { farbe: 'rot' }, poti: { ohm: 10000, start: 50 }, verteiler: { laenge: 600 }, ldr: { hell: 50 }, tmp36: { temperatur: 20 }, siebenseg: { farbe: 'rot', gemeinsam: 'kathode' }, lcd1602: { adresse: '0x27' }, kondensator: { uf: 10 }, spule: { mh: 10 }, pir: { halte: 3 }, ultraschall: { abstand: 20 }, lm75: { temperatur: 20, adresse: '0x48' }, bh1750: { lux: 300 }, ds3231: { startzeit: 'pc' } };
   const AE_MODE = { input: 'Eingang', output: 'Ausgang', af: 'Alternativfunktion', analog: 'Analog' };
   function aeNum(x, d) { const n = Number(x); return isFinite(n) ? n : d; }
   const AE_NET_WORD = { high: 'HIGH', low: 'LOW', mid: 'Zwischenpegel', kurz: 'Kurzschluss!', offen: 'offen (kein fester Pegel)' };
@@ -1098,6 +1098,9 @@ export const AUFBAU_JS = String.raw`
         if (!C.some((c) => c[0] === v)) C.push([v, String(v).replace('.', ',') + ' µF']);
         const s = ctxField(m, 'Kapazität', selectEl(C, String(v))); s.onchange = () => set('uf', Number(s.value));
       }
+      if (p.typ === 'spule') {
+        const s = ctxField(m, 'Induktivität', selectEl([[0.1, '100 µH'], [0.22, '220 µH'], [0.47, '470 µH'], [1, '1 mH'], [2.2, '2,2 mH'], [4.7, '4,7 mH'], [10, '10 mH'], [22, '22 mH'], [47, '47 mH'], [100, '100 mH']], String(aeNum(e.mh, 10)))); s.onchange = () => set('mh', Number(s.value));
+      }
       if (p.typ === 'led' || p.typ === 'siebenseg') { const s = ctxField(m, 'Farbe', selectEl([['rot', 'rot'], ['gruen', 'grün'], ['gelb', 'gelb'], ['blau', 'blau'], ['weiss', 'weiß']], String(e.farbe || 'rot').replace('ü', 'ue').replace('ß', 'ss'))); s.onchange = () => set('farbe', s.value); }
       if (p.typ === 'siebenseg') { const s = ctxField(m, 'Gemeinsamer Anschluss', selectEl([['kathode', 'Kathode (COM an GND)'], ['anode', 'Anode (COM an 3,3 V)']], String(e.gemeinsam || 'kathode'))); s.onchange = () => set('gemeinsam', s.value); }
       if (p.typ === 'taster') { const c = ctxField(m, 'prellt', inputEl('checkbox', e.prellt)); c.onchange = () => set('prellt', c.checked); }
@@ -1570,6 +1573,8 @@ export const AUFBAU_JS = String.raw`
         }
         if (typ === 'relais') { const on = live && !!sc.relay[id]; P.relon.forEach((r) => r.setAttribute('opacity', on ? 1 : 0)); }
         if (typ === 'hc595' && P.valT) { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? 'Q7…Q0 = ' + c.out.toString(2).padStart(8, '0') : 'nicht versorgt') : ''; }
+        if (typ === 'hc165') { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? 'D7…D0 = ' + c.inp.toString(2).padStart(8, '0') : 'nicht versorgt') : ''; }
+        if (typ === 'mcp3008') { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? c.ad : 'nicht versorgt') : ''; }
         if (typ === 'tlc555' && P.valT) { const c = live && sc.chips[id]; P.valT.textContent = c && !c.on ? 'nicht versorgt' : ''; }
         if (typ === 'pcf8574' && P.valT) { const c = live && sc.chips[id]; P.valT.textContent = c ? (c.on ? '0x' + c.addr.toString(16) + ' · P7…P0 = ' + c.latch.toString(2).padStart(8, '0') : 'nicht am I2C-Bus') : ''; }
         if (typ === 'lcd1602') {

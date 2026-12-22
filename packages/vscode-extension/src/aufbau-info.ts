@@ -29,8 +29,11 @@ const PIN_ROLE: Partial<Record<PartType, Record<string, ['in' | 'out', string]>>
   servo: { PWM: ['out', 'Puls 0,544 … 2,4 ms alle 20 ms = 0 … 180° (wie Servo.write)'] },
   relais: { S: ['out', 'HIGH = Relais an'] },
   hc595: { DS: ['out', 'Daten (SER)'], SHCP: ['out', 'Schiebetakt, steigende Flanke'], STCP: ['out', 'Übernahme, steigende Flanke'], OE: ['out', 'LOW = Ausgänge an'], MR: ['out', 'LOW = löschen'] },
+  hc165: { PL: ['out', 'LOW = Eingänge laden'], CP: ['out', 'Schiebetakt, steigende Flanke'], CE: ['out', 'LOW = Takt frei'], DS: ['out', 'Daten zum Verketten'], Q7: ['in', 'Daten, D7 zuerst'], '/Q7': ['in', 'Daten invertiert, D7 zuerst'] },
+  mcp3008: { CS: ['out', 'LOW = ausgewählt'], CLK: ['out', 'Takt'], DIN: ['out', 'Kanalwahl'], DOUT: ['in', 'Messwert, 10 Bit'] },
   tlc555: { OUT: ['in', 'Ausgang des Timers'], TRIG: ['out', 'LOW-Puls = Start'], RESET: ['out', 'LOW = zurücksetzen'] },
   kondensator: { '1': ['in', 'Kondensatorspannung (analogRead)'], '2': ['in', 'Kondensatorspannung (analogRead)'] },
+  spule: { '1': ['in', 'Spannung an der Spule (analogRead)'], '2': ['in', 'Spannung an der Spule (analogRead)'] },
   gabel: { DO: ['in', 'unterbrochen = HIGH, frei = LOW'] },
   pir: { OUT: ['in', 'Bewegung = HIGH'] },
   drehgeber: { CLK: ['in', 'Spur A, fällt beim Rechtsdrehen zuerst'], DT: ['in', 'Spur B'], SW: ['in', 'gedrückt = LOW'] },
@@ -150,7 +153,7 @@ export function pinBlock(cfg: AufbauConfig, file: string): string {
         if (behind) { cand = behind.id; break; }
         continue;
       }
-      const multi = ['drv8833', 'schrittmotor', 'dip8', 'drehgeber', 'ultraschall', 'tlc555', 'hc595', 'pcf8574', 'lcd1602', 'lm75', 'bh1750', 'ds3231', 'at24c02', 'rgb-led', 'siebenseg', 'ledbalken', 'servo', 'tmp36', 'poti', 'relais'].includes(p.typ);
+      const multi = ['drv8833', 'schrittmotor', 'dip8', 'drehgeber', 'ultraschall', 'tlc555', 'hc595', 'hc165', 'mcp3008', 'pcf8574', 'lcd1602', 'lm75', 'bh1750', 'ds3231', 'at24c02', 'rgb-led', 'siebenseg', 'ledbalken', 'servo', 'tmp36', 'poti', 'relais'].includes(p.typ);
       cand = multi ? `${id}_${pn.replace('+', 'PLUS').replace('-', 'MINUS').replace('COM2', 'COM')}` : id;
       break;
     }

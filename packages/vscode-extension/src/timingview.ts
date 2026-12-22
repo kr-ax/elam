@@ -229,7 +229,20 @@ export const TIMING_JS = String.raw`
     if (!a || !a.length) return null;
     const k = timingUpper(a, c);
     const v = k === 0 ? null : a[(k - 1) * 2 + 1];
-    return v === null || v < 0 ? null : v;
+    return v === null || v < -9e5 ? null : v;   // TRACE_OPEN
+  }
+
+  /** Spannungsbereich einer Messspitze im Fenster: 0 … 3,3 V oder die nächste runde Grenze */
+  function timingRange(net, c0, c1) {
+    const a = T.tr[net] || [], S = [5, 10, 20, 50, 100, 200, 500, 1000, 2000];
+    let lo = 0, hi = 3.3, v = timingVoltAt(net, c0);
+    for (let k = timingUpper(a, c0); ; k++) {
+      if (v !== null) { if (v < lo) lo = v; if (v > hi) hi = v; }
+      if (k >= a.length / 2 || a[k * 2] > c1) break;
+      v = a[k * 2 + 1] < -9e5 ? null : a[k * 2 + 1];
+    }
+    const up = (x, list) => { for (let i = 0; i < list.length; i++) if (x <= list[i]) return list[i]; return x; };
+    return [lo > -0.05 ? 0 : -up(-lo, [1, 2].concat(S)), hi < 3.35 ? 3.3 : up(hi, S)];
   }
 
   /** Index des ersten Eintrags mit Zyklus > c. */
@@ -493,15 +506,15 @@ export const TIMING_JS = String.raw`
       const lg = el('g', {}, svg); lg.appendChild(l1);
       const l1t = el('title', {}, lg); l1t.textContent = timingLabel(name) + ' · ' + timingMode(name);
       const pr = T.probes[name];
-      const h = el('text', { class: 't01', x: T_LBL - 6, y: yHi + 3, 'text-anchor': 'end' }, svg); h.textContent = pr ? '3,3 V' : '1';
-      const l = el('text', { class: 't01', x: T_LBL - 6, y: yLo + 3, 'text-anchor': 'end' }, svg); l.textContent = pr ? '0 V' : '0';
+      const h = el('text', { class: 't01', x: T_LBL - 6, y: yHi + 3, 'text-anchor': 'end' }, svg); const rg = pr ? timingRange(pr.net, t0 * clk, Math.min(t1, T.now) * clk) : null; h.textContent = pr ? String(rg[1]).replace('.', ',') + ' V' : '1';
+      const l = el('text', { class: 't01', x: T_LBL - 6, y: yLo + 3, 'text-anchor': 'end' }, svg); l.textContent = pr ? String(rg[0]).replace('-', '−') + ' V' : '0';
       if (pr) {
-        // Messspitze: Kurve 0–3,3 V, Wert gilt bis zum nächsten Punkt; offen = Lücke
+        // Messspitze: Kurve 0–3,3 V (seit 0.24.0 weiter, wenn die Spannung im Fenster darüber oder darunter liegt), Wert gilt bis zum nächsten Punkt; offen = Lücke
         el('line', { class: 'tg', x1: T_LBL, x2: T_LBL + pw, y1: yHi, y2: yHi }, svg);
         el('line', { class: 'tg', x1: T_LBL, x2: T_LBL + pw, y1: yLo, y2: yLo }, svg);
         const a = T.tr[pr.net] || [], tEnd = Math.min(t1, T.now);
         if (tEnd <= t0) return;
-        const Y = (v) => (yLo - (Math.min(3.3, Math.max(0, v)) / 3.3) * (yLo - yHi)).toFixed(1);
+        const Y = (v) => (yLo - ((Math.min(rg[1], Math.max(rg[0], v)) - rg[0]) / (rg[1] - rg[0])) * (yLo - yHi)).toFixed(1);
         let d = '', v = timingVoltAt(pr.net, t0 * clk), x0 = X(t0);
         if (v !== null) d = 'M' + x0.toFixed(1) + ' ' + Y(v);
         // höchstens Anfang/Min/Max/Ende je Bildpunkt (schnelle PWM hätte sonst zehntausende Punkte)
@@ -511,7 +524,7 @@ export const TIMING_JS = String.raw`
           if (v !== null) d += ' L' + xs + ' ' + Y(v);
           let lo = Infinity, hi = -Infinity, first = null;
           for (; k < n && a[k * 2] / clk <= tEnd && Math.floor(X(a[k * 2] / clk)) === px; k++) {
-            const nv = a[k * 2 + 1] < 0 ? null : a[k * 2 + 1];
+            const nv = a[k * 2 + 1] < -9e5 ? null : a[k * 2 + 1];
             if (nv !== null) { if (first === null) first = nv; lo = Math.min(lo, nv); hi = Math.max(hi, nv); }
             const was = v; v = nv;
             if (was === null && nv !== null && first === nv) d += (d ? ' M' : 'M') + xs + ' ' + Y(nv);

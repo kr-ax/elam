@@ -349,7 +349,9 @@ export class Simulator {
     usartPinIn = (port, pin, level) => u1.pinChanged(port, pin, level);
     // (nach connectTimerOutputs: attachUsartPins verkettet gpio.afOutput mit den Timer-Ausgängen)
     // seit 0.13.0: SPI1 als Master (Pinsignale SCK/MOSI, MISO-Abtastung); verkettet gpio.afOutput ebenfalls
-    const spi = attachStm32c031Spi(bus, gpio, { now: () => cpu.cycles, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), wake });
+    const spi = attachStm32c031Spi(bus, gpio, { now: () => cpu.cycles, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), wake,
+      // seit 0.24.0: Flanken bis zur Abtastung zuerst an die Szene, damit MISO stimmt
+      settle: () => { const sc = this.scene; if (sc && gpio.lastEventSeq !== this.sceneSeen) this.feedScene(gpio, sc); } });
     this.spi = spi;
     // seit 0.13.0: I2C1 als Master (SCL/SDA als Open-Drain-Signal, Bausteine der Szene am Bus)
     const i2c = attachStm32c031I2c(bus, gpio, { now: () => cpu.cycles, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), wake });

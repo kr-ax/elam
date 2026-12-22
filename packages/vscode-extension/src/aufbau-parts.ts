@@ -13,7 +13,7 @@
 import { dipswitch, limitswitch, lightgate, pir, encoder, ultrasonic } from './aufbau-parts-ein.ts';
 import { lm75, bh1750, ds3231 } from './aufbau-parts-i2c.ts';
 import { transistor, diode, dcmotor, drv8833, stepper } from './aufbau-parts-akt.ts';
-import { num, usCm, normColor, capFarad, PART_PINS, BB_COLS, type AufbauPart, type PartType } from './scenes/aufbau-model.ts';
+import { num, usCm, normColor, capFarad, spule, PART_PINS, BB_COLS, type AufbauPart, type PartType } from './scenes/aufbau-model.ts';
 
 export interface Art { svg: string; w: number; h: number; pins: Record<string, [number, number]>; scale: number;
   /** sichtbare Ausdehnung, falls größer als 0 … w × 0 … h (Beschriftung der Beine) – für Name, Wertanzeige, Auswahl */
@@ -263,6 +263,18 @@ function capacitor(uf: number): Art {
   return { svg: s, w: 40, h: 64, pins: { '1': [14, 64], '2': [26, 64] }, scale: 1.5 };
 }
 
+/** Spule Bourns RLB1014: Ferritkern mit Wicklung, Schrumpfschlauch durchsichtig gezeichnet, 8,7 mm × 12 mm, Beine im Abstand 5 mm (2 Raster) */
+function coil(mh: number): Art {
+  let s = leadv(10, 56, 76) + leadv(34, 56, 76);
+  // Wicklung aus Kupferlackdraht zwischen den Ferritscheiben
+  s += '<path d="M5,14 A17,4.2 0 0 0 39,14 V48 A17,4.2 0 0 1 5,48 Z" fill="#8a4a1c"/>';
+  for (let y = 15; y <= 46; y += 2.6) s += `<path d="M5,${f(y)} A17,4.2 0 0 0 39,${f(y)}" fill="none" stroke="#d98a45" stroke-width="1.3"/>`;
+  s += '<path d="M2,8 V14 A20,5 0 0 0 42,14 V8 Z" fill="#2c2f34"/><path d="M2,48 V54 A20,5 0 0 0 42,54 V48 A20,5 0 0 1 2,48 Z" fill="#2c2f34"/>';
+  s += '<path d="M2,8 A20,5 0 0 1 42,8 V54 A20,5 0 0 1 2,54 Z" fill="url(#ae-shadev)" opacity=".28"/><ellipse cx="22" cy="8" rx="20" ry="5" fill="#4a4e55"/>';
+  s += `<rect x="7" y="27" width="30" height="12" rx="2" fill="#1f2226" opacity=".88"/><text x="22" y="35.8" font-size="7.4" fill="#e8edf7" text-anchor="middle" font-weight="700">${fmtMh(mh)}</text>`;
+  return { svg: s, w: 44, h: 76, pins: { '1': [10, 76], '2': [34, 76] }, scale: 1.5 };
+}
+
 function lcd(): Art {
   let s = '<rect x="0" y="0" width="200" height="86" rx="3" fill="#13703a"/>' + [[6, 6], [194, 6], [6, 80], [194, 80]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#0f1522"/>`).join('');
   s += '<rect x="22" y="12" width="164" height="62" rx="2" fill="#111"/><rect class="ae-bl" x="28" y="20" width="152" height="46" fill="#7f9a35"/>';
@@ -312,6 +324,9 @@ export function artFor(p: AufbauPart): Art {
     case 'bh1750': return bh1750();
     case 'ds3231': return ds3231();
     case 'at24c02': return dip('24C02', PART_PINS.at24c02);
+    case 'hc165': return dip('74HC165', PART_PINS.hc165);
+    case 'mcp3008': return dip('MCP3008', PART_PINS.mcp3008, true);
+    case 'spule': return coil(spule(p).mH);
   }
 }
 
@@ -330,6 +345,7 @@ export function fmtUf(uf: number): string {
   const r = (x: number): string => String(Number(x.toPrecision(3))).replace('.', ',');
   return uf >= 1 ? r(uf) + ' µF' : uf >= 1e-3 ? r(uf * 1e3) + ' nF' : r(uf * 1e6) + ' pF';
 }
+export const fmtMh = (mh: number): string => (mh >= 1 ? String(mh).replace('.', ',') + ' mH' : Math.round(mh * 1000) + ' µH');
 export function partLabel(p: AufbauPart): string {
   switch (p.typ) {
     case 'widerstand': return `${p.id} ${fmtOhm(Number(p.eig.ohm ?? 220) || 220)}`;
@@ -366,6 +382,9 @@ export function partLabel(p: AufbauPart): string {
     case 'bh1750': return `${p.id} BH1750`;
     case 'ds3231': return `${p.id} DS3231`;
     case 'at24c02': return `${p.id} 24C02`;
+    case 'hc165': return `${p.id} 74HC165`;
+    case 'mcp3008': return `${p.id} MCP3008`;
+    case 'spule': return `${p.id} ${fmtMh(spule(p).mH)}`;
     default: return p.id;
   }
 }

@@ -20,6 +20,8 @@
  * (≈ 100 µA, als 33 kΩ). TLC555 (seit 0.22.0): Komparatoren, Flipflop, Ausgang und Entladeschalter nach Datenblatt; die
  * Betriebsart ergibt sich nur aus der Verdrahtung. LCD: HD44780 im 4-Bit-Betrieb (P0 RS, P1 RW, P2 E, P3 Licht, P4 … P7 D4 … D7).
  *
+ * SPI-Bausteine (seit 0.24.0): 74HC165 und MCP3008 (`spi-chips.ts`) werten die Pegel wie der 74HC595 aus.
+ *
  * Aktoren (seit 0.22.0): Kleinmotor = Wicklung mit Gegenspannung; die Drehzahl wird in Schritten bis 2 ms aus dem Strom
  * gerechnet. DRV8833: Schalter der H-Brücken als Zweige. Schrittmotor: Das Spulenmuster bestimmt die Stellung des Läufers;
  * er folgt höchstens 3 Halbschritten auf einmal und nur bis zu den Schrittfrequenzen im Datenblatt.
@@ -36,9 +38,11 @@ import {
   t555Next, t555Roh, T555_RCONT, T555_RDIS, T555_RESET, T555_ROL, type T555In,
   D_IMAX, T_ICMAX, MOT_R, MOT_KE, MOT_I0, MOT_ISTART, MOT_KF, MOT_TAU, DRV_RH, DRV_RL, DRV_VMIN,
   ULN_VCE, ULN_VON, ST_RCOIL, ST_STEPS, ST_FSTART, ST_FMAX, ST_SETTLE, coilPhase, type Branch,
+  spule, L_SCALE, MCP_VMIN, MCP_FLOW, MCP_F5, PIN_VMIN, PIN_VMAX,
   dipStart, usCm, R_MODUL, US_DELAY, US_S_PER_CM, US_TRIG,
 } from './aufbau-model.ts';
 import { Lm75, Bh1750, lm75Grad, bhLux } from './i2c-sensors.ts';
+import { Hc165, Mcp3008 } from './spi-chips.ts';
 import { Ds3231, Eeprom, AT24C02, AT24C32, dsGrad } from './i2c-chips.ts';
 const fmtV = (x: number): string => x.toFixed(2).replace('.', ',');
 
@@ -63,7 +67,9 @@ export interface AufbauPinView {
 
 export interface ChipView { shift?: number; out?: number; latch?: number; addr?: number; on?: boolean; lines?: [string, string]; light?: boolean; display?: boolean; cursor?: [number, number] | null;
   /** DS3231: Uhrzeit; 24C02: Inhalt als Hex-Text und zuletzt geschriebene Adressen (seit 0.23.0) */
-  time?: string; mem?: string; mark?: number[] }
+  time?: string; mem?: string; mark?: number[];
+  /** 74HC165: Pegel an D7 … D0; MCP3008: letzte Werte der gelesenen Kanäle (seit 0.24.0) */
+  inp?: number; ad?: string }
 
 export interface AufbauView {
   id: 'aufbau';
@@ -95,17 +101,24 @@ export interface AufbauView {
   checks: Problem[];
   /** Strom je Bauteil (mA, Betrag), seit 0.22.0 für den Tooltip */
   partMa: Record<string, number>;
-  /** Spannungsverlauf seit der letzten Ansicht: [Zyklus, Netz, Volt (−1 = offen)] hintereinander; Epoche wechselt beim Neustart */
+  /** Spannungsverlauf seit der letzten Ansicht: [Zyklus, Netz, Volt (TRACE_OPEN = offen)] hintereinander; Epoche wechselt beim Neustart */
   trace: number[];
   traceEpoch: number;
 }
 
 /** Messspitzen-Aufzeichnung: neuer Punkt erst ab dieser Änderung (V) */
 export const TRACE_DV = 0.02;
+/** „offen“ im Verlauf; Spannungen können seit 0.24.0 (Spule) auch negativ sein */
+export const TRACE_OPEN = -1e6;
 const TRACE_MAX = 60000;
 /** Zeitrechnung der Kondensatoren: größter Schritt (s), Fehlergrenze je Schritt (V), „eingeschwungen“ unter … V je größtem Schritt */
 const CAP_MAX = 0.02;
 const CAP_TOL = 0.015;
+/** Fehlergrenze mit Spule: Ein Schwingkreis braucht feinere Schritte, sonst dämpft die Rechnung */
+const COIL_TOL = 0.003;
+const COIL_H0 = 1e-7;
+/** So viele Schritte rechnet die Szene mit Spule voraus, bevor sie den ganzen Aufbau neu auswertet */
+const COIL_AHEAD = 8;
 const CAP_STILL = 1e-5;
 interface CapStep { h: number; capV: Map<string, number>; v: Array<number | null>; err: number; dv: number; ledOn: Set<string> }
 
@@ -199,8 +212,8 @@ export class AufbauScene implements SimScene {
   private capH = CAP_STEP;
   private capInp: SolveInput | null = null;
   private capNet: Array<number | null> = [];
-  /** vorausgerechneter nächster Schritt ab capT; gilt, solange sich an den Eingaben nichts ändert */
-  private ahead: CapStep | null = null;
+  /** vorausgerechnete nächste Schritte ab capT; gelten, solange sich an den Eingaben nichts ändert */
+  private ahead: CapStep[] = [];
   // TLC555 (seit 0.22.0): Flipflop, zugleich Ausgang und (umgekehrt) Entladeschalter; Takt am Ausgang für den Summer
   private t555 = new Map<string, { q: boolean; pwm: PwmTrack }>();
   private queueDue = Infinity;
@@ -224,6 +237,15 @@ export class AufbauScene implements SimScene {
   private midSince = new Map<string, number>();
   // Bausteine
   private sr = new Map<string, { shift: number; out: number; prevSh: boolean; prevSt: boolean }>();
+  // SPI-Bausteine (seit 0.24.0)
+  private h165 = new Map<string, Hc165>();
+  private mcp = new Map<string, Mcp3008>();
+  /** Zyklus der Flanke, die gerade ausgewertet wird */
+  private edgeAt = -1;
+  // Spulen (seit 0.24.0): Fehlergrenze, Pins außerhalb der erlaubten Spannung und Spulen über I_DC: [Zeitpunkt, größter Wert]
+  private readonly hasCoil: boolean;
+  private readonly tol: number;
+  private over = new Map<string, [number, number]>();
   private pcf = new Map<string, { latch: number; dev: I2cDevice; attached: boolean }>();
   // I2C-Sensoren (seit 0.23.0); sensDue = Ende der nächsten Messung eines LM75 (Ausgang OS)
   private lm75 = new Map<string, Lm75>();
@@ -238,7 +260,9 @@ export class AufbauScene implements SimScene {
     /** Inhalt der EEPROMs, überdauert Reset, neues Programm und Bearbeiten des Aufbaus */
     eeprom?: (id: string, size: number) => Uint8Array }) {
     this.clockHz = opts.clockHz;
-    this.hasCaps = opts.config.bauteile.some((p) => p.typ === 'kondensator');
+    this.hasCoil = opts.config.bauteile.some((p) => p.typ === 'spule');
+    this.hasCaps = this.hasCoil || opts.config.bauteile.some((p) => p.typ === 'kondensator');
+    this.tol = this.hasCoil ? COIL_TOL : CAP_TOL;
     this.cfg = opts.config;
     this.circuit = buildCircuit(opts.config);
     this.checks = checkAufbau(this.circuit);
@@ -248,6 +272,8 @@ export class AufbauScene implements SimScene {
     this.watchPins = [...this.circuit.mcuPins];
     for (const p of this.cfg.bauteile) {
       if (p.typ === 'hc595') this.sr.set(p.id, { shift: 0, out: 0, prevSh: false, prevSt: false });
+      if (p.typ === 'hc165') this.h165.set(p.id, new Hc165());
+      if (p.typ === 'mcp3008') this.mcp.set(p.id, new Mcp3008());
       if (p.typ === 'tlc555') this.t555.set(p.id, { q: false, pwm: { lastRise: -1, lastFall: -1, period: 0, high: 0 } });
       if (p.typ === 'pcf8574') {
         const st = { latch: 0xff, attached: false, dev: null as unknown as I2cDevice };
@@ -390,6 +416,8 @@ export class AufbauScene implements SimScene {
     }
     this.closed.set('B1', false);
     for (const s of this.sr.values()) { s.shift = 0; s.out = 0; s.prevSh = false; s.prevSt = false; }
+    for (const s of [...this.h165.values(), ...this.mcp.values()]) s.reset();
+    this.over.clear();
     for (const s of this.t555.values()) { s.q = false; s.pwm = { lastRise: -1, lastFall: -1, period: 0, high: 0 }; }
     for (const s of this.pcf.values()) s.latch = 0xff;
     for (const s of this.lcd.values()) { s.latch = 0xff; s.hd.reset(); }
@@ -409,7 +437,7 @@ export class AufbauScene implements SimScene {
     const now = this.io ? this.io.now() : 0;
     this.ledSince = now; this.viewSince = now;
     this.capV.clear(); this.capT = now; this.capDue = Infinity; this.midSince.clear();
-    this.capH = CAP_STEP; this.capInp = null; this.capNet = []; this.ahead = null;
+    this.capH = CAP_STEP; this.capInp = null; this.capNet = []; this.ahead = [];
     this.trace = []; this.traceLast = []; this.traceEpoch++;
     this.queueDue = Infinity; this.motT = now; this.motDue = Infinity; this.stpDue = Infinity; this.last = null; this.setDue();
     this.update();
@@ -423,7 +451,7 @@ export class AufbauScene implements SimScene {
       const x = v[n], y = this.traceLast[n];
       if (y === undefined || (x === null) !== (y === null) || (x !== null && y !== null && Math.abs(x - y) >= TRACE_DV)) {
         this.traceLast[n] = x;
-        this.trace.push(Math.round(t), n, x === null ? -1 : Math.round(x * 1000) / 1000);
+        this.trace.push(Math.round(t), n, x === null ? TRACE_OPEN : Math.round(x * 1000) / 1000);
       }
     }
     if (this.trace.length > TRACE_MAX * 4) this.trace.splice(0, this.trace.length - TRACE_MAX * 3);   // in Blöcken kürzen
@@ -455,6 +483,15 @@ export class AufbauScene implements SimScene {
         for (let i = 0; i < 8; i++) out.push({ node: this.node(p, 'Q' + i), V: (s.out >> i) & 1 ? vcc : 0, G: 1 / 50 });
         out.push({ node: this.node(p, 'Q7S'), V: (s.shift >> 7) & 1 ? vcc : 0, G: 1 / 50 });
       }
+      if (p.typ === 'hc165') {
+        const vcc = this.powered(r, p), q7 = this.h165.get(p.id)!.q7;
+        if (vcc === null) continue;
+        out.push({ node: this.node(p, 'Q7'), V: q7 ? vcc : 0, G: 1 / 50 }, { node: this.node(p, '/Q7'), V: q7 ? 0 : vcc, G: 1 / 50 });
+      }
+      if (p.typ === 'mcp3008') {
+        const vdd = this.mcpOn(r, p), d = this.mcp.get(p.id)!.dout;
+        if (vdd !== null && d !== null) out.push({ node: this.node(p, 'DOUT'), V: d ? vdd : 0, G: 1 / 100 });
+      }
       if (p.typ === 'tlc555') {
         const vdd = this.powered(r, p, 'VDD');
         if (vdd === null) continue;
@@ -483,6 +520,7 @@ export class AufbauScene implements SimScene {
     return out;
   }
 
+  private mcpOn(r: Pick<SolveResult, 'v'>, p: AufbauPart): number | null { const v = this.powered(r, p, 'VDD', 'DGND'); return v !== null && v >= MCP_VMIN ? v : null; }
   /** Versorgungsspannung der Sensormodule (seit 0.22.0); null = arbeitet nicht (HC-SR501 ab 4,5 V, die anderen ab 3 V) */
   private sensorOn(r: Pick<SolveResult, 'v'>, p: AufbauPart): number | null {
     if (p.typ !== 'gabel' && p.typ !== 'pir' && p.typ !== 'ultraschall') return null;
@@ -560,12 +598,13 @@ export class AufbauScene implements SimScene {
     const a = solve(this.circuit, { ...inp, capV, dt: h, lite: true }, this.ledOn);
     const m = solve(this.circuit, { ...inp, capV, dt: h / 2, lite: true }, a.ledOn);
     const b = solve(this.circuit, { ...inp, capV: m.capV, dt: h / 2, lite: true }, m.ledOn);
-    let err = 0, dv = 0;
+    let err = 0, dv = 0, top = 0;
     const next = new Map<string, number>();
     for (const [id, x] of b.capV) {
       const y = a.capV.get(id)!, z = 2 * x - y;
-      next.set(id, z); err = Math.max(err, Math.abs(x - y)); dv = Math.max(dv, Math.abs(z - (capV.get(id) ?? 0)));
+      next.set(id, z); err = Math.max(err, Math.abs(x - y)); dv = Math.max(dv, Math.abs(z - (capV.get(id) ?? 0))); top = Math.max(top, Math.abs(z));
     }
+    if (this.hasCoil && top > 1) err /= top;   // Fehlergrenze ab 1 V relativ zur Höhe (etwa 60 Schritte je Periode)
     const v = b.v.map((x, n) => { const y = a.v[n]; return x === null || y === null ? x : 2 * x - y; });
     return { h, capV: next, v, err, dv, ledOn: b.ledOn };
   }
@@ -575,11 +614,11 @@ export class AufbauScene implements SimScene {
     let s: CapStep;
     for (let h = Math.min(this.capH, max); ; ) {
       s = this.capSolve(inp, capV, h);
-      if (s.err <= CAP_TOL || h <= 1e-8) break;
-      h *= Math.max(0.2, 0.9 * Math.sqrt(CAP_TOL / s.err));
+      if (s.err <= this.tol || h <= 1e-8) break;
+      h *= Math.max(0.2, 0.9 * Math.sqrt(this.tol / s.err));
       this.capH = h;
     }
-    if (s.h >= this.capH * 0.999) this.capH = Math.min(CAP_MAX, s.h * Math.min(2, 0.9 * Math.sqrt(CAP_TOL / Math.max(s.err, 1e-9))));
+    if (s.h >= this.capH * 0.999) this.capH = Math.min(CAP_MAX, s.h * Math.min(2, 0.9 * Math.sqrt(this.tol / Math.max(s.err, 1e-9))));
     // erste Schwelle: Zeitpunkt mit der Regula falsi eingrenzen, Ziel 0,2 mV dahinter
     const m0 = this.margins(v0);
     let lo = 0, mlo = m0;
@@ -599,13 +638,20 @@ export class AufbauScene implements SimScene {
     return s;
   }
 
+  /** Spitzen an Port-Pins und zu hohe Spulenströme merken, die Warnung bleibt kurz stehen */
+  private watch(t: number, v: Array<number | null>, capV: Map<string, number>): void {
+    const mark = (k: string, x: number): void => { const o = this.over.get(k); this.over.set(k, [t, o && t - o[0] < 0.5 * this.clockHz && Math.abs(o[1]) > Math.abs(x) ? o[1] : x]); };
+    for (const m of this.circuit.mcuPins) { const x = v[this.circuit.netOf.get('MCU:' + m)!]; if (x !== null && (x < PIN_VMIN || x > PIN_VMAX)) mark(m, x); }
+    for (const p of this.cfg.bauteile) if (p.typ === 'spule') { const i = Math.abs(capV.get(p.id + '#') ?? 0) / L_SCALE; if (i > spule(p).Imax * 1.02) mark(p.id, i); }
+  }
+
   /** Kondensatoren mit den bis jetzt gültigen Eingaben von `capT` bis `now` fortschreiben */
   private advance(now: number): void {
     const inp = this.capInp;
     let rest = Math.max(0, now - this.capT) / this.clockHz, t = this.capT;
     if (inp) for (let k = 0; rest > 1e-9 && k < 20000; k++) {
-      let s = this.ahead && this.ahead.h <= rest + 1e-9 ? this.ahead : null;
-      this.ahead = null;
+      let s = this.ahead.length && this.ahead[0].h <= rest + 1e-9 ? this.ahead.shift()! : null;
+      if (!s) this.ahead = [];
       if (!s) {
         s = this.capNext(inp, this.capV, this.capNet, rest);
         // eingeschwungen: Rest der Zeit ohne Rechnung überspringen
@@ -618,8 +664,10 @@ export class AufbauScene implements SimScene {
       const parts = Math.min(8, Math.ceil(dv / 0.03));
       for (let i = 1; i < parts; i++) this.record(t + (t1 - t) * i / parts, s.v.map((x, n) => { const y = v0[n]; return x === null || typeof y !== 'number' ? x : y + (x - y) * i / parts; }));
       this.record(t1, s.v);
+      if (this.hasCoil) this.watch(t1, s.v, s.capV);
       this.capV = s.capV; this.capNet = s.v; this.ledOn = s.ledOn; t = t1; rest -= s.h;
       if (rest > 1e-9) for (let i = 0; i < 4 && this.flip555(this.capNet, t); i++) {
+        this.ahead = [];
         inp.extra = this.extras({ v: this.capNet });
         const q = solve(this.circuit, { ...inp, capV: this.capV, dt: 1e-9, lite: true }, this.ledOn);
         this.capNet = q.v; this.ledOn = q.ledOn; this.record(t, q.v);
@@ -628,10 +676,20 @@ export class AufbauScene implements SimScene {
     this.capT = now;
   }
 
-  /** Steigende Flanken an den 74HC595 auswerten; true = Ausgänge geändert */
+  /** Flanken an den Schieberegistern und am MCP3008 auswerten; true = Ausgänge geändert */
   private clockChips(r: SolveResult): boolean {
     let changed = false;
     for (const p of this.cfg.bauteile) {
+      const H = (q: string): boolean => this.hi(r, this.node(p, q));
+      if (p.typ === 'hc165') {
+        let d = 0;
+        for (let i = 0; i < 8; i++) if (H('D' + i)) d |= 1 << i;
+        if (this.h165.get(p.id)!.step(this.powered(r, p) !== null, H('PL'), H('CP') || H('CE'), H('DS'), d)) changed = true;
+      }
+      if (p.typ === 'mcp3008') {
+        const u = (q: string): number => (this.netV(r, this.node(p, q)) ?? 0) - (this.netV(r, this.node(p, 'AGND')) ?? 0);
+        if (this.mcp.get(p.id)!.step(this.mcpOn(r, p) !== null, H('CS'), H('CLK'), H('DIN'), (k) => u('CH' + k), () => u('VREF'), this.edgeAt >= 0 ? this.edgeAt : this.now())) changed = true;
+      }
       if (p.typ !== 'hc595') continue;
       const s = this.sr.get(p.id)!;
       const sh = this.hi(r, this.node(p, 'SHCP')), st = this.hi(r, this.node(p, 'STCP'));
@@ -767,18 +825,36 @@ export class AufbauScene implements SimScene {
         if (this.driven.get(p) !== want) { this.driven.set(p, want); this.io.drive(p, want); }
       }
       if (this.hasCaps) {
+        // Spannungssprung bei einer Spule: wieder mit kleinen Schritten beginnen. Ein großer erster Schritt könnte die Schwingung
+        // überspringen, wenn ganzer und halbe Schritte zufällig dasselbe ergeben.
+        if (this.hasCoil && r.v.some((x, n) => { const y = this.capNet[n]; return x !== null && (typeof y !== 'number' || Math.abs(x - y) > 1e-3); })) this.capH = Math.min(this.capH, COIL_H0);
         // nächsten Schritt vorausrechnen: Er endet an der ersten Schaltschwelle, damit Flanken zeitrichtig kommen
         this.capInp = inp; this.capNet = r.v;
-        const s = this.capNext(inp, this.capV, r.v, CAP_MAX);
-        const still = s.h >= CAP_MAX && s.dv < CAP_STILL;
-        this.ahead = still ? null : s;
-        this.capDue = still ? Infinity : now + Math.max(1, Math.ceil(s.h * this.clockHz));
+        // Mit Spule mehrere Schritte auf einmal: Ein Schwingkreis braucht viele, und dazwischen ändert sich sonst nichts.
+        this.ahead = [];
+        let h = 0, still = false, hint = r.ledOn;
+        for (let k = 0, capV = this.capV, v = r.v; k < (this.hasCoil ? COIL_AHEAD : 1); k++) {
+          this.ledOn = hint;
+          const s = this.capNext(inp, capV, v, CAP_MAX);
+          still = s.h >= CAP_MAX && s.dv < CAP_STILL;
+          if (still) break;
+          this.ahead.push(s); h += s.h;
+          const m0 = this.margins(v);
+          if (this.margins(s.v).some((b, i) => m0[i] < 0 && b > 0)) break;   // Schwelle erreicht
+          capV = s.capV; v = s.v; hint = s.ledOn;
+        }
+        this.ledOn = r.ledOn;
+        this.capDue = this.ahead.length ? now + Math.max(1, Math.ceil(h * this.clockHz)) : Infinity;
         this.setDue();
       }
     } finally { this.busy = false; }
   }
 
   outputEdge(pin: string, level: boolean, cycle: number): void {
+    this.edgeAt = cycle;
+    try { this.edge(pin, level, cycle); } finally { this.edgeAt = -1; }
+  }
+  private edge(pin: string, level: boolean, cycle: number): void {
     this.lv.set(pin, level);
     const ci = this.circuit.mcuPins.indexOf(pin), pc = ci >= 0 ? this.lastCfg[ci] : undefined;
     if (pc && pc.mode === 'af' && pc.od) { this.pwm.delete(pin); this.update(); return; } // I2C-Takt/Daten sind kein PWM (seit 0.18.2)
@@ -958,6 +1034,15 @@ export class AufbauScene implements SimScene {
         if (s.lost >= 0 && now - s.lost < 0.5 * this.clockHz) live.push({ level: 'warnung', text: `${p.id} verliert Schritte: ${Math.round(s.lostF)} Schritte je Sekunde. Aus dem Stand gehen etwa ${ST_FSTART}, mit Beschleunigen etwa ${ST_FMAX}.`, part: p.id, fix: 'Zwischen den Schritten länger warten (mindestens 2 ms) oder langsam anfahren.' });
       }
     }
+    for (const [k, [at, x]] of this.over) if (now - at < 0.5 * this.clockHz) {
+      const p = this.cfg.bauteile.find((q) => q.id === k);
+      if (p) live.push({ level: 'warnung', text: `${k}: Spulenstrom ${(x * 1000).toFixed(0)} mA – erlaubt sind ${Math.round(spule(p).Imax * 1000)} mA.`, part: k, fix: 'Den Strom mit einem Widerstand begrenzen oder eine Spule mit kleinerer Induktivität wählen.' });
+      else live.push({ level: 'warnung', text: `${k}: Spannung ${fmtV(x)} V liegt außerhalb der Grenzen (${fmtV(PIN_VMIN)} V bis ${fmtV(PIN_VMAX)} V) – der Controller kann zerstört werden.`, part: 'Platine', pin: k, fix: 'Bei Abschaltspitzen eine Freilaufdiode einbauen. Beim Schwingkreis die Amplitude verkleinern oder die Schwingung um eine mittlere Spannung legen.' });
+    }
+    if (r) for (const p of this.cfg.bauteile) if (p.typ === 'mcp3008') {
+      const m = this.mcp.get(p.id)!, vdd = this.mcpOn(r, p), max = vdd !== null && vdd >= 4.5 ? MCP_F5 : MCP_FLOW, hz = m.per > 0 ? this.clockHz / m.per : 0;
+      if (vdd !== null && hz > max * 1.01 && now - m.at < 0.5 * this.clockHz) live.push({ level: 'warnung', text: `${p.id}: SPI-Takt ${(hz / 1e6).toFixed(1).replace('.', ',')} MHz ist zu schnell – das Datenblatt garantiert bei ${vdd >= 4.5 ? '5 V' : '2,7 V'} höchstens ${(max / 1e6).toString().replace('.', ',')} MHz.`, part: p.id, fix: 'Im Sketch SPISettings(1000000, MSBFIRST, SPI_MODE0) verwenden.' });
+    }
     for (const [id, [at, , i]] of this.tOver) if (now - at < 0.5 * this.clockHz) live.push({ level: 'warnung', text: `${id}: Kollektorstrom ${(i * 1000).toFixed(0)} mA – der BC547 verträgt höchstens ${T_ICMAX * 1000} mA.`, part: id, fix: 'Verbraucher mit weniger Strom nehmen, für Motoren den Motortreiber DRV8833.' });
     const servo: Record<string, number | null> = {}, buzz: Record<string, number> = {}, relay: Record<string, boolean> = {};
     const chips: Record<string, ChipView> = {};
@@ -982,6 +1067,8 @@ export class AufbauScene implements SimScene {
         relay[p.id] = vs !== null && vm !== null && vp !== null && vs - vm > 1.5 && vp - vm >= 4.5;
       }
       if (p.typ === 'hc595') { const s = this.sr.get(p.id)!; chips[p.id] = { shift: s.shift, out: s.out, on: this.powered(r, p) !== null }; }
+      if (p.typ === 'hc165') chips[p.id] = { on: this.powered(r, p) !== null, inp: this.h165.get(p.id)!.d };
+      if (p.typ === 'mcp3008') chips[p.id] = { on: this.mcpOn(r, p) !== null, ad: this.mcp.get(p.id)!.text(now - 2 * this.clockHz) };
       if (p.typ === 'tlc555') chips[p.id] = { out: this.t555.get(p.id)!.q ? 1 : 0, on: this.powered(r, p, 'VDD') !== null };
       if (p.typ === 'gabel' || p.typ === 'pir' || p.typ === 'ultraschall') chips[p.id] = { on: this.sensorOn(r, p) !== null };
       if (p.typ === 'drv8833') {
