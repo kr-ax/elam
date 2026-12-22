@@ -1,5 +1,5 @@
 # Bilder für das Handbuch (seit 0.18.0): helles Theme, 950 px breit, doppelte Auflösung, orange Nummern.
-# Vorher: node tools/ui-check/gen.ts D && node tools/ui-check/gen-{adc,timing,nav,timer,weather,aufbau,pk,hb}.ts D
+# Vorher: node tools/ui-check/gen.ts D && node tools/ui-check/gen-{adc,timing,nav,timer,weather,aufbau,555,pk,hb}.ts D
 # Aufruf: M0_UI=D python3 tools/ui-check/hb-shots.py ZIELORDNER
 import json, os, sys, tempfile
 from playwright.sync_api import sync_playwright
@@ -198,6 +198,20 @@ with sync_playwright() as P:
     pg.click('#ae-tb .ae-flowbtn'); state(pg, AU['snaps']['bright']); pg.wait_for_timeout(300)
     shot(pg, 'abb58_stromfluss', [], clip=clipu(pg, '#stage-box'))
 
+    # Messspitze am Kondensator und Kurve in Signale (seit 0.22.0): Beispiel aufbau-555
+    N5 = J('aufbau-555.json'); s5 = N5['snap']; s5['state'] = 'running'
+    pg = aufbau(N5, 'aufbau.elam', s5); s5['scene']['trace'] = []
+    k = next(i for i, w in enumerate(N5['list'][0]['config']['draehte']) if w['to'] == 'C1:1')
+    pg.evaluate("""i => { const e = document.querySelector(`#stage polyline[data-w="${i}"]`), q = e.getPointAtLength(e.getTotalLength() * 0.07), m = e.getScreenCTM();
+      e.dispatchEvent(new MouseEvent('contextmenu', {clientX: q.x * m.a + m.e, clientY: q.y * m.d + m.f, button: 2, bubbles: true, cancelable: true})); }""", k)
+    state(pg, s5, 'aufbau.elf'); pg.wait_for_timeout(200)
+    st = bb(pg, '#stage')
+    shot(pg, 'neu_messspitze', [], clip={'x': st['x'] + st['width'] * 0.55, 'y': st['y'] + st['height'] * 0.265, 'width': st['width'] * 0.45, 'height': st['height'] * 0.445}, move=False)
+    pg.click('#nav-timing'); pg.wait_for_timeout(100); state(pg, s5, 'aufbau.elf'); pg.select_option('#t-win', '5'); pg.wait_for_timeout(200)
+    lab = lambda x: pbx(pg, pg.locator('svg.timing text.tl', has_text=x).first)
+    shot(pg, 'neu_kurve', [(lab('IC1'), 1, 'r'), (lab('Spitze 1'), 2, 'r')],
+        clip={'x': 0, 'y': 0, 'width': 1100, 'height': bb(pg, 'svg.timing')['y'] + bb(pg, 'svg.timing')['height'] + 50})
+
     # Menüleiste beim Bearbeiten (mit Warndreieck)
     pg = aufbau(PK, 'fehler.elam', edit=True, w=1100)
     pg.click('#ae-tb button[data-tip^="Bauteilbibliothek"]'); pg.wait_for_timeout(150)
@@ -235,6 +249,13 @@ with sync_playwright() as P:
     shot(pg, 'abb56_bearbeiten', [(bb(pg, '#ae-lib'), 1, 'in'), (bb(pg, '#ae-tb'), 2, 'tr'), (bb(pg, '#stage [data-pin="CN10-28"]'), 3, 'l'),
         (bb(pg, '#ae-ftb'), 4, 'r'), (bb(pg, '#scene-ui details.ae-pk'), 5, 'l')],   # seit 0.20.0 ohne Statuszeile
         clip=clipu(pg, '#ae-tb', '#stage-box', '#scene-ui', extra=40))
+
+    # ganze Bibliothek (seit 0.22.0): Leiste verbreitert, damit alle Bauteile ohne Rollen auf ein Bild passen
+    pg = aufbau(AU, 'aufbau.elam', AU['snaps']['idle'], edit=True, w=1250, h=1200)
+    pg.evaluate("""() => { const l = document.getElementById('ae-lib'); Object.assign(l.style, { width: '700px', maxHeight: 'none', overflow: 'visible' });
+      l.querySelectorAll('.ae-tiles').forEach((t) => { t.style.gridTemplateColumns = 'repeat(8, minmax(0, 1fr))'; }); }"""); pg.wait_for_timeout(200)
+    print('   Bauteile in der Bibliothek:', pg.locator('#ae-lib .ae-tile').count())
+    l = bb(pg, '#ae-lib'); shot(pg, 'neu_bibliothek', [], clip={'x': l['x'] - 4, 'y': l['y'] - 4, 'width': l['width'] + 8, 'height': l['height'] + 8})
 
     # Werkzeugleiste am Bauteil + Eigenschaften
     pg = aufbau(AU, 'aufbau.elam', AU['snaps']['idle'], edit=True, w=1250)

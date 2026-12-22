@@ -55,6 +55,7 @@ void loop() {
     funktion: ['Jede Farbe ist eine eigene LED. Mit PWM (analogWrite) stellt man die Helligkeit jeder Farbe ein; das Auge mischt die Farben: rot + grün = gelb, alle drei = weiß.'],
     anschluss: ['R, G, B je über einen Vorwiderstand an einen PWM-fähigen Pin (D3, D5, D6, D9, D10, D11), K an GND.'],
     elam: ['Die LED leuchtet in der gemischten Farbe; die Helligkeit folgt dem Tastgrad der PWM.', 'Fehlende Vorwiderstände meldet die Prüfung des Aufbaus.'],
+    besonderheiten: ['Jede Farbe braucht einen eigenen Timer-Kanal. Nicht zusammen für PWM verwenden: D3 und D10, D7 und D11, D6 und D9. Sie teilen sich je einen Kanal, ihre Helligkeit lässt sich nicht getrennt einstellen.'],
     code: `const uint32_t ROT = D3;        // je über einen Vorwiderstand an PWM-Pins
 const uint32_t GRUEN = D5;
 const uint32_t BLAU = D6;
