@@ -1267,8 +1267,8 @@ ${CONSOLE_JS}
   const stTool = (t) => $('st-page').classList.toggle('ard', t === 'ard');
   if ((vscode.getState() || {}).tool === 'ard') { $('st-tool-ard').checked = true; stTool('ard'); }
   for (const id of ['st-tool-pio', 'st-tool-ard']) $(id).addEventListener('change', () => { const t = id === 'st-tool-ard' ? 'ard' : 'pio'; stTool(t); saveState({ tool: t }); });
-  // Seit 0.24.0: „Los geht’s“ öffnet Elams Sprechblase mit den drei Schritten; Ampel, Wassertank, Schranke und
-  // Versuchsaufbau öffnen sich direkt. Versuchsaufbau = zuletzt benutzter, sonst der erste, sonst ein neuer.
+  // Seit 0.24.0: „Los geht’s“ öffnet Elams Sprechblase mit den drei Schritten; die Tafeln öffnen die Ampel
+  // bzw. den Versuchsaufbau. Versuchsaufbau = zuletzt benutzter, sonst der erste, sonst ein neuer.
   function stBub(on) { $('st-bub').hidden = !on; $('st-go').setAttribute('aria-expanded', on ? 'true' : 'false'); }
   $('st-go').onclick = () => stBub($('st-bub').hidden);
   $('st-page').addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('st-bub').hidden) { e.preventDefault(); stBub(false); $('st-go').focus(); } });

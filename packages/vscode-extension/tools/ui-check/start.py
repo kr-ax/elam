@@ -3,8 +3,8 @@
 # Seit 0.15.2: aufklappbarer Kasten „So läuft dein Sketch gut im Simulator“ (st-tips); seit 0.18.0 Strukturkarte (.stmap) statt „Was du hier findest“.
 # Seit 0.19.1: Startseite entlastet – keine Strukturkarte, keine Gruppen-Chips, kein „Los geht’s“, je drei Schritte, Tipps
 # „Tipps für den Simulator“, keine Firmware-Zeile auf der Startseite.
-# Seit 0.24.0: Elam in der Werkstatt – „Los geht’s“ öffnet die Sprechblase mit den drei Schritten; Ampel, Wassertank, Schranke
-# und Versuchsaufbau öffnen sich direkt. Tipps stehen im Handbuch.
+# Seit 0.24.0: Elam in der Werkstatt – „Los geht’s“ öffnet die Sprechblase mit den drei Schritten; die Tafeln
+# (Ampel, LED-Matrix) öffnen die Ampel bzw. den zuletzt benutzten Versuchsaufbau. Tipps stehen im Handbuch.
 # Aufruf: node tools/ui-check/gen.ts /tmp/m0-ui && node tools/ui-check/gen-aufbau.ts /tmp/m0-ui && M0_UI=/tmp/m0-ui python3 tools/ui-check/start.py
 import os, json, tempfile
 VER = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'package.json')))['version']
@@ -46,8 +46,8 @@ with sync_playwright() as p:
             check(pg.locator('#tab-start svg.elam .ep').count() == 48, 'nicht 48 Pins')
             ew = pg.eval_on_selector('#tab-start svg.elam', 'e => e.getBoundingClientRect().width')
             check(ew > 150, 'Elam zu klein: %r' % ew)
-            # Werkstatt: vier Teile zum Anklicken, nichts Erklärendes, Schritte erst nach „Los geht’s“
-            check(pg.locator('#tab-start .stthing').all_inner_texts() == ['Ampel', 'Wassertank', 'Schranke', 'Versuchsaufbau'], 'Teile der Werkstatt: %r' % pg.locator('#tab-start .stthing').all_inner_texts())
+            # Werkstatt: zwei Tafeln ohne Beschriftung, nichts Erklärendes, Schritte erst nach „Los geht’s“
+            check(pg.eval_on_selector_all('#tab-start .stthing', 'e => e.map(x => x.getAttribute("aria-label") + "|" + x.textContent.trim())') == ['Ampel|', 'Versuchsaufbau|'], 'Tafeln der Startseite')
             check(pg.locator('.sttips, .stfold, .stmap, #tab-start .sub, #tab-start h4').count() == 0, 'alte Texte der Startseite noch da')
             check(not pg.is_visible('#sim-det'), '„Details“ auf der Startseite sichtbar')
             check(pg.locator('ol.tl-pio > li').count() == 3 and pg.locator('ol.tl-ard > li').count() == 3, 'nicht je drei Schritte')
@@ -55,8 +55,8 @@ with sync_playwright() as p:
             check(not pg.is_visible('#st-bub') and pg.get_attribute('#st-go', 'aria-expanded') == 'false', 'Schritte anfangs sichtbar')
             geo = pg.evaluate('() => [...document.querySelectorAll(".stthing > svg, svg.elam")].map(e => { const r = e.getBoundingClientRect(); return [r.width / e.viewBox.baseVal.width, r.left, r.right]; })')
             if w == 1100:
-                th = [g[0] for i, g in enumerate(geo) if i != 2]
-                check(max(th) / min(th) < 1.02, 'Teile nicht im selben Maßstab: %r' % th)
+                th = [g[0] for i, g in enumerate(geo) if i != 1]
+                check(max(th) / min(th) < 1.02, 'Tafeln nicht gleich groß: %r' % th)
                 check(pg.evaluate('() => document.documentElement.scrollHeight <= innerHeight'), 'Startseite scrollt senkrecht')
             check(min(g[1] for g in geo) >= 188 and max(g[2] for g in geo) <= w, 'Szene ragt hinaus: %r' % geo)
             pg.screenshot(path=os.path.join(OUT, f'start_{theme}_{w}.png'), full_page=True)
@@ -88,10 +88,8 @@ with sync_playwright() as p:
             pg.click('#st-go'); pg.keyboard.press('Escape'); pg.wait_for_timeout(40)
             check(not pg.is_visible('#st-bub'), 'Esc schließt die Schritte nicht')
             # Klick (und Tastatur) auf ein Teil öffnet die Lernsituation
-            for go, name in [('ampel', 'Ampel'), ('wassertank', 'Wassertank mit Füllstandssensor (ADC)'), ('servo-schranke', 'Schranke mit Servo (PWM)')]:
-                if go == 'ampel': pg.focus('[data-go=ampel]'); pg.keyboard.press('Enter')
-                else: pg.click(f'[data-go={go}]')
-                pg.wait_for_timeout(80)
+            for go, name in [('ampel', 'Ampel')]:
+                pg.focus(f'[data-go={go}]'); pg.keyboard.press('Enter'); pg.wait_for_timeout(80)
                 check(pg.is_visible('#view-parts') and pg.input_value('#scenario') == go and pg.inner_text('#nav-ls-name') == name, f'{theme}/{w}: Klick auf {go}')
                 pg.click('#nav-start'); pg.wait_for_timeout(40)
             # Versuchsaufbau: ohne Aufbau „neu“, sonst der zuletzt benutzte

@@ -85,13 +85,13 @@ export const ELAM_CSS = `
   svg .eh-grip { fill: #d99a2b; }
   svg .eh-pin { fill: #d99a2b; }
   /* ---- Startseite (seit 0.24.0): Elam in der Werkstatt ---- */
-  .startpage { --o: #475569; --box: #2b3340; --glass: #1b2433; --lab: #b9c6da; --ttl: #f4f7fc; --fl1: #2d3b52; --fl2: #222b3a; --fll: #3b4c68; --sw: #141b28; --swl: #3b4c68; --swon: #3a4a66; --swt: #aab7cb; --swton: #fff;
-    --bub: #f4f7fc; --bubt: #1d2736; --arm: #f1f5f9;
+  .startpage { --ttl: #f4f7fc; --fl1: #2d3b52; --fl2: #222b3a; --fll: #3b4c68; --sw: #141b28; --swl: #3b4c68; --swon: #3a4a66; --swt: #aab7cb; --swton: #fff;
+    --bub: #f4f7fc; --bubt: #1d2736;
     container-type: inline-size; position: relative; isolation: isolate; overflow: hidden; box-sizing: border-box; padding: 26px 18px 34px;
     flex: 1 0 auto; display: flex; flex-direction: column; align-items: center;
     background: radial-gradient(75% 75% at 50% 42%, #27364f 0, #1f2838 60%, #1b1f28 100%); color: var(--ttl); }
-  body.vscode-light .startpage, body.vscode-high-contrast-light .startpage { --o: #64748b; --glass: #fff; --lab: #42526b; --ttl: #1d2736; --fl1: #d3dfee; --fl2: #e3ebf5; --fll: #b4c5da; --sw: #fff; --swl: #b9c7d9; --swon: #dbe7f7; --swt: #4b5b73; --swton: #14233a;
-    --bub: #fff; --arm: #fff; background: radial-gradient(75% 75% at 50% 42%, #fff 0, #eef4fc 60%, #e2ebf7 100%); }
+  body.vscode-light .startpage, body.vscode-high-contrast-light .startpage { --ttl: #1d2736; --fl1: #d3dfee; --fl2: #e3ebf5; --fll: #b4c5da; --sw: #fff; --swl: #b9c7d9; --swon: #dbe7f7; --swt: #4b5b73; --swton: #14233a;
+    --bub: #fff; background: radial-gradient(75% 75% at 50% 42%, #fff 0, #eef4fc 60%, #e2ebf7 100%); }
   /* Die Werkstatt füllt den ganzen Bereich; der Urheberhinweis steht auf ihrem Boden */
   body:has(#main.on-start) { padding-bottom: 0; display: flex; flex-direction: column; }
   body:has(#main.on-start) .shell { flex: 1 0 auto; align-items: stretch; } body:has(#main.on-start) nav.side { min-height: 0; }
@@ -109,23 +109,20 @@ export const ELAM_CSS = `
   .toolsw > input:focus-visible + label { outline: 2px solid var(--vscode-focusBorder, #4aa3ff); outline-offset: 1px; }
   .toolsw .tico { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; font-weight: 700; color: #fff; }
   .toolsw .tico.pio { background: #f5822a; } .toolsw .tico.ard { background: #00979d; font-size: 14px; }
-  /* Szene: Breiten im Verhältnis der Zeichnungen, damit alle denselben Maßstab haben */
-  .stscene { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 1.2%; width: 100%; margin-top: auto; padding-top: 22px;
-    max-width: clamp(560px, calc((100vh - 372px) * 2.72), 1500px); }
-  .stscene::before { content: ''; flex: 34 1 0; }   /* Ausgleich, damit Elam mittig unter der Überschrift steht */
+  /* Szene: Elam zwischen zwei gleich großen Tafeln */
+  .stscene { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 7%; width: 100%; margin-top: auto; padding-top: 22px;
+    max-width: clamp(420px, calc((100vh - 372px) * 2.05), 1120px); }
   .stscene > * { min-width: 0; box-sizing: border-box; }
   .stscene svg { display: block; width: 100%; height: auto; overflow: visible; }
-  .stthing { display: flex; flex-direction: column; background: none; border: 0; padding: 0; color: var(--lab); border-radius: 12px; cursor: pointer; font: inherit; }
-  .startpage .stthing:hover { background: none; color: var(--ttl); }
-  .stthing > span { height: 34px; line-height: 34px; font-size: 15px; font-weight: 600; white-space: nowrap; align-self: center; }
+  .stthing { flex: 128 1 0; background: none; border: 0; padding: 0 0 26px; border-radius: 12px; cursor: pointer; }
+  .startpage .stthing:hover { background: none; }
   .stthing > svg { transition: transform .16s ease-out; transform-origin: 50% 100%; }
   .stthing:hover > svg, .stthing:focus-visible > svg { transform: scale(1.05); }
   @media (prefers-reduced-motion: reduce) { .stthing > svg { transition: none; } }
-  .stthing.t-ampel { flex: 130 1 0; } .stthing.t-tank { flex: 190 1 0; } .stthing.t-schranke { flex: 190 1 0; } .stthing.t-matrix { flex: 160 1 0; }
-  .stelam { position: relative; flex: 393 1 0; padding-bottom: 26px; }
+  .stelam { position: relative; left: 1.2%; flex: 393 1 0; padding-bottom: 26px; }
   .stfloor { position: absolute; z-index: -1; left: 50%; bottom: -1400px; width: 3200px; height: calc(1400px + 26px + 17cqw); max-height: 1520px; margin-left: -1600px; border-radius: 50% 50% 0 0 / 70px 70px 0 0;
     background: linear-gradient(var(--fl1) 0, var(--fl2) 190px); border-top: 2px solid var(--fll); }
-  .startpage .s-o { stroke: var(--o); } .startpage .f-o { fill: var(--o); } .startpage .f-box { fill: var(--box); } .startpage .f-glass { fill: var(--glass); } .startpage .f-arm { fill: var(--arm); }
+  .startpage .ston { fill: #5eead4; } .startpage .stoff { fill: #3d4860; }
   /* Sprechblase mit den drei Schritten: rechts oben neben dem Kopf, über der zeigenden Hand; schmal über Elam */
   .stbub { position: absolute; z-index: 2; left: 86%; bottom: 84%; width: max-content; max-width: min(340px, 34cqw); box-sizing: border-box; padding: 12px 18px 12px 12px; border-radius: 16px;
     background: var(--bub); color: var(--bubt); font-size: 14.5px; line-height: 1.45; box-shadow: 0 8px 26px rgba(0,0,0,.28); }
@@ -134,13 +131,9 @@ export const ELAM_CSS = `
   .startpage:not(.ard) .tl-ard, .startpage.ard .tl-pio { display: none; }
   @container (max-width: 640px) {
     .startpage h3 { font-size: 26px; }
-    .stscene { flex-wrap: wrap; max-width: 430px; gap: 0 7%; margin-top: 0; }
-    .stscene::before { display: none; }
-    .stelam { order: -1; flex: 0 0 100%; padding: 0 16% 18px; }
-    .stthing.t-ampel, .stthing.t-tank, .stthing.t-schranke, .stthing.t-matrix { flex: 0 0 auto; }
-    .stthing.t-ampel { width: 24%; margin-right: 11%; } .stthing.t-tank { width: 35%; } .stthing.t-schranke { width: 35%; } .stthing.t-matrix { width: 29.5%; margin-left: 5%; }
-    .stfloor { height: calc(1400px + 18px + 9cqw); }
-    .stbub { position: relative; left: auto; bottom: auto; width: auto; max-width: none; margin: 0 -20% 22px; }
+    .stscene { gap: 3%; margin-top: 0; }
+    .stfloor { height: calc(1400px + 26px + 11cqw); }
+    .stbub { position: relative; left: auto; bottom: auto; width: auto; max-width: none; margin: 0 -40% 22px; }
     .stbub::before { left: 50%; margin-left: -9px; }
   }
   .kbd { font-family: var(--vscode-editor-font-family, monospace); font-size: .85em; padding: 0 5px; border-radius: 4px;
@@ -149,27 +142,17 @@ export const ELAM_CSS = `
   .fwsrc.pio { background: #f5822a; } .fwsrc.ard { background: #00979d; } .fwsrc.sol { background: #6b5bd2; } .fwsrc.own { background: #6b7487; }
 `;
 
-// Werkstatt (seit 0.24.0, Entwurf 3 vom Nutzer freigegeben 22.12.2026): Ampel, Wassertank, Schranke und LED-Matrix
-// im selben Maßstab; Unterkante der Zeichnungen gemeinsam bei y = 655. Farben, die im hellen Design wechseln, als Klassen.
+// Werkstatt (seit 0.24.0): Elam zwischen zwei Tafeln ohne Beschriftung, die wie er gebaut sind (Gehäuse, goldene Beine,
+// Farbe des Lächelns): links die Ampel, rechts die LED-Matrix für den Versuchsaufbau (Wunsch Nutzer 22.12.2026).
 const shade = (x: number, y: number, r: number): string => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${(r * 0.13).toFixed(1)}" fill="#0b0f16" opacity=".28"/>`;
-const T_AMPEL = `<svg viewBox="55 345 130 310" aria-hidden="true"><defs><radialGradient id="st-gl"><stop offset=".45" stop-color="#34d399" stop-opacity=".6"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></radialGradient></defs>`
-  + shade(120, 640, 60) + `<rect class="f-o" x="114" y="520" width="12" height="118" rx="5"/><rect class="f-box s-o" x="82" y="350" width="76" height="184" rx="22" stroke-width="5"/>`
-  + `<circle cx="120" cy="388" r="20" fill="#5a2a30"/><circle cx="120" cy="442" r="20" fill="#574a22"/><circle cx="120" cy="496" r="44" fill="url(#st-gl)"/><circle cx="120" cy="496" r="20" fill="#34d399"/></svg>`;
-const T_TANK = `<svg viewBox="222 430 190 225" aria-hidden="true">` + shade(305, 642, 72)
-  + `<path class="f-glass s-o" d="M247,476 V620 Q247,638 265,638 H345 Q363,638 363,620 V476" stroke-width="6" stroke-linecap="round"/>`
-  + `<path d="M251,548 q18,-12 36,0 t36,0 t36,0 V618 Q359,634 343,634 H267 Q251,634 251,618 Z" fill="#3b9bff"/>`
-  + `<path class="s-o" d="M325,440 H393 V640" fill="none" stroke-width="11" stroke-linejoin="round"/><path class="s-o" d="M325,436 v24" stroke-width="11"/>`
-  + `<path d="M325,470 v68" stroke="#7cc0ff" stroke-width="6" stroke-linecap="round"/><circle cx="279" cy="590" r="6" fill="#8ccaff"/><circle cx="299" cy="608" r="4" fill="#8ccaff"/></svg>`;
-const T_SCHRANKE = `<svg viewBox="730 405 190 250" aria-hidden="true">` + shade(806, 642, 70)
-  + `<rect x="780" y="560" width="52" height="80" rx="10" fill="#3a7be0" stroke="#24509b" stroke-width="4"/><g transform="rotate(-58 806 566)"><rect class="f-arm s-o" x="788" y="556" width="198" height="19" rx="9.5" stroke-width="1"/>`
-  + [0, 1, 2, 3].map((i) => `<rect x="${828 + i * 42}" y="556" width="22" height="19" fill="#ef4444"/>`).join('') + `</g><circle class="s-o" cx="806" cy="566" r="15" fill="#e2e8f0" stroke-width="4"/></svg>`;
+const panel = (inner: string): string => `<svg viewBox="0 0 128 172" aria-hidden="true">` + shade(64, 163, 56)
+  + `<path d="M40 124 V160 M88 124 V160" stroke="#d99a2b" stroke-width="7" stroke-linecap="round"/><rect class="ebody" x="3" y="3" width="122" height="122" rx="10"/>` + inner + `</svg>`;
+const T_AMPEL = panel([29, 64, 99].map((y, i) => `<circle class="${i === 2 ? 'ston' : 'stoff'}" cx="64" cy="${y}" r="13"/>`).join(''));
 const HERZ = [0, 0x66, 0xff, 0xff, 0x7e, 0x3c, 0x18, 0];
-const T_MATRIX = `<svg viewBox="905 465 160 190" aria-hidden="true">` + shade(985, 642, 72)
-  + `<rect x="917" y="470" width="136" height="136" rx="14" fill="#1d4fa8"/><rect x="925" y="478" width="120" height="120" rx="8" fill="#14171d"/><path d="M951,606 v32 M1019,606 v32" stroke="#d99a2b" stroke-width="9" stroke-linecap="round"/>`
-  + HERZ.map((z, r) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => `<circle cx="${936 + k * 14}" cy="${489 + r * 14}" r="5.2" fill="${z >> (7 - k) & 1 ? '#ff5148' : '#2b3038'}"/>`).join('')).join('') + `</svg>`;
+const T_MATRIX = panel(HERZ.map((z, r) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => `<circle class="${z >> (7 - k) & 1 ? 'ston' : 'stoff'}" cx="${18.5 + k * 13}" cy="${18.5 + r * 13}" r="4.8"/>`).join('')).join(''));
 /** Elam ohne Leerraum am Rand, gleicher Maßstab wie die anderen Teile */
 const ELAM_START = ELAM_SVG.replace('viewBox="0 0 300 285"', 'viewBox="12 15 280 266"').replace('>', `>` + shade(146, 274, 78));
-const thing = (cls: string, go: string, label: string, svg: string): string => `<button type="button" class="stthing ${cls}" data-go="${go}">${svg}<span>${label}</span></button>`;
+const thing = (go: string, label: string, svg: string): string => `<button type="button" class="stthing" data-go="${go}" title="${label}" aria-label="${label}">${svg}</button>`;
 
 export const START_HTML = `<section id="tab-start" hidden>
 <div class="startpage" id="st-page">
@@ -180,8 +163,7 @@ export const START_HTML = `<section id="tab-start" hidden>
   </div>
   <button type="button" id="st-go" aria-expanded="false" aria-controls="st-bub">Los geht’s</button>
   <div class="stscene">
-    ${thing('t-ampel', 'ampel', 'Ampel', T_AMPEL)}
-    ${thing('t-tank', 'wassertank', 'Wassertank', T_TANK)}
+    ${thing('ampel', 'Ampel', T_AMPEL)}
     <div class="stelam"><div class="stfloor"></div>
       <div class="stbub" id="st-bub" role="status" hidden>
         <ol class="tl-pio">
@@ -196,8 +178,7 @@ export const START_HTML = `<section id="tab-start" hidden>
         </ol>
       </div>
       ${ELAM_START}</div>
-    ${thing('t-schranke', 'servo-schranke', 'Schranke', T_SCHRANKE)}
-    ${thing('t-matrix', 'aufbau', 'Versuchsaufbau', T_MATRIX)}
+    ${thing('aufbau', 'Versuchsaufbau', T_MATRIX)}
   </div>
 </div>
 </section>`;
