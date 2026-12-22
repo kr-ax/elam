@@ -124,12 +124,12 @@ export const ELAM_CSS = `
     background: linear-gradient(var(--fl1) 0, var(--fl2) 190px); border-top: 2px solid var(--fll); }
   .startpage .ston { fill: #5eead4; } .startpage .stoff { fill: #3d4860; }
   /* Sprechblase mit den drei Schritten: rechts oben neben dem Kopf, über der zeigenden Hand; schmal über Elam */
-  .stbub { position: absolute; z-index: 2; left: 86%; bottom: 84%; width: max-content; max-width: min(340px, 34cqw); box-sizing: border-box; padding: 12px 18px 12px 12px; border-radius: 16px;
+  .stbub { position: absolute; z-index: 2; left: 86%; bottom: 84%; width: max-content; max-width: min(340px, 29cqw); box-sizing: border-box; padding: 12px 18px 12px 12px; border-radius: 16px;
     background: var(--bub); color: var(--bubt); font-size: 14.5px; line-height: 1.45; box-shadow: 0 8px 26px rgba(0,0,0,.28); }
   .stbub::before { content: ''; position: absolute; left: 14px; bottom: -13px; border: 9px solid transparent; border-top: 14px solid var(--bub); border-bottom: 0; }
   .stbub ol { margin: 0; padding-left: 24px; } .stbub li + li { margin-top: 5px; }
   .startpage:not(.ard) .tl-ard, .startpage.ard .tl-pio { display: none; }
-  @container (max-width: 640px) {
+  @container (max-width: 760px) {
     .startpage h3 { font-size: 26px; }
     .stscene { gap: 3%; margin-top: 0; }
     .stfloor { height: calc(1400px + 26px + 11cqw); }
