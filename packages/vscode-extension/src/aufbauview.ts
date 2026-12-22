@@ -86,6 +86,12 @@ export const AUFBAU_CSS = String.raw`
   #ae-ctx input.ae-name { width: 14em; }
   #ae-ctx .ae-ci.ae-danger { color: #f87171; }
   #ae-ctx .ae-cn { padding: 3px 12px; opacity: .85; }
+  #ae-hex { position: fixed; z-index: 45; padding: 0 10px 8px; border-radius: 8px; background: var(--vscode-menu-background, #252a36); color: var(--vscode-menu-foreground, #e5e7eb); border: 1px solid var(--vscode-menu-border, #454c5c); box-shadow: 0 6px 22px rgba(0,0,0,.45); font-size: 13px; }
+  #ae-hex .ae-hh { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; font-weight: 600; cursor: move; touch-action: none; }
+  #ae-hex button { padding: 1px 7px; }
+  #ae-hex table { border-collapse: collapse; font: 12px var(--vscode-editor-font-family, Consolas), 'DejaVu Sans Mono', monospace; }
+  #ae-hex td, #ae-hex th { padding: 1px 3px; font-weight: 400; } #ae-hex th { padding-right: 8px; opacity: .7; }
+  #ae-hex .ae-hf { opacity: .4; } #ae-hex .ae-hm { background: #b45309; color: #fff; }
   #info details + details { margin-top: 8px; }
   #ae-lib h4 { margin: 8px 0 4px; font-size: .8em; letter-spacing: .5px; opacity: .85; color: var(--ae-libt); }
   #ae-lib .ae-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
@@ -150,8 +156,8 @@ export const AUFBAU_JS = String.raw`
   const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, autoFit: false, stageInit: false, b1Held: false, b1Up: null, probes: {} };
   try { const st0 = vscode.getState() || {}; AE.flow = !!st0.aeFlow; if (st0.aeZoom2) AE.zoom = Math.max(0.2, Math.min(4, Number(st0.aeZoom2) || 0)); if (st0.aeLib === false) AE.libOpen = false; } catch (x) {}
   const AE_HI = '#f97316', AE_LO = '#3b82f6', AE_MID = '#a855f7', AE_OFF = '#6b7280', AE_SHORT = '#ef4444';
-  const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', pcf8574: 'IC', tlc555: 'IC', kondensator: 'C', dip8: 'S', endschalter: 'ES', gabel: 'GL', pir: 'BM', drehgeber: 'DG', ultraschall: 'US', lcd1602: 'LCD', bc547: 'T', diode: 'D', motor: 'M', drv8833: 'IC', schrittmotor: 'SM', lm75: 'TS', bh1750: 'LS' };
-  const AE_DEFAULT = { widerstand: { ohm: 220 }, led: { farbe: 'rot' }, poti: { ohm: 10000, start: 50 }, verteiler: { laenge: 600 }, ldr: { hell: 50 }, tmp36: { temperatur: 20 }, siebenseg: { farbe: 'rot', gemeinsam: 'kathode' }, lcd1602: { adresse: '0x27' }, kondensator: { uf: 10 }, pir: { halte: 3 }, ultraschall: { abstand: 20 }, lm75: { temperatur: 20, adresse: '0x48' }, bh1750: { lux: 300 } };
+  const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', pcf8574: 'IC', tlc555: 'IC', kondensator: 'C', dip8: 'S', endschalter: 'ES', gabel: 'GL', pir: 'BM', drehgeber: 'DG', ultraschall: 'US', lcd1602: 'LCD', bc547: 'T', diode: 'D', motor: 'M', drv8833: 'IC', schrittmotor: 'SM', lm75: 'TS', bh1750: 'LS', ds3231: 'RTC', at24c02: 'IC' };
+  const AE_DEFAULT = { widerstand: { ohm: 220 }, led: { farbe: 'rot' }, poti: { ohm: 10000, start: 50 }, verteiler: { laenge: 600 }, ldr: { hell: 50 }, tmp36: { temperatur: 20 }, siebenseg: { farbe: 'rot', gemeinsam: 'kathode' }, lcd1602: { adresse: '0x27' }, kondensator: { uf: 10 }, pir: { halte: 3 }, ultraschall: { abstand: 20 }, lm75: { temperatur: 20, adresse: '0x48' }, bh1750: { lux: 300 }, ds3231: { startzeit: 'pc' } };
   const AE_MODE = { input: 'Eingang', output: 'Ausgang', af: 'Alternativfunktion', analog: 'Analog' };
   function aeNum(x, d) { const n = Number(x); return isFinite(n) ? n : d; }
   const AE_NET_WORD = { high: 'HIGH', low: 'LOW', mid: 'Zwischenpegel', kurz: 'Kurzschluss!', offen: 'offen (kein fester Pegel)' };
@@ -244,9 +250,10 @@ export const AUFBAU_JS = String.raw`
     });
     // Kontextmenü schließen
     document.addEventListener('pointerdown', (e) => { const m = $('ae-ctx'); if (m && !m.contains(e.target)) aeCloseCtx(); }, true);
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('ae-ctx')) { aeCloseCtx(); e.stopPropagation(); } }, true);
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ($('ae-ctx') || $('ae-hex'))) { if ($('ae-ctx')) aeCloseCtx(); else hexClose(); e.stopPropagation(); } }, true);
     window.addEventListener('resize', () => { aeCloseCtx(); if (active()) aeApplyZoom(); });
   }
+  function hexClose() { AE.hex = null; const d = $('ae-hex'); if (d) d.remove(); }
   function aeCloseCtx() { AE.ctx = null; const m = $('ae-ctx'); if (m) m.remove(); }
   // Zoom (seit 0.17.6 fester Maßstab): 100 % = 1 Zeichenpunkt je Bildschirmpunkt. Die Zeichenfläche füllt immer das ganze
   // Fenster; beim Herauszoomen wächst sie (mehr Platz zum Platzieren), Platine, Bauteile und Drähte werden kleiner.
@@ -355,7 +362,7 @@ export const AUFBAU_JS = String.raw`
         lt.setAttribute('class', 'ae-lab'); lt.setAttribute('data-id', p.id); P.lab = lt;
         lt.addEventListener('pointerdown', (e) => labelDrag(e, p.id, lt));
       }
-      if (p.typ === 'ldr' || p.typ === 'bh1750' || p.typ === 'tmp36' || p.typ === 'lm75' || p.typ === 'gabel' || p.typ === 'pir' || p.typ === 'ultraschall') P.valT = text(labelG, p.box[2] + 6, (p.box[1] + p.box[3]) / 2 + 4, '', 10.5, '#fde68a', 600, 'start');
+      if (p.typ === 'ldr' || p.typ === 'bh1750' || p.typ === 'ds3231' || p.typ === 'at24c02' || p.typ === 'tmp36' || p.typ === 'lm75' || p.typ === 'gabel' || p.typ === 'pir' || p.typ === 'ultraschall') P.valT = text(labelG, p.box[2] + 6, (p.box[1] + p.box[3]) / 2 + 4, '', 10.5, '#fde68a', 600, 'start');
       else if (p.typ === 'drv8833' || p.typ === 'schrittmotor' || p.typ === 'hc595' || p.typ === 'pcf8574' || p.typ === 'tlc555' || p.typ === 'summer' || p.typ === 'lcd1602') P.valT = text(labelG, p.lx, p.box[3] + 16, '', 10, '#fde68a', 600);
       if (P.valT) P.valT.setAttribute('class', 'ae-valt');
       const tip = (t) => { el('title', {}, pg).textContent = t; };
@@ -1016,6 +1023,13 @@ export const AUFBAU_JS = String.raw`
         const s = ctxField(m, 'I2C-Adresse', selectEl([0, 1, 2, 3, 4, 5, 6, 7].map((k) => ['0x4' + (8 + k).toString(16).toUpperCase(), '0x4' + (8 + k).toString(16).toUpperCase() + ' (A2 A1 A0 = ' + k.toString(2).padStart(3, '0') + ')']), String(e.adresse || '0x48'))); s.onchange = () => set('adresse', s.value);
       }
       if (p.typ === 'bh1750') { const n = ctxField(m, 'Helligkeit am Start lx', inputEl('number', aeNum(e.lux, 300))); n.min = 0; n.max = 100000; n.onchange = () => set('lux', Math.max(0, Math.min(100000, Number(n.value) || 0))); }
+      if (p.typ === 'ds3231') {
+        const v = String(e.startzeit || 'pc'), fest = /^\d/.test(v);
+        const s = ctxField(m, 'Startzeit', selectEl([['pc', 'PC-Zeit'], ['fest', 'feste Zeit'], ['ungestellt', 'nicht gestellt']], fest ? 'fest' : v));
+        s.onchange = () => { set('startzeit', s.value === 'fest' ? new Date().getFullYear() + '-01-01T08:00:00' : s.value); openCtx(); };
+        if (fest) { const d = inputEl('datetime-local', v); d.step = 1; d.min = '2000-01-01T00:00:00'; d.max = '2099-12-31T23:59:59'; ctxField(m, 'Zeit', d); d.onchange = () => { if (d.value && d.checkValidity()) set('startzeit', d.value); else d.value = v; }; }
+        const n = ctxField(m, 'Temperatur °C', inputEl('number', aeNum(e.temperatur, 20))); n.min = -40; n.max = 85; n.step = 0.25; n.onchange = () => set('temperatur', Math.max(-40, Math.min(85, Number(n.value) || 0)));
+      }
       if (p.typ === 'verteiler') { const n = ctxField(m, 'Länge (px)', inputEl('number', aeNum(e.laenge, 600))); n.min = 120; n.step = 18; n.onchange = () => set('laenge', Math.max(120, Number(n.value) || 600)); }
       if (p.typ === 'lcd1602') { const s = ctxField(m, 'I2C-Adresse', selectEl([['0x27', '0x27'], ['0x3F', '0x3F']], String(e.adresse || '0x27'))); s.onchange = () => set('adresse', s.value); }
     }
@@ -1039,6 +1053,11 @@ export const AUFBAU_JS = String.raw`
         const p = cfgPart(c.ref); if (!p) { AE.ctx = null; return; }
         const lib = (aeLibEntry(p.typ) || {}).name || p.typ;
         ctxHead(m, p.id, lib);
+        if (p.typ === 'at24c02' && AE.memOf && AE.memOf[p.id]) {
+          ctxItem(m, 'Inhalt ansehen', '', () => { const x = c.x, y = c.y; aeCloseCtx(); AE.hex = { key: part.key, id: p.id, x: x, y: y }; hexShow(); });
+          ctxItem(m, 'Inhalt löschen', '', () => { aeCloseCtx(); post('sceneParam', { name: 'x' + A.config.bauteile.findIndex((q) => q.id === p.id), value: 0 }); });
+          ctxSep(m);
+        }
         if (editing()) {
           partProps(m, p);
           ctxSep(m);
@@ -1077,6 +1096,35 @@ export const AUFBAU_JS = String.raw`
       const W = window.innerWidth, H = window.innerHeight;
       m.style.left = Math.max(4, Math.min(c.x, W - m.offsetWidth - 6)) + 'px';
       m.style.top = Math.max(4, Math.min(c.y, H - m.offsetHeight - 6)) + 'px';
+    }
+    // Inhalt des 24C02 als Hex-Tabelle (seit 0.23.0), läuft mit
+    function hexShow() {
+      const h = AE.hex, c = h && h.key === part.key && AE.memOf ? AE.memOf[h.id] : null;
+      let d = $('ae-hex'), fresh = false;
+      if (!c) { if (d) d.remove(); return; }
+      if (!d) {
+        d = document.createElement('div'); d.id = 'ae-hex'; d.setAttribute('role', 'dialog');
+        const hd = document.createElement('div'); hd.className = 'ae-hh';
+        const t = document.createElement('span'); hd.appendChild(t);
+        const x = document.createElement('button'); x.className = 'secondary'; x.textContent = '✕'; x.title = 'Schließen'; x.setAttribute('aria-label', 'Schließen'); x.onclick = hexClose; hd.appendChild(x);
+        d.appendChild(hd);
+        const tb = document.createElement('table'); tb.title = 'orange = zuletzt geschrieben, grau = leer (FF)';
+        for (let r = 0; r < 16; r++) { const tr = tb.insertRow(); const th = document.createElement('th'); th.textContent = (r * 16).toString(16).toUpperCase().padStart(2, '0'); tr.appendChild(th); for (let k = 0; k < 16; k++) tr.insertCell(); }
+        d.appendChild(tb); $('stage-box').appendChild(d);   // verschwindet mit der Ansicht
+        fresh = true;
+        hd.addEventListener('pointerdown', (e) => {
+          if (e.target === x) return;
+          const ox = e.clientX - d.offsetLeft, oy = e.clientY - d.offsetTop; hd.setPointerCapture(e.pointerId);
+          hd.onpointermove = (q) => { h.x = Math.max(0, Math.min(window.innerWidth - 60, q.clientX - ox)); h.y = Math.max(0, Math.min(window.innerHeight - 30, q.clientY - oy)); d.style.left = h.x + 'px'; d.style.top = h.y + 'px'; };
+          hd.onpointerup = () => { hd.onpointermove = null; };
+        });
+      }
+      d.querySelector('span').textContent = h.id + ' · 24C02';
+      const key = c.mem + c.mark; if (d.dataset.k === key) return; d.dataset.k = key;
+      d.querySelectorAll('td').forEach((q, i) => { const v = c.mem.substr(2 * i, 2); q.textContent = v; q.className = c.mark.includes(i) ? 'ae-hm' : v === 'FF' ? 'ae-hf' : ''; });
+      if (!fresh) return;
+      if (!h.set) { h.set = true; const w = d.offsetWidth + 90; h.x = h.x > w ? h.x - w : h.x + 90; }   // neben den Baustein, nicht darüber
+        d.style.left = Math.max(4, Math.min(h.x, window.innerWidth - d.offsetWidth - 6)) + 'px'; d.style.top = Math.max(4, Math.min(h.y, window.innerHeight - d.offsetHeight - 6)) + 'px';
     }
     function ctxOn(target, kind, refFn) {
       target.addEventListener('contextmenu', (e) => {
@@ -1294,7 +1342,7 @@ export const AUFBAU_JS = String.raw`
       if (wasRun !== running) helpText();
       const live = !!sc && s && (s.state === 'running' || s.state === 'paused');
       liveNow = live; lastSc = sc;
-      if (sc) AE.lastWireMa = sc.wireMa;
+      if (sc) { AE.lastWireMa = sc.wireMa; AE.memOf = {}; Object.keys(sc.chips).forEach((id) => { if (sc.chips[id].mem) AE.memOf[id] = sc.chips[id]; }); hexShow(); }
       editBtn.disabled = false;
       wires.forEach((W) => {
         if (W.hidden) return;
@@ -1405,6 +1453,11 @@ export const AUFBAU_JS = String.raw`
           const w = typ === 'lm75' ? '🌡 ' + P.pos.toFixed(1).replace('.', ',') + ' °C' : '☀ ' + String(P.pos).replace(/(\d)(?=\d{3}$)/, '$1 ') + ' lx';
           P.valT.textContent = c && !c.on ? 'nicht versorgt' : w + (c && c.addr ? ' · 0x' + c.addr.toString(16).toUpperCase() : '');
           P.relon.forEach((r, i) => r.setAttribute('opacity', c && c.out ? (i ? 1 : 0.55) : 0));
+        }
+        if (typ === 'ds3231' || typ === 'at24c02') {
+          const c = live && sc.chips[id], a = c && c.addr ? '0x' + c.addr.toString(16).toUpperCase() : '';
+          P.valT.textContent = !c ? '' : !c.on ? 'nicht versorgt' : (typ === 'ds3231' ? '🕒 ' + c.time + (a ? ' · ' : '') : '') + a;
+          P.relon.forEach((r, i) => r.setAttribute('opacity', c && c.on ? (i ? 1 : 0.55) : 0));
         }
         if (typ === 'servo') { const a = live ? sc.servo[id] : null; if (a !== null && a !== undefined) aeRot(P, aeMap(P, a / 180)); if (P.val) P.val.textContent = a === null || a === undefined ? '' : Math.round(a) + '°'; }
         if (typ === 'summer') { const hz = live ? (sc.buzz[id] || 0) : 0; if (P.wave) P.wave.setAttribute('opacity', hz ? 1 : 0); if (P.valT) P.valT.textContent = hz ? '♪ ' + Math.round(hz) + ' Hz' : ''; }

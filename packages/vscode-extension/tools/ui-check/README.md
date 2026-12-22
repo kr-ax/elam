@@ -25,6 +25,7 @@ node tools/ui-check/gen.ts /tmp/m0-ui && node tools/ui-check/gen-nav.ts /tmp/m0-
 ```
 
 I2C-Sensoren (seit 0.23.0): `gen-sensoren.ts`, dann `sensoren.py`.
+Uhr DS3231 und EEPROM 24C02 (seit 0.23.0): `gen-uhr.ts`, dann `uhr.py`.
 
 Versuchsaufbau (seit 0.17.0, bis 0.17.5 „Eigener Aufbau“; Menüleiste, Zoom, Kontextmenü, Drahtgriffe, Speichern seit 0.17.6): Gruppe im Menü, Platine mit allen 108 Stiften/Buchsen, Bauteile, Pegelfarben, Bedienung
 (Taster/Poti senden `sceneParam`), Prüfleiste, Pins live, kaputte Datei. Snapshots aus einem echten Lauf der

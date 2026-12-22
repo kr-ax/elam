@@ -464,6 +464,109 @@ void loop() {
 }
 `,
   },
+  ds3231: {
+    kurz: 'Der DS3231 ist eine genaue Uhr mit Kalender. Der Controller liest und stellt sie über den I2C-Bus, eine Batterie hält sie ohne Versorgung am Laufen.',
+    pins: [['32K', 'Taktausgang 32,768 kHz – in ELAM ohne Funktion'], ['SQW', 'Alarmausgang oder Rechteck (Open-Drain): LOW bei Alarm; kann offen bleiben'], ['SCL', 'I2C-Takt – an D15 (PB8)'], ['SDA', 'I2C-Daten – an D14 (PB9)'], ['VCC', 'Versorgung 3,3 V oder 5 V – an 3V3'], ['GND', 'Masse']],
+    daten: ['Adresse 0x68, nicht änderbar', 'Abweichung höchstens ±2 ppm (0 … 40 °C), das ist rund 1 Minute im Jahr', 'Register: 0x00 Sekunde, 0x01 Minute, 0x02 Stunde, 0x03 Wochentag (1 … 7), 0x04 Tag, 0x05 Monat, 0x06 Jahr (00 … 99)',
+      'Weitere Register: 0x07 … 0x0A Alarm 1, 0x0B … 0x0D Alarm 2, 0x0E Steuerung, 0x0F Status, 0x11 und 0x12 Temperatur (0,25 °C, Genauigkeit ±3 °C)', 'Auf dem Modul ZS-042: EEPROM AT24C32 (4096 Bytes, Adresse 0x57), Pull-ups 4,7 kΩ an SCL, SDA, SQW und 32K, Batteriehalter auf der Rückseite'],
+    funktion: ['Das erste geschriebene Byte wählt das Register, danach zählt die Adresse bei jedem Byte weiter. So liest man Sekunde, Minute und Stunde in einem Zug.',
+      'Die Zeit steht im BCD-Code: Jede Dezimalziffer belegt 4 Bit. 0x59 bedeutet 59. Umrechnen: (x >> 4) · 10 + (x & 0x0F).',
+      'Alarm: Alarm 1 vergleicht Sekunde, Minute, Stunde und Tag, Alarm 2 ab der Minute. Bit 7 = 1 in einem Alarmregister lässt die Stelle weg. Mit A1IE bzw. A2IE (Steuerung Bit 0 und 1) geht SQW beim Alarm auf LOW, bis das Programm A1F bzw. A2F im Status löscht.',
+      'Rechteck: Mit INTCN = 0 (Steuerung Bit 2) gibt SQW einen Takt aus. RS2 und RS1 (Bit 4 und 3) wählen 1 Hz, 1,024 kHz, 4,096 kHz oder 8,192 kHz.'],
+    anschluss: ['VCC an 3V3, GND an GND, SCL an D15, SDA an D14. Das Modul hat eigene Pull-up-Widerstände.', 'SQW an einen Eingang (z. B. D2), wenn das Programm den Alarm oder den Sekundentakt auswerten soll.'],
+    elam: ['Neben dem Modul stehen Uhrzeit und I2C-Adresse.', 'Startzeit im Kontextmenü beim Bearbeiten: PC-Zeit, feste Zeit oder „nicht gestellt“ (01.01.2000, 00:00:00).', 'Die Temperatur des Bausteins steht ebenfalls im Kontextmenü.', 'Die LED auf dem Modul zeigt die Versorgung.'],
+    besonderheiten: ['Die Uhr läuft mit der Simulationszeit: In der Pause steht sie, bei langsamer Simulation geht sie langsamer.',
+      'B2 (Reset) und ein neues Programm verstellen die Uhr nicht. Steht die Startzeit auf PC-Zeit und hat das Programm die Uhr nicht gestellt, gilt danach wieder die aktuelle PC-Zeit. Nach dem Bearbeiten des Aufbaus beginnt die Uhr mit der Startzeit.',
+      'Das Bit OSF (Status Bit 7) ist 1, wenn die Uhr stehen geblieben war. Das Programm erkennt daran eine Uhr, die noch gestellt werden muss, und löscht das Bit danach selbst.',
+      'Beim Stellen alle Zeitregister in einer Übertragung schreiben. Das Schreiben der Sekunden beginnt eine neue Sekunde.',
+      'Der Wochentag wird nur weitergezählt und nicht aus dem Datum berechnet. ELAM beginnt mit Montag = 1.',
+      'Das EEPROM AT24C32 auf dem Modul antwortet auf 0x57 und braucht zwei Adressbytes, zuerst das obere. Eine Seite hat 32 Bytes, das Schreiben dauert in ELAM 10 ms (ältere Ausführung, neuere höchstens 5 ms). Der Inhalt bleibt, bis ELAM geschlossen wird. Lötbrücken A0 … A2 sind offen.',
+      'Der Ausgang 32K und die Alterungskorrektur (Register 0x10) haben in ELAM keine Wirkung.',
+      'Am echten Modul ZS-042 lädt eine Schaltung den Akku LIR2032. Mit einer nicht ladbaren Batterie CR2032 darf diese Ladeschaltung nicht in Betrieb sein.'],
+    code: `#include <Wire.h>
+
+const uint8_t UHR = 0x68;
+
+uint8_t vonBcd(uint8_t x) { return (x >> 4) * 10 + (x & 0x0F); }
+
+void zweistellig(uint8_t x) {
+  if (x < 10) Serial.print('0');
+  Serial.print(x);
+}
+
+void setup() {
+  Serial.begin(9600);
+  Wire.begin();                 // SDA = D14, SCL = D15
+}
+
+void loop() {
+  Wire.beginTransmission(UHR);
+  Wire.write(0x00);             // ab Register 0: Sekunde, Minute, Stunde
+  Wire.endTransmission();
+  Wire.requestFrom(UHR, (uint8_t)3);
+  uint8_t sekunde = vonBcd(Wire.read());
+  uint8_t minute = vonBcd(Wire.read());
+  uint8_t stunde = vonBcd(Wire.read());
+  zweistellig(stunde);
+  Serial.print(':');
+  zweistellig(minute);
+  Serial.print(':');
+  zweistellig(sekunde);
+  Serial.println();
+  delay(1000);
+}
+`,
+  },
+  at24c02: {
+    kurz: 'Das EEPROM 24C02 speichert 256 Bytes und behält sie auch ohne Versorgung. Gelesen und geschrieben wird über den I2C-Bus.',
+    pins: [['A0', 'Adresse Bit 0 – an GND oder 3V3'], ['A1', 'Adresse Bit 1 – an GND oder 3V3'], ['A2', 'Adresse Bit 2 – an GND oder 3V3'], ['GND', 'Masse'], ['SDA', 'I2C-Daten – an D14 (PB9)'], ['SCL', 'I2C-Takt – an D15 (PB8)'], ['WP', 'Schreibschutz: GND = Schreiben erlaubt, 3V3 = geschützt'], ['VCC', 'Versorgung – an 3V3']],
+    daten: ['Speicher: 256 Bytes (2 Kbit), Adressen 0x00 … 0xFF, 32 Seiten zu 8 Bytes', 'I2C-Adresse 0x50 + A2 A1 A0, also 0x50 … 0x57', 'Schreibzeit höchstens 5 ms je Byte oder Seite', 'Haltbarkeit: 1 Million Schreibvorgänge, Daten bleiben 100 Jahre erhalten', 'Gehäuse DIP-8, Pin 1 (A0) unten links neben der Kerbe'],
+    funktion: ['Schreiben: Zuerst die Speicheradresse, danach bis zu 8 Datenbytes senden. Erst mit dem Ende der Übertragung (STOP) beginnt der Baustein zu speichern.',
+      'Lesen: Die Speicheradresse schreiben, dann beliebig viele Bytes anfordern. Die Adresse zählt von selbst weiter, nach 0xFF kommt 0x00.',
+      'Während des Speicherns antwortet der Baustein nicht (kein ACK). Das Programm wartet oder fragt so lange an, bis endTransmission() den Wert 0 liefert.'],
+    anschluss: ['VCC an 3V3, GND an GND, SDA an D14, SCL an D15, WP an GND.', 'A0, A1 und A2 fest mit GND oder 3V3 verbinden.', 'SDA und SCL brauchen je einen Pull-up-Widerstand (z. B. 4,7 kΩ nach 3V3), wenn kein Modul am Bus sie mitbringt.'],
+    elam: ['Neben dem Baustein steht die I2C-Adresse.', 'Rechtsklick: „Inhalt ansehen“ zeigt alle 256 Bytes. Orange sind die zuletzt geschriebenen Bytes, grau die leeren (0xFF). „Inhalt löschen“ setzt alle Bytes auf 0xFF.', 'Der Inhalt bleibt bei Reset, neuem Programm und beim Bearbeiten des Aufbaus erhalten, bis ELAM geschlossen wird.', 'Gleiche I2C-Adressen am selben Bus meldet die Prüfung des Aufbaus. Das Uhrmodul mit dem DS3231 belegt auch 0x57.'],
+    besonderheiten: ['Ein neues EEPROM enthält überall 0xFF.',
+      'Schreibt man über das Ende einer Seite hinaus, landen die Bytes wieder am Anfang derselben Seite und überschreiben dort die Daten. Seiten beginnen bei 0x00, 0x08, 0x10 und so weiter.',
+      'delay(5) kann etwas weniger als 5 ms dauern, weil die laufende Millisekunde schon mitzählt. Besser delay(6) oder wie im Beispielcode anfragen.',
+      'In loop() nicht ständig schreiben: Bei einem Schreibvorgang je Sekunde ist 1 Million nach 12 Tagen erreicht.',
+      'ELAM rechnet immer mit 5 ms Schreibzeit. Bei WP = HIGH bestätigt der Baustein die Bytes, speichert sie aber nicht.',
+      'Offene Eingänge A0 … A2 und WP zählen in ELAM als LOW, die Prüfung des Aufbaus meldet sie.'],
+    code: `#include <Wire.h>
+
+const uint8_t EEPROM = 0x50;    // A2 = A1 = A0 = GND
+
+uint8_t lesen(uint8_t adresse) {
+  Wire.beginTransmission(EEPROM);
+  Wire.write(adresse);
+  Wire.endTransmission();
+  Wire.requestFrom(EEPROM, (uint8_t)1);
+  return Wire.read();
+}
+
+void schreiben(uint8_t adresse, uint8_t wert) {
+  Wire.beginTransmission(EEPROM);
+  Wire.write(adresse);
+  Wire.write(wert);
+  Wire.endTransmission();
+  do {                          // warten, bis der Baustein wieder antwortet
+    Wire.beginTransmission(EEPROM);
+  } while (Wire.endTransmission() != 0);
+}
+
+void setup() {
+  Serial.begin(9600);
+  Wire.begin();                 // SDA = D14, SCL = D15
+  uint8_t starts = lesen(0x00) + 1;   // neues EEPROM: 0xFF + 1 = 0
+  schreiben(0x00, starts);
+  Serial.print("Resets seit dem ersten Start: ");
+  Serial.println(starts);
+}
+
+void loop() {
+}
+`,
+  },
   lcd1602: {
     kurz: 'Das LCD 1602 zeigt 2 Zeilen mit je 16 Zeichen. Mit dem I2C-Modul auf der Rückseite braucht es nur 4 Leitungen.',
     pins: [['GND', 'Masse'], ['VCC', 'Versorgung 5 V'], ['SDA', 'I2C-Daten – an D14 (PB9)'], ['SCL', 'I2C-Takt – an D15 (PB8)']],
@@ -984,7 +1087,7 @@ export function partInfoSvg(typ: PartType): string {
   const pad = dense ? (ent.some(([n]) => n.length > 4) ? 42 : 30) : 22;
   // senkrechte Pinnamen der Zeichnung (TLC555, DIP-Schalter) stehen hier schon groß daneben
   let svg = a.svg.replace(/<text (?:transform="[^"]*rotate\(-90\)"|x="[^"]*" y="[^"]*") font-size="4\.8"[^>]*>[^<]*<\/text>/g, '');
-  if (['bc547', 'diode', 'motor'].includes(typ)) svg = svg.replace(/<text [^>]*fill="#9aa7bd"[^>]*>[^<]*<\/text>/g, '');   // Pinnamen stehen schon groß daneben
+  if (['bc547', 'diode', 'motor', 'hc595', 'pcf8574', 'at24c02'].includes(typ)) svg = svg.replace(/<text [^>]*fill="#9aa7bd"[^>]*>[^<]*<\/text>/g, '');   // Pinnamen stehen schon groß daneben
   const x0 = Math.min(0, ...xs) - 30, y0 = Math.min(0, ...ys) - pad, x1 = Math.max(a.w, ...xs) + 30, y1 = Math.max(a.h, ...ys) + pad + 4;
   return `<svg class="pi-img" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="${esc(PART_NAMES[typ])} mit Anschlüssen">${svg}${labels}</svg>`;
 }

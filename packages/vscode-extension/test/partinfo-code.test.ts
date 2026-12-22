@@ -266,7 +266,7 @@ test('Ultraschall: Konsole zeigt den Abstand', () => {
 });
 
 test('Besonderheiten: eigener Abschnitt bei TLC555, allen Eingabe-Bauteilen und Aktoren', () => {
-  for (const typ of ['tlc555', 'dip8', 'endschalter', 'gabel', 'pir', 'drehgeber', 'ultraschall', 'bc547', 'diode', 'motor', 'drv8833', 'schrittmotor', 'lm75', 'bh1750'] as PartType[]) {
+  for (const typ of ['tlc555', 'dip8', 'endschalter', 'gabel', 'pir', 'drehgeber', 'ultraschall', 'bc547', 'diode', 'motor', 'drv8833', 'schrittmotor', 'lm75', 'bh1750', 'ds3231', 'at24c02'] as PartType[]) {
     const d = PART_DOCS[typ].besonderheiten; assert.ok(d && d.length, typ);
     assert.ok(partInfoHtml(typ, 'n', 'csp', '').includes('<h2>Besonderheiten</h2>'), typ);
   }
@@ -313,4 +313,14 @@ test('LM75 und BH1750: Konsole zeigt die eingestellten Werte', () => {
     const z = s.console().split('\n').map((l) => l.trim()).filter((l) => /\d$/.test(l));
     assert.equal(z[0], text[0], z.join('|')); assert.equal(z[z.length - 1], text[1], z.join('|'));
   }
+});
+
+test('DS3231: Konsole zeigt die Uhrzeit; 24C02: Zähler überdauert Reset', () => {
+  const bus = (id: string) => [[id + ':VCC', 'Platine:3V3'], [id + ':GND', 'Platine:GND'], [id + ':SDA', 'Platine:D14'], [id + ':SCL', 'Platine:D15']];
+  const u = start('ds3231', { bauteile: [P('ds3231', 'X1', { startzeit: '2026-12-22T08:59:58' })], 'drähte': [...bus('X1')] });
+  u.run(4500);
+  assert.deepEqual(u.console().trim().split(/\r?\n/).slice(0, 4), ['08:59:58', '08:59:59', '09:00:00', '09:00:01']);
+  const e = start('at24c02', { bauteile: [P('at24c02', 'X1'), { ...R('R1'), eig: { ohm: 4700 } }, { ...R('R2'), eig: { ohm: 4700 } }],
+    'drähte': [...bus('X1'), ...['A0', 'A1', 'A2', 'WP'].map((q) => ['X1:' + q, 'Platine:GND']), ['R1:1', 'X1:SDA'], ['R1:2', 'Platine:3V3'], ['R2:1', 'X1:SCL'], ['R2:2', 'Platine:3V3']] });
+  for (let i = 0; i < 3; i++) { e.run(900); assert.equal(e.console().trim(), 'Resets seit dem ersten Start: ' + i); e.sim.reset(); e.sim.start(); }
 });

@@ -41,6 +41,8 @@ const PIN_ROLE: Partial<Record<PartType, Record<string, ['in' | 'out', string]>>
   pcf8574: { SDA: ['out', 'I2C-Daten'], SCL: ['out', 'I2C-Takt'] },
   lm75: { SDA: ['out', 'I2C-Daten'], SCL: ['out', 'I2C-Takt'], OS: ['in', 'Alarm = LOW'] },
   bh1750: { SDA: ['out', 'I2C-Daten'], SCL: ['out', 'I2C-Takt'], ADDR: ['out', 'LOW = Adresse 0x23, HIGH = 0x5C'] },
+  ds3231: { SDA: ['out', 'I2C-Daten'], SCL: ['out', 'I2C-Takt'], SQW: ['in', 'Alarm = LOW oder Rechteck'] },
+  at24c02: { SDA: ['out', 'I2C-Daten'], SCL: ['out', 'I2C-Takt'], WP: ['out', 'HIGH = Schreibschutz'] },
   lcd1602: { SDA: ['out', 'I2C-Daten'], SCL: ['out', 'I2C-Takt'] },
 };
 
@@ -148,7 +150,7 @@ export function pinBlock(cfg: AufbauConfig, file: string): string {
         if (behind) { cand = behind.id; break; }
         continue;
       }
-      const multi = ['drv8833', 'schrittmotor', 'dip8', 'drehgeber', 'ultraschall', 'tlc555', 'hc595', 'pcf8574', 'lcd1602', 'lm75', 'bh1750', 'rgb-led', 'siebenseg', 'ledbalken', 'servo', 'tmp36', 'poti', 'relais'].includes(p.typ);
+      const multi = ['drv8833', 'schrittmotor', 'dip8', 'drehgeber', 'ultraschall', 'tlc555', 'hc595', 'pcf8574', 'lcd1602', 'lm75', 'bh1750', 'ds3231', 'at24c02', 'rgb-led', 'siebenseg', 'ledbalken', 'servo', 'tmp36', 'poti', 'relais'].includes(p.typ);
       cand = multi ? `${id}_${pn.replace('+', 'PLUS').replace('-', 'MINUS').replace('COM2', 'COM')}` : id;
       break;
     }

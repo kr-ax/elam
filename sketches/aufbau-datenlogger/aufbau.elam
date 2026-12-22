@@ -1,0 +1,37 @@
+{
+  "elam": 2,
+  "titel": "Datenlogger",
+  "aufgabe": "Alle 10 s speichert der Controller Uhrzeit und Temperatur im EEPROM 24C02. Das LCD zeigt die aktuellen Werte. B1 auf dem NUCLEO gibt alle gespeicherten Werte auf der Konsole aus. Temperatur am LM75 mit dem Mausrad \u00e4ndern.",
+  "bauteile": [
+    {"id": "LCD1", "typ": "lcd1602", "x": 801, "y": 61.5, "eig": {"adresse": "0x27"}},
+    {"id": "TS1", "typ": "lm75", "x": 672, "y": 309, "eig": {"temperatur": 22.5, "adresse": "0x48"}},
+    {"id": "RTC1", "typ": "ds3231", "x": 864, "y": 264},
+    {"id": "IC1", "typ": "at24c02", "x": 1020, "y": 567, "bez": [66, 42]},
+    {"id": "V1", "typ": "verteiler", "x": 44, "y": 688, "eig": {"laenge": 1152}}
+  ],
+  "draehte": [
+    ["Platine:CN10-20", "V1:-", "schwarz", [[612, 432]]],
+    ["Platine:CN7-16", "V1:+", "rot", [[90, 396]]],
+    ["Platine:CN10-8", "LCD1:VCC", "orange", [[630, 324], [630, 126]]],
+    ["LCD1:GND", "V1:-", "schwarz", [[756, 108], [756, 36], [1170, 36]]],
+    ["Platine:CN10-5", "LCD1:SDA", "blau", [[648, 306], [648, 144]]],
+    ["Platine:CN10-3", "LCD1:SCL", "gelb", [[666, 288], [666, 162]]],
+    ["Platine:CN10-5", "TS1:SDA", "blau", [[648, 306], [648, 486], [720, 486]]],
+    ["Platine:CN10-3", "TS1:SCL", "gelb", [[666, 288], [666, 504], [738, 504]]],
+    ["TS1:SDA", "RTC1:SDA", "blau", [[720, 486], [936, 486]]],
+    ["TS1:SCL", "RTC1:SCL", "gelb", [[738, 504], [918, 504]]],
+    ["RTC1:SDA", "IC1:SDA", "blau", [[936, 486], [1080, 486]]],
+    ["RTC1:SCL", "IC1:SCL", "gelb", [[918, 504], [1062, 504]]],
+    ["TS1:VCC", "V1:+", "rot"],
+    ["TS1:GND", "V1:-", "schwarz"],
+    ["RTC1:VCC", "V1:+", "rot"],
+    ["RTC1:GND", "V1:-", "schwarz"],
+    ["IC1:VCC", "V1:+", "rot", [[1026, 540], [990, 540]]],
+    ["IC1:WP", "V1:-", "schwarz", [[1044, 540], [1152, 540]]],
+    ["IC1:A0", "V1:-", "schwarz"],
+    ["IC1:A1", "V1:-", "schwarz"],
+    ["IC1:A2", "V1:-", "schwarz"],
+    ["IC1:GND", "V1:-", "schwarz"]
+  ],
+  "texte": []
+}

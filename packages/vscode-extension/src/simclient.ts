@@ -54,7 +54,7 @@ export class SimClient {
   stackView(on: boolean): void { this.send({ type: 'sview', on }); }
   timingView(on: boolean): void { this.send({ type: 'tview', on }); }
   timerView(on: boolean): void { this.send({ type: 'tmview', on }); }
-  setScene(id: SceneId | null, intervalS?: number, aufbau?: AufbauConfig): void { this.send({ type: 'scene', id, intervalS, aufbau }); }
+  setScene(id: SceneId | null, intervalS?: number, aufbau?: AufbauConfig, key?: string): void { this.send({ type: 'scene', id, intervalS, aufbau, key }); }
   sceneCmd(cmd: 'trainNow' | 'resetScore' | 'nextStep' | 'swapBox' | 'moduleOff' | 'moduleOn'): void { this.send({ type: 'sceneCmd', cmd }); }
   sceneParam(name: string, value: number): void { this.send({ type: 'sceneParam', name, value }); }
   setInputs(levels: Record<string, boolean>): void { this.send({ type: 'inputs', levels }); }

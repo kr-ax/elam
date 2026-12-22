@@ -11,7 +11,7 @@
  * Entwurf: Projekt-Docs `claude/steckbrett/p2-bauteile.py`.
  */
 import { dipswitch, limitswitch, lightgate, pir, encoder, ultrasonic } from './aufbau-parts-ein.ts';
-import { lm75, bh1750 } from './aufbau-parts-i2c.ts';
+import { lm75, bh1750, ds3231 } from './aufbau-parts-i2c.ts';
 import { transistor, diode, dcmotor, drv8833, stepper } from './aufbau-parts-akt.ts';
 import { num, usCm, normColor, capFarad, PART_PINS, BB_COLS, type AufbauPart, type PartType } from './scenes/aufbau-model.ts';
 
@@ -310,6 +310,8 @@ export function artFor(p: AufbauPart): Art {
     case 'schrittmotor': return stepper();
     case 'lm75': return lm75();
     case 'bh1750': return bh1750();
+    case 'ds3231': return ds3231();
+    case 'at24c02': return dip('24C02', PART_PINS.at24c02);
   }
 }
 
@@ -362,6 +364,8 @@ export function partLabel(p: AufbauPart): string {
     case 'schrittmotor': return `${p.id} Schrittmotor`;
     case 'lm75': return `${p.id} LM75`;
     case 'bh1750': return `${p.id} BH1750`;
+    case 'ds3231': return `${p.id} DS3231`;
+    case 'at24c02': return `${p.id} 24C02`;
     default: return p.id;
   }
 }

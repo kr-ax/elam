@@ -214,7 +214,7 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
         if (m.value?.id === 'aufbau') {
           const e = aufbau.find((a) => a.key === String(m.value?.key));
           aufbauKey = e?.config ? e.key : null;
-          sim.setScene(e?.config ? 'aufbau' : null, undefined, e?.config ?? undefined);
+          sim.setScene(e?.config ? 'aufbau' : null, undefined, e?.config ?? undefined, e?.key);
         } else {
           aufbauKey = null;
           sim.setScene(SCENE_IDS.includes(m.value?.id) ? m.value.id : null, Number(m.value?.intervalS) || undefined);
@@ -298,7 +298,7 @@ function publishAufbau(): void {
   // gerade aktiver Aufbau: Schaltung im Simulator erneuern
   if (sim && aufbauKey) {
     const e = aufbau.find((a) => a.key === aufbauKey);
-    sim.setScene(e?.config ? 'aufbau' : null, undefined, e?.config ?? undefined);
+    sim.setScene(e?.config ? 'aufbau' : null, undefined, e?.config ?? undefined, e?.key);
   }
 }
 

@@ -269,6 +269,13 @@ export class Simulator {
   private bounceQueue: Array<{ at: number; name: string; level: boolean | null }> = [];
   /** Aktive Szene (Bahnübergang) oder null; ihre Eingangspins kann die Oberfläche nicht überschreiben. */
   private scene: SimScene | null = null;
+  /** Inhalt der EEPROMs im Versuchsaufbau, bleibt bis zum Schließen von ELAM (seit 0.23.0) */
+  private eeproms = new Map<string, Uint8Array>();
+  private eepromOf(key: string, size: number): Uint8Array {
+    let m = this.eeproms.get(key);
+    if (!m) this.eeproms.set(key, m = new Uint8Array(size).fill(0xff));
+    return m;
+  }
   /** Bis zu dieser Folgenummer hat die Szene das GPIO-Protokoll gelesen. */
   private sceneSeen = 0;
   /** SPI1 (seit 0.13.0) – für Busmonitor-Szenen */
@@ -637,7 +644,7 @@ export class Simulator {
    * übernommen (Bahnübergang: Zugabstand). Eine neue Szene beginnt bei der aktuellen Simulationszeit
    * (Bahnübergang: erster Zug nach 5 s; `firstS` nur für Tests).
    */
-  setScene(id: SceneId | null, opts: { intervalS?: number; firstS?: number; aufbau?: AufbauConfig } = {}): void {
+  setScene(id: SceneId | null, opts: { intervalS?: number; firstS?: number; aufbau?: AufbauConfig; key?: string } = {}): void {
     const valid = id !== null && SCENE_IDS.includes(id) && (id !== 'aufbau' || !!opts.aufbau);
     if (this.scene && valid && this.scene.sceneId === id && id !== 'aufbau') {
       if (opts.intervalS !== undefined) this.scene.setOption?.(opts.intervalS);
@@ -652,7 +659,7 @@ export class Simulator {
     }
     if (!valid) return;
     const sc: SimScene = id === 'aufbau'
-      ? new AufbauScene({ clockHz: this.clockHz, config: opts.aufbau!, pins: (pins) => this.pinConfigs(pins), i2c: () => this.i2c })
+      ? new AufbauScene({ clockHz: this.clockHz, config: opts.aufbau!, pins: (pins) => this.pinConfigs(pins), i2c: () => this.i2c, eeprom: (part, size) => this.eepromOf(`${opts.key ?? ''}|${part}|${size}`, size) })
       : id === 'conveyor'
       ? new ConveyorScene({ clockHz: this.clockHz })
       : id === 'tank'

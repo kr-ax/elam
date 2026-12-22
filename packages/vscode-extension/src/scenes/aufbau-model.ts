@@ -108,7 +108,7 @@ export type PartType =
   | 'hc595' | 'pcf8574' | 'lcd1602'                                                        // 0.17.4
   | 'kondensator' | 'tlc555' | 'dip8' | 'endschalter' | 'gabel' | 'pir' | 'drehgeber' | 'ultraschall'
   | 'bc547' | 'diode' | 'motor' | 'drv8833' | 'schrittmotor'                                 // 0.22.0
-  | 'lm75' | 'bh1750';                                                                     // 0.23.0
+  | 'lm75' | 'bh1750' | 'ds3231' | 'at24c02';                                                                     // 0.23.0
 
 const SEG = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'];
 const BAR = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -131,6 +131,8 @@ export const PART_PINS: Readonly<Record<PartType, readonly string[]>> = {
   drv8833: ['IN1', 'IN2', 'VCC', 'GND', 'IN3', 'IN4', 'EEP', 'OUT1', 'OUT2', 'OUT3', 'OUT4', 'ULT'],
   schrittmotor: ['IN1', 'IN2', 'IN3', 'IN4', '-', '+'],
   lm75: ['VCC', 'GND', 'SDA', 'SCL', 'OS'], bh1750: ['VCC', 'GND', 'SCL', 'SDA', 'ADDR'],   // Module CJMCU-75 und GY-302
+  ds3231: ['32K', 'SQW', 'SCL', 'SDA', 'VCC', 'GND'],            // Modul ZS-042
+  at24c02: ['A0', 'A1', 'A2', 'GND', 'SDA', 'SCL', 'WP', 'VCC'],   // DIP-8, Pin 1 … 8
 };
 export const PART_NAMES: Readonly<Record<PartType, string>> = {
   widerstand: 'Widerstand', led: 'LED', 'rgb-led': 'RGB-LED', taster: 'Taster', schalter: 'Schiebeschalter', poti: 'Poti', verteiler: 'Verteiler',
@@ -142,6 +144,7 @@ export const PART_NAMES: Readonly<Record<PartType, string>> = {
   drehgeber: 'Drehgeber KY-040', ultraschall: 'Ultraschallsensor HC-SR04P',
   bc547: 'Transistor BC547', diode: 'Diode 1N4148', motor: 'Kleinmotor', drv8833: 'Motortreiber DRV8833', schrittmotor: 'Schrittmotor 28BYJ-48',
   lm75: 'Temperatursensor LM75 (I2C)', bh1750: 'Lichtsensor BH1750 (I2C)',
+  ds3231: 'Echtzeituhr DS3231 (I2C)', at24c02: 'EEPROM 24C02 (I2C)',
 };
 /** alle Typen, die das Rechenmodell kennt (die Datei darf sie enthalten) */
 export const MODEL_TYPES = Object.keys(PART_PINS) as PartType[];
@@ -170,7 +173,7 @@ export function partContacts(p: AufbauPart): Array<{ a: string; b: string; key: 
   return [];
 }
 /** Bauteile mit I2C-Anschluss SDA/SCL */
-export const I2C_TYPES: readonly PartType[] = ['pcf8574', 'lcd1602', 'lm75', 'bh1750'];
+export const I2C_TYPES: readonly PartType[] = ['pcf8574', 'lcd1602', 'lm75', 'bh1750', 'ds3231', 'at24c02'];
 /** I2C-Adresse aus `eig.adresse` ("0x48" oder Zahl), sonst `def` */
 export function i2cAddr(p: AufbauPart, def: number): number {
   const a = String(p.eig.adresse ?? '');
@@ -484,6 +487,7 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
     if (p.typ === 'drv8833') { for (const i of [1, 2, 3, 4]) cond(n('IN' + i), n('GND'), DRV_RPD); cond(n('EEP'), n('VCC'), DRV_REEP); }
     if (p.typ === 'summer') cond(n('+'), n('-'), 2000);
     if (p.typ === 'lm75') { cond(n('SDA'), n('VCC'), 10_000); cond(n('SCL'), n('VCC'), 10_000); cond(n('OS'), n('VCC'), 200_000); }
+    if (p.typ === 'ds3231') for (const q of ['SDA', 'SCL', 'SQW', '32K']) cond(n(q), n('VCC'), 4_700);
     if (p.typ === 'bh1750') {   // GY-302: Pull-ups an den 3,3 V des Reglers auf dem Modul
       cond(n('ADDR'), n('GND'), 10_000);
       const vp = fixedV.get(gn(n('VCC')));
@@ -828,7 +832,7 @@ export function checkAufbau(c: Circuit): Problem[] {
       for (const [k, o] of [[n1, n2], [n2, n1]]) if (k !== o && partsIn(k).some((x) => typeOf(x) === 'bc547' && x.endsWith(':C')) && !free(k, o)) out.push({ level: 'hinweis', text: `${p.id}: Freilaufdiode fehlt – beim Abschalten entsteht in Wirklichkeit eine hohe Spannungsspitze am Transistor.`, part: p.id, fix: 'Eine Diode parallel zum Motor setzen: Kathode (Ring) an die Versorgung, Anode an den Kollektor.' });
     }
     if (p.typ === 'pir') needs(p, 'VCC', 'GND', 'der Bewegungsmelder', true);
-    const mod = p.typ === 'gabel' ? ['VCC', 'die Lichtschranke', 'DO'] : p.typ === 'drehgeber' ? ['+', 'der Drehgeber', 'CLK', 'DT'] : p.typ === 'ultraschall' ? ['VCC', 'der Sensor', 'Echo'] : p.typ === 'lm75' ? ['VCC', 'der Sensor', 'OS'] : null;
+    const mod = p.typ === 'gabel' ? ['VCC', 'die Lichtschranke', 'DO'] : p.typ === 'drehgeber' ? ['+', 'der Drehgeber', 'CLK', 'DT'] : p.typ === 'ultraschall' ? ['VCC', 'der Sensor', 'Echo'] : p.typ === 'lm75' ? ['VCC', 'der Sensor', 'OS'] : p.typ === 'ds3231' ? ['VCC', 'die Uhr', 'SQW'] : null;
     if (mod) {
       needs(p, mod[0], 'GND', mod[1]);
       const o = mod.slice(2).flatMap((q) => mcuIn(net(p, q)));
@@ -839,10 +843,11 @@ export function checkAufbau(c: Circuit): Problem[] {
       const o = mcuIn(net(p, 'OUT'));
       if (v5 !== null && net(p, 'VDD') === v5 && o.length) out.push({ level: 'warnung', text: `${p.id} legt 5 V an ${o.join('/')} – besser 3,3 V verwenden.`, part: p.id, fix: 'VDD an 3V3 statt an 5V anschließen.' });
     }
-    if (p.typ === 'hc595' || p.typ === 'pcf8574') needs(p, 'VCC', 'GND', `der Baustein ${p.typ === 'hc595' ? '74HC595' : 'PCF8574'}`);
+    if (p.typ === 'hc595' || p.typ === 'pcf8574' || p.typ === 'at24c02') needs(p, 'VCC', 'GND', `der Baustein ${p.typ === 'hc595' ? '74HC595' : p.typ === 'pcf8574' ? 'PCF8574' : '24C02'}`);
+    if (p.typ === 'ds3231' && mcuIn(net(p, '32K')).length) out.push({ level: 'hinweis', text: `${p.id}: Der Ausgang 32K liefert in ELAM keinen Takt.`, part: p.id, fix: 'Den Ausgang SQW verwenden (1 Hz bis 8,192 kHz).' });
     // offene Eingänge an Bausteinen
-    const inputs = p.typ === 'hc595' ? ['DS', 'SHCP', 'STCP', 'OE', 'MR'] : p.typ === 'pcf8574' ? ['A0', 'A1', 'A2', 'SDA', 'SCL'] : p.typ === 'tlc555' ? ['TRIG', 'THRES', 'RESET'] : p.typ === 'ultraschall' ? ['Trig'] : p.typ === 'schrittmotor' ? ['IN1', 'IN2', 'IN3', 'IN4']
-      : p.typ === 'bh1750' || (p.typ === 'lm75' && partsIn(net(p, 'OS')).length <= 1 && !mcuIn(net(p, 'OS')).length) ? ['SDA', 'SCL'] : [];   // LM75 allein als Thermostat (nur OS) ist erlaubt
+    const inputs = p.typ === 'hc595' ? ['DS', 'SHCP', 'STCP', 'OE', 'MR'] : p.typ === 'pcf8574' ? ['A0', 'A1', 'A2', 'SDA', 'SCL'] : p.typ === 'at24c02' ? ['A0', 'A1', 'A2', 'WP', 'SDA', 'SCL'] : p.typ === 'tlc555' ? ['TRIG', 'THRES', 'RESET'] : p.typ === 'ultraschall' ? ['Trig'] : p.typ === 'schrittmotor' ? ['IN1', 'IN2', 'IN3', 'IN4']
+      : p.typ === 'bh1750' || p.typ === 'ds3231' || (p.typ === 'lm75' && partsIn(net(p, 'OS')).length <= 1 && !mcuIn(net(p, 'OS')).length) ? ['SDA', 'SCL'] : [];   // LM75 allein als Thermostat (nur OS) ist erlaubt
     for (const q of inputs) {
       const n = net(p, q);
       if (partsIn(n).length <= 1 && !mcuIn(n).length && n !== gnd && n !== v33 && n !== v5) out.push({ level: 'warnung', text: `${p.id}: Eingang ${q} ist nicht angeschlossen.`, part: p.id, fix: `${q} mit einem Pin des Controllers, mit GND oder mit 3V3 verbinden.` });
@@ -852,35 +857,38 @@ export function checkAufbau(c: Circuit): Problem[] {
       const mSda = mcuIn(sda), mScl = mcuIn(scl);
       if (mSda.length && !mSda.some((x) => I2C_SDA.includes(x))) out.push({ level: 'warnung', text: `${p.id}: SDA hängt an ${mSda.join('/')} – dort gibt es kein I2C (SDA geht an PB9/D14, PB7, PA10).`, part: p.id, fix: 'SDA an PB9 (D14), PB7 oder PA10 anschließen.' });
       if (mScl.length && !mScl.some((x) => I2C_SCL.includes(x))) out.push({ level: 'warnung', text: `${p.id}: SCL hängt an ${mScl.join('/')} – dort gibt es kein I2C (SCL geht an PB8/D15, PB6, PA9).`, part: p.id, fix: 'SCL an PB8 (D15), PB6 oder PA9 anschließen.' });
-      if (p.typ === 'pcf8574') {
-        const pulled = (n: number): boolean => partsIn(n).some((x) => typeOf(x) === 'widerstand' || (typeOf(x) !== 'pcf8574' && I2C_TYPES.includes(typeOf(x)!)));
+      if (p.typ === 'pcf8574' || p.typ === 'at24c02') {
+        const pulled = (n: number): boolean => partsIn(n).some((x) => typeOf(x) === 'widerstand' || (typeOf(x) !== 'pcf8574' && typeOf(x) !== 'at24c02' && I2C_TYPES.includes(typeOf(x)!)));
         if (!pulled(sda) || !pulled(scl)) out.push({ level: 'hinweis', text: `${p.id}: I2C braucht Pull-up-Widerstände (z. B. 4,7 kΩ nach 3V3) an SDA und SCL.`, part: p.id, fix: 'Je einen Widerstand 4,7 kΩ von SDA und von SCL nach 3V3 setzen.' });
       }
     }
   }
   // Doppelte I2C-Adressen am selben Bus (seit 0.23.0); null = Adresse steht erst im Lauf fest
   const addrOf = (p: AufbauPart): number | null => {
+    if (p.typ === 'ds3231') return 0x68;
     if (p.typ === 'lcd1602' || p.typ === 'lm75') return i2cAddr(p, p.typ === 'lm75' ? 0x48 : 0x27);
     const bits = (p.typ === 'bh1750' ? ['ADDR'] : ['A0', 'A1', 'A2']).map((q) => {
       const n = net(p, q);
       return powered(n) ? 1 : n === gnd || (partsIn(n).length <= 1 && !mcuIn(n).length) ? 0 : null;
     });
     if (bits.includes(null)) return null;
-    return p.typ === 'bh1750' ? (bits[0] ? 0x5c : 0x23) : 0x20 | bits[0]! | (bits[1]! << 1) | (bits[2]! << 2);
+    return p.typ === 'bh1750' ? (bits[0] ? 0x5c : 0x23) : (p.typ === 'at24c02' ? 0x50 : 0x20) | bits[0]! | (bits[1]! << 1) | (bits[2]! << 2);
   };
   const byAddr = new Map<string, AufbauPart[]>();
   for (const p of c.config.bauteile) {
     if (!I2C_TYPES.includes(p.typ)) continue;
     const a = addrOf(p), sda = net(p, 'SDA'), scl = net(p, 'SCL');
     if (a === null || !mcuIn(sda).length || !mcuIn(scl).length) continue;
-    const k = `${sda}/${scl}/${a}`;
-    byAddr.set(k, [...(byAddr.get(k) ?? []), p]);
+    const add = (x: number): void => { const k = `${sda}/${scl}/${x}`; byAddr.set(k, [...(byAddr.get(k) ?? []), p]); };
+    add(a);
+    if (p.typ === 'ds3231') add(0x57);   // AT24C32 auf dem Modul
   }
   for (const [k, ps] of byAddr) {
-    if (ps.length < 2) continue;
+    if (ps.length < 2 || (k.endsWith('/87') && ps.every((q) => q.typ === 'ds3231'))) continue;   // zwei Uhren: 0x68 genügt als Meldung
+    if (ps[ps.length - 1].typ === 'ds3231' && ps[0].typ !== 'ds3231') ps.reverse();   // Adresse der Uhr ist fest, der andere Baustein muss ausweichen
     const p = ps[ps.length - 1];
     out.push({ level: 'warnung', text: `${ps.slice(0, -1).map((q) => q.id).join(', ')} und ${p.id} haben dieselbe I2C-Adresse 0x${Number(k.split('/')[2]).toString(16).toUpperCase()}.`, part: p.id,
-      fix: p.typ === 'bh1750' ? `ADDR an einem Sensor mit 3V3 verbinden (Adresse 0x5C), am anderen offen lassen oder an GND.` : p.typ === 'pcf8574' ? `A0 … A2 von ${p.id} anders beschalten.` : `Bei ${p.id} im Kontextmenü eine andere Adresse wählen.` });
+      fix: p.typ === 'bh1750' ? `ADDR an einem Sensor mit 3V3 verbinden (Adresse 0x5C), am anderen offen lassen oder an GND.` : p.typ === 'ds3231' ? 'Die Adresse des DS3231 ist fest: nur eine Uhr je Bus.' : p.typ === 'pcf8574' || p.typ === 'at24c02' ? `A0 … A2 von ${p.id} anders beschalten.` : `Bei ${p.id} im Kontextmenü eine andere Adresse wählen.` });
   }
   return out;
 }
