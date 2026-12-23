@@ -123,7 +123,10 @@ const COIL_H0 = 1e-7;
 /** So viele Schritte rechnet die Szene mit Spule voraus, bevor sie den ganzen Aufbau neu auswertet */
 const COIL_AHEAD = 8;
 const CAP_STILL = 1e-5;
-interface CapStep { h: number; capV: Map<string, number>; v: Array<number | null>; err: number; dv: number; ledOn: Set<string> }
+/** So viel Änderung (V) darf ein Schritt haben, der die Kurve überspringt */
+const CAP_SKIP = 0.05;
+/** `skip`: 0 = Kurve aufgelöst, sonst Faktor, um den der Schritt kleiner werden muss */
+interface CapStep { h: number; capV: Map<string, number>; v: Array<number | null>; err: number; dv: number; skip: number; ledOn: Set<string> }
 
 interface PwmTrack { lastRise: number; lastFall: number; period: number; high: number }
 
@@ -620,15 +623,23 @@ export class AufbauScene implements SimScene {
     const a = solve(this.circuit, { ...inp, capV, dt: h, lite: true }, this.ledOn);
     const m = solve(this.circuit, { ...inp, capV, dt: h / 2, lite: true }, a.ledOn);
     const b = solve(this.circuit, { ...inp, capV: m.capV, dt: h / 2, lite: true }, m.ledOn);
-    let err = 0, dv = 0, top = 0;
+    let err = 0, dv = 0, top = 0, skip = 0;
     const next = new Map<string, number>();
     for (const [id, x] of b.capV) {
-      const y = a.capV.get(id)!, z = 2 * x - y;
-      next.set(id, z); err = Math.max(err, Math.abs(x - y)); dv = Math.max(dv, Math.abs(z - (capV.get(id) ?? 0))); top = Math.max(top, Math.abs(z));
+      const y = a.capV.get(id)!, z = 2 * x - y, x0 = capV.get(id) ?? 0;
+      next.set(id, z); err = Math.max(err, Math.abs(x - y)); dv = Math.max(dv, Math.abs(z - x0)); top = Math.max(top, Math.abs(z));
+      // Viel größer als die Zeitkonstante: Ganzer und halbe Schritte liefern denselben Endwert, der Fehler scheint klein, aber die
+      // Kurve ist übersprungen – Flanken kämen bei τ < 50 µs mehrfach zu spät (bis 0.26.0). Kennzeichen: Der erste halbe Schritt
+      // bringt schon fast die ganze Änderung (aufgelöst: etwa die Hälfte). Daraus folgt auch h/τ und die passende Weite.
+      const half = m.capV.get(id)! - x0, r = (x - x0) / half - 1;
+      if (this.hasCoil || Math.abs(x - x0) < CAP_SKIP || !(r < 0.35)) continue;
+      const ratio = 2 * (1 / Math.max(r, 1e-9) - 1), top0 = Math.abs(half) / (1 - Math.max(0, r));
+      const f = Math.min(0.5, Math.sqrt(4 * this.tol / top0) / ratio);
+      skip = skip ? Math.min(skip, f) : f;
     }
     if (this.hasCoil && top > 1) err /= top;   // Fehlergrenze ab 1 V relativ zur Höhe (etwa 60 Schritte je Periode)
     const v = b.v.map((x, n) => { const y = a.v[n]; return x === null || y === null ? x : 2 * x - y; });
-    return { h, capV: next, v, err, dv, ledOn: b.ledOn };
+    return { h, capV: next, v, err, dv, skip, ledOn: b.ledOn };
   }
 
   /** Schritt ab `capV` mit passender Weite, höchstens `max` (s); endet knapp hinter der ersten überschrittenen Schwelle */
@@ -636,8 +647,8 @@ export class AufbauScene implements SimScene {
     let s: CapStep;
     for (let h = Math.min(this.capH, max); ; ) {
       s = this.capSolve(inp, capV, h);
-      if (s.err <= this.tol || h <= 1e-8) break;
-      h *= Math.max(0.2, 0.9 * Math.sqrt(this.tol / s.err));
+      if ((s.err <= this.tol && !s.skip) || h <= 1e-8) break;
+      h = Math.max(1e-8, h * (s.skip || Math.max(0.2, 0.9 * Math.sqrt(this.tol / s.err))));
       this.capH = h;
     }
     if (s.h >= this.capH * 0.999) this.capH = Math.min(CAP_MAX, s.h * Math.min(2, 0.9 * Math.sqrt(this.tol / Math.max(s.err, 1e-9))));
