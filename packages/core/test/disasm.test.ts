@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import {
   disassembleThumb, parseElfSymbols, findFunction, demangle, listFunction,
@@ -72,4 +73,14 @@ for (const fx of ['nucleo-c031c6-blink.elf', 'nucleo-c031c6-pa5.elf']) {
 test('Kein Absturz bei ELF ohne Symboltabelle', () => {
   const s = parseElfSymbols(new Uint8Array(100));
   assert.deepEqual(s.functions, []);
+});
+
+test('Alle 16-Bit-Befehle und 16 384 Sprünge mit BL: Text unverändert gegenüber dem mit Capstone verglichenen Stand (seit 0.27.0)', () => {
+  // Am 23.12.2026 mit Capstone 5 (Thumb, Cortex-M) verglichen: 139 120 Befehle, bei gültigen Befehlen des Cortex-M0+ nur andere
+  // Schreibweisen (bhs/bcs, blo/bcc, `add r0, sp, r0`/`add r0, sp`, apsr_nzcvq/apsr). Ändert sich die Prüfsumme, neu vergleichen.
+  const A = 0x0800_0100, h = createHash('sha256');
+  const lies = (a: number, b: number): string => { const r = disassembleThumb((x) => (x === A ? a : b), A); return `${r.size} ${r.text} ${r.target ?? ''}\n`; };
+  for (let a = 0; a < 0xe800; a++) h.update(lies(a, 0xbf00));
+  for (let k = 0; k < 16_384; k++) h.update(lies(0xf000 | (Math.imul(k, 2053) & 0x7ff), 0xd000 | (Math.imul(k, 7919) & 0x2fff)));
+  assert.equal(h.digest('hex').slice(0, 24), 'd302de823e217030a2cf80a7');
 });

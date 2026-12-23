@@ -396,9 +396,11 @@ export const TIMER_JS = String.raw`
     if (used) {
       let h = TR('<b>Vergleichskanäle (CCRx):</b> Erreicht CNT den Wert CCRx, wird das Flag CCxIF gesetzt.') + '<table class="tmcc"><tr><th>' + TR('Kanal') + '</th><th>CCRx</th><th>Flag</th><th>Interrupt</th><th>' + TR('Treffer') + '</th></tr>';
       t.ccr.forEach((v, i) => {
-        h += '<tr><td>CC' + (i + 1) + (t.ccOutput[i] ? '' : ' ' + TR('(Eingang – nicht modelliert)')) + '</td><td>' + tmFmt(t.ccrActive[i]) + '</td><td>' + ((t.sr >> (i + 1)) & 1) + '</td><td>' + (((t.dier >> (i + 1)) & 1) ? TR('ein|Schalter') : TR('aus')) + '</td><td>' + tmFmt(t.ccMatches[i]) + '</td></tr>';
+        h += '<tr><td>CC' + (i + 1) + (t.ccOutput[i] ? '' : ' ' + TR('(Eingang)')) + '</td><td>' + tmFmt(t.ccrActive[i]) + '</td><td>' + ((t.sr >> (i + 1)) & 1) + '</td><td>' + (((t.dier >> (i + 1)) & 1) ? TR('ein|Schalter') : TR('aus')) + '</td><td>' + tmFmt(t.ccOutput[i] ? t.ccMatches[i] : t.captures[i]) + '</td></tr>';
       });
-      cc.innerHTML = h + '</table>';
+      h += '</table>';
+      if (t.ccOutput.some((o) => !o)) h += '<p class="hint">' + TR('Eingang (Input Capture): Eine Flanke am Pin speichert CNT in CCRx und setzt CCxIF.') + '</p>';
+      cc.innerHTML = h;
     } else if (cc.innerHTML) cc.innerHTML = '';
   }
   $('tm-sel').onchange = (e) => { tmName = e.target.value; saveState({ tmName: tmName }); tmPrevName = ''; if (lastSnap) timerUpdate(lastSnap); };
