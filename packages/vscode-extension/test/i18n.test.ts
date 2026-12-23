@@ -16,7 +16,7 @@ import { FILES, read, scan, type Found } from './i18n-scan.ts';
 /** Noch nicht übersetzte Dateien und höchstens so viele offene Texte. Jede Stufe macht die Liste kürzer, in Stufe 7 ist sie leer. */
 const OPEN: Record<string, number> = {};
 /** in beiden Sprachen gleich */
-const SAME = new Set(['Start', 'Pause', 'Reset', 'Simulation', 'Pins', 'Timer', 'MQTT', 'Details', 'Arduino IDE', 'Pinout', 'Pipeline', 'Stack', 'Hazards', 'Flash', 'Alexander Kramer{10}', 'Blinkly', 'Segment a', 'Segment b', 'Segment c', 'Segment d', 'Segment e', 'Segment f', 'Segment g', 'Forwarding', 'Bubble', 'Variable', 'SRAM', 'Cursor', 'Pin', 'Flag', 'Interrupt', 'Info', 'Pull-down', 'Pull-up', 'Pull', 'Open-Drain', 'Push-Pull', 'Stall + Forwarding',
+const SAME = new Set(['Start', 'Pause', 'Reset', 'Simulation', 'Pins', 'Timer', 'MQTT', 'Details', 'Arduino IDE', 'Pinout', 'Pipeline', 'Stack', 'Hazards', 'Flash', 'Alexander Kramer{}', 'Blinkly', 'Segment a', 'Segment b', 'Segment c', 'Segment d', 'Segment e', 'Segment f', 'Segment g', 'Forwarding', 'Bubble', 'Variable', 'SRAM', 'Cursor', 'Pin', 'Flag', 'Interrupt', 'Info', 'Pull-down', 'Pull-up', 'Pull', 'Open-Drain', 'Push-Pull', 'Stall + Forwarding',
   // MQTT: Namen aus der Norm
   'Fixed Header', 'Remaining Length', 'Variable Header', 'Payload', 'Connect Flags', 'Keepalive', 'Session Present', 'Packet Identifier', 'Last Will', 'Topic', 'Clients', 'Client', 'Broker', 'App']);
 /** Dateien, deren Texte erst beim Anzeigen durch T(variable) gehen: Hier genügt der Eintrag im Wörterbuch */
@@ -41,7 +41,8 @@ const IGNORE: Record<string, string[]> = { 'extension.ts': ['Documents'],
 const WEB_SRC = ['aufbau.ts', 'dialog.ts', 'host.ts'].map((f) => '../../web/src/' + f);   // Web-Version, gleiches Wörterbuch
 const scans = new Map([...FILES, ...WEB_SRC].map((f) => [f, scan(read(f))]));
 const kern = (t: string): boolean => Object.hasOwn(KERN, t);
-const isOpen = (f: string, x: Found): boolean => !SAME.has(x.text) && !kern(x.text) && !IGNORE[f]?.includes(x.text)
+// Platzhalter zählen nicht: {10} in der Urheberzeile verschiebt sich mit jedem Baustein davor
+const isOpen = (f: string, x: Found): boolean => !SAME.has(x.text) && !SAME.has(x.text.replace(/\{\d+\}/g, '{}')) && !kern(x.text) && !IGNORE[f]?.includes(x.text)
   && !((x.kind === 'html' || DATA.includes(f)) && Object.hasOwn(EN, x.text));
 
 /** Namen der Bauteile und Signale (label, pinNote) */

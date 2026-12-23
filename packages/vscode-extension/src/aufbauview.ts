@@ -61,7 +61,7 @@ export const AUFBAU_CSS = String.raw`
   .ae-h { fill: #fff; stroke: #2563eb; stroke-width: 2; cursor: move; }
   .ae-h-mid { fill: #4ea1f3; stroke: #fff; stroke-width: 1.5; }
   .ae-h-end { fill: #fde68a; stroke: #b45309; cursor: crosshair; }
-  #ae-ftb { position: fixed; z-index: 45; display: flex; gap: 2px; padding: 4px; border-radius: 11px; background: var(--vscode-editorWidget-background, var(--vscode-editor-background, #252a36));
+  #ae-ftb { position: fixed; z-index: 45; display: flex; width: max-content; max-width: calc(100vw - 16px); gap: 2px; padding: 4px; border-radius: 11px; background: var(--vscode-editorWidget-background, var(--vscode-editor-background, #252a36));
     border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, #454c5c)); box-shadow: 0 6px 20px rgba(0,0,0,.35); }
   #ae-ftb[hidden] { display: none; }
   .ae-bub { position: fixed; z-index: 44; box-sizing: border-box; min-width: 120px; padding: 7px 8px 7px 13px; border-radius: 12px; background: var(--vscode-editorWidget-background, #252a36); color: var(--vscode-foreground, #e5e7eb); border: 1px solid var(--vscode-widget-border, rgba(128,128,128,.35)); box-shadow: 0 6px 22px rgba(0,0,0,.4); user-select: none; }

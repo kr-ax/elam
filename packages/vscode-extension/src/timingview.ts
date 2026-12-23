@@ -54,6 +54,8 @@ export const TIMING_CSS = String.raw`
   svg.timing text.tzmt { fill: #f0a020; font-size: 11px; font-weight: 700; }
   svg.timing .tmk { stroke: var(--vscode-focusBorder, #4aa3ff); stroke-width: 2; }
   svg.timing text.tmkt { fill: var(--vscode-focusBorder, #4aa3ff); font-size: 11px; font-weight: 700; }
+  /* heller bzw. dunkler Saum: Zeitangaben bleiben auch auf einem dichten Signal (UART, I2C) lesbar */
+  svg.timing text.tmkt, svg.timing text.tcurt { paint-order: stroke; stroke: var(--vscode-editor-background, #1e1e1e); stroke-width: 5px; stroke-linejoin: round; }
   .tnote { opacity: .7; font-size: .92em; margin: 6px 0 0; }
   .thint { opacity: .7; font-size: .92em; margin: 8px 0 0; max-width: 820px; }
   .tinforow { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; } .tinforow[hidden] { display: none; }
@@ -506,7 +508,7 @@ export const TIMING_JS = String.raw`
     ax.textContent = fine ? TR('simulierte Zeit · 0 {0} = {1}', step < 0.0001 ? 'µs' : 'ms', fmtT(base, 0.000001)) : TR('simulierte Zeit');
 
     if (lanes.length === 0) {
-      const msg = el('text', { x: T_LBL, y: T_TOP + 24 }, svg);
+      const msg = el('text', { x: 12, y: T_TOP + 24 }, svg);   // links, damit er auch in ein schmales Fenster passt
       msg.textContent = T.snap && T.snap.state === 'empty'
         ? TR('Keine Firmware geladen.')
         : TR('Noch kein Pin konfiguriert – sobald der Code pinMode() aufruft, erscheint der Pin hier.');
@@ -583,7 +585,7 @@ export const TIMING_JS = String.raw`
         el('line', { class: 'tmk', x1: xm, x2: xm, y1: top + 2, y2: top + T_LANE - 4 }, svg);
         // seit 0.20.0 mit der genauen Zeit der Flanke (stand vorher in der grauen Infozeile)
         const right = xm > T_LBL + pw - 110;
-        const mt = el('text', { class: 'tmkt', x: right ? xm - 4 : xm + 4, y: top + 11, 'text-anchor': right ? 'end' : 'start' }, svg);
+        const mt = el('text', { class: 'tmkt', x: right ? xm - 6 : xm + 6, y: (yHi + yLo) / 2 + 4, 'text-anchor': right ? 'end' : 'start' }, svg);   // zwischen den Pegeln, verdeckt keinen
         mt.textContent = (T.markUp ? '↑ ' : '↓ ') + fmtT(T.mark, 0.000001);
       }
     });
