@@ -18,8 +18,9 @@
  *   holt das nächste Byte.
  * - Interrupt: IRQ-Anforderung (über `raise(irq)` des NVIC-Modells), wenn eine freigegebene Bedingung wahr ist
  *   (TXEIE/TXFNFIE Bit 7 mit TXE, TCIE Bit 6 mit TC, RXNEIE/RXFNEIE Bit 5 mit RXNE, bei FIFO TXFEIE Bit 30 mit
- *   TXFE und TXFTIE (CR3 Bit 31) mit TXFT). Die Anforderung wird nach jedem Registerzugriff erneuert, der eine
- *   Bedingung oder eine Freigabe ändert (der NVIC-Pending-Bit-Mechanismus entspricht der Hardware).
+ *   TXFE und TXFTIE (CR3 Bit 23, bis 0.26.0 fälschlich Bit 31) mit TXFT). Die Anforderung wird nach jedem Schreibzugriff erneuert, der eine
+ *   Bedingung oder eine Freigabe ändert (der NVIC-Pending-Bit-Mechanismus entspricht der Hardware). Über `irqLine`
+ *   fragt der NVIC nach dem Ende des Handlers, ob noch eine Bedingung offen ist (seit 0.27.0).
  * - ICR löscht TC (Bit 6); Pegel-Flags wie TXE/TEACK/REACK werden aus dem Zustand abgeleitet.
  * - Takt: bei ausgeschaltetem RCC-Takt gilt wie bei SYSCFG: Lesen 0, Schreiben ignoriert.
  *
@@ -55,7 +56,7 @@ const CR1_TXEIE = 1 << 7;
 const CR1_RXNEIE = 1 << 5;
 const CR1_FIFOEN = 1 << 29;
 const CR1_TXFEIE = 1 << 30;
-const CR3_TXFTIE = 1 << 31;
+const CR3_TXFTIE = 1 << 23;
 
 const ISR_RXNE = 1 << 5;
 const ISR_TC = 1 << 6;
@@ -93,6 +94,8 @@ export interface Stm32C031UsartModel {
   readonly lastSeq: number;
   /** Gesendete Zeichen, die wegen des Ringpuffers verloren gingen. */
   readonly dropped: number;
+  /** Interrupt-Leitung: true, solange eine freigegebene Bedingung wahr ist (seit 0.27.0). */
+  readonly irqLine: boolean;
   /** Empfangenes Zeichen von außen einspeisen (Konsole → Firmware). */
   receive(byte: number): void;
   /** Nominelle Baudrate aus BRR und der angegebenen Takt-Frequenz (nur Anzeige); 0 bei BRR = 0. */
@@ -151,8 +154,9 @@ export function attachStm32c031Usart(
     }
     return false;
   }
+  const irqLine = (): boolean => (cr1 & CR1_UE) !== 0 && clockOn() && wantsIrq();
   function update(): void {
-    if ((cr1 & CR1_UE) !== 0 && wantsIrq()) opts.raise?.(cfg.irq);
+    if (irqLine()) opts.raise?.(cfg.irq);
   }
 
   function resetState(): void {
@@ -232,6 +236,7 @@ export function attachStm32c031Usart(
     get brr() { return brr; },
     get lastSeq() { return seq; },
     get dropped() { return dropped; },
+    get irqLine() { return irqLine(); },
     bytesSince(s: number) {
       if (log.length === 0 || log[log.length - 1].seq <= s) return [];
       const first = log.findIndex((e) => e.seq > s);

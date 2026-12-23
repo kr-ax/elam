@@ -53,6 +53,8 @@ export interface Stm32C031SpiModel {
   /** nach jedem CPU-Schritt; false = Leerlauf */
   tick(): boolean;
   ticksToNextEvent(): number;
+  /** Interrupt-Leitung: true, solange eine freigegebene Bedingung wahr ist (seit 0.27.0) */
+  readonly irqLine: boolean;
   /** Rahmen seit dem Reset (neueste zuletzt, höchstens 64) – für den Busmonitor */
   frames(): SpiFrame[];
   readonly framesTotal: number;
@@ -146,8 +148,9 @@ export function attachStm32c031Spi(bus: Bus, gpio: Stm32C031GpioModel, opt: SpiO
 
   let idlePending = false;   // nach einem Registerzugriff einmal voll rechnen (Ruhepegel SCK/MOSI melden)
   let lastIrq = false;
+  const irqLine = (): boolean => ((cr2 & 0x40) !== 0 && rxne()) || ((cr2 & 0x80) !== 0 && txe());
   const updateIrq = (): void => {
-    const want = ((cr2 & 0x40) !== 0 && rxne()) || ((cr2 & 0x80) !== 0 && txe());
+    const want = irqLine();
     if (want && !lastIrq) opt.raise(cfg.irq);
     lastIrq = want;
   };
@@ -281,6 +284,7 @@ export function attachStm32c031Spi(bus: Bus, gpio: Stm32C031GpioModel, opt: SpiO
     },
     frames: () => log.slice(),
     get framesTotal() { return total; },
+    get irqLine() { return clockOn() && irqLine(); },
     bitCycles: () => P(),
     cpol, cpha, lsbFirst: lsb,
     reset() { cr1 = 0; cr2 = 0x0700; tx = []; rx = []; ovr = false; cur = null; log = []; total = 0; lastIrq = false; },

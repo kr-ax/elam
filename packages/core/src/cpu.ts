@@ -92,6 +92,9 @@ export class CortexM0Plus {
   halted: HaltReason | null = null;
   readonly breakpoints = new Set<number>();
 
+  /** Seit 0.27.0: nach jeder Rückkehr aus einer Ausnahme (Nummer); der NVIC fragt damit Pegelleitungen neu ab. */
+  onExceptionReturn: ((exc: number) => void) | null = null;
+
   private ia = 0; // Adresse des gerade ausgeführten Befehls
 
   constructor(bus: Bus) {
@@ -347,6 +350,11 @@ export class CortexM0Plus {
     return p;
   }
 
+  /** Priorität, die eine Ausnahme unterschreiten muss, um sofort angenommen zu werden. */
+  private executionLimit(): number {
+    return this.primask ? Math.min(this.activePriority(), 0) : this.activePriority();
+  }
+
   private takePending(): boolean {
     if (this.pending.size === 0) return false;
     let best = -1;
@@ -358,8 +366,7 @@ export class CortexM0Plus {
         bestP = p;
       }
     }
-    const limit = this.primask ? Math.min(this.activePriority(), 0) : this.activePriority();
-    if (bestP >= limit) return false;
+    if (bestP >= this.executionLimit()) return false;
     this.pending.delete(best);
     this.safeEnter(best);
     return true;
@@ -450,9 +457,10 @@ export class CortexM0Plus {
     this.z = ((xpsr >>> 30) & 1) === 1;
     this.c = ((xpsr >>> 29) & 1) === 1;
     this.v = ((xpsr >>> 28) & 1) === 1;
-    this.active.pop();
+    const done = this.active.pop()!;
     this.frames.pop();
     this.cycles += 14;
+    this.onExceptionReturn?.(done);
   }
 
   // -------------------------------------------------------- Hilfsfunktionen
@@ -686,6 +694,8 @@ export class CortexM0Plus {
         const cc = (i >> 8) & 15;
         if (cc === 14) throw new UndefinedInstruction(ia, i);
         if (cc === 15) {
+          // Kann SVC nicht sofort angenommen werden (PRIMASK oder gleich/höher priorisierter Handler), wird es zum HardFault.
+          if (this.priorityOf(EXC_SVCALL) >= this.executionLimit()) throw new UndefinedInstruction(ia, i);
           this.pending.add(EXC_SVCALL);
           return;
         }
@@ -868,18 +878,8 @@ export class CortexM0Plus {
         return;
       case 15: // Hints: NOP, YIELD, WFE, WFI, SEV
         if ((i & 0xf) !== 0) throw new UndefinedInstruction(this.ia, i); // IT gibt es in ARMv6-M nicht
-        switch ((i >> 4) & 15) {
-          case 2: // WFE
-          case 3: // WFI
-            this.sleeping = true;
-            break;
-          case 0:
-          case 1:
-          case 4:
-            break;
-          default:
-            throw new UndefinedInstruction(this.ia, i);
-        }
+        // NOP, YIELD, SEV und die nicht belegten Hinweise (0xbf50 … 0xbff0) wirken wie NOP (ARMv6-M ARM, Tabelle A5-9)
+        if (((i >> 4) & 15) === 2 || ((i >> 4) & 15) === 3) this.sleeping = true; // WFE, WFI
         return;
       default:
         throw new UndefinedInstruction(this.ia, i);

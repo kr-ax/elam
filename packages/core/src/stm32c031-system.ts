@@ -6,6 +6,10 @@
  *   der CPU sind Näherungen); CLKSOURCE wird nicht unterschieden.
  * - NVIC: nur 32 IRQs, ISER/ICER/ISPR/ICPR/IPR. Ein Peripheriemodell löst
  *   über `raise(irq)` eine Unterbrechung aus; sie wird nur gepended, wenn aktiviert.
+ *   Wird ein anstehender IRQ gesperrt (ICER), läuft er nicht an, bleibt aber gemerkt (seit 0.27.0).
+ * - Pegelleitungen (seit 0.27.0): `level(irq, aktiv)` meldet die Leitung eines Peripheriemodells an. Ist sie nach dem
+ *   Ende des Handlers noch aktiv, steht der IRQ sofort wieder an – wie in der Hardware (z. B. I2C: RXNE und TC zugleich).
+ * - SysTick: Periode = LOAD + 1 Takte, das Nachladen nach dem Erreichen von 0 kostet einen Takt (seit 0.27.0 genau).
  * - Es werden nur die oberen 2 Prioritätsbits gespeichert (wie beim Cortex-M0+).
  */
 import { Bus, type AccessSize, type Device } from './bus.ts';
@@ -24,6 +28,8 @@ export interface CortexM0PlusSystemModel {
   readonly irqEnabled: number;
   /** Peripherie meldet IRQ n (0..31). Wird nur wirksam, wenn der IRQ aktiviert ist. */
   raise(irq: number): void;
+  /** Pegelleitung eines IRQ: `active()` sagt, ob die Peripherie ihn gerade noch anfordert (seit 0.27.0). */
+  level(irq: number, active: () => boolean): void;
   reset(): void;
 }
 
@@ -71,8 +77,8 @@ export function attachCortexM0PlusSystem(bus: Bus, cpu: CortexM0Plus): CortexM0P
     let left = cycles;
     while (left > 0) {
       if (val === 0) {
-        val = load;
         if (load === 0) return;
+        val = load;                              // Nachladen: ein Takt
         left--;
         continue;
       }
@@ -84,12 +90,10 @@ export function attachCortexM0PlusSystem(bus: Bus, cpu: CortexM0Plus): CortexM0P
       val = 0;
       countFlag = true;
       if (ctrl & 2) cpu.pend(EXC_SYSTICK);
-      val = load;
-      if (load === 0) return;
     }
   });
 
-  cpu.eventSources.push(() => ((ctrl & 3) === 3 ? (val === 0 ? Math.max(load, 1) : val) : Infinity));
+  cpu.eventSources.push(() => ((ctrl & 3) !== 3 ? Infinity : val !== 0 ? val : load !== 0 ? load + 1 : Infinity));
 
   // ---- NVIC
   let enabled = 0;
@@ -104,6 +108,12 @@ export function attachCortexM0PlusSystem(bus: Bus, cpu: CortexM0Plus): CortexM0P
   const request = (i: number): void => {
     if ((enabled >>> i) & 1) cpu.pend(EXC_IRQ_BASE + i);
     else latched = (latched | (1 << i)) >>> 0;
+  };
+  /** Pegelleitungen der Peripherie: nach dem Ende des Handlers (und nach ICPR) zählt der Zustand der Leitung. */
+  const lines: Array<(() => boolean) | undefined> = [];
+  cpu.onExceptionReturn = (exc) => {
+    const i = exc - EXC_IRQ_BASE;
+    if (i >= 0 && lines[i]?.()) request(i);
   };
   const iprBytes = new Uint8Array(32);
   const syncPriorities = (): void => {
@@ -130,12 +140,16 @@ export function attachCortexM0PlusSystem(bus: Bus, cpu: CortexM0Plus): CortexM0P
         // Eine bereits gemerkte Anforderung wird mit der Freigabe wirksam (wie die Hardware).
         for (let i = 0; i < 32; i++) if ((v >>> i) & 1 && (latched >>> i) & 1) cpu.pend(EXC_IRQ_BASE + i);
         latched = (latched & ~v) >>> 0;
-      } else if (reg === 0x080) enabled = (enabled & ~v) >>> 0;
+      } else if (reg === 0x080) {
+        enabled = (enabled & ~v) >>> 0;
+        // Ein schon anstehender IRQ wird durch das Sperren nicht ausgeführt, bleibt aber gemerkt (ISPR) bis zur Freigabe.
+        for (let i = 0; i < 32; i++) if ((v >>> i) & 1 && cpu.pending.has(EXC_IRQ_BASE + i)) { cpu.unpend(EXC_IRQ_BASE + i); latched = (latched | (1 << i)) >>> 0; }
+      }
       else if (reg === 0x100) {
         for (let i = 0; i < 32; i++) if ((v >>> i) & 1) request(i);
       } else if (reg === 0x180) {
         latched = (latched & ~v) >>> 0;
-        for (let i = 0; i < 32; i++) if ((v >>> i) & 1) cpu.unpend(EXC_IRQ_BASE + i);
+        for (let i = 0; i < 32; i++) if ((v >>> i) & 1) { cpu.unpend(EXC_IRQ_BASE + i); if (lines[i]?.()) request(i); }
       } else if (reg >= 0x300 && reg < 0x320) {
         const i = reg - 0x300;
         const sh = (offset & 3) * 8;
@@ -168,12 +182,17 @@ export function attachCortexM0PlusSystem(bus: Bus, cpu: CortexM0Plus): CortexM0P
     raise(irq: number) {
       request(irq);
     },
+    level(irq: number, active: () => boolean) {
+      lines[irq] = active;
+    },
     reset() {
       ctrl = load = val = 0;
       countFlag = false;
       enabled = latched = 0;
       iprBytes.fill(0);
       shpr.fill(0);
+      syncPriorities();
+      for (const e of [EXC_SVCALL, EXC_PENDSV, EXC_SYSTICK]) cpu.priorities.set(e, 0);
     },
   };
 }

@@ -23,8 +23,11 @@
  * - Update-Ereignis: lädt PSC, ARR (bei ARPE), CCRx (bei OCxPE) und RCR in die wirksamen Register, setzt UIF.
  *   UDIS unterdrückt UEV (der Zähler beginnt trotzdem neu). URS = 1: nur Über-/Unterlauf setzt UIF, nicht UG.
  *   OPM: CEN wird beim UEV gelöscht. RCR (TIM1/16/17): UEV erst nach RCR+1 Überläufen.
+ *   Die Schattenregister werden VOR dem Neuladen des Zählers und vor dem Vergleich übernommen (seit 0.27.0), ein neuer
+ *   ARR/CCRx gilt also schon für die Periode, die mit dem UEV beginnt (18.3.2 „so that the next period is the expected one“).
  * - EGR.UG: Vorteiler- und Zähler neu (0, abwärts: ARR), UEV wie oben. EGR.CCxG setzt CCxIF.
- * - Vergleich (Kanal als Ausgang, CCxS = 00): CCxIF, sobald CNT den Wert CCRx erreicht.
+ * - Vergleich (Kanal als Ausgang, CCxS = 00): CCxIF, sobald CNT den Wert CCRx erreicht; zentriert je nach CMS nur abwärts
+ *   (01), nur aufwärts (10) oder beides (11). CCRx > ARR: CCxIF beim Überlauf, abwärts beim Unterlauf (seit 0.27.0).
  * - Interrupt: Leitung = (SR & DIER) für UIF/TIF/CCxIF. Pegelgesteuert wie in der Hardware: Solange
  *   Flag und Freigabe gesetzt sind, wird der IRQ nach dem Ende des Handlers erneut angefordert.
  * - Takt: Timertakt = CPU-Takt (APB-Vorteiler 1). Bei ausgeschaltetem RCC-Takt: Lesen 0, Schreiben
@@ -36,8 +39,9 @@
  * - OCxREF je Kanal 1–4 nach OCxM (CCMRx Bits 6:4 bzw. 14:12, Bit 16 bzw. 24):
  *   0000 eingefroren, 0001 aktiv bei Gleichheit, 0010 inaktiv bei Gleichheit, 0011 umschalten,
  *   0100 erzwungen inaktiv, 0101 erzwungen aktiv, 0110 PWM-Modus 1, 0111 PWM-Modus 2.
- *   PWM 1 aufwärts/zentriert: OCxREF = 1 solange CNT < CCRx (CCRx > ARR → immer 1, CCRx = 0 → immer 0);
- *   abwärts: OCxREF = 1 solange CNT ≤ CCRx. PWM 2 ist das Gegenteil.
+ *   PWM 1 aufwärts: OCxREF = 1 solange CNT < CCRx (CCRx > ARR → immer 1, CCRx = 0 → immer 0);
+ *   abwärts: OCxREF = 1 solange CNT ≤ CCRx. PWM 2 ist das Gegenteil. Zentriert gilt je nach momentaner Richtung die
+ *   eine oder die andere Regel (Bild 93; bis 0.26.0 galt auch abwärts CNT < CCRx, der Puls war einen Schritt zu kurz).
  * - Pin-Signal OCx = OCxREF XOR CCxP, nur wenn CCxE = 1 und (TIM1/16/17) BDTR.MOE = 1; sonst wird der Pin
  *   nicht getrieben (`outputLevel` = null).
  * - Gegentaktausgang OCxN (seit 0.22.0; TIM1 Kanal 1–3, TIM16/17 Kanal 1, RM0490 Tabelle „Output control bits for
@@ -271,7 +275,7 @@ export function attachStm32c031Timer(bus: Bus, cfg: TimerConfig, opt: TimerOptio
     const m = ocMode(ch);
     if (m === 6 || m === 7) {
       const c = ccrActive[ch];
-      const r = dirDown() && !center() ? cnt <= c : cnt < c;
+      const r = dirDown() ? cnt <= c : cnt < c;
       return m === 6 ? r : !r;
     }
     return ref[ch];
@@ -322,14 +326,17 @@ export function attachStm32c031Timer(bus: Bus, cfg: TimerConfig, opt: TimerOptio
     return cnt <= a ? a - cnt + 1 : (0x10000 - cnt) + a + 1;
   };
 
+  /** Setzt der Vergleich in der momentanen Zählrichtung CCxIF? (zentriert: CMS = 01 nur abwärts, 10 nur aufwärts) */
+  const flagsNow = (): boolean => !center() || ((cr1 >>> (down ? 5 : 6)) & 1) !== 0;
+  const setCcFlag = (ch: number): void => { sr |= 1 << (ch + 1); ccMatches[ch]++; };
+
   /** Vergleich: ein erreichter Zählerstand v (Bereich lo..hi inklusive) */
   const matchRange = (lo: number, hi: number): void => {
     for (let ch = 0; ch < nch; ch++) {
       if (!isOutput(ch)) continue;
       const c = ccrActive[ch];
       if (c >= lo && c <= hi) {
-        sr |= 1 << (ch + 1);
-        ccMatches[ch]++;
+        if (flagsNow()) setCcFlag(ch);
         const m = ocMode(ch);
         if (m === 1) ref[ch] = true; else if (m === 2) ref[ch] = false; else if (m === 3) ref[ch] = !ref[ch];
       }
@@ -363,12 +370,8 @@ export function attachStm32c031Timer(bus: Bus, cfg: TimerConfig, opt: TimerOptio
 
   /** Über-/Unterlauf: Zähler springt, ggf. Update-Ereignis. */
   const overflow = (cycle: number): void => {
-    const a = arrActive;
-    if (center()) {
-      if (down) { cnt = 0; down = false; } else { cnt = a; down = true; }
-    } else if (dirDown()) cnt = a;
-    else cnt = 0;
-    matchRange(cnt, cnt);
+    // CCRx > ARR wird nie erreicht: CCxIF kommt dann beim Überlauf, bei reinem Abwärtszählen beim Unterlauf
+    if (!center() || !down) for (let ch = 0; ch < nch; ch++) if (isOutput(ch) && ccrActive[ch] > arrActive) setCcFlag(ch);
     let uev = true;
     if (cfg.repetition) {
       if (repCnt > 0) { repCnt--; uev = false; } else repCnt = rcrActive;
@@ -380,6 +383,11 @@ export function attachStm32c031Timer(bus: Bus, cfg: TimerConfig, opt: TimerOptio
       recordUpdate(cycle);
       if (cr1 & CR1_OPM) cr1 &= ~CR1_CEN;
     }
+    // Zähler neu laden und vergleichen – mit den eben übernommenen Schattenregistern
+    if (center()) {
+      if (down) { cnt = 0; down = false; } else { cnt = arrActive; down = true; }
+    } else cnt = dirDown() ? arrActive : 0;
+    matchRange(cnt, cnt);
   };
 
   /** Rechnet `ticks` Timertakte ab dem Stand `last`. */
@@ -417,13 +425,17 @@ export function attachStm32c031Timer(bus: Bus, cfg: TimerConfig, opt: TimerOptio
       const events = center() ? 2 * k : k;
       for (let ch = 0; ch < nch; ch++) {
         if (!isOutput(ch)) continue;
-        const c = ccrActive[ch];
-        if (c <= arrActive) { sr |= 1 << (ch + 1); ccMatches[ch] += center() ? 2 * k : k; }
+        const c = ccrActive[ch], cms = (cr1 & CR1_CMS) >>> 5, mid = c > 0 && c < arrActive;
+        // Flags und Gleichheiten je Periode (zentriert: 0 und ARR werden nur einmal erreicht, 0 gilt als aufwärts, ARR als abwärts)
+        const flags = !center() || c > arrActive ? 1 : mid ? (cms === 3 ? 2 : 1) : (c === 0 ? cms !== 1 : cms !== 2) ? 1 : 0;
+        if (flags > 0) { sr |= 1 << (ch + 1); ccMatches[ch] += flags * k; }
+        const hits = c > arrActive ? 0 : (center() && mid ? 2 : 1) * k, m = ocMode(ch);
+        if (hits > 0) { if (m === 1) ref[ch] = true; else if (m === 2) ref[ch] = false; else if (m === 3 && hits & 1) ref[ch] = !ref[ch]; }
       }
       let ue = events;
+      const R = cfg.repetition ? rcrActive + 1 : 1;
+      const r = cfg.repetition ? repCnt : 0;
       if (cfg.repetition) {
-        const R = rcrActive + 1;
-        const r = repCnt;
         ue = events >= r + 1 ? 1 + Math.floor((events - (r + 1)) / R) : 0;
         repCnt = ue === 0 ? r - events : R - 1 - ((events - (r + 1)) % R);
       }
@@ -432,9 +444,8 @@ export function attachStm32c031Timer(bus: Bus, cfg: TimerConfig, opt: TimerOptio
         sr |= SR_UIF;
         const n0 = Math.min(ue, 8);
         updates += ue - n0;
-        // Zeitpunkte der letzten Ereignisse nachtragen (gleichmäßiger Abstand)
-        const step = span / events * (cfg.repetition ? rcrActive + 1 : 1);
-        for (let i = n0 - 1; i >= 0; i--) recordUpdate(at + span - i * step);
+        // Zeitpunkte der letzten Ereignisse nachtragen: das j-te Update kommt beim (r + 1 + j·R)-ten Überlauf
+        for (let j = ue - n0; j < ue; j++) recordUpdate(at + (r + 1 + j * R) * (span / events));
       }
       t -= span;
       at += span;

@@ -109,8 +109,8 @@ test('Zentriert (CMS = 01): symmetrische Pulse um den Zählerstand 0', () => {
   m.w(TIM_REG.ARR, 10); m.w(TIM_REG.CCR1, 4); m.w(TIM_REG.CCMR1, PWM1); m.w(TIM_REG.CCER, 1);
   m.w(TIM_REG.CR1, 1 | (1 << 5));
   m.at(45);
-  // aufwärts 0..10 (HIGH bis CNT 4), abwärts 10..0 (HIGH ab CNT 3): Periode 20 Takte, 8 Takte HIGH
-  assert.deepEqual(m.edges, [[0, true], [4, false], [17, true], [24, false], [37, true], [44, false]]);
+  // aufwärts 0..10 (LOW ab CNT 4), abwärts 10..0 (HIGH ab CNT 4, RM0490 Bild 93): Periode 20 Takte, 8 Takte HIGH
+  assert.deepEqual(m.edges, [[0, true], [4, false], [16, true], [24, false], [36, true], [44, false]]);
 });
 
 test('TIM1 braucht die Hauptfreigabe BDTR.MOE', () => {

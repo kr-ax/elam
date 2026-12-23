@@ -80,6 +80,8 @@ export interface Stm32C031I2cModel {
   ticksToNextEvent(): number;
   transfers(): I2cTransfer[];
   readonly transfersTotal: number;
+  /** Interrupt-Leitung: true, solange eine freigegebene Bedingung wahr ist (seit 0.27.0) */
+  readonly irqLine: boolean;
   /** Wird nach jeder STOP-Bedingung mit der abgeschlossenen Übertragung aufgerufen (Busmonitor, Anhalten). */
   onStop: ((t: I2cTransfer) => void) | null;
   reset(): void;
@@ -140,9 +142,12 @@ export function attachStm32c031I2c(bus: Bus, gpio: Stm32C031GpioModel, opt: I2cO
   };
 
   let lastIrq = false;
-  const updateIrq = (): void => {
+  const irqLine = (): boolean => {
     const en = (f: number, bit: number): boolean => (isr & f) !== 0 && (cr1 & (1 << bit)) !== 0;
-    const want = en(ISR.TXIS, 1) || en(ISR.RXNE, 2) || en(ISR.NACKF, 4) || en(ISR.STOPF, 5) || en(ISR.TC | ISR.TCR, 6);
+    return en(ISR.TXIS, 1) || en(ISR.RXNE, 2) || en(ISR.NACKF, 4) || en(ISR.STOPF, 5) || en(ISR.TC | ISR.TCR, 6);
+  };
+  const updateIrq = (): void => {
+    const want = irqLine();
     if (want && !lastIrq) opt.raise(cfg.irq);
     lastIrq = want;
   };
@@ -389,6 +394,7 @@ export function attachStm32c031I2c(bus: Bus, gpio: Stm32C031GpioModel, opt: I2cO
     },
     transfers: () => log.map((t) => ({ ...t, bytes: t.bytes.map((b) => ({ ...b })) })),
     get transfersTotal() { return total; },
+    get irqLine() { return clockOn() && irqLine(); },
     onStop: null,
     reset() { cr1 = cr2 = oar1 = oar2 = timingr = timeoutr = 0; rxdr = txdr = 0; log = []; total = 0; resetState(); },
   };

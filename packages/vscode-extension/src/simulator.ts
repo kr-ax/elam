@@ -24,8 +24,10 @@ import {
   connectTimerInputs,
   attachUsartPins,
   attachStm32c031Spi,
+  STM32C031_SPI1,
   type Stm32C031SpiModel,
   attachStm32c031I2c,
+  STM32C031_I2C1,
   type Stm32C031I2cModel,
   STM32C031_TIMERS,
   EXC_IRQ_BASE,
@@ -375,6 +377,13 @@ export class Simulator {
     // seit 0.13.0: I2C1 als Master (SCL/SDA als Open-Drain-Signal, Bausteine der Szene am Bus)
     const i2c = attachStm32c031I2c(bus, gpio, { now: () => cpu.cycles, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), wake });
     this.i2c = i2c;
+    // Pegelleitungen (seit 0.27.0): Bleibt nach einem Handler ein Flag offen, läuft er erneut (z. B. I2C: RXNE und TC zugleich).
+    // Timer und ADC lösen das selbst (irqBusy); EXTI bleibt wie bisher (siehe dort).
+    const [us1, us2] = this.usarts;
+    system.level(STM32C031_USART1.irq, () => us1.irqLine);
+    system.level(STM32C031_USART2.irq, () => us2.irqLine);
+    system.level(STM32C031_SPI1.irq, () => spi.irqLine);
+    system.level(STM32C031_I2C1.irq, () => i2c.irqLine);
     // ADC (seit 0.10.0): Spannung an den Pins liefert die Szene (stetig in der Zeit, zum Ende der Abtastzeit gefragt)
     const adc = attachStm32c031Adc(bus, gpio, {
       now: () => cpu.cycles, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), irqBusy, clockHz: this.clockHz,

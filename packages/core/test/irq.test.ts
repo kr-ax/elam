@@ -1,0 +1,236 @@
+// Interrupts wie in der Hardware (seit 0.27.0): NVIC sperren/freigeben mit anstehender Anforderung, SysTick-Periode,
+// Pegelleitungen der Peripherie (bleibt nach dem Handler ein Flag offen, läuft er erneut), SVC bei gesperrten Interrupts.
+// Quellen: ARMv6-M Architecture Reference Manual (B3.3 SysTick, B3.4 NVIC, B1.5 Ausnahmen), RM0490 Rev 6.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  Bus, CortexM0Plus, createStm32c031Bus, attachCortexM0PlusSystem, attachStm32c031Gpio, attachStm32c031Usart, attachStm32c031I2c,
+  attachStm32c031Spi, STM32C031_USART2, EXC_SYSTICK, EXC_IRQ_BASE,
+} from '../src/index.ts';
+
+const FLASH = 0x0800_0000, RAM_TOP = 0x2000_3000;
+const ISER = 0xe000_e100, ICER = 0xe000_e180, ISPR = 0xe000_e200, ICPR = 0xe000_e280;
+const RCC = 0x4002_1000;
+
+/** Maschine mit NVIC und Peripherie; `main` und die Handler sind Halbwörter (Thumb). */
+function rig(main: number[], handlers: Record<number, number[]> = {}) {
+  const bus: Bus = createStm32c031Bus();
+  const cpu = new CortexM0Plus(bus);
+  const gpio = attachStm32c031Gpio(bus, { now: () => cpu.cycles });
+  const sys = attachCortexM0PlusSystem(bus, cpu);
+  const io = { now: () => cpu.cycles, raise: (n: number) => sys.raise(n), rcc: (o: number) => gpio.rccRegister(o) };
+  const u2 = attachStm32c031Usart(bus, gpio, STM32C031_USART2, io);
+  const i2c = attachStm32c031I2c(bus, gpio, io);
+  const spi = attachStm32c031Spi(bus, gpio, io);
+  sys.level(28, () => u2.irqLine);
+  sys.level(23, () => i2c.irqLine);
+  sys.level(25, () => spi.irqLine);
+  cpu.tickers.push(() => { i2c.tick(); spi.tick(); });
+  const half = (a: number, h: number[]): void => bus.load(a, h.flatMap((x) => [x & 255, x >> 8]));
+  const word = (a: number, v: number): void => bus.load(a, [v & 255, (v >> 8) & 255, (v >> 16) & 255, v >>> 24]);
+  word(FLASH, RAM_TOP); word(FLASH + 4, FLASH + 0x101);
+  half(FLASH + 0x100, main);
+  for (const [k, h] of Object.entries(handlers)) {
+    const a = FLASH + 0x400 + Number(k) * 0x40;
+    word(FLASH + 4 * Number(k), a + 1); half(a, h);
+  }
+  cpu.reset();
+  return { bus, cpu, sys, u2, i2c, spi, half, word };
+}
+const NOP = 0xbf00, BX_LR = 0x4770, SELF = 0xe7fe;
+/** Handler: zählt r4 hoch und kehrt zurück. */
+const COUNT = [0x3401, BX_LR];
+const steps = (cpu: CortexM0Plus, n: number): void => { for (let i = 0; i < n; i++) cpu.step(); };
+
+// ------------------------------------------------------------------ NVIC
+
+test('NVIC: ein anstehender Interrupt läuft nach dem Sperren (ICER) nicht mehr an, bleibt aber gemerkt', () => {
+  const { bus, cpu, sys } = rig([SELF], { 21: COUNT });
+  bus.write32(ISER, 1 << 5);
+  cpu.primask = true;                       // noInterrupts()
+  sys.raise(5);                             // Flanke kommt, während alles gesperrt ist
+  bus.write32(ICER, 1 << 5);                // NVIC_DisableIRQ()
+  assert.equal((bus.read32(ISPR) >>> 5) & 1, 1, 'steht weiter an (ISPR)');
+  cpu.primask = false;                      // interrupts()
+  steps(cpu, 20);
+  assert.equal(cpu.r[4], 0, 'gesperrt: der Handler darf nicht laufen');
+  bus.write32(ISER, 1 << 5);                // NVIC_EnableIRQ(): die gemerkte Anforderung wird jetzt wirksam
+  steps(cpu, 20);
+  assert.equal(cpu.r[4], 1);
+  assert.equal((bus.read32(ISPR) >>> 5) & 1, 0);
+});
+
+test('NVIC: nach ICER und ICPR ist die Anforderung weg', () => {
+  const { bus, cpu, sys } = rig([SELF], { 21: COUNT });
+  bus.write32(ISER, 1 << 5);
+  cpu.primask = true; sys.raise(5);
+  bus.write32(ICER, 1 << 5); bus.write32(ICPR, 1 << 5);
+  cpu.primask = false;
+  bus.write32(ISER, 1 << 5);
+  steps(cpu, 20);
+  assert.equal(cpu.r[4], 0);
+});
+
+test('NVIC: ISER/ICER wirken nur auf die geschriebenen Bits, beide lesen die Freigaben', () => {
+  const { bus } = rig([SELF]);
+  bus.write32(ISER, 0x8000_0021);
+  bus.write32(ICER, 0x0000_0020);
+  assert.equal(bus.read32(ISER), 0x8000_0001);
+  assert.equal(bus.read32(ICER), 0x8000_0001);
+});
+
+test('NVIC: reset() setzt auch die wirksamen Prioritäten zurück', () => {
+  const { bus, cpu, sys } = rig([SELF]);
+  bus.write32(0xe000_e400, 0xc0c0_c0c0);
+  bus.write32(0xe000_ed20, 0xc000_0000);
+  assert.equal(cpu.priorityOf(EXC_IRQ_BASE), 0xc0);
+  sys.reset();
+  assert.equal(bus.read32(0xe000_e400), 0);
+  assert.equal(cpu.priorityOf(EXC_IRQ_BASE), 0);
+  assert.equal(cpu.priorityOf(EXC_SYSTICK), 0);
+});
+
+// --------------------------------------------------------------- SysTick
+
+test('SysTick: Periode = LOAD + 1 Takte (LOAD = 47999 ergibt bei 48 MHz genau 1 ms)', () => {
+  const { bus, cpu } = rig([SELF]);
+  bus.write32(0xe000_e014, 99);
+  bus.write32(0xe000_e018, 0);
+  bus.write32(0xe000_e010, 0b011);
+  const tick = (n: number): void => { for (const t of cpu.tickers) t(n); };
+  const at: number[] = [];
+  for (let c = 1; c <= 1000; c++) { tick(1); if (cpu.pending.delete(EXC_SYSTICK)) at.push(c); }
+  assert.deepEqual(at, [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]);
+});
+
+test('SysTick: ein großer Zeitsprung ergibt denselben Stand wie einzelne Takte', () => {
+  for (const load of [1, 2, 9, 99, 47999]) for (const n of [1, 5, 99, 100, 101, 47999, 48000, 48001, 123456]) {
+    const stand = (schritt: number): number[] => {
+      const { bus, cpu } = rig([SELF]);
+      bus.write32(0xe000_e014, load); bus.write32(0xe000_e018, 0); bus.write32(0xe000_e010, 0b011);
+      for (let c = 0; c < n; c += schritt) for (const t of cpu.tickers) t(Math.min(schritt, n - c));
+      return [bus.read32(0xe000_e018), cpu.pending.has(EXC_SYSTICK) ? 1 : 0];
+    };
+    assert.deepEqual(stand(n), stand(1), `LOAD ${load}, ${n} Takte`);
+  }
+});
+
+test('SysTick: gemeldetes nächstes Ereignis ist genau der Takt der Ausnahme (auch direkt nach dem Start)', () => {
+  const { bus, cpu } = rig([SELF]);
+  bus.write32(0xe000_e014, 99); bus.write32(0xe000_e018, 0); bus.write32(0xe000_e010, 0b011);
+  const next = (): number => Math.min(...cpu.eventSources.map((f) => f()));
+  for (let k = 0; k < 5; k++) {
+    const n = next();
+    for (const t of cpu.tickers) t(n - 1);
+    assert.equal(cpu.pending.has(EXC_SYSTICK), false, `Runde ${k}: einen Takt vorher noch nicht`);
+    for (const t of cpu.tickers) t(1);
+    assert.equal(cpu.pending.delete(EXC_SYSTICK), true, `Runde ${k}`);
+  }
+});
+
+// ------------------------------------------------------- Pegelleitungen
+
+/** r0 = Basisadresse; Handler liest ein Zeichen (RDR) nach r1, zählt r4 hoch. */
+const RX_HANDLER = [0x6a41 /* ldr r1, [r0, #0x24] */, 0x3401, BX_LR];
+
+test('USART: drei Zeichen auf einmal → der Handler läuft dreimal, auch wenn er nur RDR liest', () => {
+  const m = rig([SELF], { 44: RX_HANDLER });
+  m.bus.write32(RCC + 0x3c, 1 << 17);
+  m.bus.write32(STM32C031_USART2.base, 1 | (1 << 2) | (1 << 5));   // UE, RE, RXNEIE
+  m.bus.write32(ISER, 1 << 28);
+  m.cpu.r[0] = STM32C031_USART2.base;
+  for (const b of [0x61, 0x62, 0x63]) m.u2.receive(b);
+  steps(m.cpu, 60);
+  assert.equal(m.cpu.r[4], 3);
+  assert.equal((m.bus.read32(STM32C031_USART2.base + 0x1c) >>> 5) & 1, 0, 'RXNE gelöscht');
+});
+
+test('USART: ein Handler, der nichts abholt, läuft immer wieder (wie auf der Hardware)', () => {
+  const m = rig([SELF], { 44: COUNT });
+  m.bus.write32(RCC + 0x3c, 1 << 17);
+  m.bus.write32(STM32C031_USART2.base, 1 | (1 << 2) | (1 << 5));
+  m.bus.write32(ISER, 1 << 28);
+  m.u2.receive(0x61);
+  steps(m.cpu, 60);
+  assert.ok(m.cpu.r[4] > 5, `${m.cpu.r[4]} Aufrufe`);
+});
+
+test('I2C: RXNE und TC gleichzeitig (Lesen ohne STOP) → zweiter Aufruf für TC', () => {
+  const m = rig([SELF], { 39: [0x6a41, 0x6982 /* ldr r2, [r0, #0x18] */, 0x3401, 0x2c02 /* cmp r4, #2 */, 0xd101 /* bne +1 */, 0x2300 /* movs r3, #0 */, 0x6003 /* str r3, [r0] – CR1 = 0 */, BX_LR] });
+  const I2C = 0x4000_5400;
+  m.i2c.attachDevice({ address: 0x20, write: () => true, read: () => 0x5a });
+  m.bus.write32(RCC + 0x3c, 1 << 21);
+  m.bus.write32(I2C + 0x10, (19 << 8) | 19);
+  m.bus.write32(ISER, 1 << 23);
+  m.bus.write32(I2C, 1 | (1 << 2) | (1 << 6));                     // PE, RXIE, TCIE
+  m.cpu.r[0] = I2C;
+  m.bus.write32(I2C + 0x04, (0x20 << 1) | (1 << 10) | (1 << 16) | (1 << 13));   // 1 Byte lesen, kein AUTOEND
+  for (let i = 0; i < 5000 && m.cpu.r[4] < 2; i++) m.cpu.step();
+  assert.equal(m.cpu.r[4], 2, 'erst RXNE, dann TC');
+  assert.equal(m.cpu.r[1] & 0xff, 0x5a);
+  assert.equal((m.cpu.r[2] >>> 6) & 1, 1, 'TC beim zweiten Aufruf gesetzt');
+});
+
+test('SPI: TXE-Interrupt sendet vier Bytes nacheinander (TXE bleibt gesetzt, solange die FIFO Platz hat)', () => {
+  // Handler: strb r4, [r0, #12]; adds r4, #1; cmp r4, #4; bne ende; movs r3, #7; lsls r3, #8; str r3, [r0, #4] (TXEIE aus); ende: bx lr
+  const m = rig([SELF], { 41: [0x7304, 0x3401, 0x2c04, 0xd102, 0x2307, 0x021b, 0x6043, BX_LR] });
+  const SPI = 0x4001_3000;
+  m.bus.write32(RCC + 0x40, 1 << 12);
+  m.bus.write32(ISER, 1 << 25);
+  m.cpu.r[0] = SPI;
+  m.bus.write32(SPI, 0x344);                                       // MSTR, SPE, SSM, SSI, f/2
+  m.bus.write32(SPI + 0x04, 0x0780);                               // DS = 8 Bit, TXEIE
+  for (let i = 0; i < 2000 && m.spi.framesTotal < 4; i++) m.cpu.step();
+  assert.deepEqual(m.spi.frames().map((f) => f.mosi), [0, 1, 2, 3]);
+  assert.equal(m.cpu.r[4], 4);
+});
+
+test('Während der Handler läuft, wird er nicht verschachtelt; andere höher priorisierte dürfen', () => {
+  const m = rig([SELF], { 44: [0x3401, NOP, NOP, NOP, 0x6a41, BX_LR] });
+  m.bus.write32(RCC + 0x3c, 1 << 17);
+  m.bus.write32(STM32C031_USART2.base, 1 | (1 << 2) | (1 << 5));
+  m.bus.write32(ISER, 1 << 28);
+  m.cpu.r[0] = STM32C031_USART2.base;
+  m.u2.receive(1); m.u2.receive(2);
+  let max = 0;
+  for (let i = 0; i < 60; i++) { m.cpu.step(); max = Math.max(max, m.cpu.active.length); }
+  assert.equal(max, 1);
+  assert.equal(m.cpu.r[4], 2);
+});
+
+// ---------------------------------------------------------- USART-Bits
+
+test('USART_CR3: TXFTIE ist Bit 23 (RM0490 26.8.4); Bit 31 gehört zu TXFTCFG', () => {
+  const irq = (cr3: number): boolean => {
+    const m = rig([SELF]);
+    m.bus.write32(RCC + 0x3c, 1 << 17);
+    m.bus.write32(STM32C031_USART2.base, 1 | (1 << 3) | (1 << 29));  // UE, TE, FIFOEN
+    m.bus.write32(ISER, 1 << 28);
+    m.cpu.pending.clear();
+    m.bus.write32(STM32C031_USART2.base + 0x08, cr3);
+    return m.cpu.pending.has(EXC_IRQ_BASE + 28);
+  };
+  assert.equal(irq(1 << 23), true, 'TXFTIE');
+  assert.equal(irq(0b101 << 29), false, 'nur die Schwelle, keine Freigabe');
+});
+
+// ----------------------------------------------------------------- SVC
+
+test('SVC bei gesperrten Interrupts (PRIMASK) wird zum HardFault', () => {
+  const m = rig([0xb672 /* cpsid i */, 0xdf00 /* svc 0 */, 0x2501 /* movs r5, #1 */, SELF], { 3: COUNT, 11: [0x2601, BX_LR] });
+  steps(m.cpu, 3);
+  assert.deepEqual(m.cpu.active, [3], 'HardFault-Handler');
+  assert.equal(m.cpu.r[6], 0, 'SVC-Handler lief nicht');
+});
+
+test('SVC aus einem gleich oder höher priorisierten Handler wird zum HardFault', () => {
+  const m = rig([SELF], { 15: [0xdf00, BX_LR], 11: [0x2601, BX_LR], 3: COUNT });
+  m.cpu.pend(15);
+  steps(m.cpu, 3);
+  assert.deepEqual(m.cpu.active, [15, 3]);
+  const k = rig([SELF], { 15: [0xdf00, BX_LR], 11: [0x2601, BX_LR], 3: COUNT });
+  k.bus.write32(0xe000_ed20, 0xc000_0000);                          // SysTick niedrigste, SVCall höchste Priorität
+  k.cpu.pend(15);
+  steps(k.cpu, 3);
+  assert.deepEqual(k.cpu.active, [15, 11], 'mit höherer Priorität läuft der SVC-Handler');
+});
