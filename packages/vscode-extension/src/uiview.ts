@@ -11,6 +11,8 @@ export const UI_CSS = String.raw`
   .shell { margin: 0; border-top: 0; }
   #msg:not(:empty) { margin: 0 14px 8px; }
   nav.side { top: var(--hxh, 57px); align-self: flex-start; height: calc(100vh - var(--hxh, 57px)); min-height: 0; overflow-y: auto; }
+  /* so breit wie der längste Eintrag: „Versuchsaufbau“ bricht nicht um */
+  nav.side { flex: 0 0 auto; width: max-content; min-width: 194px; } .shell.mini nav.side { width: 44px; min-width: 0; } nav.side .lbl { white-space: nowrap; }
   .main { padding-bottom: 28px; min-height: calc(100vh - var(--hxh, 57px)); box-sizing: border-box; }
   .credit { opacity: .7; }
   .pbar { top: var(--hxh, 57px); }
@@ -22,7 +24,7 @@ export const UI_CSS = String.raw`
   .stage:not(.aufbau) #stage { display: grid; place-items: center; min-height: 200px; }
   .stage:not(.aufbau) svg, .stage.wide:not(.aufbau) svg { max-height: none; }
   #scene-ui, #info, .con-wrap { max-width: none; }
-  #scene-ui { margin-top: 8px; }
+  #scene-ui { margin-top: 8px; padding: 0 8px; box-sizing: border-box; }   /* Text beginnt auf derselben Linie wie Beschreibung und Konsole */
   body.focus .stage:not(.aufbau) { border-radius: 0; }
   body.focus .main { padding: 0; min-height: 0; } body.focus #scene-ui { padding: 0 14px 6px; } body.focus .foot { margin: 0; } body.focus .foot > :not(.ae-bar.has-f) { display: none !important; }
 
@@ -151,7 +153,8 @@ export const UI_JS = String.raw`
   /** Bereich gewechselt: Blatt nur bei der Lernsituation, Maße neu */
   function uiArea() { infoBlatt(); T.dirty = true; }
   window.addEventListener('resize', () => { T.dirty = true; stageFit(); });
-  { const ro = new ResizeObserver(() => stageFit()); ro.observe($('hx')); ro.observe($('scene-ui')); ro.observe($('main')); ro.observe($('con-wrap')); ro.observe(FOOT); }
+  // erst im nächsten Bild rechnen: stageFit ändert selbst Größen, sonst meldet der Browser eine Schleife
+  { let rq = 0; const ro = new ResizeObserver(() => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; stageFit(); }); }); ro.observe($('hx')); ro.observe($('scene-ui')); ro.observe($('main')); ro.observe($('con-wrap')); ro.observe(FOOT); }
   // Einzelheiten (Zyklen, PC, Geschwindigkeit, Datei) hängen an der Zustandsanzeige; nach einem Absturz öffnet sie das Kärtchen (crashview.ts)
   $('st-pill').onclick = (e) => { e.stopPropagation(); if (CR.info) return; const p = $('st-pop'); p.hidden = !p.hidden; $('st-pill').setAttribute('aria-expanded', p.hidden ? 'false' : 'true'); };
   document.addEventListener('pointerdown', (e) => { if (!$('st-pop').hidden && !$('st-wrap').contains(e.target)) { $('st-pop').hidden = true; $('st-pill').setAttribute('aria-expanded', 'false'); } });

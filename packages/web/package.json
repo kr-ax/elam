@@ -1,6 +1,6 @@
 {
   "name": "@m0plus/web",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "description": "ELAM im Browser: statische Seite aus dem gemeinsamen Quelltext von packages/core und packages/vscode-extension",
   "type": "module",
   "license": "MIT",

@@ -43,10 +43,11 @@ with sync_playwright() as p:
         offen = lambda: pg.locator('#crash').is_visible()
         posted = lambda cmd: pg.evaluate('c => (window.__posted || []).filter(m => m.cmd === c).map(m => m.value)', cmd)
         pg.evaluate('f => window.postMessage({type:"functions", functions:f}, "*")', D['functions'])
-        pille = lambda: pg.evaluate('() => { const e = document.getElementById("st-pill"); return [e.className, e.getAttribute("role"), e.getAttribute("tabindex"), e.innerText.replace(/\\s+/g, " ").trim()]; }')
+        pille = lambda: pg.evaluate('() => { const e = document.getElementById("st-pill"); return [e.className, e.tagName, e.getAttribute("aria-controls"), e.innerText.replace(/\\s+/g, " ").trim()]; }')   # seit 0.29.0 immer eine Taste
         zustand(D['running'])
-        check(not offen() and pille()[:3] == ['pill s-running', 'status', None] and pille()[3].startswith('● Läuft'), f'{tag} im Lauf: Anzeige wie bisher {pille()}')
-        pg.click('#st-pill'); check(not offen(), f'{tag} Klick auf die Anzeige bewirkt ohne Absturz nichts')
+        check(not offen() and pille()[:3] == ['pill s-running', 'BUTTON', 'st-pop'] and pille()[3].startswith('● Läuft') and pg.get_attribute('#st-word', 'role') == 'status', f'{tag} im Lauf: Anzeige wie bisher {pille()}')
+        pg.click('#st-pill'); check(not offen() and pg.locator('#st-pop').is_visible(), f'{tag} Klick auf die Anzeige zeigt ohne Absturz Zyklen, PC und Datei')
+        zustand(D['faelle']['1']['snapshot']); check(offen() and not pg.locator('#st-pop').is_visible(), f'{tag} … beim Absturz macht die Liste dem Kärtchen Platz')
         # alle Fehler, deutsch und englisch
         for i, lang in enumerate(('de', 'en')):
             pg.evaluate('l => window.postMessage({type:"lang", lang:l}, "*")', lang); pg.wait_for_timeout(120)
@@ -59,7 +60,7 @@ with sync_playwright() as p:
         check(offen() and text() == SOLL['e'][0] + SOLL['e'][1][0], f'{tag} Sprachwechsel übersetzt das offene Kärtchen')
         # öffnen und schließen
         zustand(D['ready']); zustand(D['faelle']['1']['snapshot'])
-        check(pille()[:3] == ['pill s-crash', 'button', '0'] and pg.get_attribute('#st-pill', 'aria-expanded') == 'true', f'{tag} Anzeige ist jetzt eine Taste')
+        check(pille()[:3] == ['pill s-crash', 'BUTTON', 'crash'] and pg.get_attribute('#st-pill', 'aria-expanded') == 'true', f'{tag} die Anzeige gehört jetzt zum Kärtchen')
         r = pg.locator('#crash').bounding_box(); q = pg.locator('#st-pill').bounding_box()
         check(r['y'] >= q['y'] + q['height'] and r['x'] >= 12 and r['x'] + r['width'] <= 1300 - 12 + .5, f'{tag} Kärtchen steht unter der Anzeige')
         if BILD: pg.screenshot(path=os.path.join(BILD, f'absturz_{theme}.png'))
@@ -100,7 +101,7 @@ with sync_playwright() as p:
         check(r[0] <= r[1] and r[2] <= r[3], f'{tag} … und dort an ihrem Platz {r}')
         # Reset
         zustand(D['faelle']['1']['spaeter']); zustand(D['ready'])
-        check(not offen() and pille()[:3] == ['pill s-ready', 'status', None] and pg.locator('.ln.fault').count() == 0 and pg.get_attribute('#st-pill', 'aria-expanded') is None, f'{tag} nach Reset ist alles wie vorher {pille()}')
+        check(not offen() and pille()[:3] == ['pill s-ready', 'BUTTON', 'st-pop'] and pg.locator('.ln.fault').count() == 0 and pg.get_attribute('#st-pill', 'aria-expanded') == 'false', f'{tag} nach Reset ist alles wie vorher {pille()}')
         check('crashed' not in (pg.get_attribute('#f-state', 'class') or ''), f'{tag} auch in der kleinen Leiste')
         pg.close()
     b.close()

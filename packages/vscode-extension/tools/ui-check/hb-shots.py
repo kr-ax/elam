@@ -47,9 +47,9 @@ def annotate(path, marks, clip=None, scale=2):
         r = 19
         cx, cy = {'l': (x0 - r - 22, (y0 + y1) / 2), 'r': (x1 + r + 22, (y0 + y1) / 2), 't': ((x0 + x1) / 2, y0 - r - 20),
                   'b': ((x0 + x1) / 2, y1 + r + 20), 'tl': (x0 + r + 6, y0 - r - 18), 'tr': (x1 - r - 6, y0 - r - 18),
-                  'bl': (x0 + r + 6, y1 + r + 18), 'br': (x1 - r - 6, y1 + r + 18), 'in': (x1 - r - 10, y0 + r + 10)}[side]
+                  'bl': (x0 + r + 6, y1 + r + 18), 'br': (x1 - r - 6, y1 + r + 18), 'in': (x1 - r - 10, y0 + r + 10), 'iu': (x1 - r - 10, y1 - r - 10)}[side]   # in/iu: innen oben bzw. unten rechts
         cx = min(max(cx, r + 2), im.width - r - 2); cy = min(max(cy, r + 2), im.height - r - 2)
-        if side != 'in':
+        if side not in ('in', 'iu'):
             tx = min(max(cx, x0), x1); ty = min(max(cy, y0), y1)
             d.line([cx, cy, tx, ty], fill=OR, width=4)
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=OR, outline='white', width=3)
@@ -108,14 +108,14 @@ with sync_playwright() as P:
         clip={'x': 0, 'y': 0, 'width': 1150, 'height': min(700, e['y'] + e['height'] + 24)})
 
     # Abb. 2: Lernsituation Wassertank
-    pg = new(w=1150, h=1000)
+    pg = new(w=1150, h=720)   # seit 0.29.0 füllt die Zeichnung das Fenster
     pg.select_option('#scenario', 'wassertank')
     for s in HB['tank']: state(pg, s)
     pg.wait_for_timeout(300)
     shot(pg, 'abb02_lernsituation', [
         (bb(pg, '.seg'), 1, 'b'), (bb(pg, '#scenario'), 2, 'b'), (bb(pg, '#st-pill'), 3, 'b'), (bb(pg, '#more-btn'), 4, 'b'), (bb(pg, '#focus-btn'), 5, 'b'),
-        (bb(pg, '#side'), 6, 'in'), (bb(pg, '#stage-box'), 7, 'in'), (bb(pg, '#scene-ui'), 8, 'r'),
-        (bb(pg, '#info'), 9, 'l'), (union(bb(pg, '#con-wrap'), bb(pg, '#sim-det')), 10, 'r')], clip={'x': 0, 'y': 0, 'width': 1150, 'height': 800})   # seit 0.20.0: Konsole + Details
+        (bb(pg, '#side'), 6, 'iu'), (bb(pg, '#stage-box'), 7, 'iu'), (union(bb(pg, '#scene-ui label'), bb(pg, '#scene-ui input'), bb(pg, '#scene-ui output')), 8, 'r'),
+        (bb(pg, '#info-btn'), 9, 'l'), (bb(pg, '#con-wrap'), 10, 'r')], clip={'x': 0, 'y': 0, 'width': 1150, 'height': 720})
     # Programm-Menü offen (seit 0.18.2; bis 0.18.1 Menü „Tempo ▾“)
     pg.click('#more-btn'); pg.wait_for_timeout(150)
     m = bb(pg, '#more-menu')
@@ -130,14 +130,14 @@ with sync_playwright() as P:
     pg.wait_for_timeout(250)
     b6 = bb(pg, 'svg.timing text.tl', 1); pg.mouse.click(b6['x'] + 10, b6['y'] + b6['height'] / 2); pg.click('#t-last'); pg.wait_for_timeout(200)
     shot(pg, 'abb03_signale', [
-        (bb(pg, '#t-win'), 1, 'b'), (bb(pg, '#t-last'), 2, 'b'), (bb(pg, '#t-live'), 3, 'b'), (bb(pg, 'label:has(#t-dec)') or bb(pg, '#t-dec'), 4, 'b'),
-        (bb(pg, 'svg.timing text.tl', 1), 5, 'l'), (bb(pg, 'svg.timing'), 6, 'in')],   # seit 0.20.0 ohne Infozeile
+        (bb(pg, '#t-win'), 1, 'b'), (bb(pg, '#t-last'), 2, 'b'), (bb(pg, '#t-live'), 3, 'b'),
+        (bb(pg, 'svg.timing text.tl', 1), 4, 'l'), (bb(pg, 'svg.timing'), 5, 'in')],   # seit 0.20.0 ohne Infozeile, seit 0.29.0 „Bytes anzeigen“ nur bei Bussignalen
         clip={'x': 0, 'y': 0, 'width': 950, 'height': bb(pg, 'svg.timing')['y'] + bb(pg, 'svg.timing')['height'] + 50})
     # Abb. 5: Cursor (seit 0.20.0 neu: Zeiten stehen im Diagramm statt in der Infozeile)
     sv = bb(pg, 'svg.timing'); pg.mouse.click(sv['x'] + sv['width'] * 0.78, b6['y'] + b6['height'] / 2 + 4); pg.wait_for_timeout(150)
     pg.click('#t-last'); pg.wait_for_timeout(200)
     shot(pg, 'abb04_cursor', [(bb(pg, 'svg.timing path.tzmf'), 1, 'r'), (bb(pg, 'svg.timing text.tzmt'), 2, 'b'),
-        (bb(pg, 'svg.timing text.tmkt'), 3, 'r'), (union(bb(pg, '#t-prev'), bb(pg, '#t-next')), 4, 'b')],
+        (bb(pg, 'svg.timing text.tmkt'), 3, 'b'), (union(bb(pg, '#t-prev'), bb(pg, '#t-next')), 4, 'b')],
         clip={'x': 0, 'y': 0, 'width': 950, 'height': bb(pg, 'svg.timing')['y'] + bb(pg, 'svg.timing')['height'] + 50})
 
     # Abb. 5: Pins (Blinkly)
@@ -145,7 +145,7 @@ with sync_playwright() as P:
     pg.select_option('#scenario', 'blinkly')
     state(pg, SN['blink']); pg.click('#nav-pins'); pg.evaluate("n => chipSelect(n)", 'PA5'); state(pg, SN['blink']); pg.wait_for_timeout(200)
     shot(pg, 'abb05_pins', [(bb(pg, '#nav-pins'), 1, 'r'), (pbx(pg, pg.locator('#chip text', has_text='PA5').first), 2, 'b'),
-        (bb(pg, '#pdet'), 3, 'in')], clip={'x': 0, 'y': 0, 'width': 950, 'height': 760})
+        (bb(pg, '#pdet'), 3, 'in')], clip={'x': 0, 'y': 0, 'width': 950, 'height': bb(pg, '#pdet')['y'] + bb(pg, '#pdet')['height'] + 24})
 
     # Abb. 6–8: Prozessor (Blinkly angehalten)
     def cpu(d, sub):
@@ -159,7 +159,7 @@ with sync_playwright() as P:
         return pg
     pg = cpu(HB['loop'], 'code')
     shot(pg, 'abb06_assembler', [(bb(pg, 'label:has(#dbg-on)'), 1, 't'), (bb(pg, '#step'), 2, 't'), (bb(pg, '#stepover'), 3, 't'),
-        (bb(pg, '#listing .ln.bp .g'), 4, 'l'), (bb(pg, '#listing .ln.pc'), 5, 'r'), (bb(pg, '#regs'), 6, 'l')], clip={'x': 0, 'y': 0, 'width': 950, 'height': bb(pg, '#regs')['y'] + bb(pg, '#regs')['height'] + 20})
+        (bb(pg, '#listing .ln.bp .g'), 4, 'l'), (bb(pg, '#listing .ln.pc'), 5, 'r'), (bb(pg, '#regs'), 6, 'l')], clip={'x': 0, 'y': 0, 'width': 950, 'height': bb(pg, '#regs')['y'] + bb(pg, '#regs')['height'] + 8})
     pg = cpu(HB['loop'], 'mem')
     shot(pg, 'abb07_codespeicher', [(bb(pg, '#m-pc'), 1, 'b'), (bb(pg, '#m-hex'), 2, 'l')], clip={'x': 0, 'y': 0, 'width': 950, 'height': 700})
     pg = cpu(HB['delay'], 'stack')
@@ -179,7 +179,7 @@ with sync_playwright() as P:
     pg = new(h=1000)
     pg.select_option('#scenario', 'wetterstation-mqtt')
     state(pg, WX['run']); pg.click('#nav-mqtt'); state(pg, WX['run'])
-    shot(pg, 'abb11_mqtt', [(bb(pg, '#nav-mqtt'), 1, 'r')], clip={'x': 0, 'y': 0, 'width': 950, 'height': 860})
+    u = bb(pg, '#mq-flow'); shot(pg, 'abb11_mqtt', [(bb(pg, '#nav-mqtt'), 1, 'in')], clip={'x': 0, 'y': 0, 'width': 950, 'height': min(860, u['y'] + u['height'] + 16)})
 
     # MQTT, vier Bilder (seit 0.25.0 aus dem Skript): Ablauf, Pakete, Broker, AT-Befehle
     pg = new(w=1010, h=1100)
@@ -189,7 +189,8 @@ with sync_playwright() as P:
     def roll(row, box, top=4):   # Zeile an den oberen Rand rollen
         pg.evaluate('([r, b, t]) => { const R = document.evaluate(r, document, null, 9).singleNodeValue, B = document.querySelector(b); B.scrollTop += R.getBoundingClientRect().top - B.getBoundingClientRect().top - t; }', [row, box, top]); pg.wait_for_timeout(100)
     pg.uncheck('#mq-follow')
-    roll('//*[@id="mq-flow"]//*[local-name()="g"][contains(@class,"row") and starts-with(*[local-name()="text"][1], "' + L('1,849', '1.849') + '")]', '#mq-flow .mqscroll', 30)
+    # Anmeldung der Wetterstation = letztes CONNECT (bis 0.28.0 nach der Zeit gesucht, die sich mit der Dauer von Serial verschoben hat)
+    roll('(//*[@id="mq-flow"]//*[local-name()="g"][contains(@class,"row") and starts-with(*[local-name()="text"][2], "CONNECT")])[last()]', '#mq-flow .mqscroll', 30)
     pg.evaluate('document.querySelector("#mq-flow .mqscroll").style.maxHeight = "430px"')
     ws = pg.evaluate('''() => { const g = [...document.querySelectorAll('#mq-flow g.row')], t = (e) => e.querySelectorAll('text')[1].textContent, b = document.querySelector('#mq-flow .mqscroll').getBoundingClientRect();
         const vis = g.map((e, i) => i).filter((i) => g[i].getBoundingClientRect().top > b.top - 2); const f = (re, k) => vis.filter((i) => re.test(t(g[i])))[k]; return [f(/^CONNECT/, 0), f(/^PUBLISH .*status/, 0), f(/^PUBLISH .*status/, 1), f(/^SUBSCRIBE/, 0)]; }''')
@@ -229,6 +230,7 @@ with sync_playwright() as P:
         pg.click(f'#ae-tb button[data-tip="{L("Ganzen Aufbau einpassen", "Fit the whole circuit")}"]'); pg.wait_for_timeout(150)
         return pg
     def clipu(pg, *sels, pad=8, extra=0):
+        if extra: pg.evaluate("document.querySelector('nav.side').style.visibility = 'hidden'")   # am linken Rand soll kein Rest der Leiste stehen, nur Platz für die Nummern
         u = union(*[bb(pg, x) for x in sels])
         return {'x': max(0, u['x'] - pad - extra), 'y': max(0, u['y'] - pad), 'width': u['width'] + 2 * pad + extra * 2, 'height': u['height'] + 2 * pad}
 
@@ -236,12 +238,12 @@ with sync_playwright() as P:
         r = bb(pg, f'#stage .ae-part[data-id="{id}"]'); pg.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); pg.wait_for_timeout(420)
         pg.locator(f'.ae-bub[data-b="{id}"] .bv').click(); pg.wait_for_timeout(80)
 
-    pg = aufbau(AU, 'aufbau.elam', AU['snaps']['pressed'])
+    pg = aufbau(AU, 'aufbau.elam', AU['snaps']['pressed'], h=790)
     state(pg, AU['snaps']['pressed']); pg.wait_for_timeout(200)
     pin(pg, 'P1')   # seit 0.23.0: Wert und Regler in der Wertanzeige, ein Klick hält sie fest
     shot(pg, 'abb53_lauf', [(bb(pg, '#ae-tb'), 1, 'tl'), (bb(pg, '#stage .ae-b1'), 2, 'b'), (bb(pg, '#stage .ae-part[data-id="LED2"]'), 3, 'r'),
         (pbx(pg, pg.locator('#stage text.ae-i').nth(14)), 4, 'l'), (bb(pg, '#stage .ae-ld4'), 5, 'b'), (bb(pg, '.ae-bub[data-b="P1"]'), 6, 'tl'),
-        (bb(pg, '#scene-ui details.ae-pk'), 7, 'l')], clip=clipu(pg, '#ae-tb', '#stage-box', '#scene-ui', extra=40))
+        (bb(pg, '.foot > details.ae-pk'), 7, 'l')], clip=clipu(pg, '#ae-tb', '#stage-box', '.foot', extra=40))
     pin(pg, 'P1')   # wieder lösen
     # Stromfluss
     pg.click('#ae-tb .ae-flowbtn'); state(pg, AU['snaps']['bright']); pg.wait_for_timeout(300)
@@ -249,9 +251,9 @@ with sync_playwright() as P:
 
     # Pins live (unter „Beschreibung“)
     pg = aufbau(AU, 'aufbau.elam', AU['snaps']['pressed'])
-    pg.evaluate("() => { const i = document.getElementById('info'); (i.closest('details') || i).open = true; i.querySelectorAll('details').forEach(d => { d.open = /Pins live/.test(d.querySelector('summary').textContent); }); }")
+    pg.evaluate("() => { const i = document.getElementById('info'); (i.closest('details') || i).open = true; i.querySelectorAll('details').forEach(d => { d.open = /Pins live/.test(d.querySelector('summary').textContent); d.style.maxHeight = 'none'; }); }")
     state(pg, AU['snaps']['pressed']); pg.wait_for_timeout(200)
-    shot(pg, 'neu_pinslive', [], clip=clipu(pg, '#info'))
+    u = bb(pg, '#info details.ae-det-pins'); shot(pg, 'neu_pinslive', [], clip={'x': u['x'] - 4, 'y': u['y'], 'width': u['width'] * .72, 'height': u['height'] + 6})
 
     # Beispiel Datenlogger, Wertanzeige, Hex-Tabelle, Startzeit (seit 0.23.0)
     UH = J('uhr.json'); su = UH['an']; su['state'] = 'running'
@@ -314,21 +316,21 @@ with sync_playwright() as P:
     shot(pg, 'neu_kurve', [(lab('IC1'), 1, 'r'), (lab(L('Spitze 1', 'Probe 1')), 2, 'r')],
         clip={'x': 0, 'y': 0, 'width': 1100, 'height': bb(pg, 'svg.timing')['y'] + bb(pg, 'svg.timing')['height'] + 50})
 
-    # Menüleiste beim Bearbeiten (mit Warndreieck)
-    pg = aufbau(PK, 'fehler.elam', edit=True, w=1100)
+    # Menüleiste beim Bearbeiten (Aufbau ohne Projekt mit Änderungen, damit „● Speichern …“ zu sehen ist)
+    pg = aufbau({**PK, 'list': [{**x, 'mem': True, 'dirty': True} if x['key'] == 'fehler.elam' else x for x in PK['list']]}, 'fehler.elam', edit=True, w=1100)
     pg.click(f'#ae-tb button[data-tip^="{L("Bauteilbibliothek", "Show/hide parts library")}"]'); pg.wait_for_timeout(150)
     btn = pg.locator('#ae-tb button')
-    tips = btn.evaluate_all('e => e.map(x => x.dataset.tip || "")')
+    tips = btn.evaluate_all('e => e.map(x => x.dataset.tip || x.className)')
     mk = []
     n = 1
     for i, t in enumerate(tips):
         if not pg.locator('#ae-tb button').nth(i).is_visible(): continue
         if t.startswith(L('Verkleinern', 'Zoom out')):
-            mk.append((union(pbx(pg, btn.nth(i)), pbx(pg, btn.nth(i + 3))), 11, 'a')); continue
+            mk.append((union(pbx(pg, btn.nth(i)), pbx(pg, btn.nth(i + 3))), 6, 'a')); continue
         if t.startswith(('Zoom', 'Vergrößern', 'Ganzen', 'Fit')): continue
-        if t.startswith(L('Stromfluss', 'Show current flow')): num = 12   # seit 0.21.0 ohne Taste Auswählen (eine Nummer weniger)
-        elif t.startswith(L('Pins in Sketch', 'Copy pins')): num = 13
-        elif 'Probleme' in t or 'Problem' in t: num = 14   # seit 0.20.0 ohne Statuszeile
+        if t.startswith(L('Stromfluss', 'Show current flow')): num = 7
+        elif 'ae-unsaved' in t: num = 8   # seit 0.29.0
+        elif t == L('Mehr', 'More'): num = 9
         else: num = n; n += 1
         mk.append((pbx(pg, btn.nth(i)), num, 'a'))
     pg.evaluate("() => { document.getElementById('hx').style.visibility = 'hidden'; }")   # Kopfleiste ragt sonst ins Bild
@@ -338,18 +340,18 @@ with sync_playwright() as P:
 
     # Prüfung des Aufbaus
     pg = aufbau(PK, 'fehler.elam', w=1100)
-    pg.locator('#scene-ui details.ae-pk .ae-pr').nth(0).locator('button.ae-go').click(); pg.wait_for_timeout(250)
-    shot(pg, 'neu_pruefung', [(bb(pg, '#stage rect.ae-hl'), 1, 'r'), (bb(pg, '#scene-ui details.ae-pk > summary'), 2, 'l'),
-        (bb(pg, '#scene-ui details.ae-pk .ae-pr'), 3, 'l'), (bb(pg, '#scene-ui details.ae-pk .ae-pr button.ae-go'), 4, 'r')],
-        clip=clipu(pg, '#ae-tb', '#stage-box', '#scene-ui', extra=40))   # seit 0.21.0 ohne Warndreieck oben
+    pg.click('.foot > details.ae-pk > summary'); pg.locator('.foot > details.ae-pk .ae-pr').nth(0).locator('button.ae-go').click(); pg.wait_for_timeout(250)
+    shot(pg, 'neu_pruefung', [(bb(pg, '#stage rect.ae-hl'), 1, 'r'), (bb(pg, '.foot > details.ae-pk > summary'), 2, 'l'),
+        (bb(pg, '.foot > details.ae-pk .ae-pr'), 3, 'l'), (bb(pg, '.foot > details.ae-pk .ae-pr button.ae-go'), 4, 'r')],
+        clip=clipu(pg, '#ae-tb', '#stage-box', '.foot', extra=40))   # seit 0.21.0 ohne Warndreieck oben
 
     # Bearbeiten: Bibliothek, Leitung ausgewählt (Leiste an der Leitung)
-    pg = aufbau(AU, 'aufbau.elam', AU['snaps']['idle'], edit=True, w=1250)
+    pg = aufbau(AU, 'aufbau.elam', AU['snaps']['idle'], edit=True, w=1250, h=850)
     pg.evaluate("() => { const h = document.querySelectorAll('#stage polyline[data-w]')[3]; h.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })); }")
     pg.mouse.move(5, 5); pg.wait_for_timeout(200)
-    shot(pg, 'abb56_bearbeiten', [(bb(pg, '#ae-lib'), 1, 'in'), (bb(pg, '#ae-tb'), 2, 'tr'), (bb(pg, '#stage [data-pin="CN10-28"]'), 3, 'l'),
-        (bb(pg, '#ae-ftb'), 4, 'r'), (bb(pg, '#scene-ui details.ae-pk'), 5, 'l')],   # seit 0.20.0 ohne Statuszeile
-        clip=clipu(pg, '#ae-tb', '#stage-box', '#scene-ui', extra=40))
+    shot(pg, 'abb56_bearbeiten', [(bb(pg, '#ae-lib'), 1, 'l'), (bb(pg, '#ae-tb'), 2, 'tr'), (bb(pg, '#stage [data-pin="CN10-28"]'), 3, 'l'),
+        (bb(pg, '#ae-ftb'), 4, 'r'), (bb(pg, '.foot > details.ae-pk'), 5, 'l')],   # seit 0.20.0 ohne Statuszeile
+        clip=clipu(pg, '#ae-tb', '#stage-box', '.foot', extra=40))
 
     # ganze Bibliothek (seit 0.22.0): Leiste verbreitert, damit alle Bauteile ohne Rollen auf ein Bild passen
     pg = aufbau(AU, 'aufbau.elam', AU['snaps']['idle'], edit=True, w=1250, h=1200)

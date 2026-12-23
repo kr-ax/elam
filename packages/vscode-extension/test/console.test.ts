@@ -43,6 +43,13 @@ test('Serial-Firmware (Ampel mit Kontaktschleife): Meldungen und Zeitstempel in 
 test('Konsole: leer ohne Ausgabe; Reset beginnt neue Epoche', () => {
   const sim = new Simulator();
   assert.equal(sim.snapshot().console, null);
+  // Die Konsole leert ihren Text, sobald sich `epoch` ändert (seit 0.29.0 in jeder Meldung, auch ohne neue Zeichen)
+  assert.equal(sim.snapshot().epoch, -1, 'ohne Programm');
+  sim.load(new Uint8Array(readFileSync(new URL('./fixtures/konsole.elf', import.meta.url))));
+  const e = sim.snapshot().epoch; assert.ok(e >= 0, 'geladen');
+  sim.start(); sim.tick(Date.now() + 5, 50); sim.pause(); assert.equal(sim.snapshot().epoch, e, 'Start und Pause bleiben im selben Lauf');
+  sim.reset(); const r = sim.snapshot().epoch; assert.notEqual(r, e, 'Reset beginnt einen neuen Lauf');
+  sim.load(new Uint8Array(readFileSync(new URL('./fixtures/konsole.elf', import.meta.url)))); assert.notEqual(sim.snapshot().epoch, r, 'neu geladen: neuer Lauf');
 });
 
 /** fixtures/konsole.elf (Quelle: konsole.cpp): läuft in Echtzeit-Schritten, liefert die neuen Zeichen */

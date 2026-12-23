@@ -14,8 +14,8 @@ export const TIMING_CSS = String.raw`
   .tbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 8px; }
   .tbar label { opacity: .85; display: inline-flex; align-items: center; gap: 6px; }
   .tbar input[type=range] { width: 220px; vertical-align: middle; }
-  .tbar label[for=t-pos] { flex: 1 1 170px; min-width: 170px; max-width: 300px; }
-  .tbar label[for=t-pos] input[type=range] { flex: 1 1 auto; width: auto; min-width: 80px; }
+  .tbar label[for=t-pos] { flex: 1 1 134px; min-width: 134px; max-width: 300px; }
+  .tbar label[for=t-pos] input[type=range] { flex: 1 1 auto; width: auto; min-width: 50px; }
   .tbar input[type=range]:disabled { opacity: .35; }
   .tinfo { font-family: var(--vscode-editor-font-family, monospace); font-size: .92em; opacity: .9; min-height: 1.3em; margin-bottom: 6px; }
   .twrap { overflow-x: auto; border: 1px solid var(--vscode-panel-border, #444); border-radius: 6px; background: var(--vscode-editor-background); }
