@@ -638,7 +638,8 @@ export const AUFBAU_JS = String.raw`
     tbBtn('fit', TR('Ganzen Aufbau einpassen'), () => aeFit());
     const flowBtn = tbBtn('flow', TR('Stromfluss zeigen (gelbe Punkte)'), () => { AE.flow = !AE.flow; flowBtn.classList.toggle('on', AE.flow); saveState({ aeFlow: AE.flow }); if (lastS) update(lastOut, lastS); }, 'ae-flowbtn');
     flowBtn.classList.toggle('on', AE.flow);
-    const docBtn = tbBtn('more', TR('Mehr'), () => { const r = docBtn.getBoundingClientRect(); AE.ctx = { kind: 'aufbau', ref: part.key, x: r.right - 260, y: r.bottom + 4 }; openCtx(); }, 'tip-r ae-docbtn'); docBtn.classList.add('ae-push');
+    const docBtn = tbBtn('more', TR('Mehr'), () => { const r = docBtn.getBoundingClientRect(); AE.ctx = { kind: 'aufbau', ref: part.key, x: r.right - 260, y: r.bottom + 4 }; openCtx(); }, 'tip-r ae-docbtn');
+    const end = document.createElement('span'); end.className = 'ae-end'; tb.appendChild(end); end.appendChild(docBtn);   // rechts; bricht in schmalen Fenstern zusammen um
     // seit 0.20.0 ohne Hinweistext rechts in der Menüleiste (Bedienung steht im Handbuch); das Element bleibt unsichtbar
     const status = document.createElement('span'); status.className = 'ae-status';
     AE.saveNow = A.mem && A.dirty ? () => post('aufbauSaveAs', { key: part.key }) : null;   // Strg+S (siehe aeStageInit)
@@ -649,7 +650,7 @@ export const AUFBAU_JS = String.raw`
       if (A.dirty) { un.type = 'button'; un.onclick = AE.saveNow; }
       un.textContent = A.dirty ? TR('● Speichern …') : A.saved ? TR('✓ gespeichert in {0}', A.saved) : TR('✓ gespeichert');
       if (!DATA.web) un.title = TR('Dieser Versuchsaufbau liegt nicht im geöffneten Projekt. Gespeichert wird nur mit „Speichern unter …“.');
-      tb.insertBefore(un, docBtn); un.classList.add('ae-push'); docBtn.classList.remove('ae-push');
+      end.insertBefore(un, docBtn);
     }
 
     // ---------- Prüfleiste (unter dem Aufbau), Pins live und Bedienung (im Beschreibungsfeld) ----------

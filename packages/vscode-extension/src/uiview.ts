@@ -93,9 +93,10 @@ export const UI_CSS = String.raw`
 
   /* 7 Versuchsaufbau */
   .stage.aufbau { max-width: none; }
-  .stage.aufbau #stage { min-height: 240px; height: calc(100vh - var(--hxh, 57px) - 84px - var(--foot, 36px)); }
-  #ae-lib { max-height: max(240px, calc(100vh - var(--hxh, 57px) - 84px - var(--foot, 36px))); }
-  #ae-tb .ae-unsaved { margin-left: 4px; } #ae-tb .ae-push { margin-left: auto; }
+  .stage.aufbau #stage { min-height: 240px; height: var(--aeh, calc(100vh - 170px)); }
+  @media (min-width: 861px) { #ae-lib { max-height: var(--aeh, calc(100vh - 170px)); } }   /* darunter steht die Bibliothek über der Fläche (aufbauview.ts) */
+  @media (min-width: 1000px) { body.focus #ae-tb { padding-right: 320px; } }   /* Platz für die Leiste des Fokus-Modus */
+  .ae-end { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; } #ae-tb .ae-unsaved { margin-left: 4px; }
   #ae-tb button.ae-unsaved { height: 28px; padding: 0 12px; border: 1px solid #9a5b13; border-radius: 14px; font-size: 13px; font-weight: 600; }
   body:has(#ae-ctx) #ae-ftb { display: none; }
   body.vscode-light #ae-ctx .ae-ci.ae-danger { color: #b42318; } body.vscode-light #ae-ctx .ae-ci.ae-danger:hover { color: #fff; }
@@ -135,7 +136,10 @@ export const UI_JS = String.raw`
     const box = $('stage-box'), st = $('stage'), svg = st.querySelector('svg'), ui = $('scene-ui');
     const con = $('con-wrap'), line = Math.max(28, $('con-tog').offsetHeight), footH = FOCUS.on ? 0 : line + 8 + (con.classList.contains('closed') ? 0 : con.offsetHeight + 4), uiH = ui.hidden ? 0 : ui.offsetHeight + 8;
     const ae = box.classList.contains('aufbau');   // im Versuchsaufbau zählen Prüfung, Beschreibung und Pins live mit
-    document.documentElement.style.setProperty('--foot', (uiH + (ae ? FOOT.offsetHeight + (FOCUS.on ? 0 : 8) : footH)) + 'px');
+    if (ae) {   // Fläche und Bibliothek reichen bis zur Fußzeile, gerechnet ab der echten Lage (Menüleiste und Bibliothek können darüber umbrechen)
+      const t = st.getBoundingClientRect().top + window.scrollY;
+      if (box.offsetParent) document.documentElement.style.setProperty('--aeh', Math.max(240, Math.floor(window.innerHeight - t - FOOT.offsetHeight - (FOCUS.on ? 0 : 36))) + 'px');
+    }
     if (!svg || ae) { st.style.height = ''; return; }
     if (!box.offsetParent) return;
     const vb = svg.viewBox.baseVal, top = box.getBoundingClientRect().top + window.scrollY;
