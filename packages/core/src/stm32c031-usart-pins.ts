@@ -56,10 +56,7 @@ export function attachUsartPins(gpio: Stm32C031GpioModel, usart: Stm32C031UsartM
   const now = opts.now;
   const txRoutes = routes(usart.name + '_TX');
   const rxRoutes = routes(usart.name + '_RX');
-  const isAf = (port: GpioPortName, bit: number, af: number): boolean => {
-    const st = gpio.ports().find((p) => p.port === port)?.pins[bit];
-    return !!st && st.mode === 'af' && st.af === af;
-  };
+  const isAf = (port: GpioPortName, bit: number, af: number): boolean => gpio.pinAf(port, bit) === af;
   const enabled = (re: boolean): boolean => (usart.cr1 & 1) !== 0 && (usart.cr1 & (re ? 4 : 8)) !== 0 && usart.brr > 0;
 
   // ---------------- TX: Rahmen als Liste von (Zyklus, Pegel)

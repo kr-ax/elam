@@ -184,11 +184,8 @@ export function attachStm32c031I2c(bus: Bus, gpio: Stm32C031GpioModel, opt: I2cO
   const schedule = (at: number, run: () => void): void => { action = { at, run }; };
 
   /** Führt der Controller SCL/SDA an einem Pin heraus, an dem der Baustein hängt? */
-  const routed = (names: readonly string[], list: Array<{ port: GpioPortName; bit: number; af: number }>): boolean => names.some((n) => {
-    const r = list.filter((x) => 'P' + x.port + x.bit === n);
-    const st = r.length ? gpio.ports().find((p) => p.port === r[0].port)?.pins[r[0].bit] : undefined;
-    return !!st && st.mode === 'af' && r.some((x) => x.af === st.af);
-  });
+  const routed = (names: readonly string[], list: Array<{ port: GpioPortName; bit: number; af: number }>): boolean =>
+    list.some((x) => names.includes('P' + x.port + x.bit) && gpio.pinAf(x.port, x.bit) === x.af);
   const reaches = (d: I2cDevice): boolean => !d.pins || (routed(d.pins.scl, sclR) && routed(d.pins.sda, sdaR));
 
   const finishStop = (): void => {

@@ -142,6 +142,15 @@ export interface Stm32C031GpioModel {
   reset(): void;
   /** Zustand aller Pins aller Ports (Modus, Pull, ODR, Pegel). */
   ports(): GpioPortState[];
+  /** Zustand eines Pins; billiger als `ports()` (seit 0.27.0) */
+  pinState(port: GpioPortName, pin: number): GpioPinState;
+  /** Nummer der Alternativfunktion, wenn der Pin im AF-Modus steht, sonst −1 (seit 0.27.0) */
+  pinAf(port: GpioPortName, pin: number): number;
+  /**
+   * Zählt jede Änderung an MODER, OTYPER, PUPDR, ODR oder AFR irgendeines Ports (seit 0.27.0): Eine Szene mit eigener Schaltung
+   * erfährt damit auch Umstellungen ohne Pegelwechsel, z. B. einen internen Pull-up.
+   */
+  readonly configSeq: number;
   /** Pegel am Pin (unabhängig vom RCC-Takt, wie ein Messgerät am Pin). */
   pinLevel(port: GpioPortName, pin: number): boolean;
   /**
@@ -452,6 +461,7 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
       events = events.slice(cut);
     }
   };
+  const lastModer = new Map<GpioPort, number>();
   const record = (port: GpioPort, cycle?: number): void => {
     const cur = port.idr();
     const diff = (cur ^ (lastIdr.get(port) ?? 0)) >>> 0;
@@ -464,6 +474,8 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
         options.onPinChange?.(port.info.name, pin, level);
       }
     }
+    if (lastModer.get(port) === port.moder) return;
+    lastModer.set(port, port.moder);
     const mdiff = (port.moder ^ (resetMode.get(port) ?? 0)) >>> 0;
     let used = usedMask.get(port) ?? 0;
     for (let pin = 0; pin < 16; pin++) if ((mdiff >>> (pin * 2)) & 0b11) used |= 1 << pin;
@@ -492,6 +504,7 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
   };
 
   let quietReads = false;
+  let configSeq = 0;
   let afOutput: ((port: GpioPortName, pin: number, af: number) => boolean | null) | null = null;
   for (const port of ports) {
     const dev: Device = {
@@ -503,7 +516,9 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
       },
       write(offset: number, size: AccessSize, value: number): void {
         if (!clockOn(port)) return;
+        const { moder, otyper, pupdr, odr, afrl, afrh } = port;
         port.writeReg(offset, size, value);
+        if (moder !== port.moder || otyper !== port.otyper || pupdr !== port.pupdr || odr !== port.odr || afrl !== port.afrl || afrh !== port.afrh) configSeq++;
         record(port);
       },
     };
@@ -537,6 +552,7 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
         // Modell: jedes gesetzte Bit setzt den Port einmalig zurück (Impuls, Wert wird nicht gehalten).
         const word = mergeLane(0, offset, size, value) & RCC_IOP_MASK;
         for (const port of ports) if ((word >>> port.info.rccBit) & 1) port.reset();
+        configSeq++;
         recordAll();
       } else if (registerOffset < STM32C031_GPIO.RCC_SIZE) {
         const index = registerOffset >>> 2;
@@ -554,6 +570,22 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
     },
   };
   bus.mapDevice('RCC (GPIO-Takt, Teilmodell)', STM32C031_GPIO.RCC_BASE, STM32C031_GPIO.RCC_SIZE, rcc);
+
+  const stateOf = (p: GpioPort, pin: number): GpioPinState => {
+    const mode = p.mode(pin);
+    const pull = p.pull(pin);
+    return {
+      pin,
+      mode: mode === 0 ? 'input' : mode === 1 ? 'output' : mode === 2 ? 'af' : 'analog',
+      outputType: ((p.otyper >>> pin) & 1) !== 0 ? 'open-drain' : 'push-pull',
+      pull: pull === 0 ? 'none' : pull === 1 ? 'up' : pull === 2 ? 'down' : 'reserved',
+      odr: ((p.odr >>> pin) & 1) !== 0,
+      af: p.af(pin),
+      level: p.level(pin),
+      driven: p.driven(pin),
+      external: ((p.extDriven >>> pin) & 1) !== 0 ? ((p.extValue >>> pin) & 1) !== 0 : null,
+    };
+  };
 
   const portA = find('A');
   const LED = STM32C031_GPIO.LED_PIN;
@@ -573,9 +605,10 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
       for (const p of ports) p.afOut = f;
       recordAll();
     },
+    get configSeq(): number { return configSeq; },
     peripheralOutputChanged(cycle: number): void {
       bus.activity++;
-      for (const p of ports) record(p, cycle);
+      for (const p of ports) if ((p.moder >>> 1) & ~p.moder & 0x5555_5555) record(p, cycle);   // nur Ports mit einem Pin im AF-Modus (MODER = 10)
     },
     get droppedEvents(): number { return dropped; },
     eventsSince(afterSeq: number, limit = Infinity): GpioPinEvent[] {
@@ -605,28 +638,24 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
       rccReset();
       for (const p of ports) p.reset();
       for (const p of ports) usedMask.set(p, 0);
+      lastModer.clear();
+      configSeq++;
       recordAll();
     },
     ports(): GpioPortState[] {
       return ports.map((p) => ({
         port: p.info.name,
         clockEnabled: clockOn(p),
-        pins: Array.from({ length: 16 }, (_, pin): GpioPinState => {
-          const mode = p.mode(pin);
-          const pull = p.pull(pin);
-          return {
-            pin,
-            mode: mode === 0 ? 'input' : mode === 1 ? 'output' : mode === 2 ? 'af' : 'analog',
-            outputType: ((p.otyper >>> pin) & 1) !== 0 ? 'open-drain' : 'push-pull',
-            pull: pull === 0 ? 'none' : pull === 1 ? 'up' : pull === 2 ? 'down' : 'reserved',
-            odr: ((p.odr >>> pin) & 1) !== 0,
-            af: p.af(pin),
-            level: p.level(pin),
-            driven: p.driven(pin),
-            external: ((p.extDriven >>> pin) & 1) !== 0 ? ((p.extValue >>> pin) & 1) !== 0 : null,
-          };
-        }),
+        pins: Array.from({ length: 16 }, (_, pin) => stateOf(p, pin)),
       }));
+    },
+    pinState(port: GpioPortName, pin: number): GpioPinState {
+      checkPin(pin);
+      return stateOf(find(port), pin);
+    },
+    pinAf(port: GpioPortName, pin: number): number {
+      const p = find(port);
+      return p.mode(pin) === 0b10 ? p.af(pin) : -1;
     },
     pinLevel(port: GpioPortName, pin: number): boolean {
       checkPin(pin);

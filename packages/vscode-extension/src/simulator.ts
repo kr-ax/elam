@@ -359,9 +359,11 @@ export class Simulator {
     attachStm32c031Syscfg(bus, gpio);
     const irqBusy = (n: number): boolean =>
       ((system.irqEnabled >>> n) & 1) === 0 || cpu.pending.has(EXC_IRQ_BASE + n) || cpu.active.includes(EXC_IRQ_BASE + n);
+    let timersDue = -Infinity;   // vorher hat kein Timer etwas zu tun (seit 0.27.0; fünf Aufrufe je Befehl kosteten ein Viertel der Rechenzeit)
     this.timers = STM32C031_TIMERS.map((cfg) => attachStm32c031Timer(bus, cfg, {
       now: () => cpu.cycles, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), irqBusy, clockHz: this.clockHz,
       onOutput: (c) => gpio.peripheralOutputChanged(c),   // PWM-Flanken: zyklengenau ins GPIO-Protokoll (Timing-Diagramm, Szenen)
+      wake: () => { timersDue = -Infinity; },
     }));
     connectTimerOutputs(gpio, this.timers);
     timerIn = connectTimerInputs(gpio, this.timers);   // seit 0.13.0: Input Capture
@@ -411,25 +413,27 @@ export class Simulator {
     cpu.eventSources.push(() => u1.ticksToNextEvent());
     cpu.tickers.push(() => adc.tick());
     cpu.eventSources.push(() => adc.ticksToNextEvent());
-    for (const t of this.timers) {
-      cpu.tickers.push(() => t.tick());
-      cpu.eventSources.push(() => t.ticksToNextIrqEvent());
-    }
+    const timers = this.timers;
+    cpu.tickers.push(() => {
+      if (cpu.cycles < timersDue) return;
+      timersDue = Infinity;
+      for (const t of timers) t.tick();
+      for (const t of timers) timersDue = Math.min(timersDue, t.due);
+    });
+    for (const t of timers) cpu.eventSources.push(() => t.ticksToNextIrqEvent());
     // Szene: liest Ausgangsflanken zyklengenau aus dem GPIO-Protokoll und meldet ihr nächstes Ereignis,
     // damit das Überspringen von Warteschleifen keine Kontaktflanke und keinen Zugstart überspringt.
-    // Seit 0.13.0: Szenen mit `watchConfig` (Matrixtastatur) erfahren auch Moduswechsel ohne Pegeländerung.
-    // Nur wenn sich bus.activity geändert hat, werden MODER/OTYPER/ODR der Ports A, B, C gelesen (ohne Nebenwirkung).
-    let lastAct = -1, lastCfg = '';
-    const cfgRegs = [0x5000_0000, 0x5000_0400, 0x5000_0800].flatMap((b) => [b, b + 0x04, b + 0x14]);
+    // Seit 0.13.0: Szenen mit `watchConfig` (Matrixtastatur, Versuchsaufbau) erfahren auch Moduswechsel ohne Pegeländerung,
+    // seit 0.27.0 auch einen internen Pull-up oder Pull-down und Pins an Port D und F.
+    let lastCfg = -1;
     cpu.tickers.push(() => {
       const sc = this.scene;
       if (!sc) return;
       if (gpio.lastEventSeq !== this.sceneSeen) this.feedScene(gpio, sc);
-      if (sc.watchConfig && bus.activity !== lastAct) {
-        let cfg = '';
-        for (const a of cfgRegs) cfg += bus.read32(a).toString(36) + ',';
-        lastAct = bus.activity;
-        if (cfg !== lastCfg) { lastCfg = cfg; sc.ioChanged?.(); if (gpio.lastEventSeq !== this.sceneSeen) this.feedScene(gpio, sc); }
+      if (sc.watchConfig && gpio.configSeq !== lastCfg) {
+        lastCfg = gpio.configSeq;
+        sc.ioChanged?.();
+        if (gpio.lastEventSeq !== this.sceneSeen) this.feedScene(gpio, sc);
       }
       if (cpu.cycles >= sc.due) sc.tick();
     });
@@ -780,11 +784,9 @@ export class Simulator {
    * Open-Drain-Ausgang → LOW bei ODR = 0, sonst null (Eingang, Analog, Alternativfunktion).
    */
   private mcuLevels(pins: readonly string[]): Array<boolean | null> {
-    const ports = this.gpio.ports();
     return pins.map((name) => {
-      const port = ports.find((p) => p.port === name[1]);
-      const st = port?.pins[Number(name.slice(2))];
-      if (!st || st.mode !== 'output') return null;
+      const st = this.gpio.pinState(name[1] as 'A', Number(name.slice(2)));
+      if (st.mode !== 'output') return null;
       if (st.outputType === 'open-drain') return st.odr ? null : false;
       return st.odr;
     });
@@ -792,10 +794,9 @@ export class Simulator {
 
   /** Modus, Pull und Pegel der Port-Pins für „Eigener Aufbau“ (seit 0.17.0) */
   private pinConfigs(pins: readonly string[]): PinConfig[] {
-    const ports = this.gpio.ports();
     return pins.map((name) => {
-      const st = ports.find((p) => p.port === name[1])?.pins[Number(name.slice(2))];
-      return st ? { mode: st.mode, pull: st.pull, driven: st.driven, level: st.level, od: st.outputType === 'open-drain' } : { mode: 'input', pull: 'none', driven: false, level: false };
+      const st = this.gpio.pinState(name[1] as 'A', Number(name.slice(2)));
+      return { mode: st.mode, pull: st.pull, driven: st.driven, level: st.level, od: st.outputType === 'open-drain' };
     });
   }
 

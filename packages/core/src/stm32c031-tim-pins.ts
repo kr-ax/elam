@@ -69,9 +69,9 @@ export function connectTimerInputs(gpio: Stm32C031GpioModel, timers: readonly St
   return (port, pin, level) => {
     if (!timers.some((t) => t.hasInputs())) return;   // billig: kein Timer erfasst → nichts nachsehen
     if (!pinsWithTimer.has(`${port}${pin}`)) return;
-    const st = gpio.ports().find((p) => p.port === port)?.pins[pin];
-    if (!st || st.mode !== 'af') return;
-    const e = map.get(`${port}${pin}:${st.af}`);
+    const af = gpio.pinAf(port, pin);
+    if (af < 0) return;
+    const e = map.get(`${port}${pin}:${af}`);
     if (e) e.t.inputEdge(e.ch, level);
   };
 }

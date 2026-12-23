@@ -181,6 +181,8 @@ export interface TimerOptions {
   clockHz?: number;
   /** Ein Ausgang OCx hat sich geändert (Zyklus der Änderung); für GPIO-Pins im AF-Modus */
   onOutput?: (cycle: number) => void;
+  /** `due` kann nach vorn gerückt sein: `tick()` nach diesem Befehl wieder aufrufen (seit 0.27.0) */
+  wake?: () => void;
 }
 
 export interface Stm32C031TimerModel {
@@ -196,6 +198,8 @@ export interface Stm32C031TimerModel {
   outputLevelN(ch: number): boolean | null;
   /** Prüft nach jedem CPU-Schritt, ob ein Ereignis fällig ist (vom Simulator aufzurufen) */
   tick(): void;
+  /** Zyklus, vor dem `tick()` nichts zu tun hat (seit 0.27.0); Infinity = gar nichts. Ändert er sich nach vorn, meldet das `opt.wake`. */
+  readonly due: number;
   /**
    * Flanke am Eingang TIx (ti = 0..3, also TI1..TI4) im aktuellen Zyklus (seit 0.13.0, Input Capture).
    * `level` = neuer Pegel (true = steigende Flanke).
@@ -311,6 +315,7 @@ export function attachStm32c031Timer(bus: Bus, cfg: TimerConfig, opt: TimerOptio
     const cc = cfg.irqCc !== cfg.irq && (act & ccIrqMask()) !== 0;
     if (up && !lineUp) opt.raise(cfg.irq);
     if (cc && !lineCc) opt.raise(cfg.irqCc);
+    if (up !== lineUp || cc !== lineCc) opt.wake?.();
     lineUp = up;
     lineCc = cc;
   };
@@ -518,7 +523,9 @@ export function attachStm32c031Timer(bus: Bus, cfg: TimerConfig, opt: TimerOptio
 
   const planNext = (): void => {
     const t = Math.min(ticksToNextIrqEvent(), clockOn() ? ticksToNextOutput() : Infinity);
+    const old = nextCheck;
     nextCheck = Number.isFinite(t) ? last + t : Infinity;
+    if (nextCheck < old) opt.wake?.();
   };
 
   const reinit = (): void => {
@@ -719,6 +726,7 @@ export function attachStm32c031Timer(bus: Bus, cfg: TimerConfig, opt: TimerOptio
       if (lineUp && opt.irqBusy && !opt.irqBusy(cfg.irq)) opt.raise(cfg.irq);
       if (lineCc && opt.irqBusy && !opt.irqBusy(cfg.irqCc)) opt.raise(cfg.irqCc);
     },
+    get due() { return lineUp || lineCc ? -Infinity : nextCheck; },
     view(): TimerView {
       sync();
       const clk = clockOn();

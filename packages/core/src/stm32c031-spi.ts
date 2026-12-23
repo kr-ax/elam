@@ -140,10 +140,7 @@ export function attachStm32c031Spi(bus: Bus, gpio: Stm32C031GpioModel, opt: SpiO
     return prevAf ? prevAf(port, pin, af) : null;
   };
   const misoLevel = (): boolean => {
-    for (const r of misoR) {
-      const st = gpio.ports().find((p) => p.port === r.port)?.pins[r.bit];
-      if (st && st.mode === 'af' && st.af === r.af) return gpio.pinLevel(r.port, r.bit);
-    }
+    for (const r of misoR) if (gpio.pinAf(r.port, r.bit) === r.af) return gpio.pinLevel(r.port, r.bit);
     return false;
   };
 
