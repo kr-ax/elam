@@ -7,7 +7,8 @@ ELAM is an extension for Visual Studio Code that simulates programs for the **NU
 (STM32duino) in **PlatformIO** or the **Arduino IDE**, build it, and see in ELAM what the microcontroller and the
 connected hardware do with it. The interface is available in English and German.
 
-> ⬇️ **Download:** [**elam-0.25.0.vsix**](https://github.com/kr-ax/elam/raw/main/download/elam-0.25.0.vsix) ·
+> ⬇️ **Download:** [**elam-0.25.0.vsix**](https://github.com/kr-ax/elam/raw/main/download/elam-0.25.0.vsix) for VS Code ·
+> [**elam-html-0.26.0.zip**](https://github.com/kr-ax/elam/raw/main/download/elam-html-0.26.0.zip) for the browser ·
 > Templates: [PlatformIO](https://github.com/kr-ax/elam/raw/main/download/elam-template-blinkly.zip) ·
 > [Arduino IDE](https://github.com/kr-ax/elam/raw/main/download/elam-template-arduino.zip)
 >
@@ -56,6 +57,14 @@ ELAM starts in German. **The button with the globe at the bottom left switches t
 The source code of the sample solutions with English comments is in
 [`packages/vscode-extension/loesungen/quellen/en`](packages/vscode-extension/loesungen/quellen/en).
 
+### Without VS Code: ELAM in the browser
+
+1. Download and unpack [elam-html-0.26.0.zip](https://github.com/kr-ax/elam/raw/main/download/elam-html-0.26.0.zip).
+2. Double-click `elam-0.26.0.html`. No installation and no internet connection needed.
+3. Build your program, drag `firmware.elf` (Arduino IDE: `.ino.elf`) into the window and press **▶**.
+
+Drag the file in again after each build. The browser remembers your circuits; save them as an `.elam` file with “Save as …”.
+
 ## Building ELAM yourself
 
 Requirement: Node.js 22.18 or later.
@@ -67,7 +76,7 @@ npm run build && npm run package     # creates the .vsix
 npm test                             # tests (core: cd packages/core && npm test)
 ```
 
-Core: `packages/core` · Extension: `packages/vscode-extension` · Sketches and templates: `sketches`.
+Core: `packages/core` · Extension: `packages/vscode-extension` · Browser: [`packages/web`](packages/web) · Sketches and templates: `sketches`.
 
 ## Documents by ST
 

@@ -7,7 +7,8 @@ ELAM ist eine Erweiterung für Visual Studio Code, die Programme für das Board 
 (STM32duino) in **PlatformIO** oder in der **Arduino IDE**, baut ihn und sieht in ELAM, was der Mikrocontroller und die
 angeschlossene Hardware damit tun. Die Oberfläche gibt es auf Deutsch und Englisch.
 
-> ⬇️ **Download:** [**elam-0.25.0.vsix**](https://github.com/kr-ax/elam/raw/main/download/elam-0.25.0.vsix) ·
+> ⬇️ **Download:** [**elam-0.25.0.vsix**](https://github.com/kr-ax/elam/raw/main/download/elam-0.25.0.vsix) für VS Code ·
+> [**elam-html-0.26.0.zip**](https://github.com/kr-ax/elam/raw/main/download/elam-html-0.26.0.zip) für den Browser ·
 > Vorlagen: [PlatformIO](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-blinkly.zip) ·
 > [Arduino IDE](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-arduino.zip) ·
 > [Versuchsaufbau mit LCD](https://github.com/kr-ax/elam/raw/main/download/elam-aufbau-lcd.zip)
@@ -54,6 +55,15 @@ angeschlossene Hardware damit tun. Die Oberfläche gibt es auf Deutsch und Engli
 
 Einzelheiten stehen im Handbuch.
 
+### Ohne VS Code: ELAM im Browser
+
+1. [elam-html-0.26.0.zip](https://github.com/kr-ax/elam/raw/main/download/elam-html-0.26.0.zip) herunterladen und entpacken.
+2. `elam-0.26.0.html` doppelklicken. Es braucht keine Installation und kein Internet.
+3. Programm bauen, die `firmware.elf` (Arduino IDE: `.ino.elf`) ins Fenster ziehen und **▶** drücken.
+
+Nach jedem Bauen die Datei neu hineinziehen. Versuchsaufbauten merkt sich der Browser, als `.elam`-Datei sichert man sie mit
+„Speichern unter …“.
+
 ## Selbst bauen
 
 Voraussetzung: Node.js ab 22.18.
@@ -65,7 +75,7 @@ npm run build && npm run package     # erzeugt die .vsix
 npm test                             # Tests (Kern: cd packages/core && npm test)
 ```
 
-Kern: `packages/core` · Erweiterung: `packages/vscode-extension` · Sketche und Vorlagen: `sketches`.
+Kern: `packages/core` · Erweiterung: `packages/vscode-extension` · Browser: [`packages/web`](packages/web) · Sketche und Vorlagen: `sketches`.
 
 ## Unterlagen von ST
 

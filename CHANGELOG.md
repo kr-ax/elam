@@ -2,6 +2,13 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.26.0 – 2026-12-23 (Browser)
+
+- **ELAM im Browser:** eine einzelne HTML-Datei ohne Installation, ohne VS Code und ohne Internet (`download/elam-html-0.26.0.zip`), mit allen
+  Lernsituationen, Musterlösungen und dem Versuchsaufbau, auf Deutsch und Englisch, hell und dunkel, auch mit dem Finger bedienbar.
+  Eigene Programme (`.elf`) und Aufbauten (`.elam`) zieht man ins Fenster.
+- Die Erweiterung für VS Code bleibt bei 0.25.0.
+
 ## 0.25.0 – 2026-12-23
 
 - **Deutsch und Englisch:** Der Knopf mit der Weltkugel unten in der linken Leiste schaltet die ganze Oberfläche um: Lernsituationen,

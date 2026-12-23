@@ -1,8 +1,10 @@
 // Baut die Web-Version: node build.mjs
 //   dist/            statische Seite für einen Webserver (index.html, host.js, worker.js, loesungen/)
+//   dist/elam-html-<Version>.zip   die Einzeldatei mit Lizenzen zum Weitergeben (download/)
 //   dist/elam.html   dasselbe in einer einzigen Datei, läuft auch per Doppelklick ohne Webserver
 import { build } from 'esbuild';
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { getWebviewHtml } from '../vscode-extension/src/webview.ts';
 import { SCENARIOS } from '../vscode-extension/src/scenarios.ts';
@@ -10,7 +12,7 @@ import { SCENARIOS } from '../vscode-extension/src/scenarios.ts';
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const out = here('./dist/');
 const ELF = here('../vscode-extension/loesungen/');
-const version = JSON.parse(readFileSync(here('../vscode-extension/package.json'), 'utf8')).version;
+const version = JSON.parse(readFileSync(here('./package.json'), 'utf8')).version;
 const scenarios = SCENARIOS.map((s) => s.id);
 const files = readdirSync(ELF);
 const solutions = scenarios.filter((id) => files.includes(id + '.elf'));
@@ -31,4 +33,11 @@ const host = readFileSync(out + 'host.js', 'utf8');
 if (/<\/script|<!--/i.test(host)) throw new Error('host.js lässt sich nicht in die Seite einbetten');
 writeFileSync(out + 'elam.html', page(
   script(`window.ELAM = ${json({ solutions, worker: readFileSync(out + 'worker.js', 'utf8'), elf: Object.fromEntries(solutions.map((id) => [id, readFileSync(`${ELF}${id}.elf`).toString('base64')])) })};`) + script(host)));
+const paket = `elam-html-${version}`, tmp = out + paket + '/';
+mkdirSync(tmp);
+cpSync(out + 'elam.html', `${tmp}elam-${version}.html`);
+cpSync(here('../../LICENSE'), tmp + 'LICENSE.txt');
+cpSync(here('../vscode-extension/THIRD-PARTY-NOTICES.md'), tmp + 'THIRD-PARTY-NOTICES.md');
+execFileSync('zip', ['-q', '-9', '-r', `${paket}.zip`, paket], { cwd: out });
+rmSync(tmp, { recursive: true });
 console.log(`Web-Version ${version}: ${scenarios.length} Lernsituation(en) → ${out}`);

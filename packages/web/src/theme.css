@@ -45,3 +45,4 @@ body.dropping::after { content: ''; position: fixed; inset: 6px; z-index: 100; b
 .webtoast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 100; padding: 8px 16px; border: 1px solid var(--vscode-widget-border); border-radius: 18px; background: var(--vscode-editorWidget-background); color: var(--vscode-editorWidget-foreground); }
 /* Beispielcode „im Editor öffnen“ gibt es nur in VS Code, kopieren geht */
 #ps-open { display: none; }
+.webcopy { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; }

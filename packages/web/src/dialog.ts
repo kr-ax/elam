@@ -27,7 +27,9 @@ export function toast(text: string): void {
 }
 
 export async function copyText(text: string): Promise<boolean> {
-  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* als lokale Datei je nach Browser gesperrt */ }
+  const t = document.createElement('textarea'); t.value = text; t.className = 'webcopy'; document.body.append(t); t.select();
+  const ok = document.execCommand('copy'); t.remove(); return ok;
 }
 
 export function download(name: string, text: string): void {
