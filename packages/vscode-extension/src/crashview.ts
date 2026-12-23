@@ -1,7 +1,7 @@
 /**
  * Hinweis „Abgestürzt“ in der Kopfleiste (seit 0.28.0): Nach einem HardFault wird die Zustandsanzeige rot, darunter klappt ein
  * Kärtchen auf: was passiert ist, eine häufige Ursache und der Sprung zur Stelle im Prozessor. Ein Klick daneben oder Esc schließt
- * es, ein Klick auf die Anzeige öffnet es wieder. Die Lernsituation bleibt stehen oder läuft weiter wie auf der Platine.
+ * es, ein Klick auf die Anzeige öffnet es wieder (ohne Absturz zeigt der Klick Zyklen, PC und Datei, siehe uiview.ts). Die Lernsituation bleibt stehen oder läuft weiter wie auf der Platine.
  *
  * Datenquelle: `SimSnapshot.crash` (crash.ts). Dieses Modul liefert nur Textbausteine (CSS, HTML, JavaScript) für `webview.ts`.
  * Das Skript darf weder Backticks noch Dollar-Klammer-Ausdrücke enthalten.
@@ -73,14 +73,13 @@ export const CRASH_JS = String.raw`
     if (key === CR.key) return;
     const fresh = !!c && !CR.info;
     CR.key = key; CR.info = c;
+    $('st-pop').hidden = true; pill.setAttribute('aria-expanded', 'false');
+    pill.setAttribute('aria-controls', c ? 'crash' : 'st-pop');
     if (!c) {
-      ['tabindex', 'aria-expanded', 'aria-controls'].forEach((a) => pill.removeAttribute(a));
-      pill.setAttribute('role', 'status');
       $('crash').hidden = true;
       crashMark(false);
       return;
     }
-    pill.setAttribute('role', 'button'); pill.setAttribute('tabindex', '0'); pill.setAttribute('aria-controls', 'crash');
     const p = $('crash-text'); p.textContent = '';
     if (!c.chain.length && c.kind !== 'stack') p.appendChild(document.createTextNode(TR('Das Programm')));
     c.chain.forEach((n, i) => {
@@ -103,7 +102,6 @@ export const CRASH_JS = String.raw`
     if (scroll && r) r.scrollIntoView({ block: 'center' });
   }
   $('st-pill').addEventListener('click', () => { if (CR.info) crashOpen($('crash').hidden); });
-  $('st-pill').addEventListener('keydown', (e) => { if (CR.info && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); crashOpen($('crash').hidden); } });
   $('crash-show').onclick = () => {
     const c = CR.info;
     if (!c || c.func === null) return;

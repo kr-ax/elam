@@ -154,7 +154,7 @@ export const BEOBACHTEN = {
   'Warte auf Daten …': 'Waiting for data …',
   '{0} (benutzt)': '{0} (used)',
   'Die Firmware hat {0} bisher nicht benutzt.': 'The firmware has not used {0} yet.',
-  'Takt aus (RCC)': 'Clock off (RCC)',
+  'aus (RCC)': 'off (RCC)',
   'teilt durch PSC + 1 = {0}': 'divides by PSC + 1 = {0}',
   'Vorteiler-Zähler: {0} von {1}': 'Prescaler counter: {0} of {1}',
   'geschrieben: {0} (wirkt ab dem nächsten Überlauf)': 'written: {0} (effective at next overflow)',
@@ -168,7 +168,6 @@ export const BEOBACHTEN = {
   'wirkt sofort (ARPE = 0)': 'effective at once (ARPE = 0)',
   'abwärts: Unterlauf bei 0': 'down: underflow at 0',
   'gesetzt (Überlauf)': 'set (overflow)',
-  'aus (kein Interrupt)': 'off (no interrupt)',
   // Timer: Rechnung, Ablauf, Formeln
   'Was der Timer gerade rechnet': 'What the timer is calculating',
   'Arduino (<b>HardwareTimer</b>) zieht die 1 selbst ab: <b>setPrescaleFactor(n)</b> schreibt PSC = n − 1, <b>setOverflow(n)</b> schreibt ARR = n − 1. Mit <b>setPrescaleFactor(48000)</b> und <b>setOverflow(1000)</b> ergibt sich genau 1 s.':

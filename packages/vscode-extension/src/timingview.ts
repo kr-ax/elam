@@ -122,9 +122,13 @@ export const TIMING_JS = String.raw`
     cur: null, markCur: false, geo: null,
     // Versuchsaufbau (seit 0.22.0): Spannungsverlauf je Netz [Zyklus, Volt, …], Messspitzen-Zeilen, Bauteile je Pin
     tr: {}, trEpoch: -1, trSig: '', probes: {}, aeLab: {},
+    // Namen aus den Pin-Schildern der Zeichnung (markPinTags)
+    tags: {},
   };
   const T_PROBE = '#f472b6';
-  const T_W = 760, T_LBL = 176, T_R = 34, T_TOP = 8, T_LANE = 40, T_AX = 30, T_DEC = 30;
+  // Breite und Zeilenhöhe folgen dem Fenster (timingFitBox); 1 Einheit = 1 Bildpunkt, die Schrift bleibt gleich groß
+  let T_W = 760, T_LANE = 40;
+  const T_LBL = 176, T_R = 34, T_TOP = 8, T_AX = 34, T_DEC = 30;
   const modeShort = (m) => ({ input: TR('Eingang'), output: TR('Ausgang'), af: TR('Alternativfunktion'), analog: TR('Analog') }[m] || m);
 
   function timingPart(name) {
@@ -134,6 +138,12 @@ export const TIMING_JS = String.raw`
       for (let k = 0; k < lamps.length; k++) if (lamps[k].signal === name) return lamps[k];
     }
     return null;
+  }
+  /** Name eines Pins aus der Lernsituation: Pin-Schild der Zeichnung, sonst Segment der 7-Segment-Anzeige aus der Beschreibung. */
+  function timingTag(name) {
+    if (T.tags[name]) return T.tags[name];
+    const io = current && current.info ? current.info.io.find((r) => r.pin === name) : null, m = io && /Segment [a-g]/.exec(io.meaning);
+    return m ? TR(m[0]) : '';
   }
   function timingColor(name) { if (T.probes[name]) return T_PROBE; const p = timingPart(name); return p ? p.color : '#4aa3ff'; }
   /** Name der Alternativfunktion (z. B. I2C1_SCL), wenn der Pin gerade als AF läuft (seit 0.13.4). */
@@ -146,6 +156,7 @@ export const TIMING_JS = String.raw`
     if (T.probes[name]) return T.probes[name].label;
     if (T.aeLab[name]) return name + ' · ' + T.aeLab[name];
     const p = timingPart(name); if (p) return name + ' · ' + TR(p.label);
+    const tg = timingTag(name); if (tg) return name + ' · ' + tg;
     const af = timingAf(name); return af ? name + ' · ' + af : name;
   }
   function timingPinMode(name) {
@@ -183,7 +194,7 @@ export const TIMING_JS = String.raw`
     // auf denen sich nie etwas tut (z. B. unbenutztes SPI1_MISO, USART1_TX ohne Senden).
     const hidden = [];
     const lanes = t.used.filter((n) => {
-      if (!timingPart(n) && !T.aeLab[n] && timingPinMode(n) === 'input') return false;
+      if (!timingPart(n) && !T.aeLab[n] && !T.tags[n] && timingPinMode(n) === 'input') return false;
       const af = timingAf(n);
       if (af && !timingPart(n) && (af.indexOf('USART2') === 0 || (T.ev[n] || []).length <= 2)) { hidden.push(n + ' · ' + af); return false; }
       return true;
@@ -450,10 +461,21 @@ export const TIMING_JS = String.raw`
     });
   }
 
+  /** Diagramm so breit wie sein Rahmen und möglichst ganz sichtbar: Zeilen 30 bis 72 Bildpunkte hoch. */
+  function timingFitBox(rows) {
+    const box = $('timing').parentNode, w = box.clientWidth;
+    if (!w) return;
+    T_W = Math.max(420, w);
+    const top = box.getBoundingClientRect().top + window.scrollY, con = $('con-wrap'), free = window.innerHeight - top - 84 - (con.classList.contains('closed') ? 0 : con.offsetHeight) - T_TOP - T_AX;
+    T_LANE = Math.max(30, Math.min(72, Math.floor(free / Math.max(1, rows))));
+  }
   function timingDraw() {
     T.dirty = false;
     const svg = $('timing');
     const lanes = T.used;
+    timingFitBox(lanes.length + (T.dec ? lanes.filter((nm) => timingBusKind(nm)).length * 0.75 : 0));
+    $('t-dec').parentNode.hidden = !lanes.some((nm) => timingBusKind(nm));   // nur, wenn es etwas zu übersetzen gibt
+    $('t-pos').parentNode.hidden = T.live;                                  // blättern nur, wenn die Anzeige steht
     const kinds = lanes.map((nm) => (T.dec ? timingBusKind(nm) : ''));
     const tops = []; let yy = T_TOP;
     lanes.forEach((nm, i) => { tops.push(yy); yy += T_LANE + (kinds[i] ? T_DEC : 0); });
@@ -680,7 +702,7 @@ export const TIMING_JS = String.raw`
   function timingEdgeUi(act) {
     const lb = act ? TR('⇤ Letzte Flanke {0}', act) : TR('⇤ Letzte Flanke');
     if ($('t-last').textContent !== lb) $('t-last').textContent = lb;
-    $('t-prev').disabled = !act; $('t-next').disabled = !act;
+    $('t-prev').disabled = !act; $('t-next').disabled = !act; $('t-prev').hidden = !act; $('t-next').hidden = !act;
   }
   /** Letzte Flanke: mit aktiver Zeile nur dort (Gruppe wie oben, letzte Flanke bleibt im Fenster), sonst alle Pins. */
   $('t-last').onclick = () => {

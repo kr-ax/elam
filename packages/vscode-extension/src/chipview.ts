@@ -347,7 +347,7 @@ export const CHIP_JS = String.raw`
     scn.parts.forEach((part) => { (part.lamps || [part]).concat(part.loop ? [part.loop] : []).concat(part.button ? [part.button, part.reset] : []).concat(part.display ? part.display.segments : []).forEach((lamp) => { if (lamp.signal) chipUi.used[lamp.signal] = (part.lamps ? TR(part.label) + ' ' : '') + TR(lamp.label) + (lamp.pinNote ? ' · ' + TR(lamp.pinNote) : ''); }); });
     const any = Object.keys(chipUi.used).length > 0;
     $('lg-used').hidden = !any;
-    if (!chipUi.sel && any) chipUi.sel = Object.keys(chipUi.used)[0];
+    if (any && !chipUi.used[chipUi.sel]) chipUi.sel = Object.keys(chipUi.used)[0];
     chipUi.detSig = '';
     chipUpdate(chipUi.last);
   }

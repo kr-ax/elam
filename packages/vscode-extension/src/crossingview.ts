@@ -313,7 +313,7 @@ export const CROSSING_JS = String.raw`
     if (!inf && !aufg) return;
     const d = document.createElement('details'); d.id = 'info-d';
     d.open = !!(vscode.getState() || {}).infoOpen;
-    d.addEventListener('toggle', () => saveState({ infoOpen: d.open }));
+    if (isAe(scenario)) d.addEventListener('toggle', () => saveState({ infoOpen: d.open }));   // Lernsituationen: Blatt rechts (infoBlatt)
     const sm = document.createElement('summary'); sm.textContent = TR('Beschreibung'); sm.title = TR('Ein- und Ausgänge, Zeitverhalten'); d.appendChild(sm);
     const h = (t) => { const e = document.createElement('h4'); e.textContent = t; d.appendChild(e); };
     const table = (head, rows, pinCol) => {
@@ -350,6 +350,7 @@ export const CROSSING_JS = String.raw`
       d.appendChild(ul);
     }
     box.appendChild(d);
+    if (uiReady) infoBlatt();
   }
   function infoDiagram(dg) {
     const W = 760, LW = 130, RH = 34, top = 8;
