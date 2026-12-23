@@ -51,3 +51,25 @@ test('Versuchsaufbau LCD: Signale zeigen I2C-Bytes mit ACK, LCD zeigt weiter den
   assert.equal(netOf.pwmNet[netOf.netOf['MCU:PB8']], false);
   assert.equal(netOf.pwmNet[netOf.netOf['MCU:PB9']], false);
 });
+
+test('Falsche I2C-Pins: LCD an PB6/PB7 oder SDA und SCL vertauscht, das Programm benutzt PB8/PB9 → keine Antwort, LCD bleibt leer (seit 0.27.0; vorher zeigte es den Text)', () => {
+  const lauf = (sda: string, scl: string): { text: string; ack: number; nack: number } => {
+    const c = structuredClone(cfg);
+    const um = (w: { from: string; to: string }, pin: string, neu: string): void => { if (w.from === 'LCD1:' + pin) w.to = neu; else if (w.to === 'LCD1:' + pin) w.from = neu; };
+    for (const w of c.draehte) { um(w, 'SDA', 'Platine:' + sda); um(w, 'SCL', 'Platine:' + scl); }
+    const sim = new Simulator();
+    sim.load(new Uint8Array(readFileSync(join(FIX, 'aufbau-lcd.elf'))));
+    sim.setScene('aufbau', { aufbau: c }); sim.setSpeed(Infinity); sim.start();
+    let now = Date.now() + 1;
+    while (sim.snapshot().cycles < 2.6 * 48e6) { now += 16; sim.tick(now, 5); }
+    assert.equal(sim.getState(), 'running');
+    const t = sim.i2c!.transfers();
+    return { text: ((sim.snapshot().scene as AufbauView).chips.LCD1.lines ?? []).join('').trim(), ack: t.filter((x) => x.addrAck).length, nack: t.filter((x) => !x.addrAck).length };
+  };
+  const gut = lauf('PB9', 'PB8');
+  assert.match(gut.text, /^Temperatur:/); assert.ok(gut.ack > 0 && gut.nack === 0);
+  for (const [sda, scl] of [['PB7', 'PB6'], ['PB8', 'PB9']]) {
+    const r = lauf(sda, scl);
+    assert.equal(r.text, '', `SDA an ${sda}, SCL an ${scl}`); assert.ok(r.ack === 0 && r.nack > 0, 'nur NACK');
+  }
+});

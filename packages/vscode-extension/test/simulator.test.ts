@@ -364,3 +364,26 @@ test('Pipeline-Ansicht: SP im Snapshot folgt dem Emulator, die Registerdatei dem
   const t = sim.snapshot();
   assert.equal(t.pipeline!.regs.find((r) => r.name === 'SP')!.value, t.cpu.sp >>> 0, 'nach WB sind beide gleich');
 });
+
+test('Interrupt auf Registerebene: Handler ohne Löschen des Flags läuft endlos und hält das Hauptprogramm an, mit Löschen genau einmal (seit 0.27.0)', () => {
+  // exti-register.elf: B1 an PC13, EXTI4_15_IRQHandler; Quelltext daneben. RAM: aufrufe, loeschen, haupt
+  const lauf = (loeschen: number): { aufrufe: number; haupt: number } => {
+    const sim = new Simulator();
+    sim.load(readFileSync(new URL('./fixtures/exti-register.elf', import.meta.url)));
+    const bus = (sim as unknown as { cpu: { bus: { read32(a: number): number; write32(a: number, v: number): void } } }).cpu.bus;
+    bus.write32(0x2000_0004, loeschen);
+    sim.setInputs({ PC13: true });
+    let now = Date.now();
+    sim.start(); now += 2; sim.tick(now, 1000);
+    assert.equal(bus.read32(0x2000_0000), 0, 'noch kein Aufruf'); assert.ok(bus.read32(0x2000_0008) > 1000, 'Hauptprogramm läuft');
+    sim.setInputs({ PC13: false });                         // Taster gedrückt
+    now += 1; sim.tick(now, 1000);
+    const h = bus.read32(0x2000_0008);
+    now += 5; sim.tick(now, 1000);
+    assert.equal(sim.getState(), 'running');
+    return { aufrufe: bus.read32(0x2000_0000), haupt: bus.read32(0x2000_0008) - h };
+  };
+  const mit = lauf(1), ohne = lauf(0);
+  assert.equal(mit.aufrufe, 1); assert.ok(mit.haupt > 1000);
+  assert.ok(ohne.aufrufe > 1000, `${ohne.aufrufe} Aufrufe`); assert.equal(ohne.haupt, 0, 'Hauptprogramm steht');
+});

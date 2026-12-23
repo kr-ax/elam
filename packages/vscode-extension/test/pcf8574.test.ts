@@ -46,3 +46,20 @@ test('Anhalten nach jedem Telegramm: nach dem ersten STOP steht die Simulation',
   assert.equal(sim.getState(), 'paused');
   assert.match(sim.snapshot().message, /Telegramm fertig \(STOP\): Schreiben an 0x20: 0xFE/);
 });
+
+test('Der Portexpander hängt an PB8 (SCL) und PB9 (SDA): Er antwortet nur, wenn das Programm I2C dorthin legt (seit 0.27.0)', () => {
+  const sim = new Simulator();
+  sim.load(new Uint8Array(readFileSync(new URL('../../core/test/fixtures/test-i2c.elf', import.meta.url))));
+  sim.setScene('pcf8574'); sim.setSpeed(Infinity); sim.start();
+  let now = Date.now();
+  while (sim.snapshot().cycles < 0.5 * 48e6) { now += 16; sim.tick(now, 5); }
+  assert.equal(sim.i2c!.transfers()[0].addrAck, true);
+  // Alternativfunktion an PB9 verstellen (AFRH, Bits 7:4): ab jetzt ohne Antwort
+  const bus = (sim as unknown as { cpu: { bus: { read32(a: number): number; write32(a: number, v: number): void } } }).cpu.bus;
+  assert.equal(bus.read32(0x5000_0424) & 0xff, 0x66, 'AF6 an beiden Pins');
+  bus.write32(0x5000_0424, (bus.read32(0x5000_0424) & ~0xf0) | 0x10);
+  while (sim.snapshot().cycles < 1.6 * 48e6) { now += 16; sim.tick(now, 5); }
+  const t = sim.i2c!.transfers();
+  assert.equal(t[t.length - 1].addrAck, false, 'keine Antwort mehr');
+  assert.equal((sim.snapshot().scene as PcfView).latch, 0xfe, 'Ausgänge bleiben beim letzten Stand');
+});
