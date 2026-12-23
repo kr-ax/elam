@@ -299,3 +299,25 @@ test('Gemeldetes nächstes Ereignis kommt nie nach einer Flanke oder einem neuen
   }
   assert.equal(phase, 5);
 });
+
+test('TXDR vor dem START beschrieben (so macht es Wire): Byte geht ohne TXIS hinaus; TXE = 1 schreiben verwirft es; DIR und Zähler der Telegramme', () => {
+  const r = pinRig(), b = baustein(0x20); r.i2c.attachDevice(b.dev);
+  assert.equal(r.isr(), 1, 'nach dem Einschalten nur TXE');
+  r.bus.write32(I2C + 0x28, 0x5c); assert.equal(r.isr() & 1, 0, 'TXDR voll');
+  r.bus.write32(I2C + 4, an(0x20) | nb(1) | AUTOEND | START);
+  assert.equal(r.vor(20_000, () => (r.isr() & TXIS) !== 0 || (r.isr() & STOPF) !== 0), true); assert.equal(r.isr() & TXIS, 0, 'kein TXIS nötig');
+  assert.deepEqual(b.got, [0x5c]); assert.equal(r.isr(), 1 | STOPF); assert.equal(r.i2c.transfersTotal, 1);
+  // vorgeladen, dann verworfen: TXIS wird wieder verlangt
+  r.bus.write32(I2C + 0x1c, STOPF); r.bus.write32(I2C + 0x28, 0x11); r.bus.write32(I2C + 0x18, 1); assert.equal(r.isr(), 1);
+  r.bus.write32(I2C + 4, an(0x20) | nb(1) | AUTOEND | START); r.warte(TXIS, 'TXIS'); r.bus.write32(I2C + 0x28, 0x22); r.warte(STOPF, 'STOPF');
+  assert.deepEqual(b.got, [0x5c, 0x22]);
+  r.bus.write32(I2C + 0x1c, STOPF); r.bus.write32(I2C + 4, an(0x20) | RD | nb(1) | AUTOEND | START); r.vor(5); assert.equal((r.isr() >>> 16) & 1, 1, 'DIR beim Lesen');
+  r.warte(RXNE, 'RXNE'); r.bus.read32(I2C + 0x24); r.warte(STOPF, 'STOPF'); assert.equal(r.i2c.transfersTotal, 3);
+  r.bus.write8(I2C + 0x1c, STOPF); assert.equal(r.isr() & STOPF, 0, 'Bytezugriff auf ICR');
+  // höchstens 16 Telegramme bleiben im Protokoll, gezählt werden alle
+  for (let k = 0; k < 20; k++) { r.bus.write32(I2C + 4, an(0x20) | nb(0) | AUTOEND | START); r.warte(STOPF, 'STOPF ' + k); r.bus.write32(I2C + 0x1c, STOPF); }
+  assert.equal(r.i2c.transfers().length, 16); assert.equal(r.i2c.transfersTotal, 23);
+  // abgemeldeter Baustein antwortet nicht mehr
+  r.i2c.detachDevice(b.dev); r.i2c.detachDevice(b.dev); r.bus.write32(I2C + 4, an(0x20) | nb(0) | AUTOEND | START); r.warte(NACKF, 'NACKF');
+  r.i2c.reset(); assert.equal(r.i2c.transfersTotal, 0); assert.equal(r.bus.read32(I2C), 0);
+});
