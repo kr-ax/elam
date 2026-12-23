@@ -9,8 +9,8 @@
 // Aufgabe: Start → 30 %, Stop → 0 %, „schneller“/„langsamer“ in Schritten von 10 % (analogWrite).
 //
 // Hinweis zum Simulator (ELAM): Er rechnet jeden Befehl nach und schafft etwa 1/5 der echten Geschwindigkeit;
-// Wartezeiten (delay) überspringt er. Fragt loop() ohne Pause nur Taster ab, läuft die Simulation langsamer als
-// Echtzeit. Abhilfe: am Ende von loop() eine kurze Pause (Abtastzeit), z. B. delay(10).
+// Wartezeiten (delay) und Schleifen, die nur Taster abfragen, überspringt er. Misst oder rechnet loop() ohne Pause,
+// läuft die Simulation langsamer als Echtzeit. Abhilfe: eine kurze Pause (Abtastzeit), z. B. delay(10).
 //
 // Ein Gleichstrommotor treibt ein Förderband mit Flaschen. Beschleunigt oder bremst das Band zu stark,
 // kippen die Flaschen um. Mit PWM bekommt der Motor nur einen Teil der Spannung: Er läuft langsamer.
@@ -77,5 +77,5 @@ void loop() {
   }
 
   digitalWrite(PIN_LAMPE, ist > 0 ? HIGH : LOW);   // Lampe: Motor bekommt Spannung
-  delay(10);   // Abtastzeit 10 ms für die Taster (im Simulator wichtig, siehe Hinweis oben)
+  delay(10);   // Abtastzeit 10 ms für die Taster
 }

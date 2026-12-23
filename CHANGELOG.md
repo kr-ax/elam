@@ -2,6 +2,26 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.27.0 – 2026-12-23
+
+Die Erweiterung für VS Code und die HTML-Datei haben ab jetzt dieselbe Versionsnummer. Diese Version behebt Fehler aus einem ausführlichen Test.
+
+- **Versuchsaufbau, Fehler behoben:** LEDs und Dioden in Reihe leiten, ebenso ein BC547 mit Last am Emitter. Interne Pull-ups und Pull-downs
+  wirken auch, wenn ein Bauteil den Pegel schon festlegt (z. B. `INPUT_PULLUP` mit LDR gegen GND). Schnelle RC-Glieder (τ unter 50 µs)
+  schalten den Eingang zur richtigen Zeit. Die Leiste am ausgewählten Bauteil verschwindet beim Wechsel der Ansicht (vorher löschte sie
+  dort weiter). Beschädigte `.elam`-Dateien bringen ELAM nicht mehr zum Absturz.
+- **Programmierfehler zeigen sich wie auf der Platine:** I2C-Bausteine antworten nur, wenn SDA und SCL eingestellt und nicht vertauscht sind.
+  Ein externer Interrupt auf Registerebene, der sein Flag nicht löscht, läuft endlos. Ein gesperrter Interrupt läuft nicht mehr an.
+- **Programme bleiben nicht mehr hängen:** I2C mit einem neuen START oder STOP mitten im Telegramm, `Wire.requestFrom(adresse, anzahl, false)`
+  und `EEPROM.read()`.
+- **Schneller:** Programme, die ohne Pause nur Taster abfragen, laufen in Echtzeit (vorher mit etwa einem Fünftel). Programme mit `analogRead()`
+  in jeder Runde laufen etwa 1,6-mal so schnell, ununterbrochener SPI-Betrieb etwa 3-mal.
+- **Genauer nach dem Referenzhandbuch:** zentrierte PWM, Flags und Vorladung der Timer, SysTick (auch mit HCLK/8), Zyklenzahlen der Befehle,
+  Überlauf und Fehler-Interrupt des SPI, CRC-8 und CRC-7, Empfangs-Interrupt des UART.
+- **Wetterstation:** „°C“ und Umlaute kommen richtig an, `ATE0` und `ATE1` funktionieren, `AT+MQTTSUB?` zeigt die eingestellte QoS.
+- **Tests:** rund 90 neue, darunter Vergleiche mit einem unabhängigen Emulator, alle 148 Pinfunktionen und Zufallsschaltungen.
+- **Handbücher und Musterlösungen:** Tipps zum Tempo angepasst.
+
 ## 0.26.0 – 2026-12-23 (Browser)
 
 - **ELAM im Browser:** eine einzelne HTML-Datei ohne Installation, ohne VS Code und ohne Internet (`download/elam-html-0.26.0.zip`), mit allen

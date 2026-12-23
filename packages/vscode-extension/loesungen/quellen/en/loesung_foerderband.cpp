@@ -9,8 +9,8 @@
 // Task: Start → 30 %, Stop → 0 %, “faster”/“slower” in steps of 10 % (analogWrite).
 //
 // Note on the simulator (ELAM): it calculates every instruction and reaches about 1/5 of the real speed;
-// it skips waiting times (delay). If loop() only polls buttons without a pause, the simulation runs slower than
-// real time. Solution: a short pause (sampling time) at the end of loop(), e.g. delay(10).
+// it skips waiting times (delay) and loops that only poll buttons. If loop() measures or calculates without a pause,
+// the simulation runs slower than real time. Solution: a short pause (sampling time), e.g. delay(10).
 //
 // A DC motor drives a conveyor belt with bottles. If the belt accelerates or brakes too hard,
 // the bottles tip over. With PWM the motor only gets part of the voltage: it runs more slowly.
@@ -77,5 +77,5 @@ void loop() {
   }
 
   digitalWrite(PIN_LAMPE, ist > 0 ? HIGH : LOW);   // lamp: motor gets voltage
-  delay(10);   // sampling time 10 ms for the buttons (important in the simulator, see note above)
+  delay(10);   // sampling time 10 ms for the buttons
 }

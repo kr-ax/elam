@@ -7,8 +7,8 @@
 //          davor mindestens SPERRZEIT lang losgelassen war; Anzeige, Lampen „Platz frei“/„voll“, Reset-Taster.
 //
 // Hinweis zum Simulator (ELAM): Er rechnet jeden Befehl nach und schafft etwa 1/5 der echten Geschwindigkeit;
-// Wartezeiten (delay) überspringt er. Fragt loop() ohne Pause nur Taster ab, läuft die Simulation langsamer als
-// Echtzeit. Abhilfe: am Ende von loop() eine kurze Pause (Abtastzeit), z. B. delay(10).
+// Wartezeiten (delay) und Schleifen, die nur Taster abfragen, überspringt er. Misst oder rechnet loop() ohne Pause,
+// läuft die Simulation langsamer als Echtzeit. Abhilfe: eine kurze Pause (Abtastzeit), z. B. delay(10).
 //
 //  Zähl-Taster   PA7  (Arduino D11)  gegen GND, gedrückt = LOW  -> INPUT_PULLUP
 //  Reset-Taster  PA0  (Arduino A0)   gegen GND, gedrückt = LOW  -> INPUT_PULLUP
@@ -74,5 +74,5 @@ void loop() {
   // STUFE 3: Gezählt wird im Interrupt (tasterIsr), loop() zeigt nur an.
 
   anzeigen();
-  delay(10);   // Abtastzeit 10 ms (im Simulator wichtig, siehe Hinweis oben); gezählt wird im Interrupt
+  delay(10);   // Abtastzeit 10 ms; gezählt wird im Interrupt
 }

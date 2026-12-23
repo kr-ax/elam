@@ -9,9 +9,8 @@
 //  7-Segment     PB0..PB6 = Segmente a..g (gemeinsame Kathode, HIGH = Segment an)
 //
 // Hinweis zum Simulator (ELAM): Er rechnet jeden Befehl nach und schafft etwa 1/5 der echten Geschwindigkeit;
-// Wartezeiten (delay) überspringt er. Fragt loop() ohne Pause nur Taster ab, läuft die Simulation langsamer als
-// Echtzeit. In den Stufen 0–2 ist das gewollt (das Prellen soll sichtbar werden);
-// in Stufe 3 zählt der Interrupt, dort hilft ein delay(10) am Ende von loop().
+// Wartezeiten (delay) und Schleifen, die nur Taster abfragen, überspringt er. loop() braucht hier keine Pause:
+// In den Stufen 0–2 würde sie das Prellen verdecken, in Stufe 3 zählt der Interrupt.
 //
 // AUFGABE: Stelle STUFE auf 0 und drücke den Taster im Emulator (Prellen an, 5 ms).
 //          Ein Druck zählt mehrfach. Warum? Sieh dir im Timing-Diagramm (Fenster 10 ms, "Letzte Flanke")

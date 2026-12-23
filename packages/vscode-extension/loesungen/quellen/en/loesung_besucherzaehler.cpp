@@ -7,8 +7,8 @@
 //                was released for at least SPERRZEIT before; display, lamps “Vacant”/“Full”, reset button.
 //
 // Note on the simulator (ELAM): it calculates every instruction and reaches about 1/5 of the real speed;
-// it skips waiting times (delay). If loop() only polls buttons without a pause, the simulation runs slower than
-// real time. Solution: a short pause (sampling time) at the end of loop(), e.g. delay(10).
+// it skips waiting times (delay) and loops that only poll buttons. If loop() measures or calculates without a pause,
+// the simulation runs slower than real time. Solution: a short pause (sampling time), e.g. delay(10).
 //
 //  Count button  PA7  (Arduino D11)  to GND, pressed = LOW  -> INPUT_PULLUP
 //  Reset button  PA0  (Arduino A0)   to GND, pressed = LOW  -> INPUT_PULLUP
@@ -74,5 +74,5 @@ void loop() {
   // STAGE 3: Counting is done in the interrupt (tasterIsr), loop() only displays.
 
   anzeigen();
-  delay(10);   // sampling time 10 ms (important in the simulator, see note above); counting is done in the interrupt
+  delay(10);   // sampling time 10 ms; counting is done in the interrupt
 }
