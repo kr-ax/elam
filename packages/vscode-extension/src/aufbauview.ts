@@ -917,7 +917,7 @@ export const AUFBAU_JS = String.raw`
       });
       f.addEventListener('pointerenter', () => clearTimeout(AE.ftbT));
       f.addEventListener('pointerleave', () => { if (!editing()) AE.ftbT = setTimeout(ftbClose, 350); });
-      document.body.appendChild(f);
+      $('stage-box').appendChild(f);   // verschwindet mit der Ansicht (bis 0.26.0 blieb die Leiste über Signale, Pins usw. stehen)
       AE.ftbPlace = () => ftbPlace(id, elx);
       ftbPlace(id, elx); requestAnimationFrame(() => ftbPlace(id, elx));
     }

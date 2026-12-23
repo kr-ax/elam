@@ -81,6 +81,15 @@ with sync_playwright() as p:
         pg.wait_for_timeout(120)
         wn = [t.split('\n')[-1] for t in pg.locator('#ae-ftb button').all_inner_texts()]
         check(wn[0] == 'Farbe …' and wn[-1] == 'Löschen', f'{tag} Leitung gewählt: Leiste {wn}')
+        # Andere Ansicht: Die Leiste geht mit (seit 0.27.0; bis 0.26.0 blieb sie über „Signale“, „Pins“ … stehen und löschte dort weiter)
+        fort = []
+        for nav in ('timing', 'pins', 'timer', 'cpu', 'start'): pg.click('#nav-' + nav); pg.wait_for_timeout(60); fort.append(pg.locator('#ae-ftb').is_visible())
+        pg.click('#nav-sketch'); pg.wait_for_timeout(120)
+        check(not any(fort) and pg.locator('#ae-ftb').is_visible(), f'{tag} Leiste nur im Versuchsaufbau {fort}')
+        pg.select_option('#scenario', 'ampel'); pg.wait_for_timeout(120)
+        check(pg.locator('#ae-ftb').count() == 0, f'{tag} andere Lernsituation: keine Leiste')
+        pg.select_option('#scenario', 'aufbau:aufbau.elam'); pg.wait_for_timeout(200)
+        if not pg.evaluate('() => AE.edit'): pg.click('#ae-tb .ae-editbtn'); pg.wait_for_timeout(150)
         # Lauf: Klick auf eine Leitung startet das Bearbeiten mit dieser Leitung
         pg.click('#ae-tb .ae-editbtn'); pg.wait_for_timeout(150)
         check(pg.evaluate('() => AE.edit') is False, f'{tag} Bearbeiten beendet')
