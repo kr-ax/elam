@@ -351,13 +351,15 @@ export class Simulator {
       if (this.consoleLog.length > 16384) { this.consoleLog.shift(); this.consoleDropped++; }
     };
     this.usarts = [
-      attachStm32c031Usart(bus, gpio, STM32C031_USART1, { now: () => cpu.cycles, raise: (n) => system.raise(n), onTx: tx(1) }),
-      attachStm32c031Usart(bus, gpio, STM32C031_USART2, { now: () => cpu.cycles, raise: (n) => system.raise(n), onTx: tx(2) }),
+      attachStm32c031Usart(bus, gpio, STM32C031_USART1, { now: () => cpu.cycles, raise: (n) => system.raise(n), onTx: tx(1), wake: usartWake }),
+      attachStm32c031Usart(bus, gpio, STM32C031_USART2, { now: () => cpu.cycles, raise: (n) => system.raise(n), onTx: tx(2), wake: usartWake }),
     ];
     exti = attachStm32c031Exti(bus, { raise: (n) => system.raise(n), pinLevel: (port, pin) => gpio.pinLevel(port, pin) });
     attachStm32c031Crc(bus);
     attachStm32c031Syscfg(bus, gpio);
     const irqBusy = (n: number): boolean =>
+    let usartDue = Infinity;   // vorher ist kein Zeichen fertig gesendet oder angekommen (seit 0.28.0)
+    const usartWake = (): void => { usartDue = -Infinity; };
       ((system.irqEnabled >>> n) & 1) === 0 || cpu.pending.has(EXC_IRQ_BASE + n) || cpu.active.includes(EXC_IRQ_BASE + n);
     let timersDue = -Infinity;   // vorher hat kein Timer etwas zu tun (seit 0.27.0; fünf Aufrufe je Befehl kosteten ein Viertel der Rechenzeit)
     this.timers = STM32C031_TIMERS.map((cfg) => attachStm32c031Timer(bus, cfg, {
@@ -419,6 +421,12 @@ export class Simulator {
       timersDue = Infinity;
       for (const t of timers) t.tick();
       for (const t of timers) timersDue = Math.min(timersDue, t.due);
+    cpu.tickers.push(() => {
+      if (cpu.cycles < usartDue) return;
+      us1.tick(); us2.tick();
+      usartDue = Math.min(us1.due, us2.due);
+    });
+    cpu.eventSources.push(() => (usartDue === Infinity ? Infinity : Math.min(us1.ticksToNextEvent(), us2.ticksToNextEvent())));
     });
     for (const t of timers) cpu.eventSources.push(() => t.ticksToNextIrqEvent());
     // Szene: liest Ausgangsflanken zyklengenau aus dem GPIO-Protokoll und meldet ihr nächstes Ereignis,
@@ -822,10 +830,9 @@ export class Simulator {
     if (seq > this.consoleSent) this.consoleSent = seq;
   }
 
-  /** Zeichen von außen an die Firmware senden (Konsole → RX). `usart` 1 oder 2. */
+  /** Zeichen von außen an die Firmware senden (Konsole → RX), eins nach dem anderen mit der eingestellten Baudrate (seit 0.28.0). `usart` 1 oder 2. */
   consoleInput(usart: 1 | 2, bytes: number[]): void {
-    const u = this.usarts[usart - 1];
-    if (u) for (const b of bytes) u.receive(b);
+    this.usarts[usart - 1]?.feed(bytes);
   }
 
   private consoleView(): ConsoleView | null {
@@ -852,11 +859,11 @@ export class Simulator {
     };
   }
 
-  /** Baudrate von USART1 und SPI1-Einstellungen für die Byte-Anzeige im Timing-Diagramm (nur lesen). */
+  /** Bitzeit von USART1 und SPI1-Einstellungen für die Byte-Anzeige im Timing-Diagramm (nur lesen). */
   private timingBus(): NonNullable<TimingView['bus']> {
-    const u = this.usarts[0], baud = u ? u.baudRate(this.clockHz) : 0, spi = this.spi;
+    const spi = this.spi;
     return {
-      uartBit: baud > 0 ? this.clockHz / baud : 0,
+      uartBit: this.usarts[0]?.bitCycles ?? 0,
       spiBit: spi ? spi.bitCycles() : 0,
       cpol: spi ? spi.cpol() : false, cpha: spi ? spi.cpha() : false, lsbFirst: spi ? spi.lsbFirst() : false,
     };

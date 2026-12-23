@@ -95,8 +95,8 @@ test('USART1: jeder TX-Pin sendet, jeder RX-Pin empfängt (über einen Draht ver
     p.bus.write32(U + 0xc, 417); p.bus.write32(U, 13);
     p.af(a.port, a.bit, falsch === 'TX' ? andere(a.port, a.bit, 'USART1_TX') : a.af); p.af(b.port, b.bit, falsch === 'RX' ? andere(b.port, b.bit, 'USART1_RX') : b.af);
     let alt = true; const draht = (): void => { const v = falsch === 'TX' ? true : p.pegel(a.port, a.bit); if (v !== alt) { alt = v; p.gpio.setExternalLevel(b.port, b.bit, v); } };
-    for (const z of [0x55, 0xc3]) { p.bus.write32(U + 0x28, z); draht(); p.vor(4500, draht); }
-    const got: number[] = []; while (p.bus.read32(U + 0x1c) & 32) got.push(p.bus.read32(U + 0x24));
+    const got: number[] = [];
+    for (const z of [0x55, 0xc3]) { p.bus.write32(U + 0x28, z); draht(); p.vor(4500, draht); while (p.bus.read32(U + 0x1c) & 32) got.push(p.bus.read32(U + 0x24)); }
     assert.deepEqual(got, falsch ? [] : [0x55, 0xc3], `${a.wo}, ${b.wo}${falsch ? ', falsche AF an ' + falsch : ''}`);
   }
 });

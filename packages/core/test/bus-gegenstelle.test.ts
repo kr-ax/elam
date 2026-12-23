@@ -175,16 +175,24 @@ function uartRig(brr: number, cr1 = 1 | 4 | 8, verbunden = false) {
   bus.write32(GPIOB, (bus.read32(GPIOB) & ~(0xf << 12)) | (0xa << 12));
   bus.write32(U1 + 0x0c, brr); bus.write32(U1, cr1);
   let seq = gpio.lastEventSeq;
+  const empfangen: number[] = [];
+  /** holt jedes Zeichen gleich ab, sonst gäbe es einen Überlauf (ORE, seit 0.28.0) */
+  const abholen = (): void => { while (bus.read32(U1 + 0x1c) & 32) empfangen.push(bus.read32(U1 + 0x24)); };
   /** `n` Takte weiter (0 = nur die Flanken bis jetzt an den Draht melden) */
   const vor = (n: number): void => {
-    t += n; pins!.tick();
+    t += n; pins!.tick(); u.tick();
     for (const e of gpio.eventsSince(seq)) if (e.port === 'B' && e.pin === 6) { wechsel.push([e.cycle, e.level]); if (verbunden) gpio.setExternalLevel('B', 7, e.level); }
     seq = gpio.lastEventSeq;
+    abholen();
   };
+  /** Takte bis zum nächsten Ereignis (Flanke, Abtastung, Rahmenende) */
+  const naechstes = (): number => Math.max(1, Math.min(pins!.ticksToNextEvent(), u.ticksToNextEvent()));
   /** läuft bis zum Takt `bis` von Ereignis zu Ereignis */
-  const bis = (ziel: number): void => { while (t < ziel) vor(Math.min(ziel - t, Math.max(1, pins!.ticksToNextEvent()))); };
-  const lies = (): number[] => { const out: number[] = []; while (bus.read32(U1 + 0x1c) & 32) out.push(bus.read32(U1 + 0x24)); return out; };
-  return { bus, gpio, u, pins, wechsel, vor, bis, lies, get t() { return t; } };
+  const bis = (ziel: number): void => { while (t < ziel) vor(Math.min(ziel - t, naechstes())); };
+  /** wartet auf TXE wie ein Programm: `while (!(USART1->ISR & USART_ISR_TXE));` */
+  const txe = (): void => { while (!(bus.read32(U1 + 0x1c) & 128)) vor(naechstes()); };
+  const lies = (): number[] => { abholen(); return empfangen.splice(0); };
+  return { bus, gpio, u, pins, wechsel, vor, bis, txe, lies, get t() { return t; } };
 }
 
 test('UART: TX-Signal bei vielen Baudraten von einem fremden Empfänger gelesen; Zeichen folgen lückenlos; über einen Draht kommen sie an RX an', () => {
@@ -193,7 +201,7 @@ test('UART: TX-Signal bei vielen Baudraten von einem fremden Empfänger gelesen;
     const m = uartRig(brr, 13, true), daten = Array.from({ length: n }, () => z(256));
     m.bis(50);
     const t0 = m.t;
-    for (const d of daten) { m.bus.write8(U1 + 0x28, d); m.vor(0); if (z(3) === 0) m.bis(m.t + z(3 * brr)); }
+    for (const d of daten) { m.txe(); m.bus.write8(U1 + 0x28, d); m.vor(0); if (z(3) === 0) m.bis(m.t + z(3 * brr)); }
     m.bis(m.t + (10 * n + 2) * brr);
     assert.deepEqual(entziffere(m.wechsel, brr, m.t), daten, `BRR ${brr}`);
     assert.deepEqual(m.lies(), daten, `RX, BRR ${brr}`);

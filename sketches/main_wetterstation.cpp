@@ -104,9 +104,11 @@ void meldung(String z) {
 }
 // AT-Befehl senden und auf die Antwort warten (Standard: OK). true = Antwort kam.
 bool sendeAT(String befehl, String warteAuf = "OK", unsigned long ms = 5000) {
+  // Erst auf die Konsole, dann ans Modul: Ist der Puffer der Konsole voll (64 Zeichen), wartet println().
+  // Käme die Antwort in dieser Zeit, liefe der Empfangspuffer von Serial1 über und Zeichen gingen verloren.
+  Serial.println(befehl);
   Serial1.print(befehl);
   Serial1.print("\r\n");                     // ESP-AT braucht CR LF am Ende
-  Serial.println(befehl);
   unsigned long t0 = millis();
   String z;
   while (millis() - t0 < ms) {

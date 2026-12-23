@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   Bus, CortexM0Plus, createStm32c031Bus, attachCortexM0PlusSystem, attachStm32c031Gpio, attachStm32c031Usart, attachStm32c031I2c,
-  attachStm32c031Spi, attachStm32c031Exti, EXTI_IRQ, STM32C031_USART2, EXC_SYSTICK, EXC_IRQ_BASE,
+  attachStm32c031Spi, attachStm32c031Exti, EXTI_IRQ, STM32C031_USART1, STM32C031_USART2, EXC_SYSTICK, EXC_IRQ_BASE,
 } from '../src/index.ts';
 
 const FLASH = 0x0800_0000, RAM_TOP = 0x2000_3000;
@@ -19,13 +19,14 @@ function rig(main: number[], handlers: Record<number, number[]> = {}) {
   const gpio = attachStm32c031Gpio(bus, { now: () => cpu.cycles });
   const sys = attachCortexM0PlusSystem(bus, cpu);
   const io = { now: () => cpu.cycles, raise: (n: number) => sys.raise(n), rcc: (o: number) => gpio.rccRegister(o) };
-  const u2 = attachStm32c031Usart(bus, gpio, STM32C031_USART2, io);
+  const u1 = attachStm32c031Usart(bus, gpio, STM32C031_USART1, io), u2 = attachStm32c031Usart(bus, gpio, STM32C031_USART2, io);
   const i2c = attachStm32c031I2c(bus, gpio, io);
   const spi = attachStm32c031Spi(bus, gpio, io);
+  sys.level(27, () => u1.irqLine);
   sys.level(28, () => u2.irqLine);
   sys.level(23, () => i2c.irqLine);
   sys.level(25, () => spi.irqLine);
-  cpu.tickers.push(() => { i2c.tick(); spi.tick(); });
+  cpu.tickers.push(() => { i2c.tick(); spi.tick(); u1.tick(); u2.tick(); });
   const half = (a: number, h: number[]): void => bus.load(a, h.flatMap((x) => [x & 255, x >> 8]));
   const word = (a: number, v: number): void => bus.load(a, [v & 255, (v >> 8) & 255, (v >> 16) & 255, v >>> 24]);
   word(FLASH, RAM_TOP); word(FLASH + 4, FLASH + 0x101);
@@ -35,7 +36,7 @@ function rig(main: number[], handlers: Record<number, number[]> = {}) {
     word(FLASH + 4 * Number(k), a + 1); half(a, h);
   }
   cpu.reset();
-  return { bus, cpu, sys, u2, i2c, spi, half, word };
+  return { bus, cpu, sys, u1, u2, i2c, spi, half, word };
 }
 const NOP = 0xbf00, BX_LR = 0x4770, SELF = 0xe7fe;
 /** Handler: zählt r4 hoch und kehrt zurück. */
@@ -163,16 +164,16 @@ test('SysTick gegen ein Modell, das jeden Takt einzeln zählt: zufällige Regist
 /** r0 = Basisadresse; Handler liest ein Zeichen (RDR) nach r1, zählt r4 hoch. */
 const RX_HANDLER = [0x6a41 /* ldr r1, [r0, #0x24] */, 0x3401, BX_LR];
 
-test('USART: drei Zeichen auf einmal → der Handler läuft dreimal, auch wenn er nur RDR liest', () => {
-  const m = rig([SELF], { 44: RX_HANDLER });
-  m.bus.write32(RCC + 0x3c, 1 << 17);
-  m.bus.write32(STM32C031_USART2.base, 1 | (1 << 2) | (1 << 5));   // UE, RE, RXNEIE
-  m.bus.write32(ISER, 1 << 28);
-  m.cpu.r[0] = STM32C031_USART2.base;
-  for (const b of [0x61, 0x62, 0x63]) m.u2.receive(b);
+test('USART: drei Zeichen in der FIFO → der Handler läuft dreimal, auch wenn er nur RDR liest', () => {
+  const m = rig([SELF], { 43: RX_HANDLER });
+  m.bus.write32(RCC + 0x40, 1 << 14);
+  m.bus.write32(STM32C031_USART1.base, 1 | (1 << 2) | (1 << 5) | (1 << 29));   // UE, RE, RXFNEIE, FIFOEN
+  m.bus.write32(ISER, 1 << 27);
+  m.cpu.r[0] = STM32C031_USART1.base;
+  for (const b of [0x61, 0x62, 0x63]) m.u1.receive(b);
   steps(m.cpu, 60);
   assert.equal(m.cpu.r[4], 3);
-  assert.equal((m.bus.read32(STM32C031_USART2.base + 0x1c) >>> 5) & 1, 0, 'RXNE gelöscht');
+  assert.equal((m.bus.read32(STM32C031_USART1.base + 0x1c) >>> 5) & 1, 0, 'RXFNE gelöscht');
 });
 
 test('USART: ein Handler, der nichts abholt, läuft immer wieder (wie auf der Hardware)', () => {
@@ -216,12 +217,12 @@ test('SPI: TXE-Interrupt sendet vier Bytes nacheinander (TXE bleibt gesetzt, sol
 });
 
 test('Während der Handler läuft, wird er nicht verschachtelt; andere höher priorisierte dürfen', () => {
-  const m = rig([SELF], { 44: [0x3401, NOP, NOP, NOP, 0x6a41, BX_LR] });
-  m.bus.write32(RCC + 0x3c, 1 << 17);
-  m.bus.write32(STM32C031_USART2.base, 1 | (1 << 2) | (1 << 5));
-  m.bus.write32(ISER, 1 << 28);
-  m.cpu.r[0] = STM32C031_USART2.base;
-  m.u2.receive(1); m.u2.receive(2);
+  const m = rig([SELF], { 43: [0x3401, NOP, NOP, NOP, 0x6a41, BX_LR] });
+  m.bus.write32(RCC + 0x40, 1 << 14);
+  m.bus.write32(STM32C031_USART1.base, 1 | (1 << 2) | (1 << 5) | (1 << 29));
+  m.bus.write32(ISER, 1 << 27);
+  m.cpu.r[0] = STM32C031_USART1.base;
+  m.u1.receive(1); m.u1.receive(2);
   let max = 0;
   for (let i = 0; i < 60; i++) { m.cpu.step(); max = Math.max(max, m.cpu.active.length); }
   assert.equal(max, 1);
@@ -233,12 +234,12 @@ test('Während der Handler läuft, wird er nicht verschachtelt; andere höher pr
 test('USART_CR3: TXFTIE ist Bit 23 (RM0490 26.8.4); Bit 31 gehört zu TXFTCFG', () => {
   const irq = (cr3: number): boolean => {
     const m = rig([SELF]);
-    m.bus.write32(RCC + 0x3c, 1 << 17);
-    m.bus.write32(STM32C031_USART2.base, 1 | (1 << 3) | (1 << 29));  // UE, TE, FIFOEN
-    m.bus.write32(ISER, 1 << 28);
+    m.bus.write32(RCC + 0x40, 1 << 14);
+    m.bus.write32(STM32C031_USART1.base, 1 | (1 << 3) | (1 << 29));  // UE, TE, FIFOEN (nur USART1 hat eine FIFO)
+    m.bus.write32(ISER, 1 << 27);
     m.cpu.pending.clear();
-    m.bus.write32(STM32C031_USART2.base + 0x08, cr3);
-    return m.cpu.pending.has(EXC_IRQ_BASE + 28);
+    m.bus.write32(STM32C031_USART1.base + 0x08, cr3);
+    return m.cpu.pending.has(EXC_IRQ_BASE + 27);
   };
   assert.equal(irq(1 << 23), true, 'TXFTIE');
   assert.equal(irq(0b101 << 29), false, 'nur die Schwelle, keine Freigabe');

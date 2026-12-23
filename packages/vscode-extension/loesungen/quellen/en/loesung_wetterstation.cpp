@@ -104,9 +104,11 @@ void meldung(String z) {
 }
 // Send an AT command and wait for the reply (default: OK). true = reply received.
 bool sendeAT(String befehl, String warteAuf = "OK", unsigned long ms = 5000) {
+  // First to the console, then to the module: if the console buffer is full (64 characters), println() waits.
+  // If the reply arrived during that time, the receive buffer of Serial1 would overflow and characters would be lost.
+  Serial.println(befehl);
   Serial1.print(befehl);
   Serial1.print("\r\n");                     // ESP-AT needs CR LF at the end
-  Serial.println(befehl);
   unsigned long t0 = millis();
   String z;
   while (millis() - t0 < ms) {

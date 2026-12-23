@@ -14,7 +14,7 @@ import { Simulator } from '../src/simulator.ts';
 const HZ = 48_000_000;
 const DIR = fileURLToPath(new URL('../../core/test/fixtures/', import.meta.url));
 
-interface Opts { scene?: boolean | 'crossing-servo' | 'conveyor' | 'servo' | 'servomotor' | 'stepper' | 'tank' | 'dusk' | 'keypad' | 'rpm' | 'rfid' | 'shiftreg' | 'pcf8574' | 'bottles' | 'awning' | 'weather'; seconds: number; params?: Record<string, number> }
+interface Opts { scene?: boolean | 'crossing-servo' | 'conveyor' | 'servo' | 'servomotor' | 'stepper' | 'tank' | 'dusk' | 'keypad' | 'rpm' | 'rfid' | 'shiftreg' | 'pcf8574' | 'bottles' | 'awning' | 'weather'; seconds: number; params?: Record<string, number>; eingaben?: Array<[number, string]> }
 
 /** Pegelwechsel [Zyklus, Pin, Pegel] bis `seconds`, mit oder ohne Überspringen. */
 function trace(file: string, fast: boolean, o: Opts): { ev: string[]; wallMs: number } {
@@ -28,6 +28,12 @@ function trace(file: string, fast: boolean, o: Opts): { ev: string[]; wallMs: nu
   sim.setSpeed(Infinity);
   sim.start();
   const end = o.seconds * HZ;
+  // Eingaben in der Konsole [Sekunde, Text] als Ereignis zu einem festen Takt (seit 0.28.0)
+  const { cpu, usarts } = sim as unknown as { cpu: { cycles: number; tickers: Array<() => void>; eventSources: Array<() => number> }; usarts: Array<{ feed(b: number[]): void; bytesSince(s: number): Array<{ seq: number; cycle: number; byte: number }>; dropped: number }> };
+  const offen = [...(o.eingaben ?? [])].map(([s, t]) => [s * HZ, [...t].map((c) => c.charCodeAt(0))] as const);
+  cpu.tickers.push(() => { while (offen.length && cpu.cycles >= offen[0]![0]) usarts[1]!.feed([...offen.shift()![1]]); });
+  cpu.eventSources.push(() => (offen.length ? Math.max(0, offen[0]![0] - cpu.cycles) : Infinity));
+  const gelesen = [0, 0];
   const t0 = performance.now();
   // ADC-Wandlungen (seit 0.10.0): Zeitpunkt und Ergebnis jeder Wandlung zählen wie Pegelwechsel (Firmwares, die nur
   // analogRead + Serial benutzen, haben sonst keine Flanken). Abgeholt per Rückruf (der Ringpuffer hält nur 256).
@@ -39,12 +45,14 @@ function trace(file: string, fast: boolean, o: Opts): { ev: string[]; wallMs: nu
   // noch läuft (Flanken nach dem Fenster zählen nicht).
   const gpio = (sim as unknown as { gpio: { eventsSince(a: number, l?: number): Array<{ seq: number }> } }).gpio;
   let sent = 0, done = false;
-  const adcEv: string[] = [];
+  const adcEv: string[] = [], zeichen: string[][] = [[], []];
   (sim as unknown as { adc: { onConversion: ((c: { cycle: number; sampleCycle: number; channel: number; code: number }) => void) | null } }).adc.onConversion =
     (c) => { if (c.cycle <= end) adcEv.push(`${c.sampleCycle}/${c.cycle} ADC${c.channel}=${c.code}`); };
   const drain = (): number => {
     const s = sim.snapshot();
     const tv = s.timing!;
+    // Gesendete Zeichen mit dem Takt ihres Startbits (seit 0.28.0)
+    usarts.forEach((u, n) => { for (const b of u.bytesSince(gelesen[n]!)) { gelesen[n] = b.seq; if (b.cycle <= end) zeichen[n]!.push(`${b.cycle} USART${n + 1}=${b.byte}`); } });
     if (!done) {
       const first = gpio.eventsSince(0, 1)[0];
       assert.ok(!first || first.seq <= sent + 1, 'Flanke im Vergleichsfenster verworfen (Ringpuffer) – Testaufbau zu grob');
@@ -62,7 +70,8 @@ function trace(file: string, fast: boolean, o: Opts): { ev: string[]; wallMs: nu
     now += 16; sim.tick(now, 50);
     assert.equal(sim.getState(), 'running', sim.snapshot().message);
   }
-  return { ev: [...all, ...adcEv], wallMs: performance.now() - t0 };
+  assert.ok(usarts.every((u) => u.dropped === 0), 'Zeichen verworfen (Ringpuffer) – Testaufbau zu grob');
+  return { ev: [...all, ...adcEv, ...zeichen.flat()], wallMs: performance.now() - t0 };
 }
 
 function compare(file: string, o: Opts): void {
@@ -122,6 +131,9 @@ test('Vergleich mit/ohne Überspringen + Drehzahl (Input Capture TIM3, 1500 1/mi
 test('Vergleich mit/ohne Überspringen + RFID (USART1 RX an PB7, Karte nach 300 ms): test-uart.elf', () => compare('test-uart.elf', { scene: 'rfid', seconds: 2.5, params: { cardDelayMs: 300, card: 0 } }));
 test('Vergleich mit/ohne Überspringen + Meldeleuchten (SPI1 + 74HC595): test-spi.elf', () => compare('test-spi.elf', { scene: 'shiftreg', seconds: 3 }));
 test('Vergleich mit/ohne Überspringen + I2C-Ampel (I2C1 + PCF8574, Taster gehalten): test-i2c.elf', () => compare('test-i2c.elf', { scene: 'pcf8574', seconds: 5, params: { btn: 1 } }));
+// seit 0.28.0: serielle Ausgabe und Eingabe mit echter Dauer (Quelle: fixtures/konsole.cpp)
+test('Vergleich mit/ohne Überspringen: Konsole (volle Puffer, Eingaben, Überlauf bei gesperrten Interrupts, Baudratenwechsel, Ausgabe ohne Pause)', () => compare('../../../vscode-extension/test/fixtures/konsole.elf',
+  { seconds: 2.6, eingaben: [[0.31, '?A'], [0.4, 'z1234\n'], [0.5, 'sABCDEFGHIJ'], [0.6, 'w' + 'ABCDEFGHIJ'.repeat(10)], [0.95, 'b'], [1.2, 'd'], [2.4, '?B?C']] }));
 // seit 0.15.0: Flaschen-Förderband mit Zähler (EXTI an PA10/PA4, TIM14-Blinken, TIM3-Capture an PA6, Port D/B portweise)
 test('Vergleich mit/ohne Überspringen + Wetterstation (UART mit WLAN-Modul, MQTT, Wind 30 km/h, Starkregen): wetterstation_s5.elf', () => compare('stufen/wetterstation_s5.elf', { scene: 'weather', seconds: 3, params: { wind: 30, rain: 30 } }));
 test('Vergleich mit/ohne Überspringen + Wetterstation (Stufe 4, +MQTTSUBRECV, kein Wind): wetterstation_s4.elf', () => compare('stufen/wetterstation_s4.elf', { scene: 'weather', seconds: 2.5, params: { wind: 0 } }));

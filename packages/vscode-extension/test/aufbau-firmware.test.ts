@@ -43,7 +43,7 @@ test('Teil 1: LCD zeigt Text mit Hintergrundlicht, PCF8574 schaltet LED und lies
   s.run(1100);
   s.sim.sceneParam('b' + idx('S1'), 0);
   s.run(600);
-  const lines = s.console().split('\n').filter((l) => l.startsWith('Z='));
+  const lines = s.console().split('\n').slice(0, -1).filter((l) => l.startsWith('Z='));
   const p = lines.map((l) => /P=([0-9A-F]+)/.exec(l)![1]);
   assert.ok(p.includes('7E') || p.includes('7F'), 'P7 = 0 bei gedrücktem Taster: ' + p.join(','));
   assert.ok(p.includes('FE') && p.includes('FF'), 'P0 abwechselnd: ' + p.join(','));
@@ -72,7 +72,7 @@ test('Teil 2: 74HC595, Servo, Summer, Relais, TMP36, LDR, B1', () => {
   s.sim.sceneParam('B1', 0);
   s.run(600);
   assert.equal(s.view().buzz.BZ1, 0);
-  const lines = s.console().split('\n').filter((l) => l.startsWith('Z='));
+  const lines = s.console().split('\n').slice(0, -1).filter((l) => l.startsWith('Z='));
   assert.match(lines[0], /B1=0 T=232 L=246/);          // 25 °C → 0,75 V; LDR 50 % mit 10 kΩ → 0,79 V (10 bit)
   assert.ok(lines.some((l) => /B1=1 T=341 L=930/.test(l)), lines.join(' | '));
 });

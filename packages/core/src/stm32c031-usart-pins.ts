@@ -5,11 +5,10 @@
  * Pins laut DS13867 Alternativfunktionen (USART1_TX PB6 AF0, USART1_RX PB7 AF0 usw. – aus stm32c031-pins.ts).
  *
  * Rahmen: 1 Startbit (LOW), 8 Datenbits (LSB zuerst), 1 Stoppbit (HIGH); Ruhepegel HIGH.
- * Bitzeit in CPU-Takten = BRR (Oversampling 16, PRESC = 0, Takt der USART = CPU-Takt wie im übrigen Modell).
+ * Bitzeit in CPU-Takten = `usart.bitCycles` (BRR, OVER8, PRESC; Takt der USART = CPU-Takt wie im übrigen Modell).
  *
- * TX: Jedes Byte, das das Registermodell sendet (`txByte`), erscheint als Pinsignal am TX-Pin, sofern dieser im
- * AF-Modus mit der USART-TX-Funktion steht. Bytes folgen ohne Lücke aufeinander (das Registermodell selbst meldet
- * TXE/TC weiterhin sofort – NICHT modelliert: Sendedauer in den Flags). Jede Flanke meldet das Modell zyklengenau
+ * TX: Jedes Byte, das das Registermodell sendet (`txByte` zu Beginn seines Startbits), erscheint als Pinsignal am TX-Pin,
+ * sofern dieser im AF-Modus mit der USART-TX-Funktion steht. Jede Flanke meldet das Modell zyklengenau
  * an die GPIO (`peripheralOutputChanged`), die nächste Flanke ist ein Ereignis (`ticksToNextEvent`, Regel 0.8.1).
  *
  * RX: Eine fallende Flanke am RX-Pin (AF-Modus, UE und RE gesetzt) im Ruhezustand startet den Empfang. Abgetastet
@@ -17,7 +16,7 @@
  * Startbit in der Mitte HIGH, gilt es als Störung (verworfen). Das Byte geht nach dem Stoppbit an `receive()`.
  * Eine falsche Baudrate ergibt so wie in der Hardware falsche Zeichen. Die Abtastzeitpunkte sind Ereignisse.
  *
- * NICHT modelliert: 7/9 Datenbits, Parität, 0,5/1,5/2 Stoppbits, OVER8, PRESC, Rauschfilter (3 Abtastungen je Bit),
+ * NICHT modelliert: 7/9 Datenbits und Parität (das Signal zeigt 8N1, die Dauer des Rahmens stimmt), Rauschfilter (3 Abtastungen je Bit),
  * Fehlerflags FE/NE/PE (ein Byte mit falschem Stoppbit wird trotzdem übergeben), Invertierung (TXINV/RXINV/SWAP),
  * Halbduplex, Flusssteuerung, USART2-Pins (die Konsole läuft über das Registermodell, ohne Pinsignal).
  */
@@ -57,7 +56,7 @@ export function attachUsartPins(gpio: Stm32C031GpioModel, usart: Stm32C031UsartM
   const txRoutes = routes(usart.name + '_TX');
   const rxRoutes = routes(usart.name + '_RX');
   const isAf = (port: GpioPortName, bit: number, af: number): boolean => gpio.pinAf(port, bit) === af;
-  const enabled = (re: boolean): boolean => (usart.cr1 & 1) !== 0 && (usart.cr1 & (re ? 4 : 8)) !== 0 && usart.brr > 0;
+  const enabled = (re: boolean): boolean => (usart.cr1 & 1) !== 0 && (usart.cr1 & (re ? 4 : 8)) !== 0 && usart.bitCycles > 0;
 
   // ---------------- TX: Rahmen als Liste von (Zyklus, Pegel)
   let txEdges: Array<[number, boolean]> = [];   // ab Zyklus gilt Pegel
@@ -95,7 +94,7 @@ export function attachUsartPins(gpio: Stm32C031GpioModel, usart: Stm32C031UsartM
 
   const model: UsartPinsModel = {
     txByte(byte, cycle) {
-      const bitC = usart.brr;
+      const bitC = usart.bitCycles;
       if (bitC <= 0) return;
       const start = Math.max(cycle, txEnd);
       // vorhandene vergangene Flanken entfernen (bis auf die letzte gültige)
@@ -107,8 +106,8 @@ export function attachUsartPins(gpio: Stm32C031GpioModel, usart: Stm32C031UsartM
       const bits = [false];
       for (let i = 0; i < 8; i++) bits.push(((byte >> i) & 1) !== 0);
       bits.push(true);
-      bits.forEach((b, i) => txEdges.push([start + i * bitC, b]));
-      txEnd = start + 10 * bitC;
+      bits.forEach((b, i) => txEdges.push([start + Math.round(i * bitC), b]));
+      txEnd = start + Math.round(10 * bitC);
       opts.wake?.();
       model.tick();
     },
@@ -121,7 +120,7 @@ export function attachUsartPins(gpio: Stm32C031GpioModel, usart: Stm32C031UsartM
       rxStart = now();
       rxBit = 0;
       rxByte = 0;
-      rxBitCycles = usart.brr;
+      rxBitCycles = usart.bitCycles;
       opts.wake?.();
     },
     tick() {

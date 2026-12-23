@@ -34,8 +34,11 @@ test('RX: Byte an PB7 mit 9600 Baud kommt in RDR an (Abtastung in der Bitmitte)'
   const r = rig();
   r.gpio.setExternalLevel('B', 7, true);
   r.step(1000);
-  for (const b of [0x02, 0x41, 0x0d, 0xa5]) r.send(b, 5000);
+  for (const b of [0x02, 0x41, 0x0d, 0xa5]) { r.send(b, 5000); r.readAll(); }
   assert.deepEqual(r.readAll(), [0x02, 0x41, 0x0d, 0xa5]);
+  r.send(0x31, 5000); r.send(0x32, 5000); r.send(0x33, 5000);   // nicht abgeholt: nur das erste bleibt, ORE (seit 0.28.0)
+  assert.equal((r.bus.read32(U1 + 0x1c) >>> 3) & 1, 1, 'ORE');
+  assert.deepEqual(r.readAll().slice(4), [0x31]);
 });
 
 test('RX: falsche Baudrate (Sender 4800, Empfänger 9600) ergibt falsche Zeichen', () => {

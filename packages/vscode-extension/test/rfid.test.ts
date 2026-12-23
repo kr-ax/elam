@@ -35,7 +35,7 @@ test('Echte ELF test-uart.elf: Karte „Meister Huber“ kommt über PB7 als 16 
   const v = sim.snapshot().scene as RfidView;
   assert.equal(v.frames.length, 1);
   sim.start();
-  run(0.1);   // die letzten Bytes gibt loop() erst nach seinem delay(10) aus
+  run(0.4);   // die letzten Bytes gibt loop() erst nach seinem delay(10) aus; bei 9600 Baud dauert jedes Zeichen 1 ms (seit 0.28.0)
   const text = String.fromCharCode(...(sim.snapshot() as any).console.items.map((i: number[]) => i[2]));
   const hex = [...text.matchAll(/0x([0-9A-F]{2})/g)].map((m) => parseInt(m[1], 16));
   assert.deepEqual(hex, [...RFID.cards[0].bytes]);
