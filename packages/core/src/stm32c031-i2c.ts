@@ -9,17 +9,24 @@
  * Modelliert (Master, 7-Bit-Adressen):
  * - CR2-Schreiben mit START: START-Bedingung (bzw. wiederholtes START nach TC), Adressbyte SADD[7:1] + RD_WRN,
  *   ACK/NACK vom Baustein. Senden: TXIS, sobald ein Byte gebraucht wird (SCL bleibt LOW, bis TXDR beschrieben ist),
- *   TXE. Empfangen: RXNE mit RXDR, nächstes Byte erst nach dem Lesen von RXDR (SCL LOW). Der Master bestätigt
- *   jedes Byte außer dem letzten von NBYTES (NACK, wenn danach STOP folgt).
+ *   TXE. Empfangen (seit 0.27.0 wie im RM): RXNE nach dem 8. SCL-Puls, das nächste Byte läuft schon, während RXDR
+ *   gelesen wird; ist RXDR nach dessen 8. Puls noch voll, bleibt SCL LOW bis zum Lesen. Der Master bestätigt jedes
+ *   Byte außer dem letzten von NBYTES (NACK, wenn danach STOP oder wiederholtes START folgt).
+ * - START und STOP bleiben gesetzt, bis sie ausgeführt sind (0 schreiben wirkt nicht): START während eines Telegramms
+ *   wartet auf dessen Ende (AUTOEND = 0 → wiederholtes START, sonst nach STOP und tBUF), STOP wirkt nach dem laufenden
+ *   Byte (seit 0.27.0, vorher ging beides verloren und das Programm blieb beim Warten auf TXIS bzw. STOPF stehen).
  * - Nach NBYTES: RELOAD = 1 → TCR (neues NBYTES schreiben setzt fort), AUTOEND = 1 → STOP, sonst TC (die Firmware
  *   setzt STOP oder START). NACK vom Baustein → NACKF und automatisch STOP. STOP → STOPF, BUSY aus.
- * - ICR löscht ADDR/NACKF/STOPF/BERR/ARLO/OVR (Bits 3…10). PE = 0 setzt den Zustand zurück (Flags, BUSY).
+ * - ICR löscht ADDR/NACKF/STOPF (Bits 3–5) und die Fehlerbits 8–13, nicht TC/TCR. PE = 0 setzt den Zustand zurück
+ *   (Flags, BUSY, START, STOP).
  * - Interrupt-Freigaben CR1: TXIE, RXIE, NACKIE, STOPIE, TCIE, ERRIE → IRQ 23 (Pegel wie in der Hardware).
- * - Takt aus TIMINGR: SCL LOW = (SCLL+1)·(PRESC+1), HIGH = (SCLH+1)·(PRESC+1) I2C-Takte (= CPU-Takte).
+ * - Takt aus TIMINGR: SCL LOW = (SCLL+1)·(PRESC+1), HIGH = (SCLH+1)·(PRESC+1) I2C-Takte (= CPU-Takte). SCLL bestimmt
+ *   auch tBUF und tSU:STA, SCLH auch tHD:STA und tSU:STO (RM0490, Hinweis zu Tabelle „I2C-SMBus specification clock timings“).
  * - Pins: SCL/SDA als Open-Drain-Signal (AF-Ausgang LOW oder losgelassen; den HIGH-Pegel liefert der Pull-up).
  *   Das ACK des Bausteins erscheint im SDA-Signal. Jede Flanke ist ein Ereignis (Regel 0.8.1).
- * - Bausteine am Bus: `attachDevice({ address, write, read })` (z. B. PCF8574 in einer Szene). Protokoll der
- *   Übertragungen (`transfers()`) für den Busmonitor.
+ * - Bausteine am Bus: `attachDevice({ address, write, read, pins })` (z. B. PCF8574 in einer Szene). Mit `pins` antwortet
+ *   der Baustein nur, wenn seine Leitungen auch als I2C1_SCL und I2C1_SDA eingestellt sind (seit 0.27.0; vorher
+ *   antwortete er auch bei falschen oder nicht eingestellten Pins). Protokoll (`transfers()`) für den Busmonitor.
  *
  * NICHT modelliert: Slave-Betrieb (OAR1/OAR2 nur gespeichert), 10-Bit-Adressen, Clock-Stretching durch den Baustein,
  * Arbitrierung/mehrere Master (ARLO), Busfehler (BERR), Timeouts, SMBus/PEC, Analog-/Digitalfilter, SCLDEL/SDADEL
@@ -47,6 +54,11 @@ export interface I2cDevice {
   start?(rd: boolean): void;
   /** STOP – optional */
   stop?(): void;
+  /**
+   * Controller-Pins, an denen der Baustein hängt (z. B. scl: ['PB8'], sda: ['PB9']). Er sieht das Telegramm nur, wenn
+   * je einer davon beim START im AF-Modus auf I2C1_SCL bzw. I2C1_SDA steht. Ohne Angabe antwortet er immer.
+   */
+  pins?: { scl: readonly string[]; sda: readonly string[] };
 }
 
 export interface I2cByte { value: number; ack: boolean }
@@ -94,6 +106,7 @@ function routes(name: string): Array<{ port: GpioPortName; bit: number; af: numb
 }
 
 type Wait = 'none' | 'txdata' | 'rxread' | 'tc' | 'tcr';
+const CR2 = { START: 1 << 13, STOP: 1 << 14, NACK: 1 << 15, RELOAD: 1 << 24, AUTOEND: 1 << 25 } as const;
 
 export function attachStm32c031I2c(bus: Bus, gpio: Stm32C031GpioModel, opt: I2cOptions): Stm32C031I2cModel {
   const cfg = STM32C031_I2C1;
@@ -110,6 +123,7 @@ export function attachStm32c031I2c(bus: Bus, gpio: Stm32C031GpioModel, opt: I2cO
   let action: { at: number; run: () => void } | null = null;
   let left = 0;                      // noch zu übertragende Bytes von NBYTES
   let rd = false;
+  let shift = 0;                     // empfangenes Byte, solange RXDR noch voll ist
   let dev: I2cDevice | null = null;
   let txFull = false;                // TXDR beschrieben, noch nicht übernommen
   let cur: I2cTransfer | null = null;
@@ -153,25 +167,35 @@ export function attachStm32c031I2c(bus: Bus, gpio: Stm32C031GpioModel, opt: I2cO
   };
 
   /** 9 Bits (8 Daten MSB zuerst + Bestätigung) ab Zyklus t0 (SCL ist LOW); liefert Zyklus am Ende (SCL LOW) */
-  const nineBits = (t0: number, byte: number, ack: boolean): number => {
+  const nineBits = (t0: number, byte: number, ack: boolean): number => bits(t0, (byte << 1) | (ack ? 0 : 1), 9);
+  /** `n` Bits von `v` (höchstes zuerst) ab Zyklus t0; liefert das Ende des letzten SCL-Pulses */
+  const bits = (t0: number, v: number, n: number): number => {
     const T = tLow() + tHigh();
-    for (let k = 0; k < 9; k++) {
-      const v = k < 8 ? ((byte >> (7 - k)) & 1) === 1 : !ack;
+    for (let k = 0; k < n; k++) {
+      const b = ((v >> (n - 1 - k)) & 1) === 1;
       const s = t0 + k * T;
-      put(s, false, v);
-      put(s + tLow(), true, v);
-      put(s + T, false, v);
+      put(s, false, b);
+      put(s + tLow(), true, b);
+      put(s + T, false, b);
     }
-    return t0 + 9 * T;
+    return t0 + n * T;
   };
 
   const schedule = (at: number, run: () => void): void => { action = { at, run }; };
+
+  /** Führt der Controller SCL/SDA an einem Pin heraus, an dem der Baustein hängt? */
+  const routed = (names: readonly string[], list: Array<{ port: GpioPortName; bit: number; af: number }>): boolean => names.some((n) => {
+    const r = list.filter((x) => 'P' + x.port + x.bit === n);
+    const st = r.length ? gpio.ports().find((p) => p.port === r[0].port)?.pins[r[0].bit] : undefined;
+    return !!st && st.mode === 'af' && r.some((x) => x.af === st.af);
+  });
+  const reaches = (d: I2cDevice): boolean => !d.pins || (routed(d.pins.scl, sclR) && routed(d.pins.sda, sdaR));
 
   const finishStop = (): void => {
     isr |= ISR.STOPF;
     isr &= ~ISR.BUSY;
     busy = false;
-    cr2 &= ~(1 << 14);
+    cr2 &= ~CR2.STOP;
     const done = cur;
     if (cur) { cur.stop = now(); cur = null; }
     dev?.stop?.();
@@ -179,24 +203,38 @@ export function attachStm32c031I2c(bus: Bus, gpio: Stm32C031GpioModel, opt: I2cO
     dev = null;
     wait = 'none';
     updateIrq();
+    if (cr2 & CR2.START) schedule(now() + tLow(), doStart);   // wartendes START: tBUF nach dem Ende von BUSY
   };
   const doStop = (from: number): void => {
     const t = Math.max(from, tEnd);
     put(t, false, false);
     put(t + tLow(), true, false);
-    put(t + tLow() + Math.ceil(tHigh() / 2), true, true);
+    put(t + tLow() + tHigh(), true, true);
     schedule(tEnd, finishStop);
   };
 
-  /** Ende von NBYTES: RELOAD / AUTOEND / TC */
+  /** Zwischen zwei Bytes (SCL LOW): angefordertes STOP ausführen */
+  const stopNow = (t: number): boolean => {
+    if (!(cr2 & CR2.STOP)) return false;
+    isr &= ~(ISR.TC | ISR.TCR | ISR.TXIS);
+    wait = 'none';
+    updateIrq();
+    doStop(t);
+    return true;
+  };
+
+  /** Ende von NBYTES: STOP / RELOAD / AUTOEND / wartendes START / TC */
   const endOfBytes = (t: number): void => {
-    if (cr2 & (1 << 24)) { isr |= ISR.TCR; wait = 'tcr'; updateIrq(); return; }
-    if (cr2 & (1 << 25)) { doStop(t); return; }
+    if (stopNow(t)) return;
+    if (cr2 & CR2.RELOAD) { isr |= ISR.TCR; wait = 'tcr'; updateIrq(); return; }
+    if (cr2 & CR2.AUTOEND) { doStop(t); return; }
+    if (cr2 & CR2.START) { doStart(); return; }
     isr |= ISR.TC; wait = 'tc'; updateIrq();
   };
 
   /** nächstes Byte beim Senden: TXIS setzen und warten */
   const needTx = (): void => {
+    if (stopNow(now())) return;
     if (txFull) { sendByte(now()); return; }
     isr |= ISR.TXIS; wait = 'txdata'; updateIrq();
   };
@@ -216,20 +254,22 @@ export function attachStm32c031I2c(bus: Bus, gpio: Stm32C031GpioModel, opt: I2cO
     });
   };
   const recvByte = (t: number): void => {
-    const b = dev ? dev.read() & 0xff : 0xff;
-    const last = left === 1;
-    // Bestätigung: ACK außer beim letzten Byte vor STOP/TC (dort NACK); bei RELOAD auch das letzte bestätigen
-    const ack = last ? (cr2 & (1 << 24)) !== 0 : true;
-    const end = nineBits(Math.max(t, tEnd), b, ack);
-    cur?.bytes.push({ value: b, ack });
+    shift = dev ? dev.read() & 0xff : 0xff;
+    const end = bits(Math.max(t, tEnd), shift, 8);
+    schedule(end, () => { if (isr & ISR.RXNE) wait = 'rxread'; else takeByte(end); });   // RXDR noch voll: SCL bleibt LOW
+  };
+  /** 8 Bits da und RXDR frei: übernehmen, dann der 9. Puls mit der Bestätigung */
+  const takeByte = (t: number): void => {
+    wait = 'none';
+    rxdr = shift;
+    isr |= ISR.RXNE;
     left--;
-    schedule(end, () => {
-      rxdr = b;
-      isr |= ISR.RXNE;
-      updateIrq();
-      if (left > 0) wait = 'rxread';
-      else endOfBytes(end);
-    });
+    // Bestätigung: ACK außer beim letzten Byte vor STOP/TC (dort NACK); bei RELOAD auch das letzte bestätigen
+    const ack = (cr2 & CR2.STOP) !== 0 ? false : left > 0 || (cr2 & CR2.RELOAD) !== 0;
+    const end = bits(Math.max(t, tEnd), ack ? 0 : 1, 1);
+    cur?.bytes.push({ value: shift, ack });
+    updateIrq();
+    schedule(end, () => { if (stopNow(end)) return; if (left > 0) recvByte(end); else endOfBytes(end); });
   };
 
   /** START (oder wiederholtes START) mit Adressphase */
@@ -240,8 +280,8 @@ export function attachStm32c031I2c(bus: Bus, gpio: Stm32C031GpioModel, opt: I2cO
       // wiederholtes START: SDA HIGH, SCL HIGH, SDA LOW, SCL LOW
       put(t, false, true);
       put(t + tLow(), true, true);
-      put(t + tLow() + Math.ceil(tHigh() / 2), true, false);
-      t = t + tLow() + tHigh();
+      put(t + 2 * tLow(), true, false);
+      t = t + 2 * tLow() + tHigh();
       put(t, false, false);
       if (cur) cur.stop = null;
     } else {
@@ -255,7 +295,7 @@ export function attachStm32c031I2c(bus: Bus, gpio: Stm32C031GpioModel, opt: I2cO
     rd = (cr2 & (1 << 10)) !== 0;
     const a7 = (cr2 >>> 1) & 0x7f;
     left = (cr2 >>> 16) & 0xff;
-    dev = devices.find((d) => d.address === a7) ?? null;
+    dev = devices.find((d) => d.address === a7 && reaches(d)) ?? null;
     const ack = !!dev;
     if (ack) dev!.start?.(rd);
     if (rd) isr |= ISR.DIR; else isr &= ~ISR.DIR;
@@ -263,17 +303,18 @@ export function attachStm32c031I2c(bus: Bus, gpio: Stm32C031GpioModel, opt: I2cO
     log.push(cur); if (log.length > 16) log = log.slice(-16);
     total++;
     const end = nineBits(t, (a7 << 1) | (rd ? 1 : 0), ack);
-    cr2 &= ~(1 << 13);                              // START löscht die Hardware nach dem Adressbyte
     schedule(end, () => {
+      cr2 &= ~CR2.START;                            // START löscht die Hardware nach dem Adressbyte
       if (!ack) { isr |= ISR.NACKF; updateIrq(); doStop(end); return; }
       if (left === 0) { endOfBytes(end); return; }
+      if (stopNow(end)) return;
       if (rd) recvByte(end); else needTx();
     });
   };
 
   const resetState = (): void => {
     isr = ISR.TXE; busy = false; wait = 'none'; action = null; left = 0; dev = null; txFull = false; cur = null;
-    sig = []; tEnd = 0; scl = sda = true; cr2 &= ~((1 << 13) | (1 << 14));
+    sig = []; tEnd = 0; scl = sda = true; cr2 &= ~(CR2.START | CR2.STOP | CR2.NACK);
     updateIrq();
   };
 
@@ -310,8 +351,9 @@ export function attachStm32c031I2c(bus: Bus, gpio: Stm32C031GpioModel, opt: I2cO
           w = rxdr;
           if (isr & ISR.RXNE) {
             isr &= ~ISR.RXNE;
+            updateIrq();
             // wecken (seit 0.23.0): Der gemeinsame Ticker schläft zwischen zwei Bytes, sonst kam das zweite Byte nie an
-            if (wait === 'rxread') { wait = 'none'; recvByte(now()); opt.wake?.(); }
+            if (wait === 'rxread') { takeByte(now()); opt.wake?.(); }
             updateIrq();
           }
           break;
@@ -336,23 +378,25 @@ export function attachStm32c031I2c(bus: Bus, gpio: Stm32C031GpioModel, opt: I2cO
           break;
         }
         case R.CR2: {
-          cr2 = merge(cr2) >>> 0;
-          if (!pe()) break;
+          // START, STOP und NACK kann die Software nur setzen; gelöscht werden sie von der Hardware
+          cr2 = (merge(cr2) | (cr2 & (CR2.START | CR2.STOP | CR2.NACK))) >>> 0;
+          if (!pe()) { cr2 = (cr2 & ~(CR2.START | CR2.STOP | CR2.NACK)) >>> 0; break; }
+          if (!busy && !(cr2 & CR2.START)) cr2 = (cr2 & ~CR2.STOP) >>> 0;   // STOP ohne laufendes Telegramm: ohne Wirkung
+          if (wait !== 'none' && stopNow(now())) break;
           if (wait === 'tcr' && (cr2 >>> 16) & 0xff) {
             // RELOAD: neues NBYTES setzt fort
             left = (cr2 >>> 16) & 0xff; isr &= ~ISR.TCR; wait = 'none';
             if (rd) recvByte(now()); else needTx();
           }
-          if (cr2 & (1 << 13)) { if (!busy || wait === 'tc') { wait = 'none'; doStart(); } }
-          else if ((cr2 & (1 << 14)) && wait === 'tc') { isr &= ~ISR.TC; wait = 'none'; doStop(now()); }
+          if ((cr2 & CR2.START) && (busy ? wait === 'tc' : !action)) { wait = 'none'; doStart(); }
           break;
         }
         case R.OAR1: oar1 = merge(oar1); break;
         case R.OAR2: oar2 = merge(oar2); break;
         case R.TIMINGR: if (!pe()) timingr = merge(timingr); break;
         case R.TIMEOUTR: timeoutr = merge(timeoutr); break;
-        case R.ISR: if (value & ISR.TXE) { isr |= ISR.TXE; txFull = false; } break;   // TXE = 1 schreiben leert TXDR
-        case R.ICR: isr &= ~(value & 0x07f8); break;
+        case R.ISR: if (merge(0) & ISR.TXE) { isr |= ISR.TXE; txFull = false; } break;   // TXE = 1 schreiben leert TXDR
+        case R.ICR: isr &= ~(merge(0) & 0x3f38); break;
         case R.TXDR: {
           txdr = value & 0xff;
           txFull = true;

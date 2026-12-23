@@ -15,6 +15,7 @@ import {
   attachStm32c031Syscfg,
   attachStm32c031Usart,
   attachStm32c031Exti,
+  EXTI_IRQ,
   attachStm32c031Timer,
   attachStm32c031Adc,
   ADC_CHANNEL_PINS,
@@ -378,8 +379,9 @@ export class Simulator {
     const i2c = attachStm32c031I2c(bus, gpio, { now: () => cpu.cycles, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), wake });
     this.i2c = i2c;
     // Pegelleitungen (seit 0.27.0): Bleibt nach einem Handler ein Flag offen, läuft er erneut (z. B. I2C: RXNE und TC zugleich).
-    // Timer und ADC lösen das selbst (irqBusy); EXTI bleibt wie bisher (siehe dort).
-    const [us1, us2] = this.usarts;
+    // Timer und ADC lösen das selbst (irqBusy).
+    const [us1, us2] = this.usarts, ex = exti;
+    for (const irq of Object.values(EXTI_IRQ)) system.level(irq, () => ex.irqLine(irq));
     system.level(STM32C031_USART1.irq, () => us1.irqLine);
     system.level(STM32C031_USART2.irq, () => us2.irqLine);
     system.level(STM32C031_SPI1.irq, () => spi.irqLine);

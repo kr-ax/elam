@@ -16,17 +16,16 @@
  *   (RM0490 Tabelle 61). Die Flankenerkennung läuft auch bei gesperrter Maske mit, so dass ein späteres
  *   Freigeben keine alte Flanke nachträglich meldet.
  * - SWIER1: Schreiben von 1 löst eine steigende Flanke aus (unabhängig von RTSR/FTSR), liest immer 0.
- * - Interrupt-Anforderung an den NVIC: Leitung 0–1 → IRQ 5, 2–3 → IRQ 6, 4–15 → IRQ 7. Die Anforderung
- *   wird erneuert, sobald ein Pending-Bit gesetzt wird oder ein Registerzugriff stattfindet, während
- *   noch ein Pending-Bit gesetzt ist.
+ * - Interrupt-Anforderung an den NVIC: Leitung 0–1 → IRQ 5, 2–3 → IRQ 6, 4–15 → IRQ 7. Sie steht an, solange ein
+ *   freigegebenes Pending-Bit gesetzt ist (RM0490 14.4: erst das Löschen nimmt die Anforderung zurück). `raise` meldet
+ *   den Beginn, `irqLine` den Zustand: Ein Handler, der RPR1/FPR1 nicht löscht, läuft darum wie auf der Platine immer
+ *   wieder (seit 0.27.0; vorher lief er nur einmal und der Fehler blieb verborgen).
  * - Ändert sich die Portauswahl (EXTICR), wird der neue Pegel der Leitung übernommen; ein dadurch
  *   entstehender Pegelwechsel zählt wie an der Hardware als Flanke (dort ein Glitch).
  *
  * Bewusst NICHT modelliert: Ereignisausgang (EMR1 wird nur gespeichert, kein Event/Wake-up), Stop-Modi,
  * die direkten Leitungen (RTC, I2C1, USART1, LSE_CSS; sie haben kein EXTI-Pending-Bit), die Leitungen 34/36
- * der Variante STM32C071 (RTSR2 usw., dort „reserved"), Takt/Reset-Gating. Ein Interrupt-Handler, der das
- * Pending-Bit nicht löscht, wird nicht endlos erneut aufgerufen (die Hardware tut das; das Modell erneuert
- * die Anforderung nur bei Registerzugriffen).
+ * der Variante STM32C071 (RTSR2 usw., dort „reserved"), Takt/Reset-Gating.
  */
 import { Bus, type AccessSize, type Device } from './bus.ts';
 import type { GpioPortName } from './stm32c031-gpio.ts';
@@ -72,6 +71,8 @@ export interface Stm32C031ExtiModel {
   pinChanged(port: GpioPortName, pin: number, level: boolean): void;
   /** Gewählter Port einer Leitung (0–15), `null` bei reserviertem Code. */
   linePort(line: number): GpioPortName | null;
+  /** Interrupt-Leitung zum NVIC (IRQ 5, 6 oder 7): true, solange ein freigegebenes Pending-Bit gesetzt ist (seit 0.27.0). */
+  irqLine(irq: number): boolean;
   /** Register-Schnappschuss für Tests und Anzeige. */
   state(): { rtsr: number; ftsr: number; rpr: number; fpr: number; imr: number; emr: number; exticr: number[] };
   reset(): void;
@@ -104,17 +105,16 @@ export function attachStm32c031Exti(bus: Bus, opts: ExtiOptions): Stm32C031ExtiM
     return PORT_OF_CODE[code] ?? null;
   };
 
-  const groupPending = (irq: number): boolean => {
-    const pend = (rpr | fpr) & 0xffff;
-    switch (irq) {
-      case EXTI_IRQ.LINES_0_1: return (pend & 0x0003) !== 0;
-      case EXTI_IRQ.LINES_2_3: return (pend & 0x000c) !== 0;
-      default: return (pend & 0xfff0) !== 0;
-    }
-  };
+  const GROUPS: ReadonlyArray<readonly [irq: number, mask: number]> = [[EXTI_IRQ.LINES_0_1, 0x0003], [EXTI_IRQ.LINES_2_3, 0x000c], [EXTI_IRQ.LINES_4_15, 0xfff0]];
+  /** Leitungen, deren Anforderung ansteht */
+  const active = (): number => (rpr | fpr) & imr & 0xffff;
+  let lastActive = 0;
+  /** Beginnt eine der drei Anforderungen, den NVIC wecken. */
   const update = (): void => {
-    if (!opts.raise) return;
-    for (const irq of [EXTI_IRQ.LINES_0_1, EXTI_IRQ.LINES_2_3, EXTI_IRQ.LINES_4_15]) if (groupPending(irq)) opts.raise(irq);
+    const a = active(), before = lastActive;
+    lastActive = a;
+    if (a === before) return;
+    for (const [irq, mask] of GROUPS) if ((a & mask) !== 0 && (before & mask) === 0) opts.raise?.(irq);
   };
 
   /** Flanke an einer Leitung: Pending nur bei freigegebener Maske. */
@@ -203,6 +203,7 @@ export function attachStm32c031Exti(bus: Bus, opts: ExtiOptions): Stm32C031ExtiM
       update();
     },
     linePort: portOf,
+    irqLine: (irq) => GROUPS.some(([n, mask]) => n === irq && (active() & mask) !== 0),
     state() {
       return { rtsr, ftsr, rpr, fpr, imr, emr, exticr: [...exticr] };
     },
@@ -211,6 +212,7 @@ export function attachStm32c031Exti(bus: Bus, opts: ExtiOptions): Stm32C031ExtiM
       imr = EXTI_IMR1_RESET;
       exticr = [0, 0, 0, 0];
       lineLevel = 0;
+      lastActive = 0;
       resample();
     },
   };

@@ -100,7 +100,7 @@ function pot(): Art {
 }
 
 function rail(len: number): Art {
-  const L = Math.max(120, len);
+  const L = Math.min(6000, Math.max(120, len));
   let s = `<rect x="0" y="0" width="${L}" height="48" rx="5" fill="#eceae2" stroke="#c9c4b4"/>`;
   s += `<line x1="22" y1="6" x2="${L - 10}" y2="6" stroke="#2563eb" stroke-width="1.4"/><line x1="22" y1="42" x2="${L - 10}" y2="42" stroke="#dc2626" stroke-width="1.4"/>`;
   for (let x = 28; x < L - 10; x += 18) s += `<rect x="${x - 1.8}" y="12.2" width="3.6" height="3.6" fill="#5b5b5b"/><rect x="${x - 1.8}" y="30.2" width="3.6" height="3.6" fill="#5b5b5b"/>`;

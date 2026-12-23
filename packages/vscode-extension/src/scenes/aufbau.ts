@@ -746,6 +746,7 @@ export class AufbauScene implements SimScene {
     if (!bus) return;
     const mcuIn = (node: string): string[] => { const n = this.circuit.netOf.get(node); return this.circuit.mcuPins.filter((m) => this.circuit.netOf.get('MCU:' + m) === n); };
     const check = (p: AufbauPart, st: { dev: I2cDevice; attached: boolean }, ok: boolean): void => {
+      if (ok) st.dev.pins = { scl: mcuIn(this.node(p, 'SCL')), sda: mcuIn(this.node(p, 'SDA')) };
       if (ok && !st.attached) { bus.attachDevice(st.dev); st.attached = true; }
       if (!ok && st.attached) { bus.detachDevice(st.dev); st.attached = false; }
     };

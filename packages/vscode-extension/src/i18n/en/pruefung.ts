@@ -9,7 +9,7 @@ export const PRUEFUNG = {
   'Die id „Platine“ ist für das NUCLEO reserviert.': 'The id “Platine” is reserved for the NUCLEO.',
   'Bauteil-id „{0}“ kommt doppelt vor.': 'Part id “{0}” occurs twice.',
   'Bauteil {0}: unbekannter Typ „{1}“ (möglich: {2}).': 'Part {0}: unknown type “{1}” (possible: {2}).',
-  'Draht {0}: erwartet [von, nach, farbe, punkte].': 'Wire {0}: expected [von, nach, farbe, punkte].',
+  'Draht {0}: erwartet [von, nach, farbe, punkte].': 'Wire {0}: expected [from, to, color, points].',
   'Draht {0} ({1} → {2}): {3}': 'Wire {0} ({1} → {2}): {3}',
   'Anschluss „{0}“ ohne Doppelpunkt (Bauteil:Pin).': 'Terminal “{0}” without a colon (part:pin).',
   'Die Platine hat keinen Anschluss „{0}“.': 'The board has no terminal “{0}”.',

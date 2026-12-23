@@ -64,6 +64,7 @@ export class PcfScene implements SimScene {
     this.i2c = opts.i2c;
     this.dev = {
       address: PCF.address,
+      pins: { scl: [PCF.scl], sda: [PCF.sda] },   // seit 0.27.0: ohne AF6 an PB8/PB9 kommt beim Baustein nichts an
       write: (b) => { this.latch = b & 0xff; return true; },
       read: () => this.pinsNow(),
     };

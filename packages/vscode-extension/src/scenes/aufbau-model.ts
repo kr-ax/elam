@@ -267,9 +267,12 @@ export interface Problem { level: 'fehler' | 'warnung' | 'hinweis'; text: string
 
 export function num(v: unknown, d: number): number { const n = Number(v); return Number.isFinite(n) ? n : d; }
 
+/** Koordinate aus der Datei; begrenzt, damit ein Tippfehler die Zeichnung nicht sprengt (seit 0.27.0) */
+const koord = (v: unknown): number => Math.max(-1e5, Math.min(1e5, num(v, 0)));
+
 export function normColor(c: unknown): string {
   const s = String(c ?? '').toLowerCase().replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe');
-  return s in LED_VF ? s : 'rot';
+  return Object.hasOwn(LED_VF, s) ? s : 'rot';
 }
 
 /** Titel einer Datei ohne Titel: gehört zum Format und steht so in der Datei; übersetzt wird er erst beim Anzeigen (`T`) */
@@ -289,18 +292,18 @@ export function parseAufbau(text: string): { config: AufbauConfig | null; errors
     if (!id || !/^[A-Za-z][A-Za-z0-9_]{0,11}$/.test(id)) { errors.push(T('Bauteil {0}: ungültige id „{1}“ (Buchstabe, dann Buchstaben/Ziffern, höchstens 12 Zeichen).', i + 1, id)); continue; }
     if (id.toLowerCase() === 'platine') { errors.push(T('Die id „Platine“ ist für das NUCLEO reserviert.')); continue; }
     if (ids.has(id)) { errors.push(T('Bauteil-id „{0}“ kommt doppelt vor.', id)); continue; }
-    if (!MODEL_TYPES.includes(typ)) { errors.push(T('Bauteil {0}: unbekannter Typ „{1}“ (möglich: {2}).', id, p?.typ, PART_TYPES.join(', '))); continue; }
+    if (!MODEL_TYPES.includes(typ)) { errors.push(T('Bauteil {0}: unbekannter Typ „{1}“ (möglich: {2}).', id, p?.typ ?? '', PART_TYPES.join(', '))); continue; }
     ids.add(id);
     const d = num(p.drehung, 0);
-    const bez = Array.isArray(p.bez) && p.bez.length === 2 && p.bez.every((v: unknown) => Number.isFinite(Number(v))) ? [Number(p.bez[0]), Number(p.bez[1])] as [number, number] : undefined;
-    bauteile.push({ id, typ, x: num(p.x, 0), y: num(p.y, 0), drehung: (d === 90 || d === 180 || d === 270 ? d : 0), eig: p.eig && typeof p.eig === 'object' ? { ...p.eig } : {}, ...(bez ? { bez } : {}) });
+    const bez = Array.isArray(p.bez) && p.bez.length === 2 && p.bez.every((v: unknown) => Number.isFinite(Number(v))) ? [koord(p.bez[0]), koord(p.bez[1])] as [number, number] : undefined;
+    bauteile.push({ id, typ, x: koord(p.x), y: koord(p.y), drehung: (d === 90 || d === 180 || d === 270 ? d : 0), eig: p.eig && typeof p.eig === 'object' ? { ...p.eig } : {}, ...(bez ? { bez } : {}) });
   }
   const draehte: AufbauWire[] = [];
   const list = Array.isArray(raw['drähte']) ? raw['drähte'] : Array.isArray(raw.draehte) ? raw.draehte : [];
   for (const [i, w] of list.entries()) {
     if (!Array.isArray(w) || w.length < 2) { errors.push(T('Draht {0}: erwartet [von, nach, farbe, punkte].', i + 1)); continue; }
-    const from = String(w[0]).trim(), to = String(w[1]).trim();
-    const pts: Array<[number, number]> = Array.isArray(w[3]) ? w[3].filter((q: unknown) => Array.isArray(q) && q.length === 2).map((q: number[]) => [num(q[0], 0), num(q[1], 0)] as [number, number]) : [];
+    const from = String(w[0] ?? '').trim(), to = String(w[1] ?? '').trim();
+    const pts: Array<[number, number]> = Array.isArray(w[3]) ? w[3].filter((q: unknown) => Array.isArray(q) && q.length === 2).map((q: number[]) => [koord(q[0]), koord(q[1])] as [number, number]) : [];
     let ok = true;
     for (const t of [from, to]) {
       const msg = checkTerminal(t, bauteile);
@@ -310,7 +313,7 @@ export function parseAufbau(text: string): { config: AufbauConfig | null; errors
   }
   const texte: AufbauText[] = (Array.isArray(raw.texte) ? raw.texte : [])
     .filter((t: any) => t && typeof t === 'object' && String(t.text ?? '').trim())
-    .map((t: any) => ({ text: String(t.text).slice(0, 200), x: num(t.x, 0), y: num(t.y, 0), groesse: Math.min(48, Math.max(8, num(t.groesse, 14))), farbe: /^#[0-9a-f]{6}$/i.test(String(t.farbe ?? '')) ? String(t.farbe) : '#e5e7eb' }));
+    .map((t: any) => ({ text: String(t.text).slice(0, 200), x: koord(t.x), y: koord(t.y), groesse: Math.min(48, Math.max(8, num(t.groesse, 14))), farbe: /^#[0-9a-f]{6}$/i.test(String(t.farbe ?? '')) ? String(t.farbe) : '#e5e7eb' }));
   const config: AufbauConfig = {
     titel: String(raw.titel ?? '').trim() || NO_TITLE,
     aufgabe: String(raw.aufgabe ?? '').trim(),

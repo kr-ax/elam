@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   Bus, CortexM0Plus, createStm32c031Bus, attachCortexM0PlusSystem, attachStm32c031Gpio, attachStm32c031Usart, attachStm32c031I2c,
-  attachStm32c031Spi, STM32C031_USART2, EXC_SYSTICK, EXC_IRQ_BASE,
+  attachStm32c031Spi, attachStm32c031Exti, EXTI_IRQ, STM32C031_USART2, EXC_SYSTICK, EXC_IRQ_BASE,
 } from '../src/index.ts';
 
 const FLASH = 0x0800_0000, RAM_TOP = 0x2000_3000;
@@ -233,4 +233,30 @@ test('SVC aus einem gleich oder höher priorisierten Handler wird zum HardFault'
   k.cpu.pend(15);
   steps(k.cpu, 3);
   assert.deepEqual(k.cpu.active, [15, 11], 'mit höherer Priorität läuft der SVC-Handler');
+});
+
+test('EXTI: Handler ohne Löschen läuft immer wieder (Hauptprogramm steht), mit Löschen einmal; zwei Leitungen nacheinander gelöscht = ein Aufruf', () => {
+  const RPR = 0x4002_180c;
+  const lauf = (loeschen: number[]): { n: number; haupt: number } => {
+    // R4 = &RPR1, R5 = Bit 7, R2 = Bit 8; Schleife zählt R6; Handler zählt R7
+    const r = rig([0x4c02, 0x2580, 0x006a, 0x3601, 0xe7fd, NOP, RPR & 0xffff, RPR >>> 16], { [EXC_IRQ_BASE + 7]: [0x3701, ...loeschen, BX_LR] });
+    let pegel = false;
+    const exti = attachStm32c031Exti(r.bus, { raise: (i) => r.sys.raise(i), pinLevel: () => pegel });
+    for (const irq of Object.values(EXTI_IRQ)) r.sys.level(irq, () => exti.irqLine(irq));
+    r.bus.write32(ISER, 1 << 7);
+    r.bus.write32(0x4002_1880, 0x180);                       // IMR1: Leitungen 7 und 8
+    r.bus.write32(0x4002_1800, 0x180);                       // RTSR1
+    for (let k = 0; k < 50; k++) r.cpu.step();
+    pegel = true; exti.pinChanged('A', 7, true);             // Leitung 7 über den Pin …
+    r.bus.write32(0x4002_1808, 0x100);                       // … und Leitung 8 über SWIER1
+    const vorher = r.cpu.r[6];
+    for (let k = 0; k < 2000; k++) r.cpu.step();
+    return { n: r.cpu.r[7], haupt: r.cpu.r[6] - vorher };
+  };
+  const STR_R5 = 0x6025, STR_R2 = 0x6022;                    // str r5,[r4] / str r2,[r4]
+  const ohne = lauf([]), mit = lauf([STR_R5, STR_R2]), halb = lauf([STR_R5]);
+  assert.ok(ohne.n > 100 && ohne.haupt <= 1, `ohne Löschen: ${ohne.n} Aufrufe, Hauptprogramm ${ohne.haupt} Runden`);
+  assert.equal(mit.n, 1, 'beide gelöscht: kein zusätzlicher leerer Aufruf');
+  assert.ok(mit.haupt > 500, 'Hauptprogramm läuft weiter');
+  assert.ok(halb.n > 100, 'Leitung 8 bleibt offen');
 });
