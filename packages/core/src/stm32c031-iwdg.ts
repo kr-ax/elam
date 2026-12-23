@@ -40,6 +40,7 @@ export function attachStm32c031Iwdg(bus: Bus, opts: IwdgOptions): Stm32C031IwdgM
   let pr = 0, rlr = 0xfff, winr = 0xfff, open = false, running = false;
   let value = 0xfff, since = 0;                 // Zählerstand `value` zum Takt `since`
   let pvu = 0, rvu = 0, wvu = 0;                // Ende der Aktualisierung (Takt)
+  let seen = 0;                                 // Takt des letzten `tick()`
 
   const step = (): number => lsi * (4 << Math.min(pr, 6));
   const counter = (): number => value - Math.floor((opts.now() - since) / step());
@@ -89,7 +90,12 @@ export function attachStm32c031Iwdg(bus: Bus, opts: IwdgOptions): Stm32C031IwdgM
     get running() { return running; },
     get timeout() { return ((rlr + 1) * step()) / opts.clockHz; },
     get due() { return due(); },
-    tick() { if (opts.now() >= expiry()) opts.onReset(); },
+    tick() {
+      const n = opts.now();
+      for (const t of [pvu, rvu, wvu]) if (t > seen && t <= n) bus.activity++;   // SR hat sich geändert: Eine Warteschleife darf darüber nicht hinwegspringen
+      seen = n;
+      if (n >= expiry()) opts.onReset();
+    },
     ticksToNextEvent: () => { const d = due(); return d === Infinity ? Infinity : Math.max(0, d - opts.now()); },
     reset() { pr = 0; rlr = winr = value = 0xfff; open = running = false; pvu = rvu = wvu = 0; },
   };
