@@ -253,3 +253,40 @@ test('Gemeldetes nächstes Ereignis kommt nie zu spät: vorher weder Interrupt n
     }
   }
 });
+
+test('Ausgänge aller Kanäle: OCx und OCxN nach RM0490 Tabelle „Output control bits for complementary OCx and OCxN“', () => {
+  for (const cfg of [STM32C031_TIM1, STM32C031_TIM3, STM32C031_TIM16, STM32C031_TIM14]) for (let ch = 0; ch < cfg.channels; ch++) {
+    const paar = cfg === STM32C031_TIM1 ? ch < 3 : cfg === STM32C031_TIM16;                    // Kanäle mit OCxN
+    for (let bits = 0; bits < 32; bits++) {
+      const e = bits & 1, p = (bits >> 1) & 1, ne = (bits >> 2) & 1, np = (bits >> 3) & 1, moe = bits >> 4;
+      if (!paar && (ne || np)) continue;
+      if (!cfg.repetition && !moe) continue;
+      const m = make(cfg), ccmr = ch < 2 ? R.CCMR1 : R.CCMR2, ccrReg = [R.CCR1, R.CCR2, R.CCR3, R.CCR4][ch];
+      m.w(R.ARR, 9); m.w(ccrReg, 4); m.w(ccmr, 6 << ((ch & 1) * 8 + 4));
+      if (cfg.repetition) m.w(R.BDTR, moe ? 0x8000 : 0);
+      m.w(R.CCER, (e | (p << 1) | (ne << 2) | (np << 3)) << (ch * 4)); m.w(R.CR1, CEN);
+      for (let c = 0; c < 20; c++) {
+        m.at(c);
+        const ref = c % 10 < 4, aktiv = moe === 1 || !cfg.repetition;
+        const soll = aktiv && e ? ref !== (p === 1) : null, sollN = aktiv && ne ? (e ? !ref : ref) !== (np === 1) : null, wo = `${cfg.name} CH${ch + 1} CCER=${bits.toString(2)} Takt ${c}`;
+        assert.equal(m.tim.outputLevel(ch), soll, 'OCx ' + wo);
+        if (paar) assert.equal(m.tim.outputLevelN(ch), sollN, 'OCxN ' + wo);
+        for (let q = 0; q < 4; q++) if (q !== ch) assert.equal(m.tim.outputLevel(q), null, 'andere Kanäle bleiben frei ' + wo);
+      }
+    }
+  }
+});
+
+test('Vorladung und CCxIF je Kanal: jeder Kanal hat seine eigenen Bits in CCMR1/CCMR2, SR und CCRx', () => {
+  for (const cfg of [STM32C031_TIM1, STM32C031_TIM3]) for (let ch = 0; ch < 4; ch++) for (const pre of [0, 1]) {
+    const m = make(cfg), ccmr = ch < 2 ? R.CCMR1 : R.CCMR2, ccrReg = [R.CCR1, R.CCR2, R.CCR3, R.CCR4][ch], sh = (ch & 1) * 8;
+    m.w(R.ARR, 9); for (const r of [R.CCR1, R.CCR2, R.CCR3, R.CCR4]) m.w(r, 200);
+    m.w(ccmr, pre << (sh + 3)); m.w(ccrReg, 5); m.w(R.EGR, 1); m.w(R.SR, 0); m.w(R.CR1, CEN);
+    m.at(4); assert.equal(m.r(R.SR), 0); m.at(5); assert.equal(m.r(R.SR), 2 << ch, `CC${ch + 1}IF`);
+    m.w(R.SR, 0); m.w(ccrReg, 7); assert.equal(m.r(ccrReg), 7);
+    m.at(7); assert.equal(m.r(R.SR), pre ? 0 : 2 << ch, 'neuer Wert ' + (pre ? 'erst nach dem Update' : 'sofort'));
+    m.at(10); m.w(R.SR, 0); m.at(15); assert.equal(m.r(R.SR), 0); m.at(17); assert.equal(m.r(R.SR), 2 << ch);
+    // CCxG setzt das Flag von Hand
+    m.w(R.SR, 0); m.w(R.EGR, 2 << ch); assert.equal(m.r(R.SR), 2 << ch);
+  }
+});

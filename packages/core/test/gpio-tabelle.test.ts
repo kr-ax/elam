@@ -129,3 +129,29 @@ test('RCC: HSIRDY/HSERDY folgen HSION/HSEON, SWS folgt SW, Bereit-Bits lassen si
   gpio.reset();
   assert.deepEqual([0, 8, 0x34, 0x3c].map((o) => bus.read32(RCC + o)), [0x1540, 0, 0, 0]);
 });
+
+test('Schreibzugriff ohne Wirkung (quietWrite): genau dann, wenn danach jedes Register und jeder Pegel gleich ist; nur LCKR zählt immer', () => {
+  const rnd = zufall(99), ri = (n: number): number => Math.floor(rnd() * n);
+  const bus = createStm32c031Bus(), gpio = attachStm32c031Gpio(bus);
+  gpio.quietReads = true;
+  bus.write32(0x4002_1034, 0x0b);                                       // A, B und D mit Takt, C und F ohne
+  const REGS = [0, 4, 8, 0xc, 0x10, 0x14, 0x20, 0x24];
+  const bild = (B: number): string => REGS.map((o) => bus.read32(B + o)).join();
+  let still = 0, laut = 0;
+  for (let k = 0; k < 40_000; k++) {
+    const p = GPIO_PORTS[ri(5)], reg = [0, 4, 8, 0xc, 0x10, 0x14, 0x18, 0x18, 0x18, 0x20, 0x24, 0x28, 0x28][ri(13)], size = [1, 2, 4, 4][ri(4)], off = size === 4 ? 0 : size === 2 ? 2 * ri(2) : ri(4);
+    const alt = bus.read32(p.base + reg);
+    let v = ri(3) === 0 ? alt : ri(2) ? 1 << ri(32) : ri(65536) * 65536 + ri(65536);
+    if (reg === 0x18 && ri(2)) v = bus.read32(p.base + 0x14) & (1 << ri(16));   // digitalWrite(…, HIGH) auf einen Pin, der schon HIGH ist
+    v = size === 4 ? v >>> 0 : (v >>> (8 * off)) & (size === 2 ? 0xffff : 0xff);
+    const vorher = bild(p.base), a = bus.activity;
+    if (size === 4) bus.write32(p.base + reg, v); else if (size === 2) bus.write16(p.base + reg + off, v); else bus.write8(p.base + reg + off, v);
+    const ruhig = bus.activity === a, gleich = bild(p.base) === vorher;
+    if (ruhig) { still++; assert.ok(gleich, `Port ${p.name} +0x${(reg + off).toString(16)} = ${v.toString(16)} galt als wirkungslos`); } else laut++;
+    if (gleich && reg !== 0x10) assert.ok(ruhig, `Port ${p.name} +0x${(reg + off).toString(16)} = ${v.toString(16)} ändert nichts, zählte aber`);
+    if (ri(200) === 0) gpio.setExternalLevel(p.name, ri(16), [null, false, true][ri(3)]);
+  }
+  assert.ok(still > 5000 && laut > 5000, `${still} ohne, ${laut} mit Wirkung`);
+  const a = bus.activity; bus.write32(0x5000_001c, 0); assert.equal(bus.activity, a + 1, 'LCKR');
+  gpio.quietReads = false; const b = bus.activity; bus.write32(0x5000_0014, bus.read32(0x5000_0014)); assert.equal(bus.activity, b + 2, 'ohne Szene zählt jeder Zugriff');
+});

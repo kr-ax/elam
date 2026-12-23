@@ -157,6 +157,7 @@ export interface Stm32C031GpioModel {
    * Nur einschalten, wenn JEDE Pegeländerung von außen (Szene, Peripherie mit Pinausgang) vorher als Ereignis
    * in `cpu.eventSources` gemeldet wird oder zwischen zwei `run()`-Aufrufen passiert. Sonst sieht die Firmware
    * eine Änderung zu spät. Das Lesen selbst hat in diesem Modell keine Nebenwirkung (RM0490: GPIO-Register).
+   * Seit 0.27.0 gilt dasselbe für Schreibzugriffe, die nichts ändern (`digitalWrite` auf den schon anliegenden Pegel).
    */
   quietReads: boolean;
   /**
@@ -379,6 +380,20 @@ class GpioPort {
     }
   }
 
+  /** Lässt dieser Schreibzugriff alle Register und Pegel, wie sie sind? (LCKR nie: Die Sperrfolge hat einen Zustand.) */
+  writeIsNoop(offset: number, size: AccessSize, value: number): boolean {
+    const reg = offset & ~3;
+    switch (reg) {
+      case GPIO_REG.BSRR: { const w = mergeLane(0, offset, size, value); return (((this.odr & ~(w >>> 16)) | w) & 0xffff) === this.odr; }
+      case GPIO_REG.BRR: return (this.odr & mergeLane(0, offset, size, value)) === 0;
+      case GPIO_REG.MODER: case GPIO_REG.OTYPER: case GPIO_REG.OSPEEDR: case GPIO_REG.PUPDR: case GPIO_REG.ODR: case GPIO_REG.AFRL: case GPIO_REG.AFRH: {
+        const old = this.readReg(reg), used = reg === GPIO_REG.ODR || reg === GPIO_REG.OTYPER ? 0xffff : 0xffff_ffff;
+        return ((mergeLane(old, offset, size, value) & used) >>> 0) === old;
+      }
+      default: return false;
+    }
+  }
+
   writeReg(offset: number, size: AccessSize, value: number): void {
     const reg = offset & ~3;
     const merge = (old: number): number => mergeLane(old, offset, size, value);
@@ -481,6 +496,7 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
   for (const port of ports) {
     const dev: Device = {
       quietRead: (): boolean => quietReads,
+      quietWrite: (offset, size, value): boolean => quietReads && (!clockOn(port) || port.writeIsNoop(offset, size, value)),
       read(offset: number, size: AccessSize): number {
         if (!clockOn(port)) return 0;
         return readLane(port.readReg(offset & ~3), offset, size) >>> 0;

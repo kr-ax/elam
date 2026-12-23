@@ -32,6 +32,12 @@ export interface Device {
    * siehe UEBERGABE-m0plus-v0.8.1-Nachtrag.md, Abschnitt „Regel“. Fehlt die Funktion, zählt jeder Zugriff.
    */
   quietRead?(offset: number): boolean;
+  /**
+   * Optional (seit 0.27.0): true, wenn dieser Schreibzugriff nichts ändert (z. B. `digitalWrite` auf den Pegel, der schon
+   * anliegt). Dann zählt er nicht als Aktivität, und Schleifen wie `digitalWrite(LED, digitalRead(TASTER))` dürfen
+   * übersprungen werden. Wird VOR `write` gefragt. Fehlt die Funktion, zählt jeder Schreibzugriff.
+   */
+  quietWrite?(offset: number, size: AccessSize, value: number): boolean;
 }
 
 interface Region {
@@ -155,7 +161,7 @@ export class Bus {
         r.mem[addr - r.base] = value;
       }
     } else {
-      this.activity++;
+      if (!r.dev!.quietWrite?.(addr - r.base, 1, value & 0xff)) this.activity++;
       r.dev!.write(addr - r.base, 1, value & 0xff);
     }
   }
@@ -170,7 +176,7 @@ export class Bus {
         r.view.setUint16(addr - r.base, value, true);
       }
     } else {
-      this.activity++;
+      if (!r.dev!.quietWrite?.(addr - r.base, 2, value & 0xffff)) this.activity++;
       r.dev!.write(addr - r.base, 2, value & 0xffff);
     }
   }
@@ -185,7 +191,7 @@ export class Bus {
         r.view.setUint32(addr - r.base, value >>> 0, true);
       }
     } else {
-      this.activity++;
+      if (!r.dev!.quietWrite?.(addr - r.base, 4, value >>> 0)) this.activity++;
       r.dev!.write(addr - r.base, 4, value >>> 0);
     }
   }

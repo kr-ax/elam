@@ -102,12 +102,14 @@ test('Schleifenerkennung: Zustand nach dem Sprung ist genau der ohne Sprung (gle
   assert.deepEqual([...b.cpu.r].slice(0, 15), [...a.cpu.r].slice(0, 15));
 });
 
-test('GPIO quietReads: nur Lesen der GPIO-Register zählt nicht; Schreiben und andere Geräte zählen', () => {
+test('GPIO quietReads: Lesen der GPIO-Register und Schreiben ohne Änderung zählen nicht; andere Schreibzugriffe und andere Geräte zählen', () => {
   const { bus, gpio } = loop2(false);
+  bus.write32(0x4002_1034, 1);
   let a = bus.activity; bus.read32(0x5000_0010); assert.equal(bus.activity, a + 1, 'aus: Lesen zählt');
   gpio.quietReads = true;
   a = bus.activity; bus.read32(0x5000_0010); bus.read16(0x5000_0410); bus.read8(0x5000_0000); assert.equal(bus.activity, a, 'an: Lesen zählt nicht');
-  a = bus.activity; bus.write32(0x5000_0018, 1); assert.equal(bus.activity, a + 1, 'Schreiben zählt immer');
+  a = bus.activity; bus.write32(0x5000_0018, 1); assert.equal(bus.activity, a + 1, 'Schreiben, das etwas ändert, zählt');
+  a = bus.activity; bus.write32(0x5000_0018, 1); assert.equal(bus.activity, a, 'derselbe Pegel noch einmal zählt nicht (seit 0.27.0)');
   a = bus.activity; bus.read32(0x4002_1034); assert.equal(bus.activity, a + 1, 'RCC-Lesen zählt immer');
 });
 
