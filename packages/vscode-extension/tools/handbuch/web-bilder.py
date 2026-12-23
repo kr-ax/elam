@@ -41,6 +41,6 @@ with sync_playwright() as p:
     fc.value.set_files(ABSTURZ); g.wait_for_timeout(500); g.click('#start'); g.wait_for_selector('#crash:not([hidden])', timeout=20000)
     g.mouse.move(1, 1); g.evaluate('document.activeElement.blur()'); g.wait_for_timeout(300)
     c, q = g.locator('#crash').bounding_box(), g.locator('#focus-btn').bounding_box()
-    f = os.path.join(DST, 'web_absturz.png'); x = c['x'] - 90
-    g.screenshot(path=f, clip={'x': x, 'y': 0, 'width': q['x'] + q['width'] + 12 - x, 'height': c['y'] + c['height'] + 70}); print(f, Image.open(f).size)
+    f = os.path.join(DST, 'web_absturz.png'); x = c['x'] - 24
+    g.screenshot(path=f, clip={'x': x, 'y': 0, 'width': q['x'] + q['width'] + 12 - x, 'height': c['y'] + c['height'] + 24}); print(f, Image.open(f).size)
     b.close()

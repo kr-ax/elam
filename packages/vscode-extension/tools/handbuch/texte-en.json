@@ -552,7 +552,7 @@
 "Abb. 77: ¦Nach dem Sprung an PA15 schwingt die Spannung am Kondensator (Messspitze 2)": "Fig. 77: ¦After the step at PA15, the voltage at the capacitor oscillates (probe 2)",
 "Abb. 7: ¦Die Signale der Ampel, angehalten an der letzten Flanke von PA6": "Fig. 7: ¦The signals of the traffic light, stopped at the last edge of PA6",
 "Abb. 8: ¦Der Cursor: „Letzte Flanke“ hat die letzte Flanke von PA6 davor gefunden": "Fig. 8: ¦The cursor: “Last edge” has found the last edge of PA6 before it",
-"Abb. 9: ¦Pins: PA5 ist ausgewählt (gerade LOW)": "Fig. 9: ¦Pins: PA5 is selected (currently LOW)",
+"Abb. 9: ¦Pins: PA5 ist ausgewählt": "Fig. 9: ¦Pins: PA5 is selected",
 "Abfluss": "Drain",
 "Abfragen": "Scanning",
 "Ablauf": "Sequence",

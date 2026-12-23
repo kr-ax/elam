@@ -144,8 +144,8 @@ export const TIMING_JS = String.raw`
   /** Name eines Pins aus der Lernsituation: Pin-Schild der Zeichnung, sonst Segment der 7-Segment-Anzeige aus der Beschreibung. */
   function timingTag(name) {
     if (T.tags[name]) return T.tags[name];
-    const io = current && current.info ? current.info.io.find((r) => r.pin === name) : null, m = io && /Segment [a-g]/.exec(io.meaning);
-    return m ? TR(m[0]) : '';
+    const io = current && current.info ? current.info.io.find((r) => r.pin === name) : null, m = io && /segment [a-g]\b/i.exec(io.meaning);   // deutsch und englisch
+    return m ? m[0].replace(/^s/, 'S') : '';
   }
   function timingColor(name) { if (T.probes[name]) return T_PROBE; const p = timingPart(name); return p ? p.color : '#4aa3ff'; }
   /** Name der Alternativfunktion (z. B. I2C1_SCL), wenn der Pin gerade als AF läuft (seit 0.13.4). */

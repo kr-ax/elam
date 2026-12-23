@@ -19,7 +19,9 @@ node tools/ui-check/gen.ts /tmp/m0-ui && node tools/ui-check/gen-aufbau.ts /tmp/
 Seit 0.14.0 hat die Oberfläche links eine Leiste mit **Start | Sketch | Timing | Prozessor** (IDs `nav-start`, `nav-sketch`,
 `nav-timing`, `nav-cpu`), Sketch zeigt nur die Lernsituation (seit 0.15.0 ohne Unterpunkte),
 Prozessor die Unterpunkte `sub-chip-btn` (Pinout, seit 0.15.0), `sub-code-btn`, `sub-mem-btn`, `sub-stack-btn`, `sub-pipe-btn`, `sub-timer-btn`. `gen.ts`
-schaltet `page_dark/light.html` nach dem Laden auf Sketch. Navigation und Pipeline „Einfach/Ausführlich“:
+schaltet `page_dark/light.html` nach dem Laden auf Sketch. Seit 0.29.0 heißt die Leiste **Start | Lernsituation | Signale | Pins | Timer | Prozessor**
+(bei der Wetterstation auch MQTT; neu: `nav-pins`, `nav-timer`, `nav-mqtt`), die Taste `Start/Pause` ist eine einzige, Zahlen stehen unter der
+Zustandsplakette. Navigation und Pipeline „Einfach/Ausführlich“:
 ```
 node tools/ui-check/gen.ts /tmp/m0-ui && node tools/ui-check/gen-nav.ts /tmp/m0-ui && M0_UI=/tmp/m0-ui python3 tools/ui-check/nav.py
 ```
@@ -55,6 +57,14 @@ Handbuch Kapitel 4 (seit 0.21.0): `gen-kap4.ts` lässt jede Lernsituation mit ih
 ```
 node tools/ui-check/gen.ts D && node tools/ui-check/gen-kap4.ts D && M0_UI=D python3 tools/ui-check/kap4-shots.py ZIEL
 ```
+Signalbilder in Kapitel 4 (seit 0.29.0): `gen-sig.ts` nimmt zu jeder Lernsituation den passenden Zeitausschnitt auf, `sig-shots.py`
+macht daraus `sig01.png` bis `sig18.png` (englisch mit `en` als zweitem Wert):
+```
+node tools/ui-check/gen.ts D && node tools/ui-check/gen-sig.ts D && M0_UI=D python3 tools/ui-check/sig-shots.py ZIEL [en]
+```
 Wertanzeige mit Regler (seit 0.23.0): `gen-uhr.ts`, dann `werte.py`.
 
 Deutsch/Englisch (seit 0.25.0): `gen.ts`, `gen-aufbau.ts`, `gen-nav.ts`, `gen-kap4.ts`, `gen-beob.ts`, dann `lang.py` (Dauer rund 10 min; `LANG_TEIL=beob` nur Beobachten und Prozessor, `LANG_TEIL=rest` alles andere; 700 und 1280 px, hell und dunkel; `SCOPE` nennt die schon übersetzten Bereiche).
+
+Fertige HTML-Datei im Browser (seit 0.29.0): `packages/web/test/oberflaeche.py` prüft Aufteilung, Bedienung und Tastenkürzel in
+mehreren Fenstergrößen (320 bis 1920 px, hell und dunkel; Browser als Werte, z. B. `chromium webkit firefox`).
