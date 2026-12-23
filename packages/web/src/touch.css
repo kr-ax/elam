@@ -26,6 +26,7 @@ button, select, summary, label, .pintag, #stage svg { touch-action: manipulation
   .xbar input[type=range], .tbar input[type=range] { height: 44px; }
   #ae-tb button, .ae-bub .bi { min-width: 40px; } #ae-ctx .ae-ci { align-items: center; }
   #con-tog { min-height: 44px; min-width: 44px; }
+  #con-clear, #con-text, #con-eol { min-height: 44px; } #con-text { font-size: 16px; } #con-eol { font-size: 16px; }
   summary { min-height: 44px; display: flex; align-items: center; gap: 4px; }
   .chk, .tbar label { min-height: 44px; } input[type=checkbox] { width: 20px; height: 20px; }
 }
