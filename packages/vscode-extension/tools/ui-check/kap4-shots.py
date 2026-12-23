@@ -81,6 +81,11 @@ with sync_playwright() as P:
             pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"firmware.elf", ownFile:"firmware.elf", ownAuto:true, speedValue:"1"}, "*")', snap)
             pg.wait_for_timeout(120)
         pg.mouse.move(1, 1); pg.wait_for_timeout(250)
+        # seit 0.29.0 füllt die Zeichenfläche das Fenster: hier wieder die feste Größe, für die die Punkte in M gelten (640 bzw. 980 px breit)
+        pg.evaluate("""() => { const st = document.getElementById('stage'), b = st.querySelector('svg').viewBox.baseVal, wide = document.getElementById('stage-box').classList.contains('wide');
+          const w = wide ? 980 : 640, h = Math.round(Math.min(wide ? 470 : 380, w * b.height / b.width)), s = new CSSStyleSheet();
+          s.replaceSync('#stage { width: ' + w + 'px !important; height: ' + h + 'px !important; padding: 0 !important; border-radius: 0 !important; display: block !important; }'
+            + ' #stage svg { display: block; width: ' + w + 'px !important; height: ' + h + 'px !important; margin: 0 !important; }'); document.adoptedStyleSheets = [s]; }"""); pg.wait_for_timeout(100)
         p = os.path.join(DST, 'kap4_' + ls + '.png')
         pg.locator('#stage').screenshot(path=p)
         annotate(p, M.get(ls, {}))

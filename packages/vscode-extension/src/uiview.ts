@@ -12,7 +12,7 @@ export const UI_CSS = String.raw`
   #msg:not(:empty) { margin: 0 14px 8px; }
   nav.side { top: var(--hxh, 57px); align-self: flex-start; height: calc(100vh - var(--hxh, 57px)); min-height: 0; overflow-y: auto; }
   /* so breit wie der längste Eintrag: „Versuchsaufbau“ bricht nicht um */
-  nav.side { flex: 0 0 auto; width: max-content; min-width: 194px; } .shell.mini nav.side { width: 44px; min-width: 0; } nav.side .lbl { white-space: nowrap; }
+  nav.side button { gap: 8px; padding-right: 6px; } nav.side { flex: 0 0 auto; width: max-content; min-width: 188px; } .shell.mini nav.side { width: 44px; min-width: 0; } nav.side .lbl { white-space: nowrap; }
   .main { padding-bottom: 28px; min-height: calc(100vh - var(--hxh, 57px)); box-sizing: border-box; }
   .credit { opacity: .7; }
   .pbar { top: var(--hxh, 57px); }
@@ -91,6 +91,8 @@ export const UI_CSS = String.raw`
   svg.timing text.tl { font-size: 13px; }
   .tcard { max-width: none; }
   .tbar [hidden] { display: none !important; }
+  /* untereinander (schmales Fenster): volle Breite, sonst richtet sich die Fläche nach der Zeichnung und beide schrumpfen */
+  @media (max-width: 1000px) { #main.split { align-items: stretch; } }
   #main.split .twrap { overflow-x: hidden; }
 
   /* 7 Versuchsaufbau */
@@ -138,14 +140,16 @@ export const UI_JS = String.raw`
     const box = $('stage-box'), st = $('stage'), svg = st.querySelector('svg'), ui = $('scene-ui');
     const con = $('con-wrap'), line = Math.max(28, $('con-tog').offsetHeight), footH = FOCUS.on ? 0 : line + 8 + (con.classList.contains('closed') ? 0 : con.offsetHeight + 4), uiH = ui.hidden ? 0 : ui.offsetHeight + 8;
     const ae = box.classList.contains('aufbau');   // im Versuchsaufbau zählen Prüfung, Beschreibung und Pins live mit
+    // geteilt und untereinander: höchstens die halbe Höhe, damit Signale (oder Pins …) darunter noch im Fenster stehen
+    const teil = !FOCUS.on && window.innerWidth <= 1000 && $('main').classList.contains('split') && !$('main').classList.contains('swap') ? .5 : 1;
     if (ae) {   // Fläche und Bibliothek reichen bis zur Fußzeile, gerechnet ab der echten Lage (Menüleiste und Bibliothek können darüber umbrechen)
       const t = st.getBoundingClientRect().top + window.scrollY;
-      if (box.offsetParent) document.documentElement.style.setProperty('--aeh', Math.max(240, Math.floor(window.innerHeight - t - FOOT.offsetHeight - (FOCUS.on ? 0 : 36))) + 'px');
+      if (box.offsetParent) document.documentElement.style.setProperty('--aeh', Math.max(240, Math.floor((window.innerHeight - t - FOOT.offsetHeight - (FOCUS.on ? 0 : 36)) * teil)) + 'px');
     }
     if (!svg || ae) { st.style.height = ''; return; }
     if (!box.offsetParent) return;
     const vb = svg.viewBox.baseVal, top = box.getBoundingClientRect().top + window.scrollY;
-    const h = Math.max(220, window.innerHeight - top - uiH - footH - (FOCUS.on ? 0 : 36)), w = box.clientWidth - (FOCUS.on ? 0 : 20);
+    const h = Math.max(220, (window.innerHeight - top - uiH - footH - (FOCUS.on ? 0 : 36)) * teil), w = box.clientWidth - (FOCUS.on ? 0 : 20);
     const k = Math.min(w / vb.width, (h - 8) / vb.height, FOCUS.on ? 99 : 2.6);
     svg.style.width = Math.floor(vb.width * k) + 'px'; svg.style.height = Math.floor(vb.height * k) + 'px';
     st.style.height = Math.floor(window.innerWidth >= 900 && !$('main').classList.contains('split') && !$('info').classList.contains('offen') ? h : Math.min(h, vb.height * k + 40)) + 'px';

@@ -2,6 +2,25 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.29.0 – 2026-12-23
+
+Neue Oberfläche: übersichtlicher, größer und mit weniger doppelten Angaben. Die Lernsituationen selbst sind unverändert.
+
+- **Die Zeichnung füllt das Fenster**, auch im Fokus. Alles Weitere steht darunter in einer Zeile, und die Seite rollt nicht mehr.
+- **Start und Pause sind eine Taste** an einem festen Platz; die Leertaste geht auch. Ist noch kein Programm geladen, führt „Programm wählen“ weiter.
+- **Einzelheiten auf Klick:** Zyklen, PC, Geschwindigkeit und Datei zeigt die Zustandsanzeige, die Beschreibung öffnet sich rechts neben der Zeichnung.
+- **Signale:** Jede Zeile trägt einen Namen, z. B. „PC7 · Servo“, auch die Eingänge der Lernsituationen erscheinen. Das Diagramm passt sich dem
+  Fenster an, und es sind nur die Tasten zu sehen, die gerade etwas bewirken.
+- **Versuchsaufbau:** 11 statt 16 Symbole beim Bearbeiten. Name, Öffnen, Speichern unter, Pins in Sketch übernehmen und Löschen stehen im
+  Menü ⋯. Neu sind Strg + Y (Wiederholen), Strg + S und die Taste „● Speichern …“, sobald etwas nicht gespeichert ist. Bei einem Fehler
+  klappt die Prüfung des Aufbaus von selbst auf.
+- **Besser lesbar:** größere Schrift in den Zeichnungen und mehr Kontrast im hellen Design.
+- **Geteilte Ansicht im schmalen Fenster:** Zeichnung und Diagramm stehen gleichzeitig im Fenster.
+- **Fehler behoben:** Die Konsole behielt beim Wechsel den Text der vorigen Lernsituation. In „Signale“ fehlten Eingänge (Codeschloss,
+  Bahnübergang, Förderband mit Zähler, Markise, Wetterstation). In „Pins“ blieb nach dem Wechsel ein unbenutzter Pin ausgewählt. Im Timer
+  ragten zwei Texte aus ihren Kästen. Neue Beschriftungen im Versuchsaufbau waren im hellen Design kaum zu sehen.
+- **Handbücher:** Kapitel 2.6, 3 und 5 angepasst, Bilder der Oberfläche und alle Signalbilder in Kapitel 4 neu.
+
 ## 0.28.0 – 2026-12-23
 
 - **Programm abgestürzt:** Bei einem HardFault wird die Plakette in der Kopfleiste rot, und ein Kärtchen nennt die Funktion, den Grund und

@@ -79,6 +79,18 @@ def groesse(b):
     g = seite(b, 1920, 1080); loesung(g, 'markise'); g.click('#focus-btn'); g.wait_for_timeout(400); m = g.evaluate(MASS); ok('Fokus: Zeichnung füllt den Schirm', m['hoch'] > 900 and m['rollt'] <= 0, m)
     g.click('#f-start'); g.wait_for_timeout(300); ok('Fokus: eine Taste für Start und Pause', g.inner_text('#st-word') == 'Läuft' and not g.is_visible('#f-pause')); g.context.close()
 
+def geteilt(b):
+    # untereinander (unter 1000 px, z. B. neben dem Code): beide Hälften im Fenster, die Zeichnung behält ihre Größe
+    for sc in ('ampel', 'ampel-schleife', 'aufbau'):
+        g = seite(b, 860, 800)
+        if sc == 'aufbau': g.click('.stthing[data-go=aufbau]'); g.wait_for_timeout(400); g.click('.ae-editbtn'); g.wait_for_timeout(300)   # Bearbeiten beenden: ohne Bibliothek
+        else: loesung(g, sc); g.click('#start')
+        g.click('#split-btn'); g.click('[data-split=timing]'); g.wait_for_timeout(900)
+        mass = lambda: g.evaluate("(() => { const r = document.getElementById('stage-box').getBoundingClientRect(), m = document.getElementById('main').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), Math.round(m.width), Math.round(document.getElementById('timing').getBoundingClientRect().bottom), document.documentElement.scrollHeight - innerHeight]; })()")
+        a = mass()
+        for _ in range(3): g.evaluate("window.dispatchEvent(new Event('resize'))"); g.wait_for_timeout(120)
+        z = mass(); ok(f'geteilt untereinander, {sc}: Größe bleibt', a[:2] == z[:2] and z[0] > z[2] - 40, (a, z)); ok(f'geteilt untereinander, {sc}: beides im Fenster', z[3] <= 800 and z[4] <= 0, z); g.context.close()
+
 def aufbau(b):
     g = seite(b, 1366, 768); g.click('.stthing[data-go=aufbau]'); g.wait_for_timeout(500)
     mem = lambda: [json.loads(m['text']) for m in json.loads(g.evaluate("localStorage.getItem('elam')")).get('aufbau', [])]
@@ -90,6 +102,7 @@ def aufbau(b):
     n = len(mem()[0]['bauteile']); t = g.locator('.ae-tile[data-typ=led]').bounding_box(); st = g.locator('#stage').bounding_box()
     g.mouse.move(t['x'] + 30, t['y'] + 30); g.mouse.down(); g.mouse.move(st['x'] + st['width'] * 0.8, st['y'] + 200, steps=8); g.mouse.up(); g.wait_for_timeout(300); z = lambda: len(mem()[0]['bauteile'])
     ok('Bauteil hineinziehen', z() == n + 1, z())
+    ok('Werkzeugleiste am Bauteil: eine Zeile', g.evaluate("Math.max(...[...document.querySelectorAll('#ae-ftb span')].map((e) => e.offsetHeight))") < 24, g.evaluate("[...document.querySelectorAll('#ae-ftb span')].map((e) => e.offsetHeight)"))
     g.keyboard.press('Control+z'); g.wait_for_timeout(250); ok('Strg+Z macht rückgängig', z() == n, z())
     g.keyboard.press('Control+y'); g.wait_for_timeout(250); ok('Strg+Y wiederholt', z() == n + 1, z())
     g.keyboard.press('Control+z'); g.wait_for_timeout(200); g.keyboard.press('Control+Shift+z'); g.wait_for_timeout(250); ok('Strg+Umschalt+Z wiederholt auch', z() == n + 1, z())
@@ -116,5 +129,5 @@ def aufbau(b):
 
 with sync_playwright() as p:
     for name in sys.argv[1:] or ['chromium']:
-        print(name); b = getattr(p, name).launch(); ablauf(b); aufbau(b); groesse(b); b.close()
+        print(name); b = getattr(p, name).launch(); ablauf(b); aufbau(b); geteilt(b); groesse(b); b.close()
 print('alles bestanden' if not bad else f'{bad} Fehler'); sys.exit(1 if bad else 0)

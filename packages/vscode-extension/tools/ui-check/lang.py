@@ -17,6 +17,9 @@ OUT = os.environ.get('M0_UI', os.path.join(tempfile.gettempdir(), 'm0-ui'))
 load = lambda n: json.load(open(os.path.join(OUT, n), encoding='utf-8'))
 AE, SER, SNAPS, K4, BEOB = load('aufbau-data.json'), load('nav-snaps.json')['crossing'], load('snaps.json'), load('kap4-snaps.json'), load('beob.json')
 AEL, TEILE = load('lang-aufbau.json'), load('lang-teile.json')
+for n, k in enumerate(K4.values()):   # jedes Programm ist ein eigener Lauf, sonst behält die Konsole den Text des vorigen
+    k['epoch'] = 100 + n
+    if k.get('console'): k['console']['epoch'] = 100 + n
 TEIL = os.environ.get('LANG_TEIL', '')
 SIM = ['scene', 'sceneParam', 'sceneCmd', 'inputs', 'bounce', 'start', 'pause', 'reset', 'load', 'solution', 'speed']
 # Bereiche, die schon ganz übersetzt sind; jede Stufe ergänzt hier ihre Ansichten
@@ -60,7 +63,12 @@ JS_CHECK = r'''scope => {
     const v = e.closest('#view-timing, #tab-dbg, #tab-mqtt'); return v && !v.checkVisibility() || e.closest('#tab-dbg section[hidden], #tab-mqtt section[hidden], #s-warn[hidden]'); };
   const de = new Set(Object.keys(DATA.en).filter(k => DATA.en[k] !== k));
   const bad = s => { const t = (s || '').replace(/\s+/g, ' ').trim(); return de.has(t) || /[äöüßÄÖÜ„]/.test(t); };
-  document.querySelectorAll(scope).forEach(root => {
+  // nur was in Rollbereichen (Fußzeile, Beschreibung: seit 0.29.0) gerade zu sehen ist
+  const sicht = (rs, e) => { let l = -1e9, t = -1e9, r = 1e9, b = 1e9;
+    for (let q = e; q && q !== document.body; q = q.parentElement) { const o = getComputedStyle(q); if (/auto|scroll|hidden/.test(o.overflow)) { const c = q.getBoundingClientRect(); l = Math.max(l, c.left); t = Math.max(t, c.top); r = Math.min(r, c.right); b = Math.min(b, c.bottom); } if (o.position === 'fixed') break; }
+    return rs.map(c => ({ left: Math.max(l, c.left), top: Math.max(t, c.top), right: Math.min(r, c.right), bottom: Math.min(b, c.bottom) })).filter(c => c.right - c.left > 1 && c.bottom - c.top > 1); };
+  const wurzeln = [...document.querySelectorAll(scope)];
+  wurzeln.filter(r => !wurzeln.some(q => q !== r && q.contains(r))).forEach(root => {   // verschachtelte Bereiche nur einmal
     zahl = 0;
     [root, ...root.querySelectorAll('*')].forEach(e => { if (!e.closest('#nav-lang, #st-pill') && !spaeter(e)) ['title', 'aria-label', 'placeholder'].forEach(a => { if (bad(e.getAttribute(a))) add('deutsch ' + a + e.getAttribute(a), 'deutsch ' + a + ': ' + e.getAttribute(a)); }); });
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -75,10 +83,11 @@ JS_CHECK = r'''scope => {
       const b = r.getBoundingClientRect(); if (!b.width) continue;
       if (p.closest('pre, .xdiag, .diagwrap, .listing, .hexbox, .vars, .stkbox, .mqlist, .mqat, .tmcode, #mq-clients, #mq-subs, #mq-ret')) continue;   // eigener Rollbalken
       if (p.closest('#timing, #chip, #tm-svg, #sdp, #dp, #mq-flow')) continue;   // Zeichnung: JS_SVG
-      if (b.right > W + 1 || b.left < -1) add('Fenster', 'ragt aus dem Fenster: ' + n.data.trim());
+      const z = sicht([...r.getClientRects()], p);
+      if (z.length && (Math.max(...z.map(q => q.right)) > W + 1 || Math.min(...z.map(q => q.left)) < -1)) add('Fenster', 'ragt aus dem Fenster: ' + n.data.trim());
       const box = p.closest('button, select, .stbub, .moremenu, nav, header, h3, label') || p, c = box.getBoundingClientRect();
       if (b.right > c.right + 1 || b.left < c.left - 1 || b.bottom > c.bottom + 3 || b.top < c.top - 3) add('Kasten', 'ragt über den Kasten: ' + n.data.trim());
-      T.push([n.data.trim(), [...r.getClientRects()], p.closest('.moremenu, .stbub, #fbar'), nr]);
+      T.push([n.data.trim(), z, p.closest('.moremenu, .stbub, #fbar, #info.blatt'), nr]);
     }
   });
   for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) if (T[i][2] === T[j][2]) for (const a of T[i][1]) for (const b of T[j][1])
@@ -266,14 +275,14 @@ def aufbau(b, theme, w):
             # Fehlertexte: nur die Schrift, der Aufbau hat weder Menü noch Zustand
             lang('en'); t = pg.locator('#stage svg text').all_text_contents(); check(t[0] == 'Circuit file cannot be read' and len(t) > 9 and not any(c in ' '.join(t[1:]).replace('Platine', '') for c in 'äöüß„'), f'{tag} kaputt: {t}'); shot('kaputt_en'); lang('de'); continue
         if k in AEL['snaps']: state(AEL['snaps'][k])
-        pg.evaluate("() => { document.querySelectorAll('.ae-pk, .ae-det, #info-d').forEach(d => { d.open = true; }); }"); pg.wait_for_timeout(60)
+        pg.evaluate("() => { AE.pk = true; document.querySelectorAll('.ae-pk, .ae-det, #info-d').forEach(d => { d.open = true; }); }"); pg.wait_for_timeout(60)
         view('lauf_' + k)
         pg.evaluate("() => { aeSetZoom(1.6); $('stage').scrollLeft = 140; $('stage').scrollTop = 90; }"); pg.wait_for_timeout(60); view('zoom_' + k, False)
     # Prüfkasten zugeklappt; „Zeigen“ findet auch auf Englisch den Stift der Platine
     pg.select_option('#scenario', 'aufbau:befunde.elam'); state(AEL['snaps']['befunde'])
     lang('en'); n = pg.locator('.ae-go').count(); check(n > 10, f'{tag}: Befunde {n}')
     for i in range(n): pg.evaluate("i => { document.querySelectorAll('#stage .ae-hl').forEach(e => e.remove()); document.querySelectorAll('.ae-go')[i].click(); }", i); check(pg.locator('#stage .ae-hl').count() == 1, f'{tag}: „Show“ {i} zeigt nichts: ' + pg.locator('.ae-pr').nth(i).inner_text())
-    pg.wait_for_timeout(700); lang('de'); pg.evaluate("document.querySelector('.ae-pk').open = false; document.querySelector('.ae-hl') && 0"); pg.wait_for_timeout(4000); view('pruefung_zu')
+    pg.wait_for_timeout(700); lang('de'); pg.evaluate("AE.pk = false; document.querySelector('.ae-pk').open = false; document.querySelector('.ae-hl') && 0"); pg.wait_for_timeout(4000); view('pruefung_zu')
     # Wertanzeige (überfahren und festgehalten), Stromfluss, Messspitzen, Inhalt des EEPROM
     pg.select_option('#scenario', 'aufbau:datenlogger.elam'); state(AEL['snaps']['datenlogger'])
     pg.evaluate("() => { AE.pinned[AE.key].TS1 = AE.pinned[AE.key].RTC1 = true; AE.probes[AE.key] = []; const W = AUFBAU[AE.key].render.wires.filter(x => !x.hidden); for (const i of [0, 4, 8]) AE.probes[AE.key].push({ node: W[i].node, x: W[i].points[0][0], y: W[i].points[0][1] }); choose(curScenario); }"); state(now[0])

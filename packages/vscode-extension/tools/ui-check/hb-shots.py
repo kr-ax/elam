@@ -185,7 +185,7 @@ with sync_playwright() as P:
     pg = new(w=1010, h=1100)
     pg.select_option('#scenario', 'wetterstation-mqtt'); state(pg, WX['run']); pg.click('#nav-mqtt'); state(pg, WX['run'])
     def mclip(bottom):
-        t = bb(pg, '#tab-mqtt'); return {'x': t['x'] - 45, 'y': t['y'] - 6, 'width': t['width'] + 52, 'height': bottom - t['y'] + 14}
+        pg.evaluate("document.querySelector('nav.side').style.visibility = 'hidden'"); t = bb(pg, '#tab-mqtt'); return {'x': t['x'] - 45, 'y': t['y'] - 6, 'width': t['width'] + 52, 'height': bottom - t['y'] + 14}
     def roll(row, box, top=4):   # Zeile an den oberen Rand rollen
         pg.evaluate('([r, b, t]) => { const R = document.evaluate(r, document, null, 9).singleNodeValue, B = document.querySelector(b); B.scrollTop += R.getBoundingClientRect().top - B.getBoundingClientRect().top - t; }', [row, box, top]); pg.wait_for_timeout(100)
     pg.uncheck('#mq-follow')
@@ -217,8 +217,8 @@ with sync_playwright() as P:
     pg.click('#split-btn'); pg.click('#split-menu [data-split="timing"]')   # seit 0.19.1: ◫ ▾ in der Kopfleiste
     for s in TS[-5:]: state(pg, s, 'ampel.elf', '20')
     pg.wait_for_timeout(300)
-    shot(pg, 'neu_nebeneinander', [(bb(pg, '#split-btn'), 1, 'b'), (bb(pg, '#split-bar'), 2, 'u'), (bb(pg, '#swap-btn'), 3, 'r'), (bb(pg, '#split-close'), 4, 'b')],   # 4 seit 0.20.0
-         clip={'x': 0, 'y': 0, 'width': 1400, 'height': 760})
+    shot(pg, 'neu_nebeneinander', [(bb(pg, '#split-btn'), 1, 'b'), ({**bb(pg, '#split-bar'), 'y': 440, 'height': 44}, 2, 'r'), (bb(pg, '#swap-btn'), 3, 'r'), (bb(pg, '#split-close'), 4, 'b')],   # 4 seit 0.20.0
+         clip={'x': 0, 'y': 0, 'width': 1400, 'height': 600})
 
     # ---------------------------------------------------------------- Versuchsaufbau
     def aufbau(data, key, snap=None, w=1100, h=950, edit=False):
