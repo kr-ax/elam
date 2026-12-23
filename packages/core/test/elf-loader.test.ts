@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { CortexM0Plus, createStm32c031Bus } from '../src/index.ts';
 import { ElfLoadError, loadStm32c031Elf } from '../src/elf-loader.ts';
+import { parseElfSymbols } from '../src/elf-symbols.ts';
 
 const FLASH = 0x0800_0000;
 const RAM = 0x2000_0000;
@@ -102,4 +104,30 @@ test('unzulässiges Segment verwirft die gesamte ELF-Datei vor Bus-Schreibzugrif
   ]);
   assert.throws(() => loadStm32c031Elf(bus, image), /außerhalb von Flash\/RAM/);
   assert.equal(bus.read32(FLASH + 0x100), 0xffff_ffff, 'das zuvor gültige Segment wurde nicht teilweise geladen');
+});
+
+test('Beschädigte Dateien: 400× abgeschnitten oder mit falschen Bytes – der Lader meldet einen Text, der Symbolleser liefert eine Liste, nichts stürzt ab', () => {
+  let seed = 8;
+  const rnd = (n: number): number => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return Math.floor((seed >>> 8) / 0x100_0000 * n); };
+  const gut = ['test-tank.elf', 'nucleo-c031c6-blink.elf', 'test-uart.elf'].map((f) => new Uint8Array(readFileSync(new URL('./fixtures/' + f, import.meta.url))));
+  let geladen = 0, abgewiesen = 0;
+  for (let n = 0; n < 400; n++) {
+    let b = gut[rnd(3)].slice();
+    const v = new DataView(b.buffer), ph = v.getUint32(28, true), sh = v.getUint32(32, true), art = rnd(6);
+    if (art < 2) b = b.slice(0, rnd(art ? 200 : b.length));                            // Datei nur halb geschrieben
+    else for (let k = rnd(6); k >= 0; k--) b[art === 2 ? rnd(52) : art === 3 ? ph + rnd(96) : art === 4 ? sh + rnd(b.length - sh) : rnd(b.length)] = rnd(3) ? rnd(256) : [0, 255, 127, 128][rnd(4)];
+    const bus = createStm32c031Bus();
+    const vorher = bus.read32(0x0800_0000);
+    try { loadStm32c031Elf(bus, b); geladen++; }
+    catch (e) {
+      assert.ok(e instanceof ElfLoadError, String((e as Error).stack));
+      assert.ok(e.message.length > 10);
+      assert.equal(bus.read32(0x0800_0000), vorher, 'nichts halb geladen');
+      abgewiesen++;
+    }
+    const s = parseElfSymbols(b);
+    assert.ok(Array.isArray(s.functions) && Array.isArray(s.objects) && Array.isArray(s.dataRanges));
+    for (let i = 1; i < s.functions.length; i++) assert.ok(s.functions[i - 1].address < s.functions[i].address, 'nach Adresse sortiert, keine doppelt');
+  }
+  assert.ok(geladen > 100 && abgewiesen > 100, `${geladen} geladen, ${abgewiesen} abgewiesen`);
 });
