@@ -142,3 +142,7 @@ test('Vergleich mit/ohne Überspringen + Förderband mit Zähler (START mit Prel
 test('Vergleich mit/ohne Überspringen + Markise (TASTER mit Prellen bei 0,3 s, Böe 60 km/h bei 1,5 s): markise.elf', () => compare('markise.elf', { scene: 'awning', seconds: 3, params: { pressAt: 300, gustAt: 1500 } }));
 test('Vergleich mit/ohne Überspringen + Markise (Wind 30 km/h, ohne Prellen, Grenze 2): markise.elf', () => compare('markise.elf', { scene: 'awning', seconds: 2.5, params: { bounce: 0, wind: 30, dip: 2, pressAt: 200 } }));
 test('Vergleich mit/ohne Überspringen + Förderband mit Zähler (360 1/min, Sollmenge 9, ohne Prellen): foerderband-zaehler.elf', () => compare('foerderband-zaehler.elf', { scene: 'bottles', seconds: 3.5, params: { bounce: 0, rpm: 360, dip: 9, pressAt: 200 } }));
+
+// seit 0.30.0: EEPROM schreiben (CPU wartet), Neustart durch das Programm, Schlafmodus, Watchdog mit und ohne Nachladen, Interrupt ohne Pause
+test('Vergleich mit/ohne Überspringen: EEPROM, Neustart, Schlafmodus und Watchdog (neustart.elf)', () => compare('../../../vscode-extension/test/fixtures/neustart.elf',
+  { seconds: 2.6, eingaben: [[0.1, 'w'], [0.2, 's'], [0.3, 'z'], [0.5, 'g'], [0.6, 'f'], [1.2, 'e'], [1.9, 'd']] }));

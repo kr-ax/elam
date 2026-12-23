@@ -29,6 +29,7 @@ export const KERN: Readonly<Record<string, string>> = {
   'CPU-Lockup (HardFault im Handler).': 'CPU lockup (HardFault in handler).',
   'CPU schläft (WFI) und kein Ereignis weckt sie auf.': 'The CPU is sleeping (WFI) and no event wakes it up.',
   'Die Ausführung lief außerhalb des Modells weiter: Die Pipeline füllt sich neu ab dem PC.': 'Execution continued outside the model: the pipeline refills from the PC.',
+  'Neustart: Die Pipeline füllt sich ab dem Reset-Handler neu.': 'Restart: the pipeline refills from the reset handler.',
   'Die Simulation läuft in Echtzeit – die Pipeline füllt sich beim nächsten Pipeline-Takt neu.': 'The simulation is running in real time – the pipeline refills at the next pipeline cycle.',
   'Pipeline geleert: Sie füllt sich ab dem PC neu.': 'Pipeline flushed: it refills from the PC.',
   'Einzelschritt außerhalb des Modells: Die Pipeline füllt sich neu ab dem PC.': 'Single step outside the model: the pipeline refills from the PC.',

@@ -47,6 +47,15 @@ export const RAHMEN = {
   'Oft wurde ein Zeiger in einen anderen Datentyp umgewandelt.': 'Often, a pointer was cast to another data type.',
   'Oft ist das Programm für ein anderes Board gebaut.': 'Often, the program was built for another board.',
   'Auf der Platine läuft das Programm weiter.': 'On the board, the program keeps running.',
+  // Programm hängt (seit 0.30.0)
+  'Hängt': 'Stuck',
+  'Programm hängt': 'Program is stuck',
+  'hält das Programm an.': 'stops the program.',
+  'Oft ist ein übergebener Wert oder Pin falsch.': 'Often, a value or pin passed to it is wrong.',
+  'Der Interrupt {0} ist eingeschaltet, hat aber keine Funktion.': 'The interrupt {0} is enabled but has no function.',
+  'Oft ist ihr Name falsch geschrieben. Er muss {0} heißen.': 'Often, its name is misspelled. It must be {0}.',
+  'läuft ohne Pause. Das Hauptprogramm kommt nicht mehr dran.': 'runs without a break. The main program never gets a turn.',
+  'Oft wird das Interrupt-Flag nicht gelöscht.': 'Often, the interrupt flag is not cleared.',
   'Stelle im Prozessor zeigen': 'Show in processor view',
   // Programm-Menü
   'Programm': 'Program',

@@ -30,7 +30,7 @@ const FAELLE: Array<[string, string, string, string[], ((a: number) => boolean) 
   ['9', 'memory', 'pointer', ['kopieren', 'memcpy'], (a) => a === 0x6000_0000],
   ['a', 'memory', 'pointer', ['anhaengen', '…', 'String::concat'], (a) => a >= 0x6000_0000 && a < 0x6000_0020],
   ['b', 'opcode', 'pointer', ['ohneZiel'], null],
-  ['c', 'missing', 'elam', ['wachhund'], (a) => a === 0x4000_3000],
+  ['c', 'missing', 'elam', ['uhrzeit'], (a) => a >= 0x4000_2800 && a < 0x4000_2c00],
   ['d', 'jump', 'callback', ['imRam'], (a) => a >= 0x2000_0000 && a < 0x2000_3000],
   ['e', 'memory', 'index', ['eintragen'], null],   // in einer Interrupt-Funktion
 ];
@@ -45,7 +45,7 @@ test('14 typische Fehler: Art, häufige Ursache, Funktion und Adresse', () => {
     assert.ok(fn && c.pc >= fn.address && c.pc < fn.address + fn.size, `${z}: Stelle liegt in der Funktion`);
     assert.ok(fn.name.startsWith(chain[chain.length - 1]!), `${z}: ${fn.name}`);
     assert.ok(c.seconds > 0.0195 && c.seconds < 0.04, `${z}: ${c.seconds} s`);   // Zeichen nach 20 ms
-    assert.equal(c.width, z === '5' ? 4 : z === '6' ? 2 : 0); assert.equal(c.part, z === 'c' ? 'IWDG' : '');
+    assert.equal(c.width, z === '5' ? 4 : z === '6' ? 2 : 0); assert.equal(c.part, z === 'c' ? 'RTC' : '');
   }
 });
 
@@ -98,7 +98,7 @@ test('Programm für ein anderes Board: Das Kärtchen sagt das und nicht „Der S
   }
   // Weniger RAM (z. B. G031): Es läuft los, bis es einen Teil benutzt, den ELAM nicht nachbildet
   const s = start(andererController(0x2000_2000)), c = s.waehle('c')!;
-  assert.deepEqual([c.kind, c.cause, c.part], ['missing', 'board', 'IWDG']);
+  assert.deepEqual([c.kind, c.cause, c.part], ['missing', 'board', 'RTC']);
   // Übrige Arten; Befehle eines größeren Kerns gibt es in Programmen für den Cortex-M0+ nicht
   const ursache = (sp: number, kind: CpuFault['kind'], opcode = 0): string => {
     const bus = createStm32c031Bus(), cpu = new CortexM0Plus(bus);
@@ -119,11 +119,11 @@ test('Teile des Controllers, die ELAM nicht nachbildet (RM0490 Tabelle 3, PM0223
     return c.kind === 'missing' ? c.part : c.kind;
   };
   for (const [a, b, teil] of [
-    [0x4000_2800, 0x4000_2bff, 'RTC'], [0x4000_2c00, 0x4000_2fff, 'WWDG'], [0x4000_3000, 0x4000_33ff, 'IWDG'], [0x4000_7000, 0x4000_73ff, 'PWR'],
+    [0x4000_2800, 0x4000_2bff, 'RTC'], [0x4000_2c00, 0x4000_2fff, 'WWDG'], [0x4000_7000, 0x4000_73ff, 'PWR'],
     [0x4001_5800, 0x4001_5bff, 'DBG'], [0x4002_0000, 0x4002_03ff, 'DMA1'], [0x4002_0800, 0x4002_0bff, 'DMAMUX'], [0xe000_1000, 0xe000_1fff, 'DWT'],
     [0xe000_ed0c, 0xe000_ed10, 'SCB'], [0x1fff_0000, 0x1fff_17ff, 'System memory'], [0x1fff_7000, 0x1fff_73ff, 'OTP'], [0x1fff_7800, 0x1fff_787f, 'Option bytes'],
   ] as Array<[number, number, string]>) assert.deepEqual([art('unmapped', a), art('unmapped', b)], [teil, teil]);
   for (const a of [0x1ffe_ffff, 0x1fff_1800, 0x1fff_7400, 0x1fff_7880, 0x4000_2000, 0x4000_3400, 0x4002_0400, 0x2000_3000]) assert.equal(art('unmapped', a), 'memory', a.toString(16));
   assert.equal(art('jump', 0x1fff_0a30), 'System memory', 'Sprung in den Bootloader');
-  assert.equal(art('jump', 0x4000_3000), 'jump', 'ein Sprung in Register ist immer ein Fehler');
+  assert.equal(art('jump', 0x4000_2800), 'jump', 'ein Sprung in Register ist immer ein Fehler');
 });

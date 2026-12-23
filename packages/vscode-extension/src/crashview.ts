@@ -3,6 +3,8 @@
  * Kärtchen auf: was passiert ist, eine häufige Ursache und der Sprung zur Stelle im Prozessor. Ein Klick daneben oder Esc schließt
  * es, ein Klick auf die Anzeige öffnet es wieder (ohne Absturz zeigt der Klick Zyklen, PC und Datei, siehe uiview.ts). Die Lernsituation bleibt stehen oder läuft weiter wie auf der Platine.
  *
+ * Seit 0.30.0 auch „Hängt“: Endlosschleife ohne Ausweg (kind 'hang').
+ *
  * Datenquelle: `SimSnapshot.crash` (crash.ts). Dieses Modul liefert nur Textbausteine (CSS, HTML, JavaScript) für `webview.ts`.
  * Das Skript darf weder Backticks noch Dollar-Klammer-Ausdrücke enthalten.
  */
@@ -33,6 +35,8 @@ export const CRASH_JS = String.raw`
   function crashText(c) {
     const a = '0x' + (c.address >>> 0).toString(16).toUpperCase().padStart(8, '0');
     switch (c.kind) {
+      case 'hang': return c.cause === 'handler' ? TR('Der Interrupt {0} ist eingeschaltet, hat aber keine Funktion.', c.part)
+        : c.cause === 'storm' ? TR('läuft ohne Pause. Das Hauptprogramm kommt nicht mehr dran.') : TR('hält das Programm an.');
       case 'align': return TR('greift auf {0} zu. Für {1} Bytes muss die Adresse durch {1} teilbar sein.', a, c.width);
       case 'jump': return TR('springt zu {0}. Dort ist kein Programm.', a);
       case 'stack': return TR('Der Stack ist voll.');
@@ -50,6 +54,9 @@ export const CRASH_JS = String.raw`
       case 'pointer': return TR('Oft hat ein Zeiger noch keinen Wert.');
       case 'cast': return TR('Oft wurde ein Zeiger in einen anderen Datentyp umgewandelt.');
       case 'board': return TR('Oft ist das Programm für ein anderes Board gebaut.');
+      case 'handler': return TR('Oft ist ihr Name falsch geschrieben. Er muss {0} heißen.', c.part + '_IRQHandler');
+      case 'storm': return TR('Oft wird das Interrupt-Flag nicht gelöscht.');
+      case 'library': return TR('Oft ist ein übergebener Wert oder Pin falsch.');
       case 'elam': return TR('Auf der Platine läuft das Programm weiter.');
       default: return TR('Oft ist ein Array-Index zu groß.');
     }
@@ -81,7 +88,9 @@ export const CRASH_JS = String.raw`
       return;
     }
     const p = $('crash-text'); p.textContent = '';
-    if (!c.chain.length && c.kind !== 'stack') p.appendChild(document.createTextNode(TR('Das Programm')));
+    const whole = c.kind === 'stack' || c.cause === 'handler';   // Der Satz steht für sich, ohne Funktion davor
+    $('crash').setAttribute('aria-label', c.kind === 'hang' ? TR('Programm hängt') : TR('Programm abgestürzt'));
+    if (!c.chain.length && !whole) p.appendChild(document.createTextNode(TR('Das Programm')));
     c.chain.forEach((n, i) => {
       if (i) p.appendChild(document.createTextNode(' → '));
       if (n === '…') { p.appendChild(document.createTextNode(n)); return; }
@@ -89,7 +98,7 @@ export const CRASH_JS = String.raw`
     });
     // Der zweite Satz bleibt zusammen: Passt er nicht mehr in die Zeile, beginnt er eine neue
     const t = crashText(c), cut = t.indexOf('. ') + 2;
-    p.appendChild(document.createTextNode((c.kind !== 'stack' ? ' ' : c.chain.length ? ': ' : '') + (cut > 1 ? t.slice(0, cut) : t)));
+    p.appendChild(document.createTextNode((!whole ? ' ' : c.chain.length ? ': ' : '') + (cut > 1 ? t.slice(0, cut) : t)));
     if (cut > 1) { const s2 = document.createElement('span'); s2.textContent = t.slice(cut); p.appendChild(s2); }
     $('crash-cause').textContent = crashCause(c);
     $('crash-show').hidden = c.func === null;

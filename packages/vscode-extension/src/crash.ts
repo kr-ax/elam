@@ -16,7 +16,8 @@ export type CrashKind =
   | 'jump'      // Sprung an eine Stelle ohne Programm
   | 'stack'     // Stack voll
   | 'opcode'    // kein gültiger Befehl
-  | 'missing';  // gibt es auf dem Controller, aber nicht in ELAM
+  | 'missing'   // gibt es auf dem Controller, aber nicht in ELAM
+  | 'hang';     // Endlosschleife ohne Ausweg (seit 0.30.0)
 
 export type CrashCause =
   | 'index'      // Array-Index zu groß
@@ -27,7 +28,10 @@ export type CrashCause =
   | 'pointer'    // Zeiger ohne Wert
   | 'cast'       // Zeiger in einen anderen Datentyp umgewandelt
   | 'board'      // Programm für einen anderen Controller gebaut
-  | 'elam';      // auf der Platine kein Fehler
+  | 'elam'       // auf der Platine kein Fehler
+  | 'handler'    // Interrupt freigegeben, aber keine Funktion dafür
+  | 'storm'      // Interrupt läuft ohne Pause, sein Flag bleibt gesetzt
+  | 'library';   // Bibliothek hält wegen eines falschen Werts an
 
 export interface CrashInfo {
   kind: CrashKind;
@@ -38,7 +42,7 @@ export interface CrashInfo {
   address: number;
   /** Zugriffsbreite in Byte bei 'align', sonst 0 */
   width: number;
-  /** Name des Bausteins bei 'missing', z. B. „IWDG“, sonst leer */
+  /** Name des Bausteins bei 'missing', z. B. „RTC“, bei cause 'handler' Name des Interrupts, z. B. „TIM3“, sonst leer */
   part: string;
   /** Befehl, an dem es passiert ist, und der Anfang seiner Funktion (für die Assembler-Ansicht); func = null: in keiner Funktion */
   pc: number;
@@ -49,7 +53,7 @@ export interface CrashInfo {
 
 /** Vorhanden auf dem STM32C031 (RM0490 Tabelle 3, PM0223 Kapitel 4), aber in ELAM nicht nachgebildet: [Anfang, Ende, Name] */
 const MISSING: ReadonlyArray<readonly [number, number, string]> = [
-  [0x4000_2800, 0x4000_2bff, 'RTC'], [0x4000_2c00, 0x4000_2fff, 'WWDG'], [0x4000_3000, 0x4000_33ff, 'IWDG'], [0x4000_7000, 0x4000_73ff, 'PWR'],
+  [0x4000_2800, 0x4000_2bff, 'RTC'], [0x4000_2c00, 0x4000_2fff, 'WWDG'], [0x4000_7000, 0x4000_73ff, 'PWR'],
   [0x4001_5800, 0x4001_5bff, 'DBG'], [0x4002_0000, 0x4002_03ff, 'DMA1'], [0x4002_0800, 0x4002_0bff, 'DMAMUX'],
   [0xe000_1000, 0xe000_1fff, 'DWT'], [0xe000_2000, 0xe000_2fff, 'BPU'], [0xe000_ed00, 0xe000_ed8f, 'SCB'], [0xe000_ed90, 0xe000_edef, 'MPU'],
   [0x1fff_0000, 0x1fff_17ff, 'System memory'], [0x1fff_7000, 0x1fff_73ff, 'OTP'], [0x1fff_7800, 0x1fff_787f, 'Option bytes'],
@@ -72,6 +76,64 @@ const accessWidth = (op: number): number => ((op & 0xf000) === 0x8000 || [0x5200
 /** Rückkehr aus einer Funktion (POP {…, PC} oder BX LR)? Sonst ein Aufruf über einen Zeiger */
 const isReturn = (op: number): boolean => (op & 0xff00) === 0xbd00 || op === 0x4770;
 
+/** Interrupts des STM32C031 (RM0490 Tabelle 52); die Funktion dazu heißt <Name>_IRQHandler */
+const IRQ_NAMES: Readonly<Record<number, string>> = {
+  0: 'WWDG', 2: 'RTC', 3: 'FLASH', 4: 'RCC', 5: 'EXTI0_1', 6: 'EXTI2_3', 7: 'EXTI4_15', 9: 'DMA1_Channel1', 10: 'DMA1_Channel2_3', 11: 'DMAMUX1',
+  12: 'ADC1', 13: 'TIM1_BRK_UP_TRG_COM', 14: 'TIM1_CC', 16: 'TIM3', 19: 'TIM14', 21: 'TIM16', 22: 'TIM17', 23: 'I2C1', 25: 'SPI1', 27: 'USART1', 28: 'USART2',
+};
+/** Hier halten HAL, Arduino-Kern und C-Bibliothek ein Programm nach einem Fehler an. PlatformIO baut mit NDEBUG: Dann steht die Schleife direkt in der Bibliotheksfunktion. */
+const STOP_FUNCTIONS = new Set(['_Error_Handler', 'Error_Handler', '__cxa_pure_virtual', '__cxa_deleted_virtual', 'abort', '_exit']);
+
+/** Funktion von HAL oder Arduino-Bibliothek? Methoden nur von bekannten Klassen: Eine eigene Klasse darf `while (1);` enthalten. */
+const isLibrary = (f: ElfFunction): boolean => !isOwn(f) && f.rawName !== 'main'
+  && (!f.rawName.startsWith('_Z') || CORE_FUNCTIONS.has(name(f)) || /^_ZN?K?\d+(HardwareTimer|TwoWire|SPIClass|HardwareSerial|Uart|Servo|String|EEPROMClass|IWatchdogClass)/.test(f.rawName));
+
+/** Aufrufkette von innen nach außen, ohne Wiederholungen; `count` zählt die Aufrufe je Funktion */
+function callers(cpu: CortexM0Plus, bus: Bus, symbols: ElfSymbols, here: ElfFunction | undefined): { funcs: ElfFunction[]; count: Map<ElfFunction, number> } {
+  const RAM = STM32C031.RAM_BASE, RAM_END = RAM + STM32C031.RAM_SIZE, marks = symbols.markers ?? {}, sp = cpu.sp >>> 0, lr = cpu.lr >>> 0;
+  // Im Handler nur bis zum Ausnahme-Frame: Was darunter liegt, wurde unterbrochen, nicht aufgerufen.
+  const top = cpu.frames[cpu.frames.length - 1] ?? (marks._estack && marks._estack <= RAM_END ? marks._estack : RAM_END);
+  const returns = [...(isReturnAddress(bus, symbols, lr) ? [lr] : []), ...stackReturns(bus, symbols, Math.max(sp, RAM), top)];
+  const funcs = here ? [here] : [], count = new Map<ElfFunction, number>();
+  for (const v of returns) {
+    const f = findFunction(symbols.functions, (v - 3) >>> 0);
+    if (!f) continue;
+    count.set(f, (count.get(f) ?? 0) + 1);
+    if (f !== funcs[funcs.length - 1]) funcs.push(f);
+  }
+  return { funcs, count };
+}
+const chainOf = (funcs: ElfFunction[]): string[] => {
+  const own = funcs.findIndex(isOwn);
+  return !funcs.length ? [] : own > 0 ? [name(funcs[own]!), ...(own > 1 ? ['…'] : []), name(funcs[0]!)] : [name(funcs[0]!)];
+};
+
+/**
+ * Das Programm steht auf einem Sprung auf sich selbst (seit 0.30.0). null = kein Fehler: `while (1);` im eigenen Programm ist erlaubt,
+ * Interrupts laufen weiter.
+ */
+export function describeHang(cpu: CortexM0Plus, bus: Bus, symbols: ElfSymbols): CrashInfo | null {
+  const pc = cpu.pc >>> 0, here = findFunction(symbols.functions, pc), exc = cpu.ipsr;
+  const base = { kind: 'hang' as const, address: pc, width: 0, pc, func: here ? here.address : null, cycle: cpu.cycles };
+  if (exc >= 16) {
+    let vector = 0;
+    for (let i = 3; i >= 0; i--) vector = vector * 256 + bus.peek8(((cpu.vtor + 4 * exc) >>> 0) + i);
+    // Der Vektor zeigt selbst auf die Schleife: Default_Handler aus der Startdatei
+    if (((vector & ~1) >>> 0) === pc) return { ...base, cause: 'handler', chain: [], part: IRQ_NAMES[exc - 16] ?? `IRQ ${exc - 16}` };
+  }
+  if (!here) return null;
+  const { funcs } = callers(cpu, bus, symbols, here);
+  if (!STOP_FUNCTIONS.has(name(here)) && !(isLibrary(here) && funcs.some(isOwn))) return null;
+  while (funcs.length > 1 && STOP_FUNCTIONS.has(name(funcs[0]!))) funcs.shift();
+  return { ...base, cause: 'library', chain: chainOf(funcs), part: '' };
+}
+
+/** Der Interrupt `exc` läuft ununterbrochen, das Hauptprogramm kommt nicht mehr dran (seit 0.30.0). */
+export function describeStorm(exc: number, cpu: CortexM0Plus, symbols: ElfSymbols): CrashInfo {
+  const pc = cpu.pc >>> 0, here = findFunction(symbols.functions, pc);
+  return { kind: 'hang', cause: 'storm', chain: here ? [name(here)] : [], address: pc, width: 0, part: IRQ_NAMES[exc - 16] ?? `IRQ ${exc - 16}`, pc, func: here ? here.address : null, cycle: cpu.cycles };
+}
+
 export function describeCrash(fault: CpuFault, cpu: CortexM0Plus, bus: Bus, symbols: ElfSymbols, deepestSp: number | null): CrashInfo {
   const RAM = STM32C031.RAM_BASE, RAM_END = RAM + STM32C031.RAM_SIZE;
   const at = (a: number): ElfFunction | undefined => findFunction(symbols.functions, a >>> 0);
@@ -80,21 +142,9 @@ export function describeCrash(fault: CpuFault, cpu: CortexM0Plus, bus: Bus, symb
   if (kind !== 'jump' && kind !== 'stacking' && symbols.functions.length > 0 && !at(pc)) { kind = 'jump'; address = fault.jumpTo; pc = fault.jumpFrom; }
   const here = at(pc);
 
-  // Aufrufkette von innen nach außen. Im Handler nur bis zum Ausnahme-Frame: Was darunter liegt, wurde unterbrochen, nicht aufgerufen.
   const marks = symbols.markers ?? {}, sp = cpu.sp >>> 0;
-  const top = cpu.frames[cpu.frames.length - 1] ?? (marks._estack && marks._estack <= RAM_END ? marks._estack : RAM_END);
-  const lr = cpu.lr >>> 0;
-  const returns = [...(isReturnAddress(bus, symbols, lr) ? [lr] : []), ...stackReturns(bus, symbols, Math.max(sp, RAM), top)];
-  const funcs = here ? [here] : [];
-  const count = new Map<ElfFunction, number>();
-  for (const v of returns) {
-    const f = at(v - 3);
-    if (!f) continue;
-    count.set(f, (count.get(f) ?? 0) + 1);
-    if (f !== funcs[funcs.length - 1]) funcs.push(f);
-  }
-  const own = funcs.findIndex(isOwn);
-  const chain = !here ? [] : own > 0 ? [name(funcs[own]!), ...(own > 1 ? ['…'] : []), name(here)] : [name(here)];
+  const { funcs, count } = callers(cpu, bus, symbols, here);
+  const chain = here ? chainOf(funcs) : [];
 
   const base = { chain, address: address >>> 0, width: 0, part: '', pc: pc >>> 0, func: here ? here.address : null, cycle: cpu.cycles };
   // Angesprungen wird von diesen Bereichen nur der Bootloader im System memory

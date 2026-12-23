@@ -2624,7 +2624,7 @@ ${SCROLL_KEEP_JS}  function psOpen(m) {
       if (src) { const b = document.createElement('span'); b.className = 'fwsrc ' + src[0]; b.textContent = src[1]; el.prepend(b); } }
     if (Array.isArray(m.solutions)) { solutions = m.solutions; solSync(); }
     if (typeof m.solutionSeq === 'number' && m.solutionSeq !== solSeq) { solSeq = m.solutionSeq; solOn = !!m.solution && m.solution === curScenario; solSync(); }
-    const crash = s.crash || null, word = crash ? TR('Abgestürzt') : stateWord(s.state);
+    const crash = s.crash || null, word = crash ? (crash.kind === 'hang' ? TR('Hängt') : TR('Abgestürzt')) : stateWord(s.state);
     $('s-time').textContent = s.simSeconds.toFixed(3).replace('.', DEC) + ' s';
     $('s-cycles').textContent = s.cycles.toLocaleString(LOC);
     $('s-pc').textContent = '0x' + (s.pc >>> 0).toString(16).padStart(8, '0');

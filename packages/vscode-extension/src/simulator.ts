@@ -10,6 +10,9 @@ import {
   attachStm32c031Gpio,
   attachStm32c031ScbVtor,
   attachStm32c031Flash,
+  attachStm32c031Iwdg,
+  STM32C031,
+  STM32C031_FLASH,
   attachCortexM0PlusSystem,
   attachStm32c031Crc,
   attachStm32c031Syscfg,
@@ -60,7 +63,7 @@ import {
   type ElfSymbols,
   type FunctionListing,
 } from '@m0plus/core';
-import { describeCrash, type CrashInfo } from './crash.ts';
+import { describeCrash, describeHang, describeStorm, type CrashInfo } from './crash.ts';
 import { CrossingScene } from './scenes/crossing.ts';
 import { ConveyorScene } from './scenes/conveyor.ts';
 import { ServoScene } from './scenes/servo.ts';
@@ -174,7 +177,7 @@ export interface SimSnapshot {
   realtimeFactor: number | null;
   speed: number;
   message: string;
-  /** Programm abgestürzt (HardFault): Ort, Art und häufige Ursache; null = läuft (seit 0.28.0) */
+  /** Programm abgestürzt (HardFault, seit 0.28.0) oder hängt (kind 'hang', seit 0.30.0): Ort, Art und häufige Ursache; null = läuft */
   crash: (CrashInfo & { seconds: number }) | null;
   /** Debug-Modus eingeschaltet (Einzelschritt, Haltepunkte) */
   debug: boolean;
@@ -267,6 +270,11 @@ export class Simulator {
   private factorCycleStart = 0;
   private symbols: ElfSymbols = { functions: [], dataRanges: [] };
   private crash: CrashInfo | null = null;
+  /** Zuletzt als harmlos erkannte Endlosschleife (Adresse, Ausnahme), damit sie nicht jedes Mal neu gedeutet wird */
+  private loopSeen = '';
+  /** Inhalt des Flash für den nächsten Reset (seit 0.30.0) */
+  private flashBytes: (() => Uint8Array) | null = null;
+  private resetFlags = 0;
   private debug = false;
   private readonly userBreakpoints = new Set<number>();
   private pipe: PipelineModel | null = null;
@@ -323,13 +331,25 @@ export class Simulator {
     this.elf = elfBytes;
     this.symbols = parseElfSymbols(elfBytes);
     this.userBreakpoints.clear();
+    this.flashBytes = null;
+    this.resetFlags = Simulator.POWER_ON;
     this.resetHardware();
   }
 
   /** Setzt CPU und Peripherie zurück (Firmware bleibt geladen). */
   reset(): void {
     if (!this.elf) return;
+    this.resetFlags = (this.gpioFlags() | Simulator.PIN_RESET) >>> 0;
     this.resetHardware();
+  }
+
+  /** Reset-Ursachen in RCC_CSR2 (RM0490 6.4.23) */
+  private static readonly PIN_RESET = 1 << 26;
+  private static readonly POWER_ON = (1 << 27) | (1 << 26);
+  private static readonly SOFTWARE_RESET = 1 << 28;
+  private static readonly WATCHDOG_RESET = 1 << 29;
+  private gpioFlags(): number {
+    return this.gpio?.resetFlags ?? 0;
   }
 
   private resetHardware(): void {
@@ -343,10 +363,16 @@ export class Simulator {
     // Ereignis, Eingaben der Oberfläche kommen nur zwischen zwei run()-Aufrufen, Prellen begrenzt das Überspringen selbst
     // (fastForwardCeiling). Regel: UEBERGABE-m0plus-v0.8.1-Nachtrag.md. Seit 0.27.0 auch ohne Szene (Ampel, Besucherzähler …).
     gpio.quietReads = true;
-    attachStm32c031ScbVtor(bus, cpu);
-    attachStm32c031Flash(bus);
+    let usartDue = -Infinity;   // vorher ist kein Zeichen fertig gesendet oder angekommen (seit 0.28.0), auch Watchdog und Neustart (seit 0.30.0)
+    const usartWake = (): void => { usartDue = -Infinity; };
+    let resetCause = 0;
+    const askReset = (cause: number): void => { resetCause = cause; bus.activity++; usartWake(); };
+    const scb = attachStm32c031ScbVtor(bus, cpu, () => askReset(Simulator.SOFTWARE_RESET));
     const system = attachCortexM0PlusSystem(bus, cpu);
+    const flash = attachStm32c031Flash(bus, { stall: (n) => cpu.stall(n), clockHz: this.clockHz, raise: (n) => system.raise(n) });
+    const iwdg = attachStm32c031Iwdg(bus, { now: () => cpu.cycles, clockHz: this.clockHz, onReset: () => askReset(Simulator.WATCHDOG_RESET), wake: usartWake });
     this.crash = null;
+    this.loopSeen = '';
     // Nur der erste Fehler zählt: Ein weiterer im HardFault-Handler ist eine Folge davon
     cpu.onFault = (f) => { if (!this.crash || !cpu.active.includes(EXC_HARDFAULT)) this.crash = describeCrash(f, cpu, bus, this.symbols, this.minSp); };
     this.consoleLog = [];
@@ -360,15 +386,13 @@ export class Simulator {
       this.consoleLog.push([this.consoleSeq, n, byte]);
       if (this.consoleLog.length > 16384) { this.consoleLog.shift(); this.consoleDropped++; }
     };
-    let usartDue = Infinity;   // vorher ist kein Zeichen fertig gesendet oder angekommen (seit 0.28.0)
-    const usartWake = (): void => { usartDue = -Infinity; };
     this.usarts = [
       attachStm32c031Usart(bus, gpio, STM32C031_USART1, { now: () => cpu.cycles, raise: (n) => system.raise(n), onTx: tx(1), wake: usartWake }),
       attachStm32c031Usart(bus, gpio, STM32C031_USART2, { now: () => cpu.cycles, raise: (n) => system.raise(n), onTx: tx(2), wake: usartWake }),
     ];
     exti = attachStm32c031Exti(bus, { raise: (n) => system.raise(n), pinLevel: (port, pin) => gpio.pinLevel(port, pin) });
-    attachStm32c031Crc(bus);
-    attachStm32c031Syscfg(bus, gpio);
+    const crc = attachStm32c031Crc(bus);
+    const syscfg = attachStm32c031Syscfg(bus, gpio);
     const irqBusy = (n: number): boolean =>
       ((system.irqEnabled >>> n) & 1) === 0 || cpu.pending.has(EXC_IRQ_BASE + n) || cpu.active.includes(EXC_IRQ_BASE + n);
     let timersDue = -Infinity;   // vorher hat kein Timer etwas zu tun (seit 0.27.0; fünf Aufrufe je Befehl kosteten ein Viertel der Rechenzeit)
@@ -425,10 +449,26 @@ export class Simulator {
     cpu.eventSources.push(() => u1.ticksToNextEvent());
     cpu.tickers.push(() => {
       if (cpu.cycles < usartDue) return;
-      us1.tick(); us2.tick();
-      usartDue = Math.min(us1.due, us2.due);
+      us1.tick(); us2.tick(); iwdg.tick();
+      if (resetCause) { const c = resetCause; resetCause = 0; restart(c); }
+      usartDue = Math.min(us1.due, us2.due, iwdg.due);
     });
-    cpu.eventSources.push(() => (usartDue === Infinity ? Infinity : Math.min(us1.ticksToNextEvent(), us2.ticksToNextEvent())));
+    cpu.eventSources.push(() => (usartDue === Infinity ? Infinity : Math.min(us1.ticksToNextEvent(), us2.ticksToNextEvent(), iwdg.ticksToNextEvent())));
+    // Systemreset mitten im Lauf (seit 0.30.0): Register zurück auf Anfang, RAM und Flash bleiben, die Zeit läuft weiter.
+    const restart = (cause: number): void => {
+      const now = cpu.cycles;
+      gpio.reset(); gpio.resetFlags |= cause | Simulator.PIN_RESET;
+      for (const t of this.timers) t.reset();
+      for (const m of [us1, us2, u1, spi, i2c, adc, crc, syscfg, flash, iwdg, ex, system, scb]) m.reset();
+      cpu.reset();
+      cpu.cycles = now;
+      this.crash = null; this.loopSeen = ''; this.minSp = null;
+      timersDue = -Infinity; busActive = true;
+      bus.activity++;
+      this.pipe?.invalidate('Neustart: Die Pipeline füllt sich ab dem Reset-Handler neu.');
+      const at = (now / this.clockHz).toFixed(2).replace('.', getLang() === 'de' ? ',' : '.');
+      if (this.state === 'running') this.message = cause === Simulator.WATCHDOG_RESET ? M('Läuft. Neustart durch den Watchdog bei {0} s.', at) : M('Läuft. Neustart durch das Programm bei {0} s.', at);
+    };
     cpu.tickers.push(() => adc.tick());
     cpu.eventSources.push(() => adc.ticksToNextEvent());
     const timers = this.timers;
@@ -459,8 +499,17 @@ export class Simulator {
     this.irqEnabled = () => system.irqEnabled;
     this.isrCount = new Map();
     let lastDepth = 0;
+    // Interrupt ohne Pause (seit 0.30.0): Zwischen dem Ende eines Handlers und dem nächsten Anlauf kommt das Hauptprogramm 10 ms lang nie dran
+    let gap = 1, busySince = 0, repeats = 0;
     cpu.tickers.push(() => {
       const d = cpu.active.length;
+      if (d === 0) {
+        if (lastDepth > 0) gap = 0;
+        else if (gap++ === 0) { repeats = 0; if (this.crash?.cause === 'storm') this.crash = null; }
+      } else if (lastDepth === 0) {
+        if (gap > 0) { repeats = 0; busySince = cpu.cycles; }
+        else if (++repeats > 100 && !this.crash && cpu.ipsr >= EXC_IRQ_BASE && cpu.cycles - busySince > this.clockHz / 100) this.crash = describeStorm(cpu.ipsr, cpu, this.symbols);
+      }
       if (d > lastDepth) {
         const e = cpu.active[d - 1] - EXC_IRQ_BASE;
         if (e >= 0) this.isrCount.set(e, (this.isrCount.get(e) ?? 0) + 1);
@@ -470,7 +519,15 @@ export class Simulator {
     this.epoch++;
     this.timingSent = 0;
     try {
-      loadStm32c031Elf(bus, this.elf!);
+      const old = this.flashBytes?.();
+      const { segments } = loadStm32c031Elf(bus, this.elf!);
+      // Reset: Was das Programm selbst in den Flash geschrieben hat (EEPROM), bleibt in allen Seiten ohne Programmcode stehen (seit 0.30.0)
+      if (old) for (let p = 0; p < STM32C031.FLASH_SIZE; p += STM32C031_FLASH.PAGE_SIZE) {
+        const a = STM32C031.FLASH_BASE + p, end = a + STM32C031_FLASH.PAGE_SIZE;
+        if (!segments.some((s) => s.fileSize > 0 && s.loadAddress < end && s.loadAddress + s.fileSize > a)) bus.load(a, old.subarray(p, p + STM32C031_FLASH.PAGE_SIZE));
+      }
+      this.flashBytes = () => (flash.erases ? Uint8Array.from({ length: STM32C031.FLASH_SIZE }, (_, i) => bus.peek8(STM32C031.FLASH_BASE + i)) : old ?? new Uint8Array(STM32C031.FLASH_SIZE).fill(0xff));
+      gpio.resetFlags = this.resetFlags;
       cpu.reset();
     } catch (e) {
       this.state = 'error';
@@ -552,6 +609,7 @@ export class Simulator {
         }
         const r = this.cpu.run(chunk);
         this.trackSp();
+        this.watchHang();
         const pm = this.scene?.takePause?.();
         if (pm) {
           this.state = 'paused';
@@ -1018,7 +1076,7 @@ export class Simulator {
     this.pipe?.invalidate('Einzelschritt außerhalb des Modells: Die Pipeline füllt sich neu ab dem PC.');
     this.guardedStep(() => {
       this.cpu.fastForwardCeiling = Infinity;
-      this.cpu.step();
+      do this.cpu.step(); while (this.cpu.waiting);   // Löschen und Schreiben des Flash gehört zum Befehl
     });
   }
 
@@ -1138,9 +1196,19 @@ export class Simulator {
     };
   }
 
+  /** Steht das Programm in einer Endlosschleife, aus der es nicht mehr herauskommt? (seit 0.30.0) */
+  private watchHang(): void {
+    const { cpu } = this, pc = cpu.pc >>> 0;
+    if (this.crash || (cpu.bus.peek8(pc) | (cpu.bus.peek8(pc + 1) << 8)) !== 0xe7fe) return;   // B auf sich selbst
+    const key = `${pc}/${cpu.ipsr}`;
+    if (key === this.loopSeen) return;
+    this.crash = describeHang(cpu, cpu.bus, this.symbols);
+    this.loopSeen = key;
+  }
+
   /** Vorbei ist ein Absturz erst nach Reset (oder wenn ein eigener HardFault-Handler zurückkehrt). */
   private crashView(): SimSnapshot['crash'] {
-    if (this.crash && !this.cpu?.halted && !this.cpu?.active.includes(EXC_HARDFAULT)) this.crash = null;
+    if (this.crash && this.crash.kind !== 'hang' && !this.cpu?.halted && !this.cpu?.active.includes(EXC_HARDFAULT)) this.crash = null;
     return this.crash && this.state !== 'empty' ? { ...this.crash, seconds: this.crash.cycle / this.clockHz } : null;
   }
 

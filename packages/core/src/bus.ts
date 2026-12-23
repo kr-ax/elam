@@ -53,6 +53,8 @@ interface Region {
 
 export class Bus {
   private readonly regions: Region[] = [];
+  /** Schreibzugriff der CPU auf Speicher, der sich so nicht ändern lässt (Flash, seit 0.30.0): Der Flash-Controller programmiert damit. */
+  onReadOnlyWrite: ((addr: number, size: AccessSize, value: number) => void) | null = null;
   /**
    * Zähler für „sichtbare“ Aktivität: jeder Gerätezugriff und jeder Speicherschreibzugriff,
    * der einen Wert wirklich ändert. Die CPU erkennt damit Warteschleifen ohne Wirkung.
@@ -156,7 +158,8 @@ export class Bus {
     addr >>>= 0;
     const r = this.find(addr, 1);
     if (r.mem) {
-      if (!r.readOnly && r.mem[addr - r.base] !== (value & 0xff)) {
+      if (r.readOnly) this.onReadOnlyWrite?.(addr, 1, value & 0xff);
+      else if (r.mem[addr - r.base] !== (value & 0xff)) {
         this.noteWrite(r, addr, 1);
         r.mem[addr - r.base] = value;
       }
@@ -171,7 +174,8 @@ export class Bus {
     if (addr & 1) throw new BusError('unaligned', addr);
     const r = this.find(addr, 2);
     if (r.view) {
-      if (!r.readOnly && r.view.getUint16(addr - r.base, true) !== (value & 0xffff)) {
+      if (r.readOnly) this.onReadOnlyWrite?.(addr, 2, value & 0xffff);
+      else if (r.view.getUint16(addr - r.base, true) !== (value & 0xffff)) {
         this.noteWrite(r, addr, 2);
         r.view.setUint16(addr - r.base, value, true);
       }
@@ -186,7 +190,8 @@ export class Bus {
     if (addr & 3) throw new BusError('unaligned', addr);
     const r = this.find(addr, 4);
     if (r.view) {
-      if (!r.readOnly && r.view.getUint32(addr - r.base, true) !== value >>> 0) {
+      if (r.readOnly) this.onReadOnlyWrite?.(addr, 4, value >>> 0);
+      else if (r.view.getUint32(addr - r.base, true) !== value >>> 0) {
         this.noteWrite(r, addr, 4);
         r.view.setUint32(addr - r.base, value >>> 0, true);
       }

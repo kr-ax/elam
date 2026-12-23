@@ -181,6 +181,8 @@ export interface Stm32C031GpioModel {
   peripheralOutputChanged(cycle: number): void;
   /** Wird nach jedem Schreibzugriff auf ein RCC-Register aufgerufen (Offset), z. B. für Peripherie-Resets (seit 0.10.0: ADC). */
   onRccWrite: ((offset: number) => void) | null;
+  /** Reset-Ursachen in RCC_CSR2 (Bit 31:25), seit 0.30.0. Ein Reset löscht sie nicht, nur RMVF. */
+  resetFlags: number;
 }
 
 function laneMask(size: AccessSize): number {
@@ -529,6 +531,8 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
   // CR: HSION->HSIRDY, HSEON->HSERDY (sofort bereit); CFGR: SW[2:0] -> SWS[5:3].
   const RCC_CR = 0x00;
   const RCC_CFGR = 0x08;
+  const RCC_CSR2 = 0x60;
+  let resetFlags = 0;
   const rccRegisters = new Uint32Array(STM32C031_GPIO.RCC_SIZE >>> 2);
   let onRccWrite: ((offset: number) => void) | null = null;
   const rccReset = (): void => {
@@ -541,7 +545,7 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
     read(offset: number, size: AccessSize): number {
       const registerOffset = offset & ~3;
       const word =
-        registerOffset === STM32C031_GPIO.RCC_IOPENR ? ioPenr : rccRegisters[registerOffset >>> 2] ?? 0;
+        registerOffset === STM32C031_GPIO.RCC_IOPENR ? ioPenr : ((rccRegisters[registerOffset >>> 2] ?? 0) | (registerOffset === RCC_CSR2 ? resetFlags : 0)) >>> 0;
       return readLane(word, offset, size) >>> 0;
     },
     write(offset: number, size: AccessSize, value: number): void {
@@ -563,6 +567,9 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
           if (word & (1 << 16)) word |= 1 << 17; // HSERDY
         } else if (registerOffset === RCC_CFGR) {
           word = ((word & ~(0b111 << 3)) | ((word & 0b111) << 3)) >>> 0;
+        } else if (registerOffset === RCC_CSR2) {
+          word = (word & 1) * 3 | (word & (1 << 23));   // LSION -> LSIRDY (sofort bereit), RMVF
+          if (word & (1 << 23)) resetFlags = 0;
         }
         rccRegisters[index] = word;
       }
@@ -597,6 +604,8 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
     get lastEventSeq(): number { return seq; },
     get quietReads(): boolean { return quietReads; },
     set quietReads(v: boolean) { quietReads = !!v; },
+    get resetFlags(): number { return resetFlags; },
+    set resetFlags(v: number) { resetFlags = v >>> 0; },
     get onRccWrite() { return onRccWrite; },
     set onRccWrite(f) { onRccWrite = f; },
     get afOutput() { return afOutput; },

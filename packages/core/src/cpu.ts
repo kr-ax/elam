@@ -122,6 +122,12 @@ export class CortexM0Plus {
   /** Seit 0.28.0: vor jedem HardFault und Lockup, die Register haben noch den Stand des Fehlers. */
   onFault: ((fault: CpuFault) => void) | null = null;
 
+  /** SCR.SLEEPONEXIT (seit 0.30.0): nach dem letzten Interrupt wieder schlafen */
+  sleepOnExit = false;
+  private stallUntil = 0;
+  /** Der letzte Schritt war nur Warten auf den Bus (siehe `stall`). */
+  private stalled = false;
+
   private ia = 0; // Adresse des gerade ausgeführten Befehls
   private jumpFrom = 0; // letzter Sprung über ein Register: Adresse des Befehls und Ziel
   private jumpTo = 0;
@@ -144,6 +150,8 @@ export class CortexM0Plus {
     this.sleeping = false;
     this.halted = null;
     this.cycles = 0;
+    this.stallUntil = 0;
+    this.stalled = false;
     const sp = (this.bus.read32(this.vtor) & ~3) >>> 0;
     this.r[13] = sp;
     this.msp = sp;
@@ -193,6 +201,17 @@ export class CortexM0Plus {
     };
   }
 
+  /**
+   * Hält die CPU `cycles` Takte an, weil der Bus nicht antwortet (seit 0.30.0: Löschen und Programmieren des Flash). Die Peripherie
+   * läuft weiter; ein Interrupt wartet bis zum Ende.
+   */
+  stall(cycles: number): void {
+    this.stallUntil = Math.max(this.stallUntil, this.cycles + cycles);
+  }
+  get waiting(): boolean {
+    return this.cycles < this.stallUntil;
+  }
+
   // ---------------------------------------------------------- Ausführung
 
   /**
@@ -211,6 +230,14 @@ export class CortexM0Plus {
   private stepCore(): number {
     if (this.halted) return 0;
     const c0 = this.cycles;
+    if (c0 < this.stallUntil) {
+      let skip = 1;
+      if (this.fastForward) skip = Math.max(1, Math.floor(Math.min(this.stallUntil - c0, this.cyclesToNextEvent() - 1, this.fastForwardCeiling - c0)));
+      this.cycles += skip;
+      this.stalled = true;
+      return skip;
+    }
+    this.stalled = false;
     if (this.sleeping) {
       if (this.pending.size === 0) {
         let skip = 1;
@@ -253,7 +280,7 @@ export class CortexM0Plus {
       if (this.halted) return this.halted;
       if (i > 0 && this.breakpoints.has(this.pc)) return 'breakpoint';
       this.step();
-      if (ff) this.watchLoop();
+      if (ff && !this.stalled) this.watchLoop();
     }
     return this.halted ?? 'limit';
   }
@@ -501,6 +528,7 @@ export class CortexM0Plus {
     const done = this.active.pop()!;
     this.frames.pop();
     this.cycles += 14;
+    if (this.sleepOnExit && this.active.length === 0) this.sleeping = true;
     this.onExceptionReturn?.(done);
   }
 
