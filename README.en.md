@@ -1,34 +1,42 @@
-# ELAM – Educational Lab for Automation and Microcontrollers
+<p align="center"><img src="docs/bilder/en/kopf.svg" alt="ELAM – Educational Lab for Automation and Microcontrollers. Write programs for the microcontroller and try them out without a board" width="100%"></p>
 
-🌐 [Deutsch](README.md)
+<p align="center"><b>🌐 <a href="README.md">Diese Seite auf Deutsch lesen</a></b></p>
 
-ELAM is an extension for Visual Studio Code that simulates programs for the **NUCLEO-C031C6** board
-(STM32C031C6, Arm Cortex-M0+) without any real hardware. You write the sketch with the Arduino framework
-(STM32duino) in **PlatformIO** or the **Arduino IDE**, build it, and see in ELAM what the microcontroller and the
-connected hardware do with it. The interface is available in English and German.
+ELAM simulates the **NUCLEO-C031C6** board (STM32C031C6, Arm Cortex-M0+) without any real hardware. You write the sketch
+with the Arduino framework (STM32duino) in **PlatformIO** or the **Arduino IDE**, build it, and see in ELAM what the
+microcontroller and the connected hardware do with it.
 
-> ⬇️ **Download:** [**elam-0.25.0.vsix**](https://github.com/kr-ax/elam/raw/main/download/elam-0.25.0.vsix) for VS Code ·
-> [**elam-html-0.26.0.zip**](https://github.com/kr-ax/elam/raw/main/download/elam-html-0.26.0.zip) for the browser ·
-> Templates: [PlatformIO](https://github.com/kr-ax/elam/raw/main/download/elam-template-blinkly.zip) ·
-> [Arduino IDE](https://github.com/kr-ax/elam/raw/main/download/elam-template-arduino.zip)
->
-> 📖 **Manual:** [ELAM-Manual.pdf](docs/ELAM-Manual.pdf) – installation, operation, all scenarios with
-> tasks and sample solutions, circuits and parts · 📝 [Changes](CHANGELOG.md) (in German)
+ELAM comes in **two versions**, both in English and German:
 
-ELAM starts in German. **The button with the globe at the bottom left switches to English**; ELAM remembers your choice.
+- as an **extension for Visual Studio Code** (0.25.0) that finds and loads every newly built program by itself
+- as an **HTML file for the browser** (0.26.0), with no installation and no internet connection
 
-![Start page with the mascot Elam](docs/bilder/en/start.png)
+Both start in German. **The button with the globe at the bottom left switches to English**; ELAM remembers your choice.
+
+<p align="center">
+  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-0.25.0.vsix"><img src="docs/bilder/en/knopf-vscode.svg" alt="Download for VS Code" width="250"></a>
+  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-html-0.26.0.zip"><img src="docs/bilder/en/knopf-browser.svg" alt="Download for the browser" width="250"></a>
+  <a href="docs/ELAM-Manual.pdf"><img src="docs/bilder/en/knopf-handbuch.svg" alt="Open the manual" width="250"></a>
+</p>
+
+| Also available | |
+|---|---|
+| Template for PlatformIO | [elam-template-blinkly.zip](https://github.com/kr-ax/elam/raw/main/download/elam-template-blinkly.zip) |
+| Template for the Arduino IDE | [elam-template-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/elam-template-arduino.zip) |
+| What's new? | [Changes](CHANGELOG.md) (in German) |
 
 ## What ELAM can do
 
-- **Real processor:** ELAM runs the finished `.elf` instruction by instruction on a simulated Cortex-M0+.
+- ⚙️ **Real processor:** ELAM runs the finished `.elf` instruction by instruction on a simulated Cortex-M0+.
   GPIO, timers, PWM, ADC, interrupts, USART, SPI and I2C are modeled after the reference manual of the STM32C031.
-- **Scenarios** with illustrated hardware, inputs you can operate and a built-in sample solution.
-- **Observe:** signals (timing diagram with decoded bus bytes), pins, timers, MQTT packets and, for advanced users,
+- 🚦 **Scenarios** with illustrated hardware, inputs you can operate and a built-in sample solution.
+- 📈 **Observe:** signals (timing diagram with decoded bus bytes), pins, timers, MQTT packets and, for advanced users,
   the processor (assembler, memory, stack, pipeline).
-- **Circuits:** build your own circuits with 41 parts on the NUCLEO, with a circuit check, current flow and probes.
+- 🔌 **Circuits:** build your own circuits with 41 parts on the NUCLEO, with a circuit check, current flow and probes.
 
 ![Split view: I2C traffic light and its signals](docs/bilder/en/geteilte-ansicht.png)
+
+## Scenarios
 
 | Group | Scenarios |
 |---|---|
@@ -42,6 +50,8 @@ ELAM starts in German. **The button with the globe at the bottom left switches t
 ![Circuit with LCD 1602](docs/bilder/en/versuchsaufbau.png)
 
 ## Installation
+
+### In VS Code
 
 1. Download [elam-0.25.0.vsix](https://github.com/kr-ax/elam/raw/main/download/elam-0.25.0.vsix).
 2. In VS Code choose **Extensions → ⋯ → Install from VSIX…**.
@@ -57,15 +67,18 @@ ELAM starts in German. **The button with the globe at the bottom left switches t
 The source code of the sample solutions with English comments is in
 [`packages/vscode-extension/loesungen/quellen/en`](packages/vscode-extension/loesungen/quellen/en).
 
-### Without VS Code: ELAM in the browser
+### In the browser, without VS Code
 
 1. Download and unpack [elam-html-0.26.0.zip](https://github.com/kr-ax/elam/raw/main/download/elam-html-0.26.0.zip).
 2. Double-click `elam-0.26.0.html`. No installation and no internet connection needed.
 3. Build your program, drag `firmware.elf` (Arduino IDE: `.ino.elf`) into the window and press **▶**.
 
-Drag the file in again after each build. The browser remembers your circuits; save them as an `.elam` file with “Save as …”.
+Drag the file in again after each build. The browser remembers your circuits; save them as an `.elam` file with “Save as …”. Section 2.10 of the [manual](docs/ELAM-Manual.pdf) tells you more.
 
-## Building ELAM yourself
+## For developers
+
+<details>
+<summary><b>Building ELAM yourself</b></summary>
 
 Requirement: Node.js 22.18 or later.
 
@@ -76,13 +89,20 @@ npm run build && npm run package     # creates the .vsix
 npm test                             # tests (core: cd packages/core && npm test)
 ```
 
-Core: `packages/core` · Extension: `packages/vscode-extension` · Browser: [`packages/web`](packages/web) · Sketches and templates: `sketches`.
+| Folder | Contents |
+|---|---|
+| [`packages/core`](packages/core) | simulator core |
+| [`packages/vscode-extension`](packages/vscode-extension) | extension for VS Code |
+| [`packages/web`](packages/web) | HTML file for the browser |
+| [`sketches`](sketches) | sketches and templates |
+
+</details>
 
 ## Documents by ST
 
-[UM2953 board manual](https://www.st.com/resource/en/user_manual/um2953-stm32-nucleo64-board-mb1717-stmicroelectronics.pdf) ·
-[DS13867 datasheet](https://www.st.com/resource/en/datasheet/stm32c031c6.pdf) ·
-[RM0490 reference manual](https://www.st.com/resource/en/reference_manual/rm0490-stm32c0-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
+- [UM2953 board manual](https://www.st.com/resource/en/user_manual/um2953-stm32-nucleo64-board-mb1717-stmicroelectronics.pdf)
+- [DS13867 datasheet](https://www.st.com/resource/en/datasheet/stm32c031c6.pdf)
+- [RM0490 reference manual](https://www.st.com/resource/en/reference_manual/rm0490-stm32c0-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
 
 ## License
 

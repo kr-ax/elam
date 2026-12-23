@@ -1,4 +1,4 @@
-# Bilder für README.md (seit 0.18.1): dunkles Theme, 1280 × 860.
+# Bilder für README.md (seit 0.18.1): dunkles Theme, 1280 × 860, seit 0.26.0 in doppelter Auflösung.
 # Vorher: node tools/ui-check/gen.ts D && node tools/ui-check/gen-{timing,weather,readme}.ts D …
 # Aufruf: M0_UI=D python3 tools/ui-check/readme-shots.py ../../docs/bilder
 # Englisch: ../../docs/bilder/en en (vorher gen-readme.ts … en)
@@ -15,7 +15,7 @@ SOL = ['blinkly', 'ampel', 'wassertank', 'bahnuebergang', 'wetterstation-mqtt']
 errors = []
 
 def new(page='page_dark.html', w=1280, h=860):
-    pg = B.new_page(viewport={'width': w, 'height': h})
+    pg = B.new_page(viewport={'width': w, 'height': h}, device_scale_factor=2)
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto('file://' + os.path.join(OUT, page))
     if EN: pg.evaluate('() => window.postMessage({ type: "lang", lang: "en" }, "*")'); pg.wait_for_timeout(80)
