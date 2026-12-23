@@ -19,7 +19,9 @@
  *   bei FRXTH = 0 ab 2 Bytes. Lesen von DR (8 Bit: ein Rahmen, 16 Bit: zwei Rahmen bei DS ≤ 8) holt aus der FIFO.
  *   Volle RX-FIFO: neuer Rahmen geht verloren, OVR = 1.
  * - SR: RXNE, TXE (TX-FIFO höchstens halb voll), BSY (Rahmen läuft oder TX-FIFO nicht leer), OVR, FRLVL, FTLVL.
- *   Lesen von SR hat keine Nebenwirkung (quietRead).
+ *   OVR löscht man wie in der Hardware durch Lesen von DR und danach SR (seit 0.27.0); sonst hat das Lesen von SR keine
+ *   Nebenwirkung (quietRead). OVR löst mit ERRIE (CR2 Bit 5) den Interrupt aus.
+ * - Wird SPE eingeschaltet, während Daten in der TX-FIFO warten, beginnt der erste Rahmen sofort (seit 0.27.0).
  * - Takt: wie die übrigen Modelle; bei ausgeschaltetem RCC-Takt Lesen 0, Schreiben ignoriert.
  *
  * Taktphase: Bit k belegt [s + k·P, s + (k+1)·P), P = 2^(BR+1). CPHA = 0: Datenbit gilt ab Bitbeginn, erste
@@ -78,7 +80,7 @@ export function attachStm32c031Spi(bus: Bus, gpio: Stm32C031GpioModel, opt: SpiO
   let cr1 = 0, cr2 = 0x0700, crcpr = 7, i2scfgr = 0, i2spr = 2;
   let tx: number[] = [];                 // Rahmen in der TX-FIFO
   let rx: number[] = [];                 // Rahmen in der RX-FIFO
-  let ovr = false;
+  let ovr = false, ovrArm = false;       // ovrArm: DR wurde nach dem Überlauf gelesen, das nächste Lesen von SR löscht OVR
   // laufender Rahmen
   let cur: { s: number; bits: number; data: number; P: number; miso: number; sampled: number } | null = null;
   let log: SpiFrame[] = [];
@@ -148,7 +150,7 @@ export function attachStm32c031Spi(bus: Bus, gpio: Stm32C031GpioModel, opt: SpiO
 
   let idlePending = false;   // nach einem Registerzugriff einmal voll rechnen (Ruhepegel SCK/MOSI melden)
   let lastIrq = false;
-  const irqLine = (): boolean => ((cr2 & 0x40) !== 0 && rxne()) || ((cr2 & 0x80) !== 0 && txe());
+  const irqLine = (): boolean => ((cr2 & 0x40) !== 0 && rxne()) || ((cr2 & 0x80) !== 0 && txe()) || ((cr2 & 0x20) !== 0 && ovr);
   const updateIrq = (): void => {
     const want = irqLine();
     if (want && !lastIrq) opt.raise(cfg.irq);
@@ -205,7 +207,7 @@ export function attachStm32c031Spi(bus: Bus, gpio: Stm32C031GpioModel, opt: SpiO
   };
 
   const dev: Device = {
-    quietRead(offset: number) { return (offset & ~3) === REG.SR || (offset & ~3) === REG.CR1 || (offset & ~3) === REG.CR2; },
+    quietRead(offset: number) { return ((offset & ~3) === REG.SR && !ovrArm) || (offset & ~3) === REG.CR1 || (offset & ~3) === REG.CR2; },
     read(offset: number, size: AccessSize) {
       if (!clockOn()) return 0;
       sync();
@@ -217,10 +219,12 @@ export function attachStm32c031Spi(bus: Bus, gpio: Stm32C031GpioModel, opt: SpiO
         case REG.SR: {
           const frlvl = Math.min(3, bytesOf(rx.length)), ftlvl = Math.min(3, bytesOf(tx.length));
           w = (rxne() ? 1 : 0) | (txe() ? 2 : 0) | (ovr ? 0x40 : 0) | (bsy() ? 0x80 : 0) | (frlvl << 9) | (ftlvl << 11);
+          if (ovrArm) { ovr = ovrArm = false; updateIrq(); }
           break;
         }
         case REG.DR: {
           let v = 0;
+          if (ovr) ovrArm = true;
           if (size === 2 && ds() <= 8) { const a = rx.shift() ?? 0, b = rx.shift() ?? 0; v = a | (b << 8); }
           else v = rx.shift() ?? 0;
           updateIrq();
@@ -241,7 +245,7 @@ export function attachStm32c031Spi(bus: Bus, gpio: Stm32C031GpioModel, opt: SpiO
       const m = ((size === 4 ? 0xffff_ffff : (1 << (size * 8)) - 1) << sh) >>> 0;
       const merge = (old: number): number => ((old & ~m) | ((value << sh) & m)) >>> 0;
       switch (reg) {
-        case REG.CR1: cr1 = merge(cr1) & 0xffff; if (!(cr1 & 0x40)) { /* SPE aus: laufender Rahmen läuft noch zu Ende (vereinfacht) */ } break;
+        case REG.CR1: cr1 = merge(cr1) & 0xffff; startNext(now()); break;   // SPE aus: laufender Rahmen läuft noch zu Ende (vereinfacht)
         case REG.CR2: cr2 = merge(cr2) & 0x7fff; if (((cr2 >>> 8) & 0xf) < 3) cr2 = (cr2 & ~0x0f00) | 0x0700; break;
         case REG.DR: {
           const v = value & (size === 1 ? 0xff : 0xffff);
@@ -250,7 +254,6 @@ export function attachStm32c031Spi(bus: Bus, gpio: Stm32C031GpioModel, opt: SpiO
           startNext(now());
           break;
         }
-        case REG.SR: if (!(value & 0x40)) { /* OVR löscht man durch Lesen von DR und SR – vereinfacht: Schreiben ohne Wirkung */ } break;
         case REG.CRCPR: crcpr = merge(crcpr) & 0xffff; break;
         case REG.I2SCFGR: i2scfgr = merge(i2scfgr); break;
         case REG.I2SPR: i2spr = merge(i2spr); break;
@@ -287,7 +290,7 @@ export function attachStm32c031Spi(bus: Bus, gpio: Stm32C031GpioModel, opt: SpiO
     get irqLine() { return clockOn() && irqLine(); },
     bitCycles: () => P(),
     cpol, cpha, lsbFirst: lsb,
-    reset() { cr1 = 0; cr2 = 0x0700; tx = []; rx = []; ovr = false; cur = null; log = []; total = 0; lastIrq = false; },
+    reset() { cr1 = 0; cr2 = 0x0700; tx = []; rx = []; ovr = ovrArm = false; cur = null; log = []; total = 0; lastIrq = false; },
   };
   return model;
 }

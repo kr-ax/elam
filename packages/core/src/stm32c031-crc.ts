@@ -72,8 +72,8 @@ export function attachStm32c031Crc(bus: Bus): Stm32C031CrcModel {
       const reg = offset & ~3;
       let word = 0;
       if (reg === 0x00) word = output();
-      else if (reg === 0x04) word = idr & 0xff;
-      else if (reg === 0x08) word = cr & 0xe9;
+      else if (reg === 0x04) word = idr;
+      else if (reg === 0x08) word = cr;
       else if (reg === 0x10) word = init;
       else if (reg === 0x14) word = pol;
       const v = word >>> ((offset & 3) * 8);
@@ -84,9 +84,10 @@ export function attachStm32c031Crc(bus: Bus): Stm32C031CrcModel {
       if (reg === 0x00) {
         feed(size === 4 ? value >>> 0 : value & ((1 << (size * 8)) - 1), size);
       } else if (reg === 0x04) {
-        idr = value & 0xff;
+        const sh = (offset & 3) * 8, m = ((size === 4 ? 0xffff_ffff : (1 << (size * 8)) - 1) << sh) >>> 0;
+        idr = ((idr & ~m) | ((value << sh) & m)) >>> 0;   // RM0490 15.4.2: 32 Bit freier Speicher
       } else if (reg === 0x08) {
-        cr = value & 0xe9 & ~1;
+        cr = value & 0xf8;         // POLYSIZE (Bits 4:3), REV_IN, REV_OUT; bis 0.26.0 fehlte Bit 4 (CRC-8 und CRC-7 gingen nicht)
         if (value & 1) crc = init; // RESET lädt INIT
       } else if (reg === 0x10) {
         init = value >>> 0;
