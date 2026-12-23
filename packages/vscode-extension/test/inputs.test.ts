@@ -370,3 +370,19 @@ test('Echte ELF main_prellen.cpp (STUFE 3 korrigiert, CHANGE + 30 ms HIGH vor de
     assert.equal(sim.snapshot().state, 'running', sim.snapshot().message);
   }
 });
+
+test('Tempo „max“ und Einzelschritt bei schlafender CPU ohne SysTick: Zeit bleibt endlich, der Taster wirkt weiter (seit 0.28.0)', () => {
+  const sim = new Simulator();
+  sim.load(new Uint8Array(readFileSync(extiElf)));
+  sim.setSpeed(Infinity); sim.start();
+  let now = Date.now(); const lauf = (n: number): void => { for (let i = 0; i < n; i++) { now += 16; sim.tick(now, 5); } };
+  lauf(3);
+  const t1 = sim.snapshot().simSeconds; assert.ok(Number.isFinite(t1) && t1 > 0.01, `${t1} s`);
+  sim.setInputs({ PA7: true }); lauf(3); assert.equal(pa(sim, 11), true, 'steigende Flanke PA7');
+  sim.setInputs({ PA7: false }); lauf(2); sim.setInputs({ PA7: true }); lauf(2); assert.equal(pa(sim, 11), false, 'zweite steigende Flanke');
+  const t2 = sim.snapshot().simSeconds; assert.ok(Number.isFinite(t2) && t2 > t1);
+  sim.pause(); sim.setDebug(true);
+  for (let i = 0; i < 5; i++) sim.stepInstruction();
+  const t3 = sim.snapshot().simSeconds; assert.ok(t3 > t2 && t3 < t2 + 0.01, `Einzelschritte: ${t2} → ${t3} s`);
+  assert.match(sim.snapshot().message, /CPU schläft/);
+});

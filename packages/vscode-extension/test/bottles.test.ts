@@ -221,7 +221,7 @@ test('Echte ELF: zweiter START → Warnleuchte aus, Zähler 0, neue Sollmenge (9
   r.runTo(6);
   assert.equal(r.digit(), 9);
   assert.equal((r.sim.snapshot().scene as BottlesView).box, 9);
-  assert.match(r.text(), /Sollmenge 9 \| Flaschen \d \| periodeUs 833[34] \| n = 360 1\/min/);
+  assert.match(r.text(), /Sollmenge 9 \| Flaschen \d \| periodeUs (8333 \| n = 360|8334 \| n = 359) 1\/min/);   // ganzzahlig: 60 s / (20 · periodeUs)
 });
 
 test('Echte ELF foerderband-zaehler-vorlage.elf (Schülervorlage, Pins eingesetzt): lädt und läuft, Motor bleibt aus', () => {

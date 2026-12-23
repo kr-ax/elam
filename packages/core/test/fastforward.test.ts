@@ -123,3 +123,19 @@ test('Schleifenerkennung: Pegelwechsel von außen mitten in einer Runde verhinde
   while (!(cpu.pc === F_ADDR && cpu.r[0] === 1)) cpu.run(1);   // eine Runde weiter bis zum Prüfpunkt
   assert.ok(cpu.cycles - c0 < 100, `trotz Pegelwechsel übersprungen: ${cpu.cycles - c0} Zyklen`);
 });
+
+test('Schlafende CPU (WFI) ohne jedes Ereignis: Die Zeit läuft in festen Schritten weiter und springt nicht auf unendlich; mit Obergrenze genau bis dorthin (seit 0.28.0)', () => {
+  const bus = createStm32c031Bus(), cpu = new CortexM0Plus(bus);
+  // SP, Reset → 0x08000100, IRQ 7 (EXTI4_15) → 0x08000120; main: wfi; b main · Handler: adds r4, #1; bx lr
+  const half = (a: number, h: number[]): void => bus.load(a, h.flatMap((x) => [x & 255, x >> 8]));
+  half(0x0800_0000, [0x3000, 0x2000, 0x0101, 0x0800]); half(0x0800_0000 + 4 * (16 + 7), [0x0121, 0x0800]);
+  half(0x0800_0100, [0xbf30, 0xe7fd]); half(0x0800_0120, [0x3401, 0x4770]);
+  const system = attachCortexM0PlusSystem(bus, cpu); cpu.fastForward = true; cpu.reset();
+  cpu.step(); assert.equal(cpu.sleeping, true);
+  const c0 = cpu.cycles; cpu.step(); assert.equal(cpu.cycles - c0, 48_000, '1 ms je Schritt');
+  cpu.run(100); assert.ok(Number.isFinite(cpu.cycles) && cpu.cycles < 6_000_000);
+  cpu.fastForwardCeiling = cpu.cycles + 1_000_000; cpu.step(); assert.equal(cpu.cycles, cpu.fastForwardCeiling, 'mit Obergrenze in einem Sprung');
+  cpu.fastForwardCeiling = Infinity;
+  bus.write32(0xe000_e100, 1 << 7); system.raise(7); cpu.run(4);
+  assert.equal(cpu.r[4], 1, 'Ein Interrupt weckt die CPU weiterhin'); cpu.run(3); assert.equal(cpu.sleeping, true);
+});

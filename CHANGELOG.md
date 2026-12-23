@@ -2,6 +2,22 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.28.0 – 2026-12-23
+
+- **Programm abgestürzt:** Bei einem HardFault wird die Plakette in der Kopfleiste rot, und ein Kärtchen nennt die Funktion, den Grund und
+  eine häufige Ursache, z. B. „`eintragen()` greift auf 0x200060B4 zu. Dort ist kein Speicher. Oft ist ein Array-Index zu groß.“ Ein Knopf
+  springt zum Befehl im Prozessor. Auch ein Programm für ein anderes Board und Teile des Controllers, die ELAM nicht nachbildet, erkennt es.
+- **`Serial` dauert so lange wie auf der Platine:** 960 Zeichen je Sekunde bei 9600 Baud. Ist der Sendepuffer voll (64 Zeichen), wartet
+  `Serial.print()`. Programme, die in jeder Runde etwas ausgeben, laufen deshalb jetzt in Echtzeit (vorher zum Teil mit einem Zehntel).
+- **UART nach dem Referenzhandbuch:** Sendepuffer, FIFO und ihre Flags, Überlauf beim Empfang (ORE), Dauer aus Baudrate, Daten- und Stoppbits.
+- **Wetterstation, Fehler behoben:** Die Musterlösung gibt jeden AT-Befehl zuerst auf der Konsole aus und sendet ihn dann ans Modul.
+  In der alten Reihenfolge konnte die Antwort verloren gehen („keine Antwort“), wenn die Konsole auf ihren vollen Puffer wartete.
+- **Prozessor:** Namen von C++-Funktionen sind lesbar, z. B. `HardwareSerial::write(unsigned char)`.
+- **Tempo „max“ und Einzelschritt, Fehler behoben:** Schläft die CPU (`wfi`) und läuft kein Timer, sprang die simulierte Zeit auf unendlich.
+  Betroffen waren nur Programme ohne Arduino-Framework.
+- **Handbücher:** neuer Teil „Wenn dein Programm abstürzt“ in Kapitel 3.2, Tipps zur Konsole (2.9, B.3) und zur Wetterstation (4.18, D.18).
+- **Tests:** über 20 neue, darunter ein unabhängiges Zeitmodell für die serielle Übertragung und 14 typische Programmierfehler.
+
 ## 0.27.0 – 2026-12-23
 
 Die Erweiterung für VS Code und die HTML-Datei haben ab jetzt dieselbe Versionsnummer. Diese Version behebt Fehler aus einem ausführlichen Test.

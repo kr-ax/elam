@@ -7,8 +7,9 @@ import { Simulator } from '../../src/simulator.ts';
 
 const OUT = process.argv[2] ?? join(tmpdir(), 'm0-ui');
 mkdirSync(OUT, { recursive: true });
+const ELF = new Uint8Array(readFileSync(new URL('../../test/fixtures/absturz.elf', import.meta.url)));
 const sim = new Simulator();
-sim.load(new Uint8Array(readFileSync(new URL('../../test/fixtures/absturz.elf', import.meta.url))));
+sim.load(ELF);
 const ready = sim.snapshot(), functions = sim.functions();
 let now = Date.now() + 1;
 const lauf = (ms: number): void => { for (let i = 0; i < ms; i++) { now++; sim.tick(now, 5000); } };
@@ -20,6 +21,13 @@ for (const z of '123456789abcde') {
   const s = sim.snapshot(); lauf(40);
   faelle[z] = JSON.parse(JSON.stringify({ snapshot: s, spaeter: sim.snapshot(), listing: sim.listing(s.crash!.func) }));
   sim.reset();
+}
+{ // F: dasselbe Programm, aber mit dem Stack eines STM32F411 (Ende des RAM bei 0x20020000), wie für ein anderes Board gebaut
+  const v = new DataView(ELF.buffer), fremd = new Simulator();
+  for (let i = 0; i + 4 <= ELF.length; i += 4) if (v.getUint32(i, true) === 0x2000_3000) v.setUint32(i, 0x2002_0000, true);
+  fremd.load(ELF); fremd.start(); now++; fremd.tick(now, 5000); now++; fremd.tick(now, 5000);
+  const s = JSON.parse(JSON.stringify(fremd.snapshot()));
+  faelle.F = { snapshot: s, spaeter: s, listing: fremd.listing(s.crash.func) };
 }
 writeFileSync(join(OUT, 'absturz.json'), JSON.stringify({ ready, running, functions, faelle }));
 console.log('ok', Object.keys(faelle).length, 'Fehler');

@@ -26,6 +26,7 @@ export type CrashCause =
   | 'callback'   // Funktionszeiger ohne Wert
   | 'pointer'    // Zeiger ohne Wert
   | 'cast'       // Zeiger in einen anderen Datentyp umgewandelt
+  | 'board'      // Programm für einen anderen Controller gebaut
   | 'elam';      // auf der Platine kein Fehler
 
 export interface CrashInfo {
@@ -51,6 +52,7 @@ const MISSING: ReadonlyArray<readonly [number, number, string]> = [
   [0x4000_2800, 0x4000_2bff, 'RTC'], [0x4000_2c00, 0x4000_2fff, 'WWDG'], [0x4000_3000, 0x4000_33ff, 'IWDG'], [0x4000_7000, 0x4000_73ff, 'PWR'],
   [0x4001_5800, 0x4001_5bff, 'DBG'], [0x4002_0000, 0x4002_03ff, 'DMA1'], [0x4002_0800, 0x4002_0bff, 'DMAMUX'],
   [0xe000_1000, 0xe000_1fff, 'DWT'], [0xe000_2000, 0xe000_2fff, 'BPU'], [0xe000_ed00, 0xe000_ed8f, 'SCB'], [0xe000_ed90, 0xe000_edef, 'MPU'],
+  [0x1fff_0000, 0x1fff_17ff, 'System memory'], [0x1fff_7000, 0x1fff_73ff, 'OTP'], [0x1fff_7800, 0x1fff_787f, 'Option bytes'],
 ];
 
 /** Freie C++-Funktionen des STM32duino-Kerns und der Servo-Bibliothek; alle anderen gelten als selbst geschrieben */
@@ -63,6 +65,8 @@ const name = (f: ElfFunction): string => functionName(f.rawName);
 const isOwn = (f: ElfFunction): boolean => /^(setup|loop)$/.test(f.rawName) || (/^_Z[LZ]?\d/.test(f.rawName) && !CORE_FUNCTIONS.has(name(f)));
 
 const opcodeAt = (bus: Bus, pc: number): number => bus.peek8(pc) | (bus.peek8(pc + 1) << 8);
+/** Anfangswert des Stackzeigers aus der Vektortabelle: Der Linker setzt ihn auf das Ende des RAM, daran erkennt man den Controller */
+const initialSp = (bus: Bus): number => (opcodeAt(bus, STM32C031.FLASH_BASE) | (opcodeAt(bus, STM32C031.FLASH_BASE + 2) << 16)) >>> 0;
 /** Zugriffsbreite des Lade- oder Speicherbefehls: 2 bei STRH, LDRH, LDRSH, sonst 4 */
 const accessWidth = (op: number): number => ((op & 0xf000) === 0x8000 || [0x5200, 0x5a00, 0x5e00].includes(op & 0xfe00) ? 2 : 4);
 /** Rückkehr aus einer Funktion (POP {…, PC} oder BX LR)? Sonst ein Aufruf über einen Zeiger */
@@ -93,20 +97,24 @@ export function describeCrash(fault: CpuFault, cpu: CortexM0Plus, bus: Bus, symb
   const chain = !here ? [] : own > 0 ? [name(funcs[own]!), ...(own > 1 ? ['…'] : []), name(here)] : [name(here)];
 
   const base = { chain, address: address >>> 0, width: 0, part: '', pc: pc >>> 0, func: here ? here.address : null, cycle: cpu.cycles };
-  const missing = kind === 'unmapped' ? MISSING.find(([a, b]) => address >= a && address <= b) : undefined;
-  if (missing) return { ...base, kind: 'missing', cause: 'elam', part: missing[2] };
+  // Angesprungen wird von diesen Bereichen nur der Bootloader im System memory
+  const missing = kind === 'unmapped' || (kind === 'jump' && address >>> 16 === 0x1fff) ? MISSING.find(([a, b]) => address >= a && address <= b) : undefined;
+  if (missing) return { ...base, kind: 'missing', cause: initialSp(bus) === RAM_END ? 'elam' : 'board', part: missing[2] };
+  // Der Stack beginnt außerhalb des RAM: Schon der erste Zugriff darauf geht schief
+  const foreign = initialSp(bus) > RAM_END || initialSp(bus) <= RAM;
 
   // Stack voll: SP liegt in den globalen Variablen oder unter dem RAM (nur Haupt-Stack: Ein RTOS legt eigene Stacks zwischen die Variablen)
   const floor = marks._end ?? marks._ebss ?? RAM;
   const belowRam = kind === 'unmapped' && address < RAM && address >= RAM - STM32C031.RAM_SIZE && sp < RAM + 0x400;
-  if (kind === 'stacking' || belowRam || ((cpu.control & 2) === 0 && (sp < floor || (deepestSp !== null && deepestSp < floor)))) {
+  if (!foreign && (kind === 'stacking' || belowRam || ((cpu.control & 2) === 0 && (sp < floor || (deepestSp !== null && deepestSp < floor))))) {
     return { ...base, kind: 'stack', cause: Math.max(0, ...count.values()) >= 4 ? 'recursion' : 'local' };
   }
   switch (kind) {
-    case 'jump': return { ...base, kind: 'jump', cause: isReturn(opcodeAt(bus, pc)) ? 'smash' : 'callback' };
-    case 'unaligned': return { ...base, kind: 'align', cause: 'cast', width: accessWidth(opcodeAt(bus, pc)) };
-    // UDF: Der Compiler setzt diesen Befehl hinter einen Zugriff, dessen Zeiger sicher 0 ist
-    case 'undefined': return { ...base, kind: 'opcode', cause: (fault.opcode & 0xff00) === 0xde00 ? 'pointer' : 'smash' };
-    default: return { ...base, kind: 'memory', cause: address >= RAM - 0x10_0000 && address < RAM + 0x10_0000 ? 'index' : 'pointer' };
+    case 'jump': return { ...base, kind: 'jump', cause: foreign ? 'board' : isReturn(opcodeAt(bus, pc)) ? 'smash' : 'callback' };
+    case 'unaligned': return { ...base, kind: 'align', cause: foreign ? 'board' : 'cast', width: accessWidth(opcodeAt(bus, pc)) };
+    // UDF: Der Compiler setzt diesen Befehl hinter einen Zugriff, dessen Zeiger sicher 0 ist. Andere stehen nur in Programmen
+    // für größere Kerne (Cortex-M3, M4 …)
+    case 'undefined': return { ...base, kind: 'opcode', cause: (fault.opcode & 0xff00) === 0xde00 && !foreign ? 'pointer' : 'board' };
+    default: return { ...base, kind: 'memory', cause: foreign ? 'board' : address >= RAM - 0x10_0000 && address < RAM + 0x10_0000 ? 'index' : 'pointer' };
   }
 }

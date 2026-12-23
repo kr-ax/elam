@@ -216,7 +216,8 @@ export class CortexM0Plus {
         let skip = 1;
         if (this.fastForward) {
           const room = Math.min(this.cyclesToNextEvent() - 1, this.fastForwardCeiling - this.cycles);
-          if (room > 1) skip = Math.floor(room);
+          // Kein Ereignis in Sicht und keine Obergrenze (Tempo „max“, Einzelschritt): in festen Schritten weiter, bis 0.27.0 sprang die Zeit auf unendlich
+          if (room > 1) skip = room === Infinity ? CortexM0Plus.IDLE_SKIP : Math.floor(room);
         }
         this.cycles += skip;
         return skip;
@@ -275,6 +276,8 @@ export class CortexM0Plus {
   private ckVisits = 0;
   private static readonly CK_MAX_VISITS = 8;
   private static readonly CK_MAX_STEPS = 512;
+  /** Schrittweite einer schlafenden CPU, wenn kein Ereignis ansteht: 1 ms bei 48 MHz (seit 0.28.0) */
+  private static readonly IDLE_SKIP = 48_000;
   private ckCycles = 0;
   private ckActivity = 0;
   private ckFlags = 0;

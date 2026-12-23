@@ -255,7 +255,7 @@ export function attachStm32c031Usart(
   /** Alle Ereignisse bis jetzt, in zeitlicher Reihenfolge */
   function advance(): void {
     const n = now();
-    while (due() <= n) {
+    while (due() <= n && due() !== Infinity) {
       if (shiftEnd <= feedEnd) {
         const at = shiftEnd;
         shifting = false; shiftEnd = Infinity;

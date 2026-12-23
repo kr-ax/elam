@@ -1,9 +1,11 @@
-# Bilder für Abschnitt 2.10 (ELAM im Browser) aus der fertigen HTML-Datei: hell, 1150 px breit, doppelte Auflösung, orange Nummern wie hb-shots.py.
-#   web-bilder.py elam-<Version>.html ZIELORDNER [en]   →  web_start.png, web_ampel.png   (danach bilder.py ORDNER hb0xx ZIELORDNER)
+# Bilder für Abschnitt 2.10 (ELAM im Browser) und 3.2 (Programm abgestürzt) aus der fertigen HTML-Datei: hell, 1150 px breit, doppelte Auflösung,
+# orange Nummern wie hb-shots.py.
+#   web-bilder.py elam-<Version>.html ZIELORDNER [en]   →  web_start.png, web_ampel.png, web_absturz.png   (danach bilder.py ORDNER hb0xx ZIELORDNER)
 import os, re, sys
 from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw, ImageFont
 HTML, DST, EN = os.path.abspath(sys.argv[1]), sys.argv[2], sys.argv[3:] == ['en']
+ABSTURZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'test', 'fixtures', 'absturz.elf')   # stürzt nach 2 s in eintragen() ab
 os.makedirs(DST, exist_ok=True)
 OR, F = (232, 98, 20), ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 26)
 
@@ -33,4 +35,12 @@ with sync_playwright() as p:
     while float(re.sub(r'[^0-9.,]', '', g.inner_text('#st-time') or '0').replace(',', '.') or 0) < 4.6: g.wait_for_timeout(50)
     e = g.locator('#stage').bounding_box()
     shot(g, 'web_ampel', [('#scenario', 1, 'b'), ('#more-btn', 2, 'b'), ('#start', 3, 'b')], min(700, e['y'] + e['height'] + 70))
+    # Programm abgestürzt: rechter Teil der Kopfleiste mit dem Kärtchen (seit 0.28.0)
+    g.select_option('#scenario', 'blinkly'); g.click('#more-btn')
+    with g.expect_file_chooser() as fc: g.click('#load')
+    fc.value.set_files(ABSTURZ); g.wait_for_timeout(500); g.click('#start'); g.wait_for_selector('#crash:not([hidden])', timeout=20000)
+    g.mouse.move(1, 1); g.evaluate('document.activeElement.blur()'); g.wait_for_timeout(300)
+    c, q = g.locator('#crash').bounding_box(), g.locator('#focus-btn').bounding_box()
+    f = os.path.join(DST, 'web_absturz.png'); x = c['x'] - 90
+    g.screenshot(path=f, clip={'x': x, 'y': 0, 'width': q['x'] + q['width'] + 12 - x, 'height': c['y'] + c['height'] + 70}); print(f, Image.open(f).size)
     b.close()

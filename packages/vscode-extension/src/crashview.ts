@@ -49,6 +49,7 @@ export const CRASH_JS = String.raw`
       case 'callback': return TR('Oft hat ein Funktionszeiger noch keinen Wert.');
       case 'pointer': return TR('Oft hat ein Zeiger noch keinen Wert.');
       case 'cast': return TR('Oft wurde ein Zeiger in einen anderen Datentyp umgewandelt.');
+      case 'board': return TR('Oft ist das Programm für ein anderes Board gebaut.');
       case 'elam': return TR('Auf der Platine läuft das Programm weiter.');
       default: return TR('Oft ist ein Array-Index zu groß.');
     }

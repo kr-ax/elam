@@ -27,6 +27,7 @@ const IGNORE: Record<string, string[]> = { 'extension.ts': ['Documents'],
   'webview.ts': ['Auf Deutsch umschalten', 'Switch to English', 'Deutsch', 'English', 'warn bold small', 'm bold small', 'm small pend'],   // Sprachknopf (immer in der anderen Sprache), CSS-Klassen
   '../../web/src/host.ts': ['Files'],   // Kennung im Browser
   'chipview.ts': ['die', 'Cortex-M0+ · LQFP48'],
+  'crash.ts': ['System memory', 'Option bytes'],   // Namen aus dem Referenzhandbuch, in beiden Sprachen gleich
   'timerview.ts': ['resume() / pause()'],
   'aufbau-art.ts': ['{0} Pin {1}{2}'],
   'aufbau-info.ts': ['(nicht gespeichert)/{0}{1}.elam', '// ---------- Pins (von ELAM aus der Aufbau-Datei) ----------'],   // Markierung im Sketch, in beiden Sprachen erkannt

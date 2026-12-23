@@ -13,21 +13,22 @@ def check(c, m):
     if not c: fails.append(m)
 
 def adr(z): return '0x%08X' % D['faelle'][z]['snapshot']['crash']['address']
-INDEX, STACK, ZEIGER = ('Oft ist ein Array-Index zu groß.', 'Often an array index is too large.'), ('Der Stack ist voll.', 'The stack is full.'), ('Oft hat ein Zeiger noch keinen Wert.', 'Often a pointer has no value yet.')
+INDEX, STACK, ZEIGER = ('Oft ist ein Array-Index zu groß.', 'Often, an array index is too large.'), ('Der Stack ist voll.', 'The stack is full.'), ('Oft hat ein Zeiger noch keinen Wert.', 'Often, a pointer has no value yet.')
 speicher = lambda z: (f'greift auf {adr(z)} zu. Dort ist kein Speicher.', f'accesses {adr(z)}. There is no memory there.')
 sprung = lambda z: (f'springt zu {adr(z)}. Dort ist kein Programm.', f'jumps to {adr(z)}. There is no program there.')
 teilbar = lambda z, n: (f'greift auf {adr(z)} zu. Für {n} Bytes muss die Adresse durch {n} teilbar sein.', f'accesses {adr(z)}. For {n} bytes, the address must be divisible by {n}.')
-REKURSION, RUECKRUF = ('Oft ruft sich eine Funktion endlos selbst auf.', 'Often a function keeps calling itself forever.'), ('Oft hat ein Funktionszeiger noch keinen Wert.', 'Often a function pointer has no value yet.')
-TYP = ('Oft wurde ein Zeiger in einen anderen Datentyp umgewandelt.', 'Often a pointer was cast to another data type.')
+REKURSION, RUECKRUF = ('Oft ruft sich eine Funktion endlos selbst auf.', 'Often, a function keeps calling itself forever.'), ('Oft hat ein Funktionszeiger noch keinen Wert.', 'Often, a function pointer has no value yet.')
+TYP = ('Oft wurde ein Zeiger in einen anderen Datentyp umgewandelt.', 'Often, a pointer was cast to another data type.')
 SOLL = {   # Zeichen: (Anfang, Satz, Ursache)
     '1': ('eintragen() ', speicher('1'), INDEX), '2': ('fakultaet(): ', STACK, REKURSION), '3': ('ungerade(): ', STACK, REKURSION),
-    '4': ('grossesFeld(): ', STACK, ('Oft ist ein Array in einer Funktion zu groß.', 'Often an array inside a function is too large.')),
+    '4': ('grossesFeld(): ', STACK, ('Oft ist ein Array in einer Funktion zu groß.', 'Often, an array inside a function is too large.')),
     '5': ('lies() ', teilbar('5', 4), TYP), '6': ('liesKurz() ', teilbar('6', 2), TYP),
-    '7': ('messreihe() ', sprung('7'), ('Oft hat ein zu großer Array-Index den Stack überschrieben.', 'Often an array index that is too large has overwritten the stack.')),
+    '7': ('messreihe() ', sprung('7'), ('Oft hat ein zu großer Array-Index den Stack überschrieben.', 'Often, an array index that is too large has overwritten the stack.')),
     '8': ('loop() ', sprung('8'), RUECKRUF), '9': ('kopieren() → memcpy() ', speicher('9'), ZEIGER), 'a': ('anhaengen() → … → String::concat() ', speicher('a'), ZEIGER),
     'b': ('ohneZiel() ', ('führt einen ungültigen Befehl aus.', 'executes an invalid instruction.'), ZEIGER),
     'c': ('wachhund() ', ('benutzt IWDG. Diesen Teil des Controllers bildet ELAM nicht nach.', 'uses IWDG. ELAM does not simulate this part of the controller.'), ('Auf der Platine läuft das Programm weiter.', 'On the board, the program keeps running.')),
-    'd': ('imRam() ', sprung('d'), RUECKRUF), 'e': ('eintragen() ', speicher('e'), INDEX),
+    'd': ('imRam() ', sprung('d'), RUECKRUF),
+    'F': ('__libc_init_array() ', speicher('F'), ('Oft ist das Programm für ein anderes Board gebaut.', 'Often, the program was built for another board.')), 'e': ('eintragen() ', speicher('e'), INDEX),
 }
 
 with sync_playwright() as p:

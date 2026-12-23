@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { CortexM0Plus, createStm32c031Bus, type CpuFault } from '@m0plus/core';
+import { describeCrash } from '../src/crash.ts';
 import { Simulator } from '../src/simulator.ts';
 
 const ELF = new Uint8Array(readFileSync(new URL('./fixtures/absturz.elf', import.meta.url)));
@@ -78,4 +80,50 @@ test('Ausgaben vor dem Absturz: Was noch im Sendepuffer steht, kommt nicht mehr 
   const text = (z: string): string => { const s = start(); assert.equal(s.waehle(z)!.kind, 'memory'); return String.fromCharCode(...(s.sim.snapshot().console?.items ?? []).map((x) => x[2])); };
   assert.equal(text('f'), 'vo', 'ein Zeichen im Schieberegister, eins im Datenregister – mehr holt der Interrupt nicht mehr nach');
   assert.equal(text('g'), 'vor dem Absturz\r\n');
+});
+
+/** Programm wie für einen anderen Controller gebaut: Der Linker legt den Stack an das Ende von dessen RAM */
+function andererController(ramEnde: number): typeof ELF {
+  const elf = ELF.slice(), v = new DataView(elf.buffer); let n = 0;
+  for (let i = 0; i + 4 <= elf.length; i += 4) if (v.getUint32(i, true) === 0x2000_3000) { v.setUint32(i, ramEnde, true); n++; }
+  assert.ok(n >= 2, 'Vektortabelle und Reset_Handler');
+  return elf;
+}
+
+test('Programm für ein anderes Board: Das Kärtchen sagt das und nicht „Der Stack ist voll“', () => {
+  for (const ende of [0x2002_0000 /* F411 */, 0x2000_9000 /* G071 */, 0x2000_5000 /* F103 */]) {
+    const s = start(andererController(ende)); s.lauf(5); const c = s.sim.snapshot().crash!;
+    assert.deepEqual([c.kind, c.cause, c.chain, s.sim.getState()], ['memory', 'board', ['__libc_init_array'], 'halted']);   // erster PUSH nach dem Reset
+    assert.ok(c.address > 0x2000_3000 && c.address < ende, c.address.toString(16));
+  }
+  // Weniger RAM (z. B. G031): Es läuft los, bis es einen Teil benutzt, den ELAM nicht nachbildet
+  const s = start(andererController(0x2000_2000)), c = s.waehle('c')!;
+  assert.deepEqual([c.kind, c.cause, c.part], ['missing', 'board', 'IWDG']);
+  // Übrige Arten; Befehle eines größeren Kerns gibt es in Programmen für den Cortex-M0+ nicht
+  const ursache = (sp: number, kind: CpuFault['kind'], opcode = 0): string => {
+    const bus = createStm32c031Bus(), cpu = new CortexM0Plus(bus);
+    bus.load(0x0800_0000, [sp & 255, (sp >> 8) & 255, (sp >> 16) & 255, sp >>> 24, 0x01, 0x01, 0x00, 0x08]); cpu.reset();
+    const c = describeCrash({ kind, address: 0x2000_3001, pc: 0x0800_0100, opcode, jumpFrom: 0x0800_0100, jumpTo: 0x2000_3000 }, cpu, bus, { functions: [], dataRanges: [] }, null);
+    return c.kind + '/' + c.cause;
+  };
+  assert.deepEqual((['unmapped', 'unaligned', 'jump', 'undefined', 'stacking'] as const).map((k) => ursache(0x2002_0000, k, 0xde00)), ['memory/board', 'align/board', 'jump/board', 'opcode/board', 'memory/board']);
+  assert.deepEqual((['unmapped', 'unaligned', 'jump', 'undefined', 'stacking'] as const).map((k) => ursache(0x2000_3000, k, 0xde00)), ['memory/index', 'align/cast', 'jump/callback', 'opcode/pointer', 'stack/local']);
+  assert.equal(ursache(0x2000_3000, 'undefined', 0xb100 /* CBZ, ab Cortex-M3 */), 'opcode/board');
+});
+
+test('Teile des Controllers, die ELAM nicht nachbildet (RM0490 Tabelle 3, PM0223): mit Namen statt „kein Speicher“; Lücken daneben bleiben Fehler', () => {
+  const bus = createStm32c031Bus(), cpu = new CortexM0Plus(bus);
+  bus.load(0x0800_0000, [0x00, 0x2f, 0x00, 0x20, 0x01, 0x01, 0x00, 0x08]); cpu.reset();   // SP = 0x20002F00
+  const art = (kind: CpuFault['kind'], address: number): string => {
+    const c = describeCrash({ kind, address, pc: 0x0800_0100, opcode: 0, jumpFrom: 0, jumpTo: 0 }, cpu, bus, { functions: [], dataRanges: [] }, null);
+    return c.kind === 'missing' ? c.part : c.kind;
+  };
+  for (const [a, b, teil] of [
+    [0x4000_2800, 0x4000_2bff, 'RTC'], [0x4000_2c00, 0x4000_2fff, 'WWDG'], [0x4000_3000, 0x4000_33ff, 'IWDG'], [0x4000_7000, 0x4000_73ff, 'PWR'],
+    [0x4001_5800, 0x4001_5bff, 'DBG'], [0x4002_0000, 0x4002_03ff, 'DMA1'], [0x4002_0800, 0x4002_0bff, 'DMAMUX'], [0xe000_1000, 0xe000_1fff, 'DWT'],
+    [0xe000_ed0c, 0xe000_ed10, 'SCB'], [0x1fff_0000, 0x1fff_17ff, 'System memory'], [0x1fff_7000, 0x1fff_73ff, 'OTP'], [0x1fff_7800, 0x1fff_787f, 'Option bytes'],
+  ] as Array<[number, number, string]>) assert.deepEqual([art('unmapped', a), art('unmapped', b)], [teil, teil]);
+  for (const a of [0x1ffe_ffff, 0x1fff_1800, 0x1fff_7400, 0x1fff_7880, 0x4000_2000, 0x4000_3400, 0x4002_0400, 0x2000_3000]) assert.equal(art('unmapped', a), 'memory', a.toString(16));
+  assert.equal(art('jump', 0x1fff_0a30), 'System memory', 'Sprung in den Bootloader');
+  assert.equal(art('jump', 0x4000_3000), 'jump', 'ein Sprung in Register ist immer ein Fehler');
 });
