@@ -1,0 +1,42 @@
+/* Farben, die in VS Code das Farbschema liefert (Klassen vscode-dark/vscode-light setzt host.ts) */
+body {
+  --vscode-font-family: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --vscode-editor-font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+  --vscode-editor-font-size: 13px;
+  font-size: 13px;
+  background: var(--vscode-editor-background);
+}
+body.vscode-dark {
+  --vscode-foreground: #cccccc; --vscode-descriptionForeground: #9d9d9d; --vscode-errorForeground: #f85149;
+  --vscode-editor-background: #1e1e1e; --vscode-panel-border: #404040; --vscode-focusBorder: #4aa3ff; --vscode-textLink-foreground: #4daafc;
+  --vscode-button-background: #0e639c; --vscode-button-foreground: #ffffff; --vscode-button-hoverBackground: #1177bb;
+  --vscode-button-secondaryBackground: #3c3c3c; --vscode-button-secondaryForeground: #f0f0f0;
+  --vscode-dropdown-background: #3c3c3c; --vscode-dropdown-foreground: #f0f0f0; --vscode-dropdown-border: #3c3c3c;
+  --vscode-input-background: #3c3c3c; --vscode-input-foreground: #f0f0f0; --vscode-input-border: #5a5a5a;
+  --vscode-toolbar-hoverBackground: rgba(128,128,128,.22); --vscode-toolbar-activeBackground: rgba(128,128,128,.32); --vscode-list-hoverBackground: rgba(128,128,128,.18);
+  --vscode-list-activeSelectionBackground: #0a64d6; --vscode-list-activeSelectionForeground: #ffffff;
+  --vscode-editorWidget-background: #252526; --vscode-editorWidget-foreground: #cccccc; --vscode-editorWidget-border: #454545; --vscode-widget-border: #454545;
+  --vscode-editorHoverWidget-background: #252526; --vscode-editorHoverWidget-foreground: #cccccc; --vscode-editorHoverWidget-border: #454545;
+  --vscode-menu-background: #252526; --vscode-menu-foreground: #cccccc; --vscode-menu-border: #454545; --vscode-menu-separatorBackground: #454545;
+  --vscode-menu-selectionBackground: #0a64d6; --vscode-menu-selectionForeground: #ffffff;
+  --vscode-textCodeBlock-background: rgba(128,128,128,.14); --vscode-editor-stackFrameHighlightBackground: rgba(255,230,0,.2);
+}
+body.vscode-light {
+  --vscode-foreground: #333333; --vscode-descriptionForeground: #616161; --vscode-errorForeground: #c72e2e;
+  --vscode-editor-background: #ffffff; --vscode-panel-border: #dddddd; --vscode-focusBorder: #0078d4; --vscode-textLink-foreground: #005fb8;
+  --vscode-button-background: #005fb8; --vscode-button-foreground: #ffffff; --vscode-button-hoverBackground: #0258a8;
+  --vscode-button-secondaryBackground: #e5e5e5; --vscode-button-secondaryForeground: #333333;
+  --vscode-dropdown-background: #ffffff; --vscode-dropdown-foreground: #333333; --vscode-dropdown-border: #cecece;
+  --vscode-input-background: #ffffff; --vscode-input-foreground: #333333; --vscode-input-border: #cecece;
+  --vscode-toolbar-hoverBackground: rgba(128,128,128,.16); --vscode-toolbar-activeBackground: rgba(128,128,128,.28); --vscode-list-hoverBackground: rgba(128,128,128,.12);
+  --vscode-list-activeSelectionBackground: #005fb8; --vscode-list-activeSelectionForeground: #ffffff;
+  --vscode-editorWidget-background: #f8f8f8; --vscode-editorWidget-foreground: #333333; --vscode-editorWidget-border: #cecece; --vscode-widget-border: #cecece;
+  --vscode-editorHoverWidget-background: #f8f8f8; --vscode-editorHoverWidget-foreground: #333333; --vscode-editorHoverWidget-border: #cecece;
+  --vscode-menu-background: #ffffff; --vscode-menu-foreground: #333333; --vscode-menu-border: #cecece; --vscode-menu-separatorBackground: #dddddd;
+  --vscode-menu-selectionBackground: #005fb8; --vscode-menu-selectionForeground: #ffffff;
+  --vscode-textCodeBlock-background: rgba(128,128,128,.12); --vscode-editor-stackFrameHighlightBackground: rgba(255,214,0,.3);
+}
+/* Firmware wird über das Fenster gezogen */
+body.dropping::after { content: ''; position: fixed; inset: 6px; z-index: 100; border: 3px dashed var(--vscode-focusBorder); border-radius: 12px; background: rgba(74,163,255,.12); pointer-events: none; }
+/* Startseite: Platz der Tafel „Versuchsaufbau“, damit Elam in der Mitte bleibt */
+.stgap { flex: 128 1 0; }

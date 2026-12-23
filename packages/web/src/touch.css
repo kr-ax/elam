@@ -1,0 +1,28 @@
+/* Finger statt Maus: Tasten mindestens 44 px hoch (Apple HIG), Auswahlfelder ab 16 px Schrift, sonst zoomt iOS beim Antippen */
+body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+button, select, summary, label, .pintag, #stage svg { touch-action: manipulation; }
+#split-bar { touch-action: none; }
+.pbtn, .car { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+@media (pointer: coarse) {
+  select, input { font-size: 16px; }
+  .hx button, .hx select, .hx #scenario, .tbar button, .tbar select, .dbgbar button, .pseg button, nav.side button, .moremenu .mi, #crumb-back, .tab, .tab.sub, #fbar button { min-height: 44px; }
+  .hx .seg button, .hicon, #fbar button, #split-close { min-width: 44px; }
+  .hx .seg select { width: 5.4em; }
+  .hx .hicon, nav.side button, .moremenu .mi { align-items: center; }
+  nav.side .ic { align-self: center; }
+  #split-close { min-height: 44px; }
+  @media (min-width: 1001px) { #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt { padding-top: 56px; } }
+  #con-tog { min-height: 44px; min-width: 44px; }
+  summary { min-height: 44px; display: flex; align-items: center; gap: 4px; }
+  .chk, .tbar label { min-height: 44px; } input[type=checkbox] { width: 20px; height: 20px; }
+}
+@media (max-width: 600px) {
+  .hx .prog { position: static; } .hx { position: relative; }
+  .hx .prog .moremenu { left: 0; right: 0; min-width: 0; }
+  .hx .sv .moremenu { left: auto; right: 0; }
+  .hx .pgrp { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; }
+}
+/* Geteilte Ansicht untereinander: Safari machte das Diagramm sonst breiter als das Fenster */
+@media (max-width: 1000px) {
+  #main.split > #split-head, #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt { width: 100%; box-sizing: border-box; }
+}

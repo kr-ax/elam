@@ -1,8 +1,8 @@
 /** HTML der Simulator-Oberfläche (Webview). Enthält keine externen Ressourcen. */
 import { I18N_JS, SCROLL_KEEP_JS, type Lang } from './i18n.ts';
-import { WEB } from './i18n/en/index.ts';
+import { WEB, WEBSEITE } from './i18n/en/index.ts';
 import { SCENARIOS, DEFAULT_SCENARIO, scenarioInfos } from './scenarios.ts';
-import { ELAM_CSS, ELAM_ICON, START_HTML } from './elamview.ts';
+import { ELAM_CSS, ELAM_ICON, LOAD_TITLE, LOAD_TITLE_WEB, START_HTML, START_WEB_HTML } from './elamview.ts';
 import { CHIP_CSS, CHIP_HTML, CHIP_JS, chipData } from './chipview.ts';
 import { TIMING_CSS, TIMING_HTML, TIMING_JS } from './timingview.ts';
 import { CONSOLE_CSS, CONSOLE_HTML, CONSOLE_JS } from './consoleview.ts';
@@ -36,15 +36,25 @@ import { KEYPAD } from './scenes/keypad.ts';
 import { TANK } from './scenes/tank.ts';
 import { DUSK } from './scenes/dusk.ts';
 
-export function getWebviewHtml(nonce: string, cspSource: string, version = '', lang: Lang = 'de'): string {
+/** Zusätze der Web-Version (packages/web); ohne sie entsteht genau die Seite für VS Code */
+export interface WebPage {
+  /** angebotene Lernsituationen, die erste ist die Vorgabe */
+  scenarios: string[];
+  /** am Ende von <head>, z. B. die Farben, die in VS Code das Farbschema liefert */
+  head: string;
+  /** am Anfang von <body>: stellt acquireVsCodeApi() bereit */
+  start: string;
+}
+
+export function getWebviewHtml(nonce: string, cspSource: string, version = '', lang: Lang = 'de', web?: WebPage): string {
   const ver = String(version).replace(/[^0-9A-Za-z.+-]/g, '');
   // '<' maskieren, damit die JSON-Daten das <script>-Element nie vorzeitig beenden können
-  const scenarioJson = JSON.stringify({ en: WEB, scenarios: SCENARIOS, infoEn: scenarioInfos('en'), fallback: DEFAULT_SCENARIO, chip: chipData(), crossing: CROSSING, conveyor: CONVEYOR, tank: TANK, dusk: DUSK, servomotor: SERVOMOTOR_DATA, keypad: KEYPAD, rpm: RPM, bottles: BOTTLES, awning: AWNING, weather: WEATHER, rfid: RFID, shiftreg: SHIFTREG, pcf: PCF }).replace(/</g, '\\u003c');
+  const scenarioJson = JSON.stringify({ en: web ? { ...WEB, ...WEBSEITE } : WEB, scenarios: web ? SCENARIOS.filter((s) => web.scenarios.includes(s.id)) : SCENARIOS, infoEn: scenarioInfos('en'), fallback: web ? web.scenarios[0] : DEFAULT_SCENARIO, chip: chipData(), crossing: CROSSING, conveyor: CONVEYOR, tank: TANK, dusk: DUSK, servomotor: SERVOMOTOR_DATA, keypad: KEYPAD, rpm: RPM, bottles: BOTTLES, awning: AWNING, weather: WEATHER, rfid: RFID, shiftreg: SHIFTREG, pcf: PCF }).replace(/</g, '\\u003c');
   return /* html */ `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src ${cspSource} data:;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src ${cspSource} data:;${web ? " worker-src 'self' blob:; connect-src 'self';" : ''}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ELAM</title>
 <style nonce="${nonce}">
@@ -446,9 +456,9 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   svg.dp .rfr.chg { stroke: #f5c000; stroke-width: 1.4; }
   svg.dp .rfr.pend { stroke: #d99a00; stroke-width: 1.4; stroke-dasharray: 4 2; }
 ${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}${ADC_CSS}${KEYPAD_CSS}${AUFBAU_CSS}${ELAM_CSS}${MQTT_CSS}</style>
-</head>
+${web ? web.head : ''}</head>
 <body>
-<!-- Kopfleiste seit 0.18.0: eine Zeile – Lernsituation, Start/Pause/Reset, Zustand, Weiteres unter „Mehr“ -->
+${web ? web.start : ''}<!-- Kopfleiste seit 0.18.0: eine Zeile – Lernsituation, Start/Pause/Reset, Zustand, Weiteres unter „Mehr“ -->
 <header class="hx" id="hx">
   <div class="brand" title="ELAM – Educational Lab for Automation and Microcontrollers">${ELAM_ICON}<h2>ELAM</h2></div>
   <div class="pick">
@@ -492,8 +502,8 @@ ${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}
       <button class="mi cur" id="prog-own" role="menuitemradio" aria-checked="true" title="Das eigene Programm verwenden (firmware.elf bzw. .ino.elf)"><span class="ck">✓</span><span>Eigenes Programm<small id="more-file"></small></span></button>
       <button class="mi" id="solution" role="menuitemradio" aria-checked="false" hidden title="Musterlösung dieser Lernsituation laden (danach ▶ Start drücken; die eigene firmware.elf bleibt unverändert)"><span class="ck"></span><span>Musterlösung</span></button>
       <div class="msep"></div>
-      <button id="load" class="mi" role="menuitem" title="Eine andere .elf-Datei laden (sonst findet ELAM firmware.elf bzw. .ino.elf selbst)"><span class="ck"></span>Anderes Programm laden …</button>
-      <button id="auto" class="mi" role="menuitem" title="Wieder automatisch die zuletzt gebaute firmware.elf bzw. .ino.elf im Projekt verwenden"><span class="ck"></span>Automatisch suchen</button>
+      <button id="load" class="mi" role="menuitem" title="${web ? LOAD_TITLE_WEB : LOAD_TITLE}"><span class="ck"></span>Anderes Programm laden …</button>
+      <button id="auto" class="mi" role="menuitem" title="Wieder automatisch die zuletzt gebaute firmware.elf bzw. .ino.elf im Projekt verwenden"${web ? ' hidden' : ''}><span class="ck"></span>Automatisch suchen</button>
     </div>
   </div>
   <button type="button" class="hicon" id="focus-btn" title="Fokus: nur die Lernsituation zeigen, z. B. am Beamer (Taste F, zurück mit Esc)" aria-label="Fokus">⤢</button>
@@ -525,7 +535,7 @@ ${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}
 <div id="crumb" hidden><button type="button" id="crumb-back" title="Zurück zur Lernsituation">‹ Lernsituation</button><span class="path"><b id="crumb-here"></b></span></div>
 <div id="split-bar" hidden role="separator" aria-orientation="vertical" aria-label="Breite der beiden Hälften ändern" tabindex="0" title="Ziehen: Breite ändern · Doppelklick: halbe-halbe"></div>
 <div id="split-head" hidden><b id="split-name"></b><button type="button" id="split-close" title="Geteilte Ansicht schließen" aria-label="Geteilte Ansicht schließen">✕</button></div>
-${START_HTML}
+${web ? START_WEB_HTML : START_HTML}
 <section id="tab-hw" hidden>
 <div id="view-parts"><p id="desc"></p><div class="stage" id="stage-box"><div id="stage"></div></div>${CROSSING_HTML}</div>
 <div id="view-timing" hidden>${TIMING_HTML}</div>

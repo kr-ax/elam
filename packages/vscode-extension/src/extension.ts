@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import { M, T, getLang, setLang, type Lang } from './i18n.ts';
 import { SimClient } from './simclient.ts';
+import { simCommand } from './simcommand.ts';
 import { SCENE_IDS } from './scenes/scene.ts';
 import { getWebviewHtml } from './webview.ts';
 import { SCENARIOS } from './scenarios.ts';
@@ -202,7 +203,7 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
 
   panel.webview.onDidReceiveMessage(async (m) => {
     if (m?.type !== 'cmd' || !sim) return;
-    switch (m.cmd) {
+    if (!simCommand(sim, m)) switch (m.cmd) {
       case 'ready':
         panelReady = true;
         void panel?.webview.postMessage({ type: 'lang', lang: getLang() });
@@ -218,25 +219,6 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
         await vscode.workspace.getConfiguration('m0plus').update('language', l, vscode.ConfigurationTarget.Global).then(undefined, () => undefined);
         break;
       }
-      case 'debug': sim.setDebug(!!m.value); break;
-      case 'step': sim.step(); break;
-      case 'stepOver': sim.stepOver(); break;
-      case 'pstep': sim.pipelineStep(Math.max(1, Math.min(1000, Number(m.value) || 1)), false); break;
-      case 'pinstr': sim.pipelineStep(1, true); break;
-      case 'pmode': sim.pipelineMode(m.value === 'none' || m.value === 'stall' ? m.value : 'forward'); break;
-      case 'pview': sim.pipelineView(!!m.value); break;
-      case 'prefill': sim.pipelineRefill(); break;
-      case 'mview': sim.memoryView(m.value === null || m.value === undefined ? null : Number(m.value) >>> 0); break;
-      case 'sview': sim.stackView(!!m.value); break;
-      case 'bounce': sim.setBounce(Array.isArray(m.value?.pins) ? m.value.pins.slice(0, 16).map(String) : [], Number(m.value?.ms) || 0); break;
-      case 'inputs': sim.setInputs(m.value && typeof m.value === 'object' ? m.value : {}); break;
-      case 'consolein':
-        if (Array.isArray(m.value?.bytes)) {
-          sim.consoleInput(m.value.usart === 1 ? 1 : 2, m.value.bytes.slice(0, 256).map((b: unknown) => Number(b) & 0xff));
-        }
-        break;
-      case 'tview': sim.timingView(!!m.value); break;
-      case 'tmview': sim.timerView(!!m.value); break;
       case 'aufbauSave': void aufbauSave(String(m.value?.key ?? ''), m.value?.config); break;
       case 'aufbauPins': void aufbauPins(String(m.value?.key ?? '')); break;
       case 'aufbauNew': void aufbauNew(); break;
@@ -255,16 +237,7 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
           sim.setScene(SCENE_IDS.includes(m.value?.id) ? m.value.id : null, Number(m.value?.intervalS) || undefined);
         }
         break;
-      case 'sceneCmd':
-        if (m.value === 'trainNow' || m.value === 'resetScore' || m.value === 'nextStep' || m.value === 'swapBox' || m.value === 'moduleOff' || m.value === 'moduleOn') sim.sceneCmd(m.value);
-        break;
-      case 'sceneParam':
-        if (typeof m.value?.name === 'string' && Number.isFinite(Number(m.value?.value))) sim.sceneParam(m.value.name.slice(0, 16), Number(m.value.value));
-        break;
-      case 'bp': sim.toggleBreakpoint(Number(m.value)); break;
-      case 'listing': sim.requestListing(m.value === null || m.value === undefined ? null : Number(m.value)); break;
       case 'start': fresh = false; sim.start(); break;
-      case 'pause': sim.pause(); break;
       case 'reset': fresh = false; sim.reset(); break;
       case 'speed':
         speedValue = String(m.value);

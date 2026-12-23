@@ -154,7 +154,31 @@ const T_MATRIX = panel(HERZ.map((z, r) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => `<
 const ELAM_START = ELAM_SVG.replace('viewBox="0 0 300 285"', 'viewBox="12 15 280 266"').replace('>', `>` + shade(146, 274, 78));
 const thing = (go: string, label: string, svg: string): string => `<button type="button" class="stthing" data-go="${go}" title="${label}" aria-label="${label}">${svg}</button>`;
 
-export const START_HTML = `<section id="tab-start" hidden>
+/** Die drei Schritte in Elams Sprechblase */
+const STEPS = `        <ol class="tl-pio">
+          <li data-i>Arbeitsvorlage öffnen und mit <b>✓ Build</b> bauen.</li>
+          <li data-i>Oben eine <b>Lernsituation</b> wählen.</li>
+          <li data-i><b>▶ Start</b> drücken.</li>
+        </ol>
+        <ol class="tl-ard">
+          <li data-i>Board <b>Nucleo-64 / Nucleo C031C6</b> wählen.</li>
+          <li data-i><b title="Strg+Alt+S">Sketch → Kompilierte Binärdatei exportieren</b>, Ordner in VS Code öffnen.</li>
+          <li data-i><b>Lernsituation</b> wählen, <b>▶ Start</b> drücken.</li>
+        </ol>
+`;
+const STEPS_WEB = `        <ol class="tl-pio">
+          <li data-i>Arbeitsvorlage öffnen und mit <b>✓ Build</b> bauen.</li>
+          <li data-i><b title=".pio/build/…/firmware.elf">firmware.elf</b> ins Fenster ziehen oder über <b>▤</b> laden.</li>
+          <li data-i><b>Lernsituation</b> wählen, <b>▶ Start</b> drücken.</li>
+        </ol>
+        <ol class="tl-ard">
+          <li data-i>Board <b>Nucleo-64 / Nucleo C031C6</b> wählen, <b title="Strg+Alt+S">Sketch → Kompilierte Binärdatei exportieren</b>.</li>
+          <li data-i><b title="build/…/….ino.elf">.ino.elf</b> ins Fenster ziehen oder über <b>▤</b> laden.</li>
+          <li data-i><b>Lernsituation</b> wählen, <b>▶ Start</b> drücken.</li>
+        </ol>
+`;
+
+const startHtml = (web: boolean): string => `<section id="tab-start" hidden>
 <div class="startpage" id="st-page">
   <h3>Hallo, ich bin Elam!</h3>
   <div class="toolsw" role="radiogroup" aria-label="Womit baust du dein Programm?">
@@ -166,19 +190,16 @@ export const START_HTML = `<section id="tab-start" hidden>
     ${thing('ampel', 'Ampel', T_AMPEL)}
     <div class="stelam"><div class="stfloor"></div>
       <div class="stbub" id="st-bub" role="status" hidden>
-        <ol class="tl-pio">
-          <li data-i>Arbeitsvorlage öffnen und mit <b>✓ Build</b> bauen.</li>
-          <li data-i>Oben eine <b>Lernsituation</b> wählen.</li>
-          <li data-i><b>▶ Start</b> drücken.</li>
-        </ol>
-        <ol class="tl-ard">
-          <li data-i>Board <b>Nucleo-64 / Nucleo C031C6</b> wählen.</li>
-          <li data-i><b title="Strg+Alt+S">Sketch → Kompilierte Binärdatei exportieren</b>, Ordner in VS Code öffnen.</li>
-          <li data-i><b>Lernsituation</b> wählen, <b>▶ Start</b> drücken.</li>
-        </ol>
-      </div>
+${web ? STEPS_WEB : STEPS}      </div>
       ${ELAM_START}</div>
-    ${thing('aufbau', 'Versuchsaufbau', T_MATRIX)}
+    ${web ? '<span class="stgap"></span>' : thing('aufbau', 'Versuchsaufbau', T_MATRIX)}
   </div>
 </div>
 </section>`;
+export const START_HTML = startHtml(false);
+/** Web-Version: Die Firmware wird geladen statt im Projekt gefunden; der Versuchsaufbau fehlt noch (Prototyp) */
+export const START_WEB_HTML = startHtml(true);
+
+/** Menü „Programm“: Hinweis an „Anderes Programm laden …“ */
+export const LOAD_TITLE = 'Eine andere .elf-Datei laden (sonst findet ELAM firmware.elf bzw. .ino.elf selbst)';
+export const LOAD_TITLE_WEB = 'Eine .elf-Datei laden (oder ins Fenster ziehen)';

@@ -1,69 +1,15 @@
-import { T, getLang, type Lang, type Msg } from './i18n.ts';
-import type { SceneId } from './scenes/scene.ts';
-import type { AufbauConfig } from './scenes/aufbau-model.ts';
 import { Worker } from 'node:worker_threads';
-import type { SimSnapshot } from './simulator.ts';
-import { EMPTY_CPU, pinOutputs } from './simulator.ts';
-import type { FunctionListing, HazardMode } from '@m0plus/core';
-import type { FromWorker, ToWorker } from './worker.ts';
+import { SimLink } from './simlink.ts';
 
-const EMPTY: SimSnapshot = {
-  state: 'empty', ledOn: false, outputs: pinOutputs([]), pins: [], cycles: 0, simSeconds: 0, pc: 0, realtimeFactor: null, speed: 1,
-  message: '', debug: false, cpu: EMPTY_CPU, breakpoints: [], pipeline: null, memory: null, stack: null, timing: null, console: null, timers: null, timersOn: [], scene: null, adc: null,
-};
-
-/** Steuert den Simulator-Thread und merkt sich den letzten Zustand. */
-export class SimClient {
-  snapshot: SimSnapshot = { ...EMPTY, message: T('Keine Firmware geladen.') };
-  onState: (s: SimSnapshot) => void = () => {};
-  onListing: (l: FunctionListing | null, address: number | null) => void = () => {};
-  onFunctions: (f: Array<{ name: string; address: number; size: number }>) => void = () => {};
+/** Simulator-Thread in VS Code (worker_threads) */
+export class SimClient extends SimLink {
   private readonly worker: Worker;
 
   constructor(workerFile: string, clockHz: number) {
-    this.worker = new Worker(workerFile);
-    this.worker.on('message', (m: FromWorker) => {
-      if (m.type === 'state') {
-        this.snapshot = m.snapshot;
-        this.onState(m.snapshot);
-      } else if (m.type === 'listing') this.onListing(m.listing, m.address);
-      else if (m.type === 'functions') this.onFunctions(m.functions);
-    });
-    this.worker.on('error', (e: Error) => {
-      this.snapshot = { ...this.snapshot, state: 'error', message: T('Simulator-Thread abgestürzt: {0}', e.message) };
-      this.onState(this.snapshot);
-    });
-    this.setLang(getLang());
-    this.send({ type: 'init', clockHz });
+    const w = new Worker(workerFile);
+    super({ post: (m) => w.postMessage(m), onMessage: (f) => { w.on('message', f); }, onError: (f) => { w.on('error', (e: Error) => f(e.message)); } }, clockHz);
+    this.worker = w;
   }
 
-  send(m: ToWorker): void { this.worker.postMessage(m); }
-  setLang(lang: Lang): void { this.send({ type: 'lang', lang }); }
-  load(bytes: Uint8Array): void { this.send({ type: 'load', bytes }); }
-  start(): void { this.send({ type: 'start' }); }
-  pause(): void { this.send({ type: 'pause' }); }
-  reset(): void { this.send({ type: 'reset' }); }
-  setSpeed(v: number): void { this.send({ type: 'speed', value: v }); }
-  setDebug(on: boolean): void { this.send({ type: 'debug', on }); }
-  step(): void { this.send({ type: 'step' }); }
-  stepOver(): void { this.send({ type: 'stepOver' }); }
-  toggleBreakpoint(address: number): void { this.send({ type: 'breakpoint', address }); }
-  requestListing(address: number | null): void { this.send({ type: 'listing', address }); }
-  pipelineStep(count = 1, untilRetire = false): void { this.send({ type: 'pstep', count, untilRetire }); }
-  pipelineMode(mode: HazardMode): void { this.send({ type: 'pmode', mode }); }
-  pipelineView(on: boolean): void { this.send({ type: 'pview', on }); }
-  pipelineRefill(): void { this.send({ type: 'prefill' }); }
-  memoryView(base: number | null): void { this.send({ type: 'mview', base }); }
-  stackView(on: boolean): void { this.send({ type: 'sview', on }); }
-  timingView(on: boolean): void { this.send({ type: 'tview', on }); }
-  timerView(on: boolean): void { this.send({ type: 'tmview', on }); }
-  setScene(id: SceneId | null, intervalS?: number, aufbau?: AufbauConfig, key?: string): void { this.send({ type: 'scene', id, intervalS, aufbau, key }); }
-  sceneCmd(cmd: 'trainNow' | 'resetScore' | 'nextStep' | 'swapBox' | 'moduleOff' | 'moduleOn'): void { this.send({ type: 'sceneCmd', cmd }); }
-  sceneParam(name: string, value: number): void { this.send({ type: 'sceneParam', name, value }); }
-  setInputs(levels: Record<string, boolean>): void { this.send({ type: 'inputs', levels }); }
-  setBounce(pins: string[], ms: number): void { this.send({ type: 'bounce', pins, ms }); }
-  consoleInput(usart: 1 | 2, bytes: number[]): void { this.send({ type: 'consolein', usart, bytes }); }
-  fail(message: Msg): void { this.send({ type: 'fail', message }); }
-  unload(message: Msg): void { this.send({ type: 'unload', message }); }
   dispose(): Promise<number> { return this.worker.terminate(); }
 }
