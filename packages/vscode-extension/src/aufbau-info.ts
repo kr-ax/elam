@@ -259,3 +259,24 @@ export function aufbauFileBase(title: string): string {
   const w = getLang() === 'en' ? 'circuit' : 'aufbau';
   return s ? (s.includes('aufbau') || s.includes(w) ? s : `${w}-${s}`) : w;
 }
+
+// ------------------------------------------------------------------ Liste für die Ansicht (VS Code und Web-Version)
+/** Versuchsaufbau ohne Datei im Projekt; in der Web-Version sind es alle */
+export interface MemAufbau { key: string; text: string; dirty: boolean; lastFile?: string }
+
+/** Nachricht an die Oberfläche: Bibliothek und alle Versuchsaufbauten */
+export function aufbauListe(aufbau: AufbauEntry[], mem: MemAufbau[]): { lib: unknown; list: unknown[] } {
+  return {
+    lib: library(),
+    list: aufbau.map((a) => {
+      const m = mem.find((x) => x.key === a.key);
+      return { key: a.key, title: a.title, aufgabe: a.aufgabe, errors: a.errors, checks: a.checks, render: a.render, info: a.info, config: a.config, mem: !!m, dirty: !!m?.dirty, saved: m?.lastFile ? m.lastFile.replace(/^.*[\\/]/, '') : '' };
+    }),
+  };
+}
+
+/** freier Schlüssel für einen Versuchsaufbau im Speicher */
+export function memAufbauKey(title: string, used: { key: string }[]): string {
+  const base = aufbauFileBase(title);
+  for (let n = 1; ; n++) { const k = `(nicht gespeichert)/${base}${n > 1 ? '-' + n : ''}.elam`; if (!used.some((a) => a.key === k)) return k; }
+}

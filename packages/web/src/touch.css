@@ -1,8 +1,16 @@
 /* Finger statt Maus: Tasten mindestens 44 px hoch (Apple HIG), Auswahlfelder ab 16 px Schrift, sonst zoomt iOS beim Antippen */
 body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 button, select, summary, label, .pintag, #stage svg { touch-action: manipulation; }
+/* Versuchsaufbau: Bauteile, Anschlüsse und Drähte zieht der Finger, leere Fläche verschiebt die Ansicht (im Lauf macht das die Oberfläche selbst) */
+#stage-box.aufbau #stage :is(.ae-part, .ae-b1, .ae-b2, .ae-text, .ae-h, .ae-hit, .ae-lab, [data-w], [data-t]), #stage-box.aufbau #stage :is(.ae-part, .ae-b1, .ae-b2, .ae-text, .ae-h, .ae-hit, .ae-lab) * { touch-action: none; }
+#stage-box.aufbau:not(.ae-edit) #stage, #stage-box.aufbau:not(.ae-edit) #stage * { touch-action: none; }
+#ae-lib .ae-tile { touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; }
+/* Kopfleiste in zwei Zeilen: das Menü der geteilten Ansicht liegt über der zweiten */
+.hx .seg:has(#split-menu:not([hidden])), .hx .sv:has(#split-menu:not([hidden])) { position: relative; z-index: 61; }
 #split-bar { touch-action: none; }
-.pbtn, .car { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* in touch.ts zusätzlich abgesichert */
+#stage :is(.kp-key, .pbtn, .car, [role=button], [role=switch]), #stage :is(.kp-key, .pbtn, .car, [role=button], [role=switch]) * { touch-action: none; }
+.kp-key, #stage [role=button], #stage [role=switch], .car { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 @media (pointer: coarse) {
   select, input { font-size: 16px; }
   .hx button, .hx select, .hx #scenario, .tbar button, .tbar select, .dbgbar button, .pseg button, nav.side button, .moremenu .mi, #crumb-back, .tab, .tab.sub, #fbar button { min-height: 44px; }
@@ -12,11 +20,20 @@ button, select, summary, label, .pintag, #stage svg { touch-action: manipulation
   nav.side .ic { align-self: center; }
   #split-close { min-height: 44px; }
   @media (min-width: 1001px) { #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt { padding-top: 56px; } }
+  #ae-tb button, #ae-ftb button, .ae-bub .bi, #ae-lib input, #ae-ctx .ae-ci, .webdlg button, #psheet button, .xbar button, .xbar select, .xbar label { min-height: 44px; }
+  .xbar label { display: inline-flex; align-items: center; gap: 6px; }
+  .xbar input[type=range], .tbar input[type=range] { height: 44px; }
+  #ae-tb button, .ae-bub .bi { min-width: 40px; } #ae-ctx .ae-ci { align-items: center; }
   #con-tog { min-height: 44px; min-width: 44px; }
   summary { min-height: 44px; display: flex; align-items: center; gap: 4px; }
   .chk, .tbar label { min-height: 44px; } input[type=checkbox] { width: 20px; height: 20px; }
 }
 @media (max-width: 600px) {
+  #ae-ftb { left: 8px !important; right: 8px; } #ae-ftb button { flex: 1 1 0; min-width: 0; padding: 4px 2px; font-size: 10px; }
+  table.xinfo { display: block; overflow-x: auto; }
+  .xbar label { max-width: 100%; }
+  .xbar input[type=range] { flex: 1 1 100px; width: auto; min-width: 80px; }
+  .xbar label > span { white-space: nowrap; }
   .hx .prog { position: static; } .hx { position: relative; }
   .hx .prog .moremenu { left: 0; right: 0; min-width: 0; }
   .hx .sv .moremenu { left: auto; right: 0; }
@@ -26,3 +43,4 @@ button, select, summary, label, .pintag, #stage svg { touch-action: manipulation
 @media (max-width: 1000px) {
   #main.split > #split-head, #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt { width: 100%; box-sizing: border-box; }
 }
+@media (max-width: 1000px) { .hx .sv .moremenu { left: auto; right: 0; } }

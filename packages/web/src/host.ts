@@ -4,6 +4,9 @@ import { M, getLang, setLang, type Lang } from '../../vscode-extension/src/i18n.
 import { SCENE_IDS } from '../../vscode-extension/src/scenes/scene.ts';
 import { SimLink } from '../../vscode-extension/src/simlink.ts';
 import { simCommand } from '../../vscode-extension/src/simcommand.ts';
+import './touch.ts';
+import { aufbauHost } from './aufbau.ts';
+import type { MemAufbau } from '../../vscode-extension/src/aufbau-info.ts';
 import type { FromWorker } from '../../vscode-extension/src/simloop.ts';
 
 declare global {
@@ -18,7 +21,7 @@ const { solutions, worker: workerText, elf } = window.ELAM;
 
 // ---------- Gemerktes (nur in diesem Browser; fehlt der Speicher, läuft alles ohne) ----------
 const STORE = 'elam';
-let saved: { state?: any; lang?: Lang } = {};
+let saved: { state?: any; lang?: Lang; aufbau?: MemAufbau[] } = {};
 try { saved = JSON.parse(localStorage.getItem(STORE) ?? '{}') ?? {}; } catch { /* leer beginnen */ }
 if (!saved.state && innerWidth < 700) saved.state = { navMini: true };   // schmal: Leiste beim ersten Mal eingeklappt
 function save(patch: typeof saved): void {
@@ -76,6 +79,7 @@ function loadOwn(): void {
 
 async function openFile(file: File | undefined): Promise<void> {
   if (!file) return;
+  if (/\.elam$/i.test(file.name)) { aufbau.openText(await file.text(), file.name); return; }
   const n = ++pick;
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -114,8 +118,10 @@ async function setSolution(id: string | null): Promise<void> {
 const input = document.createElement('input');
 input.type = 'file';
 // Tablets kennen die Endung .elf nicht und würden die Datei sperren
-if (matchMedia('(pointer: fine)').matches) input.accept = '.elf';
 input.onchange = () => { void openFile(input.files?.[0]); input.value = ''; };
+
+const pickFile = (ext: string): void => { if (matchMedia('(pointer: fine)').matches) input.accept = ext; input.click(); };
+const aufbau = aufbauHost(sim, toPage, saved.aufbau ?? [], (list) => save({ aufbau: list }), () => pickFile('.elam'));
 
 const hasFile = (e: DragEvent): boolean => !!e.dataTransfer?.types.includes('Files');
 const dropping = (on: boolean): void => { document.body.classList.toggle('dropping', on); };
@@ -127,26 +133,27 @@ window.addEventListener('drop', (e) => { if (hasFile(e)) { e.preventDefault(); d
 function applyLang(l: Lang): void {
   setLang(l);
   sim.setLang(l);
-  toPage({ type: 'lang', lang: l });
+  aufbau.rebuild();
+  toPage({ type: 'lang', lang: l, aufbau: aufbau.message() });
 }
 
 function onCommand(m: { cmd: string; value?: any }): void {
-  if (!simCommand(sim, m)) switch (m.cmd) {
-    case 'ready': ready = true; applyLang(saved.lang === 'en' ? 'en' : 'de'); sim.requestListing(null); break;   // erster Start immer Deutsch
+  if (!simCommand(sim, m) && !aufbau.command(m)) switch (m.cmd) {
+    case 'ready': ready = true; applyLang(saved.lang === 'en' ? 'en' : 'de'); aufbau.publish(); sim.requestListing(null); break;   // erster Start immer Deutsch
     case 'lang': { const l: Lang = m.value === 'en' ? 'en' : 'de'; if (l !== getLang()) { applyLang(l); save({ lang: l }); } break; }
     case 'scene': sim.setScene(SCENE_IDS.includes(m.value?.id) ? m.value.id : null, Number(m.value?.intervalS) || undefined); break;
     case 'start': fresh = false; sim.start(); break;
     case 'reset': fresh = false; sim.reset(); break;
     case 'speed': speedValue = String(m.value); sim.setSpeed(speedValue === 'max' ? Infinity : Number(speedValue)); break;
-    case 'load': input.click(); break;
+    case 'load': pickFile('.elf'); break;
     case 'solution': void setSolution(typeof m.value === 'string' ? m.value : null); break;
   }
   push();
 }
 
 window.acquireVsCodeApi = () => ({
-  // wie in VS Code erst nach dem laufenden Skript der Oberfläche; „load“ sofort, sonst öffnet der Browser die Dateiauswahl nicht
-  postMessage: (m) => { if (m.cmd === 'load') onCommand(m); else queueMicrotask(() => onCommand(m)); },
+  // wie in VS Code erst nach dem laufenden Skript der Oberfläche; Dateiauswahl, Speichern und Kopieren sofort, das erlaubt der Browser nur direkt beim Klick
+  postMessage: (m) => { if (['load', 'aufbauOpen', 'aufbauSaveAs', 'aufbauPins', 'partCode'].includes(m.cmd)) onCommand(m); else queueMicrotask(() => onCommand(m)); },
   getState: () => saved.state,
   setState: (state) => save({ state }),
 });

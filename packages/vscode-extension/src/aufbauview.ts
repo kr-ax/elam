@@ -639,17 +639,17 @@ export const AUFBAU_JS = String.raw`
     sep();
     const flowBtn = tbBtn('flow', TR('Stromfluss zeigen (gelbe Punkte)'), () => { AE.flow = !AE.flow; flowBtn.classList.toggle('on', AE.flow); saveState({ aeFlow: AE.flow }); if (lastS) update(lastOut, lastS); }, 'ae-flowbtn');
     flowBtn.classList.toggle('on', AE.flow);
-    tbBtn('pins', TR('Pins in Sketch übernehmen (Konstanten in src/main.cpp bzw. Sketch.ino)'), () => post('aufbauPins', { key: part.key }), 'tip-r ae-pinsbtn');
+    tbBtn('pins', DATA.web ? TR('Pins als Konstanten für den Sketch kopieren') : TR('Pins in Sketch übernehmen (Konstanten in src/main.cpp bzw. Sketch.ino)'), () => post('aufbauPins', { key: part.key }), 'tip-r ae-pinsbtn');
     // seit 0.20.0 ohne Hinweistext rechts in der Menüleiste (Bedienung steht im Handbuch); das Element bleibt unsichtbar
     const status = document.createElement('span'); status.className = 'ae-status';
     // ohne Projekt bzw. außerhalb des Projekts: nur im Speicher, gespeichert wird mit „Speichern unter …“ (seit 0.17.6)
     if (A.mem) {
       const un = document.createElement('span'); un.className = 'ae-unsaved' + (A.dirty ? ' dirty' : '');
       un.textContent = A.dirty ? TR('● nicht gespeichert') : A.saved ? TR('✓ gespeichert in {0}', A.saved) : TR('✓ gespeichert');
-      un.title = TR('Dieser Versuchsaufbau liegt nicht im geöffneten Projekt. Gespeichert wird nur mit „Speichern unter …“.');
+      if (!DATA.web) un.title = TR('Dieser Versuchsaufbau liegt nicht im geöffneten Projekt. Gespeichert wird nur mit „Speichern unter …“.');
       tb.appendChild(un);
       saveAsBtn.classList.toggle('on', !!A.dirty);
-      saveAsBtn.setAttribute('data-tip', TR('Speichern unter … (nicht im Projekt: nur so wird gespeichert)'));
+      saveAsBtn.setAttribute('data-tip', DATA.web ? TR('Speichern unter …') : TR('Speichern unter … (nicht im Projekt: nur so wird gespeichert)'));
     }
 
     // ---------- Prüfleiste (unter dem Aufbau), Pins live und Bedienung (im Beschreibungsfeld) ----------

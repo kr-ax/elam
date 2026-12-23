@@ -81,6 +81,8 @@ export const AUFBAU = {
   'Zoom 100 % (Originalgröße)': 'Zoom 100 % (original size)',
   'Ganzen Aufbau einpassen': 'Fit the whole circuit',
   'Stromfluss zeigen (gelbe Punkte)': 'Show current flow (yellow dots)',
+  'Pins als Konstanten für den Sketch kopieren': 'Copy the pins as constants for the sketch',
+  'Speichern unter …': 'Save as …',
   'Pins in Sketch übernehmen (Konstanten in src/main.cpp bzw. Sketch.ino)': 'Copy pins to the sketch (constants in src/main.cpp or Sketch.ino)',
   '✓ gespeichert': '✓ saved',
   '✓ gespeichert in {0}': '✓ saved in {0}',

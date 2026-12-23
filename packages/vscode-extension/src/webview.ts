@@ -49,7 +49,7 @@ export interface WebPage {
 export function getWebviewHtml(nonce: string, cspSource: string, version = '', lang: Lang = 'de', web?: WebPage): string {
   const ver = String(version).replace(/[^0-9A-Za-z.+-]/g, '');
   // '<' maskieren, damit die JSON-Daten das <script>-Element nie vorzeitig beenden können
-  const scenarioJson = JSON.stringify({ en: web ? { ...WEB, ...WEBSEITE } : WEB, scenarios: web ? SCENARIOS.filter((s) => web.scenarios.includes(s.id)) : SCENARIOS, infoEn: scenarioInfos('en'), fallback: web ? web.scenarios[0] : DEFAULT_SCENARIO, chip: chipData(), crossing: CROSSING, conveyor: CONVEYOR, tank: TANK, dusk: DUSK, servomotor: SERVOMOTOR_DATA, keypad: KEYPAD, rpm: RPM, bottles: BOTTLES, awning: AWNING, weather: WEATHER, rfid: RFID, shiftreg: SHIFTREG, pcf: PCF }).replace(/</g, '\\u003c');
+  const scenarioJson = JSON.stringify({ ...(web ? { web: true } : {}), en: web ? { ...WEB, ...WEBSEITE } : WEB, scenarios: web ? SCENARIOS.filter((s) => web.scenarios.includes(s.id)) : SCENARIOS, infoEn: scenarioInfos('en'), fallback: web ? web.scenarios[0] : DEFAULT_SCENARIO, chip: chipData(), crossing: CROSSING, conveyor: CONVEYOR, tank: TANK, dusk: DUSK, servomotor: SERVOMOTOR_DATA, keypad: KEYPAD, rpm: RPM, bottles: BOTTLES, awning: AWNING, weather: WEATHER, rfid: RFID, shiftreg: SHIFTREG, pcf: PCF }).replace(/</g, '\\u003c');
   return /* html */ `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
@@ -513,7 +513,7 @@ ${web ? web.start : ''}<!-- Kopfleiste seit 0.18.0: eine Zeile – Lernsituation
 <div id="msg"></div>
 <!-- Bauteil-Beschreibung als Blatt im ELAM-Fenster (seit 0.18.2; vorher eigenes VS-Code-Fenster daneben) -->
 <aside id="psheet" class="psheet" role="dialog" aria-modal="false" aria-labelledby="ps-title" hidden>
-  <header><b id="ps-title"></b><button type="button" class="secondary" id="ps-win" title="Beschreibung in einem eigenen VS-Code-Fenster öffnen">↗ In eigenem Fenster</button><button type="button" class="secondary" id="ps-close" title="Schließen (Esc)" aria-label="Schließen">✕</button></header>
+  <header><b id="ps-title"></b><button type="button" class="secondary" id="ps-win"${web ? ' hidden' : ''} title="Beschreibung in einem eigenen VS-Code-Fenster öffnen">↗ In eigenem Fenster</button><button type="button" class="secondary" id="ps-close" title="Schließen (Esc)" aria-label="Schließen">✕</button></header>
   <div class="ps-body" id="ps-body"></div>
 </aside>
 <div class="shell" id="shell">
@@ -1242,7 +1242,7 @@ ${CONSOLE_JS}
   let lastStateSnap = null;
   // Titel einer Lernsituation bzw. eines Versuchsaufbaus (Namen aus Dateien des Nutzers bleiben, wie sie sind)
   const isAe = (s) => s.id.indexOf('aufbau:') === 0;
-  const scTitle = (s) => (isAe(s) ? TR('Versuchsaufbau: {0}', s.title) + (s.mem ? ' ' + (s.dirty ? TR('● nicht gespeichert') : TR('(außerhalb des Projekts)')) : '') : TR(s.title));
+  const scTitle = (s) => (isAe(s) ? TR('Versuchsaufbau: {0}', s.title) + (s.mem && (s.dirty || !DATA.web) ? ' ' + (s.dirty ? TR('● nicht gespeichert') : TR('(außerhalb des Projekts)')) : '') : TR(s.title));
   function render(scenario) {
     current = scenario;
     // seit 0.20.0: im Versuchsaufbau steht die Aufgabe nicht mehr über der Fläche, sondern unter „Beschreibung“

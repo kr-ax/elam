@@ -38,5 +38,10 @@ body.vscode-light {
 }
 /* Firmware wird über das Fenster gezogen */
 body.dropping::after { content: ''; position: fixed; inset: 6px; z-index: 100; border: 3px dashed var(--vscode-focusBorder); border-radius: 12px; background: rgba(74,163,255,.12); pointer-events: none; }
-/* Startseite: Platz der Tafel „Versuchsaufbau“, damit Elam in der Mitte bleibt */
-.stgap { flex: 128 1 0; }
+/* Rückfrage und kurze Meldung (dialog.ts) */
+.webdlg { max-width: min(400px, calc(100vw - 48px)); padding: 18px; border: 1px solid var(--vscode-widget-border); border-radius: 12px; background: var(--vscode-editorWidget-background); color: var(--vscode-editorWidget-foreground); }
+.webdlg::backdrop { background: rgba(0,0,0,.4); }
+.webdlg b { font-size: 15px; } .webdlg p { margin: 8px 0 16px; } .webdlg div { display: flex; justify-content: flex-end; gap: 8px; }
+.webtoast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 100; padding: 8px 16px; border: 1px solid var(--vscode-widget-border); border-radius: 18px; background: var(--vscode-editorWidget-background); color: var(--vscode-editorWidget-foreground); }
+/* Beispielcode „im Editor öffnen“ gibt es nur in VS Code, kopieren geht */
+#ps-open { display: none; }

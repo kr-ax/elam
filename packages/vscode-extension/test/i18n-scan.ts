@@ -22,7 +22,7 @@ const norm = (s: string): string => s.replace(/\s+/g, ' ').trim();
 const entities = (s: string): string => s.replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 
 export function scan(source: string): Scan {
-  const own = /import \{[^}]*\b[TM]\b[^}]*\} from '[./]*i18n\.ts'/.test(source) ? ['T', 'M', 'TR'] : ['TR'];
+  const own = /import \{[^}]*\b[TM]\b[^}]*\} from '[\w./-]*i18n\.ts'/.test(source) ? ['T', 'M', 'TR'] : ['TR'];
   const out: Scan = { keys: new Set(), found: [], statics: new Set() };
   const html = (s: string, line: number): void => {
     s = s.replace(/<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, ' ')

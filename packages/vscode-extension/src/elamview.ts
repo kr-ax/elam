@@ -192,12 +192,12 @@ const startHtml = (web: boolean): string => `<section id="tab-start" hidden>
       <div class="stbub" id="st-bub" role="status" hidden>
 ${web ? STEPS_WEB : STEPS}      </div>
       ${ELAM_START}</div>
-    ${web ? '<span class="stgap"></span>' : thing('aufbau', 'Versuchsaufbau', T_MATRIX)}
+    ${thing('aufbau', 'Versuchsaufbau', T_MATRIX)}
   </div>
 </div>
 </section>`;
 export const START_HTML = startHtml(false);
-/** Web-Version: Die Firmware wird geladen statt im Projekt gefunden; der Versuchsaufbau fehlt noch (Prototyp) */
+/** Web-Version: Die Firmware wird geladen statt im Projekt gefunden */
 export const START_WEB_HTML = startHtml(true);
 
 /** Menü „Programm“: Hinweis an „Anderes Programm laden …“ */

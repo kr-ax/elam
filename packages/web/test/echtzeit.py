@@ -1,10 +1,10 @@
 """Misst die Musterlösungen mit ihrer Szene im echten Browser gegen die Echtzeit.
-   node build.mjs --alle && python3 test/echtzeit.py [ID …]   (ohne ID: alle)
+   node build.mjs && python3 test/echtzeit.py [ID …]   (ohne ID: alle)
    Ausgabe je Lernsituation: Tempo bei 1× über 10 s mit Ansicht „Lernsituation“ und mit geteilter Ansicht samt Signalen (Soll 1,00)
    und das erreichbare Tempo bei „max“ über 4 s (Reserve). MESS_BROWSER=chromium,firefox,webkit"""
 import functools, http.server, os, sys, threading
 from playwright.sync_api import sync_playwright
-DIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist-alle')
+DIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist')
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=DIST))

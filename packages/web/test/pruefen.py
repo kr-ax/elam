@@ -44,7 +44,7 @@ def run(b, name, vp, touch, scheme, url=URL):
     g.goto(url); g.wait_for_selector('#st-page')
     ok('Farbschema', g.evaluate("document.body.className").find('vscode-' + scheme) >= 0)
     ok('Start auf Deutsch, kein Programm', g.inner_text(PILL) == 'Kein Programm', g.inner_text(PILL))
-    ok('nur die Ampel im Menü', g.evaluate("[...document.querySelectorAll('#scenario option')].map((o) => o.value).join()") == 'ampel')
+    ok('20 Lernsituationen im Menü', g.evaluate("document.querySelectorAll('#scenario option:not([value^=aufbau])').length") == 20)
     act('#st-go'); g.wait_for_timeout(80); pic('start')
     r = g.evaluate("(() => { const r = document.getElementById('st-bub').getBoundingClientRect(); return [r.left, r.right, innerWidth] })()")
     ok('Sprechblase ganz sichtbar', r[0] >= 0 and r[1] <= r[2], r)

@@ -13,7 +13,7 @@ import { partCodeText, partInfoBody, partInfoHtml } from './partinfo.ts';
 import { elamFileHtml, summarizeElam, type ElamOpen } from './elamfile.ts';
 import { ART_DEFS } from './aufbau-art.ts';
 import { PART_TYPES, PART_NAMES, type PartType } from './scenes/aufbau-model.ts';
-import { loadAufbauText, library, pinBlock, applyPinBlock, newAufbauText, aufbauFileText, aufbauFileBase, type AufbauEntry } from './aufbau-info.ts';
+import { loadAufbauText, aufbauListe, memAufbauKey, pinBlock, applyPinBlock, newAufbauText, aufbauFileText, aufbauFileBase, type AufbauEntry, type MemAufbau } from './aufbau-info.ts';
 
 let panel: vscode.WebviewPanel | undefined;
 /** Bauteilbeschreibung (seit 0.18.0): ein Fenster für alle Bauteile, wird wiederverwendet */
@@ -38,7 +38,6 @@ let solutionSeq = 0;
 // Eigener Aufbau (seit 0.17.0): *.elam-Dateien im Projektordner
 let aufbau: AufbauEntry[] = [];
 // Versuchsaufbauten ohne Datei im Projekt (kein Projekt geöffnet oder nur geöffnet), seit 0.17.6
-interface MemAufbau { key: string; text: string; dirty: boolean; lastFile?: string }
 const memAufbau: MemAufbau[] = [];
 let fileAufbau: AufbauEntry[] = [];
 let fileLoaded = false;
@@ -321,15 +320,7 @@ function postAufbau(): void {
   if (panelReady) aufbauSelect = null;
 }
 
-function aufbauMessage(): { lib: unknown; list: unknown[] } {
-  return {
-    lib: library(),
-    list: aufbau.map((a) => {
-      const m = memAufbau.find((x) => x.key === a.key);
-      return { key: a.key, title: a.title, aufgabe: a.aufgabe, errors: a.errors, checks: a.checks, render: a.render, info: a.info, config: a.config, mem: !!m, dirty: !!m?.dirty, saved: m?.lastFile ? path.basename(m.lastFile) : '' };
-    }),
-  };
-}
+const aufbauMessage = () => aufbauListe(aufbau, memAufbau);
 
 /** Editor: ganze Konfiguration speichern (seit 0.17.1); im Speicher, wenn der Aufbau keine Datei im Projekt hat */
 async function aufbauSave(key: string, raw: unknown): Promise<void> {
@@ -365,10 +356,7 @@ async function aufbauPins(key: string): Promise<void> {
 }
 
 /** freier Schlüssel für einen Versuchsaufbau im Speicher */
-function memKey(title: string): string {
-  const base = aufbauFileBase(title);
-  for (let n = 1; ; n++) { const k = `(nicht gespeichert)/${base}${n > 1 ? '-' + n : ''}.elam`; if (!aufbau.some((a) => a.key === k) && !memAufbau.some((a) => a.key === k)) return k; }
-}
+const memKey = (title: string): string => memAufbauKey(title, [...aufbau, ...memAufbau]);
 
 /** Neuen Versuchsaufbau anlegen: mit Projekt als Datei im Projektordner, sonst nur im Speicher (seit 0.17.6) */
 async function aufbauNew(): Promise<void> {

@@ -1,22 +1,17 @@
-// Baut die Web-Version: node build.mjs [--alle]
+// Baut die Web-Version: node build.mjs
 //   dist/            statische Seite für einen Webserver (index.html, host.js, worker.js, loesungen/)
 //   dist/elam.html   dasselbe in einer einzigen Datei, läuft auch per Doppelklick ohne Webserver
-// --alle: alle Lernsituationen statt nur der freigegebenen (für Prüfungen), Ausgabe nach dist-alle/
 import { build } from 'esbuild';
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { getWebviewHtml } from '../vscode-extension/src/webview.ts';
 import { SCENARIOS } from '../vscode-extension/src/scenarios.ts';
 
-/** Lernsituationen der Web-Version, die erste ist die Vorgabe */
-const PROTOTYP = ['ampel'];
-
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
-const alle = process.argv.includes('--alle');
-const out = here(alle ? './dist-alle/' : './dist/');
+const out = here('./dist/');
 const ELF = here('../vscode-extension/loesungen/');
 const version = JSON.parse(readFileSync(here('../vscode-extension/package.json'), 'utf8')).version;
-const scenarios = alle ? SCENARIOS.map((s) => s.id) : PROTOTYP;
+const scenarios = SCENARIOS.map((s) => s.id);
 const files = readdirSync(ELF);
 const solutions = scenarios.filter((id) => files.includes(id + '.elf'));
 
