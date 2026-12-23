@@ -2,6 +2,21 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.30.0 – 2026-12-23
+
+- **Konsole mit Eingabe:** In der aufgeklappten Konsole steht ein Feld, das Text an das Programm schickt (`Serial.read()`). Die Zeichen kommen
+  wie auf der Platine mit der eingestellten Baudrate an. Zeilenende wie in der Arduino IDE, ↑ holt frühere Eingaben zurück.
+- **Programm hängt:** Kommt ein Programm nicht mehr weiter, zeigt die Plakette „Hängt“ und das Kärtchen den Grund: Die Bibliothek hält wegen
+  eines falschen Werts an, z. B. nach `analogWriteResolution(0)`, ein Interrupt hat keine Funktion, oder er läuft ohne Pause, weil sein Flag
+  gesetzt bleibt. `while (1);` im eigenen Programm meldet ELAM nicht.
+- **`EEPROM.write()` speichert:** ELAM bildet das Löschen und Schreiben des Flash nach, auch die Dauer (rund 44 ms je Aufruf). Die Werte
+  überstehen Reset, Neustart und Watchdog. Beim Laden eines Programms ist der Speicher wieder leer.
+- **Watchdog und Neustart:** `IWatchdog` und `NVIC_SystemReset()` starten das Programm neu, ohne dass Zeit und Konsole von vorn beginnen.
+  `IWatchdog.isReset()` erkennt die Ursache.
+- **Schlafmodus:** `HAL_PWR_EnterSLEEPMode()` läuft. Stop und Standby bildet ELAM weiterhin nicht nach, das Kärtchen sagt es.
+- **Handbücher:** neuer Teil „Wenn dein Programm hängt“ (3.2), neuer Abschnitt B.4 „EEPROM, Watchdog und Neustart“, Eingabe in der Konsole (3.2, B.2).
+- **Tests:** 17 neue, dazu ein Zyklenvergleich mit EEPROM, Neustart und Watchdog.
+
 ## 0.29.0 – 2026-12-23
 
 Neue Oberfläche: übersichtlicher, größer und mit weniger doppelten Angaben. Die Lernsituationen selbst sind unverändert.

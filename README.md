@@ -8,12 +8,12 @@ Mikrocontroller und die angeschlossene Hardware damit tun.
 
 ELAM gibt es in **zwei Versionen**, beide auf Deutsch und Englisch:
 
-- als **Erweiterung für Visual Studio Code** (0.29.0), die jedes neu gebaute Programm selbst findet und lädt
-- als **HTML-Datei für den Browser** (0.29.0), ohne Installation und ohne Internet
+- als **Erweiterung für Visual Studio Code** (0.30.0), die jedes neu gebaute Programm selbst findet und lädt
+- als **HTML-Datei für den Browser** (0.30.0), ohne Installation und ohne Internet
 
 <p align="center">
-  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-0.29.0.vsix"><img src="docs/bilder/knopf-vscode.svg" alt="Download für VS Code" width="250"></a>
-  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-html-0.29.0.zip"><img src="docs/bilder/knopf-browser.svg" alt="Download für den Browser" width="250"></a>
+  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-0.30.0.vsix"><img src="docs/bilder/knopf-vscode.svg" alt="Download für VS Code" width="250"></a>
+  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-html-0.30.0.zip"><img src="docs/bilder/knopf-browser.svg" alt="Download für den Browser" width="250"></a>
   <a href="docs/ELAM-Handbuch.pdf"><img src="docs/bilder/knopf-handbuch.svg" alt="Handbuch öffnen" width="250"></a>
 </p>
 
@@ -28,7 +28,7 @@ ELAM gibt es in **zwei Versionen**, beide auf Deutsch und Englisch:
 
 - ⚙️ **Echter Prozessor:** ELAM führt die fertige `.elf` Befehl für Befehl auf einem nachgebildeten Cortex-M0+ aus.
   GPIO, Timer, PWM, ADC, Interrupts, USART, SPI und I2C sind nach dem Referenzhandbuch des STM32C031 modelliert.
-  Stürzt ein Programm ab, nennt ELAM die Funktion und den Grund.
+  Stürzt ein Programm ab oder hängt es, nennt ELAM die Funktion und den Grund.
 - 🚦 **Lernsituationen** mit anschaulicher Hardware, bedienbaren Eingängen und eingebauter Musterlösung.
 - 📈 **Beobachten:** Signale (Timing-Diagramm mit entschlüsselten Bus-Bytes), Pins, Timer, MQTT-Pakete und für
   Fortgeschrittene der Prozessor (Assembler, Speicher, Stack, Pipeline).
@@ -54,7 +54,7 @@ ELAM gibt es in **zwei Versionen**, beide auf Deutsch und Englisch:
 
 ### In VS Code
 
-1. [elam-0.29.0.vsix](https://github.com/kr-ax/elam/raw/main/download/elam-0.29.0.vsix) herunterladen.
+1. [elam-0.30.0.vsix](https://github.com/kr-ax/elam/raw/main/download/elam-0.30.0.vsix) herunterladen.
 2. In VS Code **Erweiterungen → ⋯ → Aus VSIX installieren …** wählen.
 3. Vorlage öffnen, Programm bauen, dann `aufbau.elam` doppelklicken (oder **ELAM: Simulator öffnen**) und **▶** drücken.
    ELAM findet die Firmware selbst und lädt sie nach jedem Bauen neu.
@@ -68,8 +68,8 @@ Einzelheiten stehen im [Handbuch](docs/ELAM-Handbuch.pdf).
 
 ### Im Browser, ohne VS Code
 
-1. [elam-html-0.29.0.zip](https://github.com/kr-ax/elam/raw/main/download/elam-html-0.29.0.zip) herunterladen und entpacken.
-2. `elam-0.29.0.html` doppelklicken. Es braucht keine Installation und kein Internet.
+1. [elam-html-0.30.0.zip](https://github.com/kr-ax/elam/raw/main/download/elam-html-0.30.0.zip) herunterladen und entpacken.
+2. `elam-0.30.0.html` doppelklicken. Es braucht keine Installation und kein Internet.
 3. Programm bauen, die `firmware.elf` (Arduino IDE: `.ino.elf`) ins Fenster ziehen und **▶** drücken.
 
 Nach jedem Bauen die Datei neu hineinziehen. Versuchsaufbauten merkt sich der Browser, als `.elam`-Datei sichert man sie mit
