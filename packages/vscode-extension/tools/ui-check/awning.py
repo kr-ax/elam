@@ -61,7 +61,7 @@ with sync_playwright() as p:
         check('Markise eingefahren' in pg.inner_text('#stage'), f'{tag} wieder eingefahren')
         if theme == 'dark' and width > 1000:
             pg.locator('#stage-box').screenshot(path=os.path.join(OUT, 'awning_4_zurueck.png'))
-            pg.click('#info-d summary'); pg.wait_for_timeout(80)
+            pg.click('#info-btn'); pg.wait_for_timeout(80)
             pg.locator('#info').screenshot(path=os.path.join(OUT, 'awning_6_beschreibung.png'))
         if width < 1000:
             pg.screenshot(path=os.path.join(OUT, 'awning_7_schmal.png'), full_page=True)

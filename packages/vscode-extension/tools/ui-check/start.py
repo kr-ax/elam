@@ -49,7 +49,7 @@ with sync_playwright() as p:
             # Werkstatt: zwei Tafeln ohne Beschriftung, nichts Erklärendes, Schritte erst nach „Los geht’s“
             check(pg.eval_on_selector_all('#tab-start .stthing', 'e => e.map(x => x.getAttribute("aria-label") + "|" + x.textContent.trim())') == ['Ampel|', 'Versuchsaufbau|'], 'Tafeln der Startseite')
             check(pg.locator('.sttips, .stfold, .stmap, #tab-start .sub, #tab-start h4').count() == 0, 'alte Texte der Startseite noch da')
-            check(not pg.is_visible('#sim-det'), '„Details“ auf der Startseite sichtbar')
+            check(not pg.is_visible('.foot'), 'Fußzeile auf der Startseite sichtbar')
             check(pg.locator('ol.tl-pio > li').count() == 3 and pg.locator('ol.tl-ard > li').count() == 3, 'nicht je drei Schritte')
             check(pg.is_visible('text=Hallo, ich bin Elam!'), 'Begrüßung nicht sichtbar')
             check(not pg.is_visible('#st-bub') and pg.get_attribute('#st-go', 'aria-expanded') == 'false', 'Schritte anfangs sichtbar')
@@ -90,7 +90,7 @@ with sync_playwright() as p:
             # Klick (und Tastatur) auf ein Teil öffnet die Lernsituation
             for go, name in [('ampel', 'Ampel')]:
                 pg.focus(f'[data-go={go}]'); pg.keyboard.press('Enter'); pg.wait_for_timeout(80)
-                check(pg.is_visible('#view-parts') and pg.input_value('#scenario') == go and pg.inner_text('#nav-ls-name') == name, f'{theme}/{w}: Klick auf {go}')
+                check(pg.is_visible('#view-parts') and pg.input_value('#scenario') == go and pg.get_attribute('#nav-sketch', 'title') == name, f'{theme}/{w}: Klick auf {go}')
                 pg.click('#nav-start'); pg.wait_for_timeout(40)
             # Versuchsaufbau: ohne Aufbau „neu“, sonst der zuletzt benutzte
             n0 = pg.evaluate('() => window.__posted.filter(m => m.cmd === "aufbauNew").length')
@@ -108,9 +108,9 @@ with sync_playwright() as p:
             pg.click('#nav-start'); pg.wait_for_timeout(40)
             # Weiter zur Lernsituation über die Leiste; dort ist die Firmware-Zeile wieder da
             pg.click('#nav-sketch'); pg.wait_for_timeout(100)
-            check(pg.is_visible('#view-parts') and not pg.is_visible('#tab-start') and pg.is_visible('#sim-det > summary'), 'Leiste öffnet die Lernsituation nicht (mit „Details“)')
+            check(pg.is_visible('#view-parts') and not pg.is_visible('#tab-start') and pg.is_visible('.foot'), 'Leiste öffnet die Lernsituation nicht (mit Fußzeile)')
             pg.click('#nav-start'); pg.wait_for_timeout(80)
-            check(pg.is_visible('#tab-start') and not pg.is_visible('#sim-det'), 'Bereich Start geht nicht')
+            check(pg.is_visible('#tab-start') and not pg.is_visible('.foot'), 'Bereich Start geht nicht')
             pg.close()
     html = open(os.path.join(OUT, 'page_start_dark.html'), encoding='utf-8').read()
     open(os.path.join(OUT, 'start_state2.html'), 'w', encoding='utf-8').write(html.replace('window.__st={};', 'window.__st={tool:"ard"};', 1))

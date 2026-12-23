@@ -45,13 +45,16 @@ export const CONSOLE_JS = String.raw`
     return CON.dec[n];
   }
   function consoleUpdate(s) {
-    const c = s.console;
-    if (!c) return;
-    if (c.epoch !== CON.epoch) {
-      CON.epoch = c.epoch; CON.seq = 0; CON.text = ''; CON.last = 0; CON.dec = [null, null, null];
+    // anderes Programm, Reset oder kein Programm: alten Text verwerfen. Ein Programm ohne Ausgabe meldet keine Konsole,
+    // deshalb zählt die Kennung des Laufs (bis 0.27.0 blieb der Text der vorigen Lernsituation stehen)
+    const ep = typeof s.epoch === 'number' ? s.epoch : s.console ? s.console.epoch : CON.epoch;
+    if (ep !== CON.epoch) {
+      CON.epoch = ep; CON.seq = 0; CON.text = ''; CON.last = 0; CON.dec = [null, null, null];
       $('con-out').textContent = '';
       conInfo(null);
     }
+    const c = s.console;
+    if (!c) return;
     let add = '';
     let i = 0;
     while (i < c.items.length) {
@@ -79,7 +82,5 @@ export const CONSOLE_JS = String.raw`
     if (atEnd) out.scrollTop = out.scrollHeight;
     conInfo([c.dropped, c.last]);
   }
-  /** Neue Lernsituation: alten Text verwerfen (ein Programm ohne Serial meldet keine Konsole, der Text blieb sonst stehen) */
-  function conReset() { CON.epoch = -1; CON.seq = 0; CON.text = ''; CON.last = 0; CON.dec = [null, null, null]; $('con-out').textContent = ''; conInfo(null); }
   $('con-clear').onclick = () => { CON.text = ''; $('con-out').textContent = ''; conInfo(null); };
 `;

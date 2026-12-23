@@ -28,30 +28,29 @@ with sync_playwright() as p:
         # Blinkly: kein MQTT, keine Musterlösungs-Box ohne Lösung, Zustandsplakette
         feed(S['blink'], 'firmware.elf')
         check(pg.is_hidden('#nav-mqtt'), f'{tag} Blinkly: kein MQTT in der Leiste')
-        check(first('#nav-sketch .lbl') == 'Blinkly' and pg.inner_text('#grp-ls') == 'Lernsituation', f'{tag} Leiste trägt den Namen: {first("#nav-sketch .lbl")}')
+        check(first('#nav-sketch .lbl') == 'Lernsituation' and pg.is_hidden('#grp-ls') and pg.get_attribute('#nav-sketch', 'title') == 'Blinkly', f'{tag} Leiste: fester Eintrag „Lernsituation“, Name im Tooltip: {first("#nav-sketch .lbl")}')
         check(pg.inner_text('#st-word') == 'Läuft' and '●' in pg.inner_text('#st-pill') and ' s' in pg.inner_text('#st-time'), f'{tag} Plakette: {pg.inner_text("#st-pill")}')
         check(pg.inner_text('#msg') == '', f'{tag} keine Meldungszeile ohne Fehler')
         # Kopfleiste seit 0.18.2: ▶ ❚❚ ⟲ als Symbole, Tempo als Pop-up im selben Segment, Programm-Taste + Musterlösung
         check(pg.is_visible('#speed') and pg.is_hidden('#load'), f'{tag} Tempo sichtbar im Segment, „Anderes Programm laden …“ im Menü')
         check(pg.locator('.hx > *:visible').count() <= 5 and pg.locator('.hx label').count() == 0, f'{tag} Kopfleiste: Marke, Lernsituation, Ablauf, rechte Gruppe (kein Label)')
-        bg = pg.evaluate('() => [getComputedStyle(document.getElementById("start")).backgroundColor, getComputedStyle(document.getElementById("pause")).backgroundColor]')
-        check(bg[0] != bg[1] and bg[1] in ('rgba(0, 0, 0, 0)', 'transparent'), f'{tag} nur ▶ Start hervorgehoben: {bg}')
+        check(pg.is_hidden('#pause') and pg.inner_text('#start').strip() == '❚❚' and pg.get_attribute('#start', 'aria-label') == 'Pause' and not pg.is_disabled('#start'), f'{tag} im Lauf: eine Taste, sie hält an')
         check(pg.is_hidden('#con-out') and pg.inner_text('#con-info') == '' and pg.get_attribute('#con-tog', 'aria-expanded') == 'false', f'{tag} Konsole eingeklappt, ohne Hinweistext')
-        check(pg.is_visible('#sim-det > summary') and pg.is_hidden('#s-cycles'), f'{tag} Zustand/Zyklen eingeklappt unter „Details“')
+        check(pg.is_hidden('#s-cycles'), f'{tag} Zyklen erst auf Klick'); pg.click('#st-pill'); check(pg.is_visible('#s-cycles') and pg.is_visible('#file'), f'{tag} Zyklen und Datei an der Zustandsanzeige'); pg.keyboard.press('Escape'); check(pg.is_hidden('#s-cycles'), f'{tag} Esc schließt sie')
         pg.click('#con-tog'); check(pg.is_visible('#con-out'), f'{tag} Konsole aufklappbar'); pg.click('#con-tog')
         check(pg.inner_text('#nav-fold').strip() == '«' and pg.get_attribute('#nav-fold', 'aria-label') == 'Leiste einklappen', f'{tag} Leiste einklappen nur als Symbol')
         check(pg.locator('#nav-sketch small, #nav-cpu small').count() == 0, f'{tag} Leiste ohne feste Untertitel')
-        check(pg.get_attribute('#start', 'aria-label') == 'Start' and pg.inner_text('#start').strip() == '▶', f'{tag} Start als Symbol mit aria-label')
         pg.select_option('#speed', '0.1'); check(posted('speed')[-1] == '0.1', f'{tag} Tempo gewählt')
         hx = pg.locator('#hx').bounding_box()
         if width >= 1280: check(hx['height'] < 70, f'{tag} Kopfleiste einzeilig ({hx["height"]:.0f} px)')
         pg.click('#more-btn'); check(pg.is_visible('#load') and pg.is_visible('#auto') and 'Anderes Programm laden' in pg.inner_text('#load'), f'{tag} Programm-Menü öffnet')
-        check(pg.inner_text('#prog-name') in ('Eigenes Programm', 'Kein Programm'), f'{tag} Taste: {pg.inner_text("#prog-name")}')
+        check(pg.inner_text('#prog-name') in ('Eigenes Programm', 'Programm wählen'), f'{tag} Taste: {pg.inner_text("#prog-name")}')
         pg.keyboard.press('Escape'); check(pg.is_hidden('#more-menu'), f'{tag} Esc schließt das Menü')
         pg.click('#more-btn'); pg.click('#auto'); check(len(posted('autoFind')) >= 1 and pg.is_hidden('#more-menu'), f'{tag} „Automatisch suchen“ sendet autoFind')
         # nach dem Bauen: Plakette „Neu geladen“
         rd = dict(S['blink']); rd['state'] = 'ready'
         pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"firmware.elf", ownFile:"/p/.pio/build/x/firmware.elf", ownAuto:true, fresh:true, speedValue:"1"}, "*")', rd); pg.wait_for_timeout(100)
+        check(pg.get_attribute('#start', 'aria-label') == 'Start' and pg.inner_text('#start').strip() == '▶', f'{tag} geladen: dieselbe Taste startet')
         check(pg.inner_text('#st-word') == 'Neu geladen' and 'Start' in pg.inner_text('#st-time'), f'{tag} Plakette nach dem Bauen: {pg.inner_text("#st-pill")}')
         check('PlatformIO' in (pg.get_attribute('#more-btn', 'title') or ''), f'{tag} Tooltip nennt die Herkunft')
         pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"x", ownFile:"/p/f.elf", solution:"blinkly", solutions:["blinkly"], solutionSeq:7, speedValue:"1"}, "*")', rd); pg.wait_for_timeout(100)
@@ -68,6 +67,9 @@ with sync_playwright() as p:
         if width > 800: pg.screenshot(path=os.path.join(OUT, f'nav18_lernsituation_{theme}.png'))
         pg.click('#nav-timer'); feed(C['real'])
         check('active' in pg.get_attribute('#nav-timer', 'class') and pg.is_visible('#sub-timer') and posted('tmview')[-1] is True, f'{tag} Leiste öffnet den Timer')
+        mini = pg.locator('.shell.mini').count() == 1
+        check(pg.is_visible('#crumb') == mini, f'{tag} Pfadzeile nur bei eingeklappter Leiste')
+        if not mini: pg.click('#nav-fold'); pg.wait_for_timeout(60)
         check(pg.inner_text('#crumb-back') == '‹ Bahnübergang mit Zug' and pg.inner_text('#crumb-here') == 'Timer' and pg.locator('#crumb button').count() == 1, f'{tag} Ort einmal: {pg.inner_text("#crumb")!r}')
         # seit 0.19.1: ◫ ▾ in der Kopfleiste (eigenes Segment hinter dem Ablauf), ⇄ nur bei offener Teilung
         check(pg.is_visible('#split-btn svg') and pg.inner_text('#split-btn').strip() == '▾' and pg.get_attribute('#split-btn', 'aria-label') == 'Geteilte Ansicht' and pg.is_hidden('#swap-btn'), f'{tag} Geteilte Ansicht als Symbol in der Kopfleiste')
@@ -78,6 +80,7 @@ with sync_playwright() as p:
         pg.click('#crumb-back')
         check('active' in pg.get_attribute('#nav-sketch', 'class') and pg.is_visible('#view-parts') and pg.is_hidden('#crumb'), f'{tag} Zurück zur Lernsituation')
         check(posted('tmview')[-1] is False, f'{tag} Rückweg bestellt die Timer-Daten ab')
+        if not mini: pg.click('#nav-fold'); pg.wait_for_timeout(60)
         # Pinschild der Anlage → Pins mit diesem Pin
         n = pg.locator('#stage .pintag').count()
         check(n >= 3, f'{tag} Pinschilder anklickbar ({n})')
@@ -99,7 +102,8 @@ with sync_playwright() as p:
         pg.click('#focus-btn'); pg.wait_for_timeout(80)
         check(pg.is_hidden('#hx') and pg.is_hidden('#side') and pg.is_hidden('#con-wrap') and pg.is_visible('#fbar') and pg.is_visible('#stage'), f'{tag} Fokus: nur Lernsituation + kleine Leiste')
         check('active' in pg.get_attribute('#nav-sketch', 'class') and pg.inner_text('#f-state').startswith(pg.inner_text('#st-word')), f'{tag} Fokus zeigt die Lernsituation und den Zustand: {pg.inner_text("#f-state")}')
-        pg.click('#f-pause') if not pg.is_disabled('#f-pause') else pg.click('#f-start')
+        cmd = 'pause' if pg.get_attribute('#f-start', 'aria-label') == 'Pause' else 'start'
+        n0 = len(posted(cmd)); pg.click('#f-start'); check(pg.is_hidden('#f-pause') and len(posted(cmd)) == n0 + 1, f'{tag} Fokus: eine Taste für Start und Pause ({cmd})')
         pg.keyboard.press('Escape'); pg.wait_for_timeout(60)
         check(pg.is_visible('#hx') and pg.is_hidden('#fbar') and 'active' in pg.get_attribute('#nav-pins', 'class'), f'{tag} Esc beendet Fokus, zurück bei Pins')
         pg.locator('body').press('f'); check(pg.is_visible('#fbar'), f'{tag} Taste F startet Fokus')

@@ -1356,7 +1356,6 @@ ${CONSOLE_JS}
     if (solOn && s.id !== curScenario) { solOn = false; post('solution', null); }
     // seit 0.21.0: Versuchsaufbau beim (erneuten) Öffnen immer eingepasst; erneutes Zeichnen desselben bleibt wie es ist
     if (s.id !== curScenario && s.id.indexOf('aufbau:') === 0) AE.key = null;
-    if (s.id !== curScenario && typeof conReset === 'function') conReset();   // sonst blieb der Text der vorigen Lernsituation stehen
     curScenario = s.id;
     sel.value = s.id;
     solSync();

@@ -192,6 +192,8 @@ export interface SimSnapshot {
   timing: TimingView | null;
   /** Textausgabe der Firmware (Serial); null, solange nichts gesendet wurde */
   console: ConsoleView | null;
+  /** Kennung des Laufs: zählt bei Reset und neuem Programm hoch, −1 ohne Programm. */
+  epoch: number;
   /** Timer (TIM1, TIM3, TIM14, TIM16, TIM17); null, solange die Timer-Ansicht geschlossen ist */
   timers: TimerSnapshot[] | null;
   /** Namen der Timer mit eingeschaltetem Takt (RCC), immer gesendet – für die Leiste „Timer · TIM3 aktiv“ (seit 0.18.0) */
@@ -1127,6 +1129,7 @@ export class Simulator {
       stack: has && this.stackWanted ? stackText(buildStackView(this.cpu.bus, this.cpu, this.symbols, this.minSp)) : null,
       timing: has && this.timingWanted ? this.timingView() : null,
       console: has ? this.consoleView() : null,
+      epoch: has ? this.epoch : -1,
       timers: has && this.timersWanted ? this.timerViews() : null,
       // Takt des Timers eingeschaltet (RCC) – ohne den Timer selbst abzufragen (view()/Registerlesen rechnet ihn nach)
       timersOn: has && this.gpio ? this.timers.filter((t) => ((this.gpio.rccRegister(t.config.rccOffset) >>> t.config.rccBit) & 1) !== 0).map((t) => t.config.name) : [],

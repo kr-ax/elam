@@ -88,8 +88,8 @@ with sync_playwright() as p:
         check(not clip, f'{tag} Text passt in sein Pin-Schild: {clip}')
         # Karten: kein Text über den Kartenrand
         # Beschreibung
-        check(pg.is_visible('#info') and not pg.evaluate('document.getElementById("info-d").open'), f'{tag} Beschreibung zugeklappt sichtbar')
-        pg.click('#info-d summary'); pg.wait_for_timeout(80)
+        check(pg.is_visible('#info-btn') and pg.is_hidden('#info'), f'{tag} Beschreibung: Taste in der Fußzeile, Blatt zu')
+        pg.click('#info-btn'); pg.wait_for_timeout(80)
         check(pg.evaluate('window.__st.infoOpen') is True, f'{tag} Aufklappen gemerkt')
         inf = pg.inner_text('#info')
         check('PA11' in inf and 'HIGH = senken, LOW = heben' in inf and '16,0 s' in inf and '19,5 s' in inf, f'{tag} Beschreibung: Pins und Zeiten')

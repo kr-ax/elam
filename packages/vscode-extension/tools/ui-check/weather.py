@@ -40,7 +40,7 @@ with sync_playwright() as p:
         check('Wetterstation offline' in txt and 'Modul stromlos' in txt, f'{tag} Last Will angekommen')
         if big: pg.locator('#stage-box').screenshot(path=os.path.join(OUT, pre + 'wx_3_szene_last_will.png'))
         if big and not pre:
-            pg.click('#info-d summary'); pg.wait_for_timeout(80)
+            pg.click('#info-btn'); pg.wait_for_timeout(80)
             pg.locator('#info').screenshot(path=os.path.join(OUT, 'wx_4_beschreibung.png'))
         # Bereich MQTT
         pg.click('#nav-mqtt'); feed(D['storm'])

@@ -47,7 +47,7 @@ with sync_playwright() as p:
     pg.mouse.down(); pg.mouse.up(); check('pin' in B('TS1').get_attribute('class'), 'Klick auf das Bauteil hält fest')
     hin('RTC1'); B('RTC1').get_by_label('Festhalten').click(); weg(); check(pg.locator('.ae-bub.pin').count() == 2, 'zwei Anzeigen bleiben')
     S['scene']['chips']['RTC1']['time'] = '10:00:14'; feed(); check('10:00:14' in B('RTC1').inner_text(), 'festgehaltene Uhr läuft mit')
-    u, w = B('TS1').bounding_box(), B('RTC1').bounding_box(); check(u['x'] + u['width'] <= w['x'] + 1, f'Anzeigen überdecken sich nicht: {u} {w}')
+    u, w = B('TS1').bounding_box(), B('RTC1').bounding_box(); ueber = min(min(u['x'] + u['width'], w['x'] + w['width']) - max(u['x'], w['x']), min(u['y'] + u['height'], w['y'] + w['height']) - max(u['y'], w['y'])); check(ueber <= 4, f'Anzeigen überdecken sich nicht ({ueber:.1f} px): {u} {w}')
     hin('IC1'); B('IC1').get_by_label('Inhalt ansehen').click(); check(pg.locator('#ae-hex td').count() == 256, 'Tabelle über das Symbol'); pg.keyboard.press('Escape')
     pg.screenshot(path=os.path.join(OUT, 'werte.png'))
     hin('TS1'); B('TS1').get_by_label('Festhalten').click(); weg(); check(B('TS1').count() == 0, 'zweiter Klick löst')

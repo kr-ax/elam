@@ -88,7 +88,7 @@ with sync_playwright() as p:
             check(not pg.evaluate(PANEL), f'{tag} {k}: Text bleibt im Feld {pg.evaluate(PANEL)}')
             shot(k)
         check(not pg.evaluate(CLIP), f'{tag} Text passt in Pin-Schild {pg.evaluate(CLIP)}')
-        pg.click('#info-d summary'); pg.wait_for_timeout(80)
+        pg.click('#info-btn'); pg.wait_for_timeout(80)
         inf = pg.inner_text('#info')
         check('PC7' in inf and '0,5 ms = 0°' in inf and '2,5 ms = 180°' in inf and 'Potentiometer' in inf and 'Was ausgewertet wird' not in inf, f'{tag} Beschreibung')
         if theme == 'dark' and big: pg.locator('#info').screenshot(path=os.path.join(OUT, f'servomotor_info_{theme}.png'))

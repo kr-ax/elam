@@ -43,7 +43,8 @@ with sync_playwright() as p:
         check(pg.get_attribute('#tm-sw-uie', 'class').endswith('on'), f'{tag} UIE-Schalter geschlossen')
         check(pg.get_attribute('#tm-l-en', 'class').endswith('on'), f'{tag} NVIC freigegeben')
         # Zeitlupe: Vorteiler-Zähler bewegt sich, Zähler steht
-        pg.select_option('#tm-slow', '0.00001')
+        check(pg.is_hidden('#tm-slow'), f'{tag} Tempo nur einmal (Kopfleiste)')
+        pg.select_option('#speed', '0.00001')
         sp = pg.evaluate('window.__posted.filter(m => m.cmd === "speed")')
         check(sp and sp[-1]['value'] == '0.00001' and pg.input_value('#speed') == '0.00001', f'{tag} Zeitlupe setzt Tempo')
         vals = []

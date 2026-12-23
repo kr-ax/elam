@@ -65,7 +65,8 @@ with sync_playwright() as p:
         # Klick in die Kurvenfläche der Zeile pin bei Zeit t (Fenster 0 … 20 s)
         bb = kasten(pg.locator('svg#timing text.tl', has_text=pin).first)
         r = kasten(pg.locator('svg#timing'))
-        x = r['x'] + (176 + t / 20 * 550) / 760 * r['width']
+        W = pg.evaluate("document.getElementById('timing').viewBox.baseVal.width")   # folgt dem Fenster
+        x = r['x'] + (176 + t / 20 * (W - 176 - 34)) / W * r['width']
         pg.mouse.click(x, bb['y'] + bb['height'] / 2 + 8); pg.mouse.move(2, 2); pg.wait_for_timeout(80)
         # Infozeile zeigt beim Überfahren die Pegel – Maus danach wegbewegen
         return x

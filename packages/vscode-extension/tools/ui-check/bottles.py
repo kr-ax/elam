@@ -74,7 +74,7 @@ with sync_playwright() as p:
         check('Walze steht' in txt, f'{tag} Signal: Walze steht')
         if theme == 'dark' and width > 1000:
             pg.locator('#stage-box').screenshot(path=os.path.join(OUT, 'bottles_3_voll.png'))
-            pg.click('#info-d summary'); pg.wait_for_timeout(80)
+            pg.click('#info-btn'); pg.wait_for_timeout(80)
             inf = pg.inner_text('#info')
             check('Pull-up' in inf and 'Pull-down' in inf and '12,50 ms' in inf and 'CN7' in inf, f'{tag} Beschreibung')
             pg.locator('#info').screenshot(path=os.path.join(OUT, 'bottles_5_beschreibung.png'))

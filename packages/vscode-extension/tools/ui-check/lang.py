@@ -20,7 +20,7 @@ AEL, TEILE = load('lang-aufbau.json'), load('lang-teile.json')
 TEIL = os.environ.get('LANG_TEIL', '')
 SIM = ['scene', 'sceneParam', 'sceneCmd', 'inputs', 'bounce', 'start', 'pause', 'reset', 'load', 'solution', 'speed']
 # Bereiche, die schon ganz übersetzt sind; jede Stufe ergänzt hier ihre Ansichten
-SCOPE = '#hx, #fbar, #side, #crumb, #split-head, #tab-start, #desc, #scene-ui, #info, #view-timing, #con-wrap, #tab-dbg, #tab-mqtt, #sim-det'
+SCOPE = '#hx, #fbar, #side, #crumb, #split-head, #tab-start, #desc, #scene-ui, #info, #view-timing, #con-wrap, #tab-dbg, #tab-mqtt, #st-pop, .foot'
 # Zeichnungen in diesen Bereichen: Schrift wird wie bei den Lernsituationen mit dem deutschen Bild verglichen (JS_SVG)
 SVGS = ['#timing', '#chip', '#tm-svg', '#sdp', '#dp', '#mq-flow .mqtop', '#mq-flow .mqscroll svg']
 # seltene Zustände je Lernsituation: Änderungen an der Szene im laufenden Zustand
@@ -220,7 +220,7 @@ def beob(b, theme, w):
     pg.close()
 
 # ---------- Versuchsaufbau ----------
-AE_SCOPE = '#hx, #side, #crumb, #stage-box, #scene-ui, #info, #ae-ctx, #ae-ftb, #timing'
+AE_SCOPE = '#hx, #side, #crumb, #stage-box, #scene-ui, .foot, #ae-ctx, #ae-ftb, #timing'
 # was beim Umschalten gleich bleiben muss (nur Nutzerzustand, keine Texte)
 AE_KEEP = r"""(() => { const st = $('stage'), sv = st.querySelector('svg').getBoundingClientRect(), l = $('ae-lib'), q = s => !!(document.querySelector(s) || {}).open;
   return JSON.stringify([curScenario, AE.edit, AE.tool, AE.sel, AE.zoom, st.scrollLeft, st.scrollTop, sv.width, sv.height, AE.flow, l && [l.hidden, l.scrollTop, l.querySelector('input').value],
@@ -412,7 +412,7 @@ with sync_playwright() as p:
             lang('en'); sent = [m['cmd'] for m in posted()]
             check(not set(sent) & set(SIM), f'{tag}: beim Umschalten an den Simulator gesendet: {sent}')
             check(pg.inner_text('#st-word') == 'Running' and pg.inner_text('#st-time') == t0.replace(',', '.'), f'{tag}: Zustand ' + pg.inner_text('#st-pill'))
-            check(pg.inner_text('#nav-ls-name') == 'Level crossing with train (timer + GPIO)' and pg.input_value('#scenario') == 'bahnuebergang', f'{tag}: Titel')
+            check(pg.inner_text('#nav-ls-name') == 'Scenario' and pg.get_attribute('#nav-sketch', 'title') == 'Level crossing with train (timer + GPIO)' and pg.input_value('#scenario') == 'bahnuebergang', f'{tag}: Titel')
             ok('Lernsituation'); shot('zug_en'); state(SER[11]); t1 = pg.inner_text('#st-time'); check(t1 != t0.replace(',', '.'), f'{tag}: Zeit steht')
             state(SER[9]); lang('de'); same(de, shot(), f'{tag}: Lernsituation nach hin und zurück anders')
             # Menüs, geteilte Ansicht, Fokus
@@ -431,7 +431,7 @@ with sync_playwright() as p:
             lang('de')
             for ls, snap in K4.items():
                 pg.select_option('#scenario', ls); state(snap)
-                if pg.locator('#info-d').count() and not pg.evaluate("document.getElementById('info-d').open"): pg.click('#info-d summary')
+                if pg.is_visible('#info-btn') and pg.is_hidden('#info'): pg.click('#info-btn')
                 states = [snap] + [snap | {'scene': snap['scene'] | r} for r in RARE.get(ls, [])] + [SNAPS['empty'] | {'scene': None}]
                 de = shot(f'{ls}_de'); posted()
                 old = []
@@ -468,7 +468,7 @@ with sync_playwright() as p:
             lang('en', aufbau={'lib': AE['lib'], 'list': AE['list']}); sent = [m['cmd'] for m in posted()]
             check(not set(sent) & set(SIM), f'{tag}: Versuchsaufbau neu an den Simulator: {sent}')
             check(size() == z0, f'{tag}: Zoom oder Ausschnitt anders: {z0} {size()}')
-            check(pg.inner_text('#grp-ls') == 'Circuit' and pg.inner_text('#nav-ls-name') == AE['list'][0]['title'], f'{tag}: Leiste im Versuchsaufbau')
+            check(pg.inner_text('#nav-ls-name') == 'Circuit' and pg.get_attribute('#nav-sketch', 'title') == AE['list'][0]['title'], f'{tag}: Leiste im Versuchsaufbau')
             check(pg.locator('#scenario optgroup').last.get_attribute('label') == 'Circuits' and 'Create new circuit' in pg.locator('#scenario option').last.text_content(), f'{tag}: Auswahl')
             shot('aufbau_en'); lang('de', aufbau={'lib': AE['lib'], 'list': AE['list']}); same(d0, shot(), f'{tag}: Versuchsaufbau nach hin und zurück anders')
             # Messspitze: Zeile und Kurve in Signale bleiben

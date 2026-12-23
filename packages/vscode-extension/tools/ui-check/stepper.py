@@ -77,7 +77,7 @@ with sync_playwright() as p:
         check('Schritte (Ansteuerung): -5' in svgtext() and '-1,25 Umdrehungen' in svgtext(), f'{tag} rückwärts')
         check(not pg.evaluate(OVER), f'{tag} kein Text über den Bildrand {pg.evaluate(OVER)}')
         check(not pg.evaluate(CLIP), f'{tag} Text passt in Pin-Schild {pg.evaluate(CLIP)}')
-        pg.click('#info-d summary'); pg.wait_for_timeout(80)
+        pg.click('#info-btn'); pg.wait_for_timeout(80)
         inf = pg.inner_text('#info')
         check('PB3' in inf and 'PB0' in inf and 'L298N' in inf and 'kurzgeschlossen' in inf and '10 ms' in inf, f'{tag} Beschreibung')
         if theme == 'dark' and big: pg.locator('#info').screenshot(path=os.path.join(OUT, f'stepper_info_{theme}.png'))

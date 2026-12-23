@@ -156,8 +156,10 @@ export const TIMING_JS = String.raw`
     if (T.probes[name]) return T.probes[name].label;
     if (T.aeLab[name]) return name + ' · ' + T.aeLab[name];
     const p = timingPart(name); if (p) return name + ' · ' + TR(p.label);
-    const tg = timingTag(name); if (tg) return name + ' · ' + tg;
-    const af = timingAf(name); return af ? name + ' · ' + af : name;
+    // Pin-Schild der Zeichnung („Wind“); steckt es schon in der Funktion des Pins („SCL“ in I2C1_SCL), bleibt die Funktion stehen
+    const tg = timingTag(name), af = timingAf(name);
+    if (tg && !(af && af.slice(-tg.length - 1) === '_' + tg)) return name + ' · ' + tg;
+    return af ? name + ' · ' + af : name;
   }
   function timingPinMode(name) {
     const pins = T.snap && T.snap.pins ? T.snap.pins : [];

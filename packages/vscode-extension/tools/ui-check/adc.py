@@ -85,11 +85,11 @@ with sync_playwright() as p:
         pg.fill('#tank-drain', '80'); pg.dispatch_event('#tank-drain', 'input'); pg.wait_for_timeout(40)
         check(posted('sceneParam')[-1] == {'name': 'drain', 'value': 80}, f'{tag} Tank: Schieber sendet sceneParam {posted("sceneParam")[-1]}')
         check('80 %' in pg.inner_text('#scene-ui'), f'{tag} Tank: Schieber zeigt 80 %')
-        pg.click('#info-d summary'); pg.wait_for_timeout(80)
+        pg.click('#info-btn'); pg.wait_for_timeout(80)
         inf = pg.inner_text('#info')
         check('0 V = leer' in inf and '5 % je Sekunde' in inf and '3 % je Sekunde' in inf and 'U_e / U_VCC · (2^n − 1)' in inf and 'Was ausgewertet wird' not in inf, f'{tag} Tank: Beschreibung (Umwelt, Formel)')
         if theme == 'dark' and big: pg.locator('#info').screenshot(path=os.path.join(OUT, f'tank_info_{theme}.png'))
-        pg.click('#info-d summary'); pg.wait_for_timeout(50)
+        pg.click('#info .blh button'); pg.wait_for_timeout(50)
         if not big: pg.screenshot(path=os.path.join(OUT, f'tank_narrow_{theme}.png'), full_page=True)
 
         # ================= Dämmerungsschalter
@@ -118,11 +118,11 @@ with sync_playwright() as p:
         pg.uncheck('#dusk-auto'); pg.wait_for_timeout(40)
         pg.fill('#dusk-light', '25'); pg.dispatch_event('#dusk-light', 'input'); pg.wait_for_timeout(40)
         check(posted('sceneParam')[-1] == {'name': 'light', 'value': 25}, f'{tag} Dämmerung: Schieber sendet light')
-        pg.click('#info-d summary'); pg.wait_for_timeout(80)
+        pg.click('#info-btn'); pg.wait_for_timeout(80)
         inf = pg.inner_text('#info')
         check('± 1 %' in inf and '60 s' in inf and 'Mittag (100 %)' in inf and 'vereinfacht' in inf.lower(), f'{tag} Dämmerung: Beschreibung')
         if theme == 'dark' and big: pg.locator('#info').screenshot(path=os.path.join(OUT, f'dusk_info_{theme}.png'))
-        pg.click('#info-d summary'); pg.wait_for_timeout(50)
+        pg.click('#info .blh button'); pg.wait_for_timeout(50)
         if not big: pg.screenshot(path=os.path.join(OUT, f'dusk_narrow_{theme}.png'), full_page=True)
         # Chip-Ansicht: PA0 als ADC-Eingang
         feed(DK['dark'])

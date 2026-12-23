@@ -47,7 +47,7 @@ with sync_playwright() as p:
     feed(pg, D['halted']); listing(pg)
     check(vis(pg, '#tab-start') and 'active' in pg.get_attribute('#nav-start', 'class'), 'Beim Öffnen: Start')
     names = [pg.inner_text(f'#nav-{a} .lbl').split('\n')[0] for a in ('start', 'sketch', 'timing', 'pins', 'timer', 'cpu')]
-    check(names == ['Start', pg.eval_on_selector('#scenario', 'e => e.selectedOptions[0].textContent'), 'Signale', 'Pins', 'Timer', 'Prozessor'], f'Bereichsnamen (seit 0.18.0) {names}')
+    check(names == ['Start', 'Lernsituation', 'Signale', 'Pins', 'Timer', 'Prozessor'], f'Bereichsnamen, unabhängig von der Lernsituation: {names}')
     check(not vis(pg, '#nav-mqtt'), 'MQTT nur bei der Wetterstation')
     check(vis(pg, '#scenario'), 'Lernsituation oben sichtbar')
     check(not vis(pg, '#dbg-on'), 'Start: keine Debug-Leiste')
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     pg.click('#nav-timing')
     check(vis(pg, '#view-timing') and not vis(pg, '#view-parts') and vis(pg, '#con-wrap'), 'Timing: Diagramm ohne Lernsituation, mit Konsole')
     check(last(pg, 'tview') is True, 'Timing: Ereignisse bestellt')
-    check('3 Pins' in pg.inner_text('#t-info'), 'Timing: 3 Pins (' + pg.inner_text('#t-info') + ')')
+    check('7 Pins' in pg.inner_text('#t-info'), 'Timing: 3 Ausgänge und 4 benannte Eingänge (' + pg.inner_text('#t-info') + ')')
     shot(pg, 'nav_4_timing', True)
 
     pg.click('#nav-sketch')
@@ -78,7 +78,7 @@ with sync_playwright() as p:
     check(subs == ['Assembler', 'Codespeicher', 'Stack', 'Pipeline'], f'Prozessor: Unterpunkte (seit 0.18.0 ohne Pinout/Timer) {subs}')
     # Pinout (seit 0.15.0, Variante A: mit Debug-Leiste)
     pg.click('#nav-pins'); feed(pg, D['halted'])
-    check(vis(pg, '#view-chip') and not vis(pg, '#dbg-on') and not vis(pg, '#sub-code') and vis(pg, '#crumb-back'), 'Pins: eigener Bereich ohne Debug-Leiste, mit Rückweg')
+    check(vis(pg, '#view-chip') and not vis(pg, '#dbg-on') and not vis(pg, '#sub-code') and not vis(pg, '#crumb-back'), 'Pins: eigener Bereich ohne Debug-Leiste, Ort steht nur in der Leiste')
     check(pg.locator('#chip .pg').count() >= 45, 'Pinout: Pins gezeichnet')
     check(last(pg, 'pview') is False and last(pg, 'sview') is False, 'Pinout: Pipeline/Stack abbestellt')
     shot(pg, 'nav_3_prozessor_pinout')

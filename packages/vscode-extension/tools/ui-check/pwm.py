@@ -67,11 +67,11 @@ with sync_playwright() as p:
         check('Puls 0,25 ms · Periode 1,00 ms – nicht erkannt' in svgtext(), f'{tag} Servo: 1 kHz nicht erkannt')
         check(not pg.evaluate(OVER), f'{tag} Servo: kein Text über den Bildrand {pg.evaluate(OVER)}')
         check(not pg.evaluate(CLIP), f'{tag} Servo: Text passt in Pin-Schild {pg.evaluate(CLIP)}')
-        pg.click('#info-d summary'); pg.wait_for_timeout(80)
+        pg.click('#info-btn'); pg.wait_for_timeout(80)
         inf = pg.inner_text('#info')
         check('PC7' in inf and '1,0 ms = oben (0°)' in inf and '90° in 1,0 s' in inf and 'Zug' not in inf, f'{tag} Servo: Beschreibung nur Servo/Schranke')
         if theme == 'dark' and big: pg.locator('#info').screenshot(path=os.path.join(OUT, f'servo_info_{theme}.png'))
-        pg.click('#info-d summary'); pg.wait_for_timeout(50)
+        pg.click('#info .blh button'); pg.wait_for_timeout(50)
 
         # ================= Flaschen-Förderband
         pg.select_option('#scenario', 'foerderband')
@@ -118,7 +118,7 @@ with sync_playwright() as p:
         check(not pg.evaluate(OVER), f'{tag} Band: kein Text über den Bildrand {pg.evaluate(OVER)}')
         check(not pg.evaluate(CLIP), f'{tag} Band: Text passt in Pin-Schild {pg.evaluate(CLIP)}')
         pg.click('#cv-reset'); check(posted('sceneCmd')[-1] == 'resetScore', f'{tag} Band: „Zähler zurücksetzen“ sendet resetScore')
-        pg.click('#info-d summary'); pg.wait_for_timeout(80)
+        pg.click('#info-btn'); pg.wait_for_timeout(80)
         inf = pg.inner_text('#info')
         check('INPUT_PULLUP' in inf and 'PB4' in inf and '0,25 m/s' in inf and 'Was ausgewertet wird' not in inf, f'{tag} Band: Beschreibung ohne Prüftabelle')
         if theme == 'dark' and big: pg.locator('#info').screenshot(path=os.path.join(OUT, f'conveyor_info_{theme}.png'))
