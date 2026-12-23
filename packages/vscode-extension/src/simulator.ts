@@ -332,6 +332,10 @@ export class Simulator {
     let timerIn: ((port: 'A', pin: number, level: boolean) => void) | null = null;
     let usartPinIn: ((port: 'A', pin: number, level: boolean) => void) | null = null;
     const gpio = attachStm32c031Gpio(bus, { now: () => cpu.cycles, onPinChange: (port, pin, level) => { exti?.pinChanged(port, pin, level); timerIn?.(port as 'A', pin, level); usartPinIn?.(port as 'A', pin, level); } });
+    // Abfrageschleifen auf GPIO (digitalRead) dürfen übersprungen werden: Szene und Timer melden jede Pegeländerung vorher als
+    // Ereignis, Eingaben der Oberfläche kommen nur zwischen zwei run()-Aufrufen, Prellen begrenzt das Überspringen selbst
+    // (fastForwardCeiling). Regel: UEBERGABE-m0plus-v0.8.1-Nachtrag.md. Seit 0.27.0 auch ohne Szene (Ampel, Besucherzähler …).
+    gpio.quietReads = true;
     attachStm32c031ScbVtor(bus, cpu);
     attachStm32c031Flash(bus);
     const system = attachCortexM0PlusSystem(bus, cpu);
@@ -686,7 +690,6 @@ export class Simulator {
       const old = this.scene;
       old.detach();
       this.scene = null;
-      if (this.gpio) this.gpio.quietReads = false;
       if (this.gpio) for (const p of old.ownedPins) this.drive(p, this.inputs.has(p) ? this.inputs.get(p)! : null);
     }
     if (!valid) return;
@@ -748,11 +751,6 @@ export class Simulator {
     const cpu = this.cpu, gpio = this.gpio;
     sc.attach({ now: () => cpu.cycles, drive: (pin, level) => this.drive(pin, level) });
     sc.reset();
-    // Abfrageschleifen auf GPIO (digitalRead) dürfen übersprungen werden: Die Szene meldet jede ihrer
-    // Pegeländerungen als Ereignis, Eingaben der Oberfläche kommen nur zwischen zwei run()-Aufrufen,
-    // Prellen begrenzt das Überspringen selbst (fastForwardCeiling), Timer-Ausgänge (PWM) melden ihre
-    // Flanken als Ereignis (seit 0.9.0). Regel: UEBERGABE-m0plus-v0.8.1-Nachtrag.md.
-    gpio.quietReads = true;
     this.sceneSeen = gpio.lastEventSeq;
     // Ausgänge, die schon HIGH sind (Szene mitten im Lauf eingeschaltet)
     for (const name of sc.watchPins) {

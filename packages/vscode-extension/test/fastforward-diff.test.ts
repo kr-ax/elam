@@ -1,6 +1,6 @@
 // Vergleichstests (seit 0.8.1): Jede Firmware läuft einmal MIT und einmal OHNE Überspringen von Warteschleifen.
 // Die Pegelwechsel aller Pins müssen zyklengenau gleich sein. Das sichert die verbesserte Schleifenerkennung
-// (Kern, cpu.ts) und das stille GPIO-Lesen der Bahnübergang-Szene (gpio.quietReads) ab.
+// (Kern, cpu.ts) und das stille GPIO-Lesen und -Schreiben (gpio.quietReads) ab.
 //
 // REGEL FÜR NEUE SZENARIEN UND PERIPHERIE: Wer neue Fixtures, eine neue Szene oder ein Modell, das Pins treibt
 // (PWM-Ausgang, UART-TX-Pin, I2C/SPI-Baustein …), hinzufügt, nimmt es hier auf. Schlägt der Vergleich fehl, ändert
@@ -75,7 +75,7 @@ function compare(file: string, o: Opts): void {
   console.log(`  ${file}${o.scene ? ' + Szene' : ''}: ${slow.ev.length} Pegelwechsel gleich · ${o.seconds} s in ${Math.round(slow.wallMs)} ms ohne / ${Math.round(fast.wallMs)} ms mit Überspringen`);
 }
 
-// Alle vorhandenen Fixtures ohne Szene (kein stilles GPIO-Lesen): prüft die Schleifenerkennung allein.
+// Alle vorhandenen Fixtures ohne Szene (stilles GPIO-Lesen seit 0.27.0 auch hier): prüft die Schleifenerkennung.
 for (const f of readdirSync(DIR).filter((n) => n.endsWith('.elf')).sort()) {
   test(`Vergleich mit/ohne Überspringen: ${f}`, () => compare(f, { seconds: 1.5 }));
 }
