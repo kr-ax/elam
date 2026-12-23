@@ -85,7 +85,6 @@ export function attachStm32c031Spi(bus: Bus, gpio: Stm32C031GpioModel, opt: SpiO
   let cur: { s: number; bits: number; data: number; P: number; miso: number; sampled: number } | null = null;
   let log: SpiFrame[] = [];
   let total = 0;
-  let line = false;
   let sckLast = false, mosiLast = false;
   let pos = 0;                      // bis zu diesem Zyklus sind Flanken und Abtastungen abgearbeitet
   let at: number | null = null;     // Zyklus der Flanke, die gerade gemeldet wird (null = jetzt)
@@ -250,7 +249,7 @@ export function attachStm32c031Spi(bus: Bus, gpio: Stm32C031GpioModel, opt: SpiO
         case REG.DR: {
           const v = value & (size === 1 ? 0xff : 0xffff);
           const frames = size === 2 && ds() <= 8 ? [v & 0xff, (v >>> 8) & 0xff] : [v & ((1 << ds()) - 1)];
-          for (const f of frames) if (bytesOf(tx.length + 1) <= 4) tx.push(f);
+          if (txe()) tx.push(...frames);        // mehr als halb voll gilt als voll: 8-Bit-Rahmen passen höchstens drei hinein (RM0490, 27.5.9; seit 0.27.0)
           startNext(now());
           break;
         }
@@ -275,8 +274,6 @@ export function attachStm32c031Spi(bus: Bus, gpio: Stm32C031GpioModel, opt: SpiO
       const n = now();
       advance(n);
       emit(n);
-      const l = !!cur;
-      if (l !== line) line = l;
       updateIrq();
       return cur !== null;
     },

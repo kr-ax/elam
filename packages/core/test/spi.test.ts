@@ -66,3 +66,31 @@ test('0.24.0: grobe Zeitschritte – jede Flanke wird einzeln gemeldet, MISO sti
     assert.equal(flanken, 16, 'Flanken');
   }
 });
+
+test('FIFO: 4 Bytes oder 2 Wörter Empfang, dann Überlauf; beim Senden gilt mehr als halb voll als voll – ein Schreibzugriff ohne TXE geht verloren', () => {
+  const SR = SPI + 8, DR = SPI + 0xc;
+  for (let n = 1; n <= 6; n++) {
+    const r = rig(0); r.gpio.setExternalLevel('A', 6, true);
+    for (let k = 0; k < n; k++) { r.bus.write8(DR, k); r.step(r.now() + 100); }
+    const sr = r.bus.read32(SR); assert.equal((sr >>> 6) & 1, n > 4 ? 1 : 0, `OVR nach ${n} Bytes`); assert.equal((sr >>> 9) & 3, Math.min(3, n), 'FRLVL');
+    let gelesen = 0; while (r.bus.read32(SR) & 1) { assert.equal(r.bus.read8(DR), 0xff); gelesen++; } assert.equal(gelesen, Math.min(4, n)); assert.equal(r.spi.framesTotal, n);
+  }
+  for (let n = 1; n <= 4; n++) {   // 16 Bit je Rahmen
+    const r = rig(0); r.bus.write32(SPI + 4, 0x0f00);
+    for (let k = 0; k < n; k++) { r.bus.write16(DR, 0x1234 + k); r.step(r.now() + 100); }
+    assert.equal((r.bus.read32(SR) >>> 6) & 1, n > 2 ? 1 : 0, `OVR nach ${n} Wörtern`);
+    assert.deepEqual(r.spi.frames().map((f) => f.mosi), [0x1234, 0x1235, 0x1236, 0x1237].slice(0, n));
+  }
+  // Senden, ohne auf TXE zu warten: eins im Schieberegister, drei in der FIFO, der Rest ist weg
+  const a = rig(7 << 3); const txe: number[] = [], voll: number[] = [];
+  for (let k = 1; k <= 7; k++) { a.bus.write8(DR, k); const sr = a.bus.read32(SR); txe.push((sr >>> 1) & 1); voll.push((sr >>> 11) & 3); }
+  assert.deepEqual(txe, [1, 1, 1, 0, 0, 0, 0]); assert.deepEqual(voll, [0, 1, 2, 3, 3, 3, 3]);
+  a.step(40_000); assert.deepEqual(a.spi.frames().map((f) => f.mosi), [1, 2, 3, 4]);
+  // Data Packing: 16-Bit-Zugriff bei 8-Bit-Rahmen = zwei Bytes, das untere zuerst; bei drei Bytes in der FIFO wird nichts angehängt
+  const b = rig(7 << 3); b.bus.write16(DR, 0x0201); b.bus.write16(DR, 0x0403); assert.equal((b.bus.read32(SR) >>> 11) & 3, 3); b.bus.write16(DR, 0x0605); b.bus.write8(DR, 7);
+  b.step(40_000); assert.deepEqual(b.spi.frames().map((f) => f.mosi), [1, 2, 3, 4]);
+  // Protokoll: höchstens 64 Rahmen, gezählt werden alle
+  const c = rig(0); for (let k = 0; k < 70; k++) { c.bus.write8(DR, k); c.step(c.now() + 40); }
+  assert.equal(c.spi.frames().length, 64); assert.equal(c.spi.framesTotal, 70); assert.equal(c.spi.frames()[63]!.mosi, 69);
+  c.spi.reset(); assert.equal(c.spi.framesTotal, 0); assert.equal(c.bus.read32(SR), 2); assert.equal(c.bus.read32(SPI + 4), 0x0700); assert.equal(c.bus.read32(SPI), 0);
+});
