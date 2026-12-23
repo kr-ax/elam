@@ -290,3 +290,31 @@ test('Vorladung und CCxIF je Kanal: jeder Kanal hat seine eigenen Bits in CCMR1/
     m.w(R.SR, 0); m.w(R.EGR, 2 << ch); assert.equal(m.r(R.SR), 2 << ch);
   }
 });
+
+test('Fälligkeit (due, wake): nur bei Bedarf aufgerufen meldet der Timer dieselben Interrupts und Flanken im selben Takt wie bei tick() nach jedem Takt', () => {
+  let s = 0x77; const z = (n: number): number => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s % n; };
+  let aufrufe = 0, takte = 0, meldungen = 0;
+  for (let fall = 0; fall < 240; fall++) {
+    const cfg = [STM32C031_TIM1, STM32C031_TIM3, STM32C031_TIM14, STM32C031_TIM16][fall % 4];
+    const bau = (sparsam: boolean) => {
+      const bus = createStm32c031Bus(), log: string[] = []; let t = 0, faellig = -Infinity, belegt = 0, laenge = 9;   // belegt: bis dahin steht der IRQ an oder sein Handler läuft
+      const tim = attachStm32c031Timer(bus, cfg, {
+        now: () => t, rcc: (off) => (off === cfg.rccOffset ? 1 << cfg.rccBit : 0), irqBusy: () => t < belegt, wake: () => { faellig = -Infinity; },
+        raise: (n) => { if (t >= belegt) { log.push(`${t} IRQ ${n}`); belegt = t + laenge; } }, onOutput: (c) => log.push(`${c} ${tim.outputLevel(0)}${tim.outputLevel(1)}`),
+      });
+      return { log, w: (r: number, v: number): void => bus.write32(cfg.base + r, v), sr: (): number => bus.read32(cfg.base + R.SR), lang: (n: number): void => { laenge = n; },
+        takt(): void { t++; if (sparsam && t < faellig) return; if (sparsam) aufrufe++; tim.tick(); faellig = tim.due; } };
+    };
+    const a = bau(false), b = bau(true), beide = (f: (x: typeof a) => void): void => { f(a); f(b); };
+    beide((x) => { x.w(R.PSC, 0); x.w(R.BDTR, 0x8000); });
+    for (let k = 0; k < 40; k++) {
+      const reg = [R.CR1, R.CR1, R.ARR, R.CCR1, R.CCR2, R.CCMR1, R.CCER, R.DIER, R.SR, R.EGR, R.PSC, R.CNT][z(12)];
+      const v = reg === R.CR1 ? 1 | (z(256) & (cfg.upDown ? 0xfe : 0x8e)) : reg === R.CCMR1 ? ((z(8) << 4) | (z(8) << 12) | (z(2) << 3)) : reg === R.CCER ? z(0x34) & 0x33 : reg === R.DIER ? z(8) : reg === R.EGR ? z(8) : reg === R.SR ? 0 : reg === R.PSC ? z(4) : 1 + z(30);
+      const dauer = 1 + z(60), lang = 1 + z(20);
+      beide((x) => { x.lang(lang); x.w(reg, v); for (let i = 0; i < dauer; i++) x.takt(); }); takte += dauer;
+      assert.equal(b.sr(), a.sr(), `${cfg.name} Fall ${fall}, Schritt ${k}: SR`);
+    }
+    assert.deepEqual(b.log, a.log, `${cfg.name} Fall ${fall}`); meldungen += a.log.length;
+  }
+  assert.ok(meldungen > 15_000, `${meldungen} Meldungen`); assert.ok(aufrufe < takte * 0.8, `${aufrufe} Aufrufe in ${takte} Takten`);
+});
