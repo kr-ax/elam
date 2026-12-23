@@ -16,7 +16,7 @@ import { FILES, read, scan, type Found } from './i18n-scan.ts';
 /** Noch nicht übersetzte Dateien und höchstens so viele offene Texte. Jede Stufe macht die Liste kürzer, in Stufe 7 ist sie leer. */
 const OPEN: Record<string, number> = {};
 /** in beiden Sprachen gleich */
-const SAME = new Set(['Start', 'Pause', 'Reset', 'Simulation', 'Pins', 'Timer', 'MQTT', 'Details', 'Arduino IDE', 'Pinout', 'Pipeline', 'Stack', 'Hazards', 'Flash', 'Alexander Kramer{5}', 'Blinkly', 'Segment a', 'Segment b', 'Segment c', 'Segment d', 'Segment e', 'Segment f', 'Segment g', 'Forwarding', 'Bubble', 'Variable', 'SRAM', 'Cursor', 'Pin', 'Flag', 'Interrupt', 'Info', 'Pull-down', 'Pull-up', 'Pull', 'Open-Drain', 'Push-Pull', 'Stall + Forwarding',
+const SAME = new Set(['Start', 'Pause', 'Reset', 'Simulation', 'Pins', 'Timer', 'MQTT', 'Details', 'Arduino IDE', 'Pinout', 'Pipeline', 'Stack', 'Hazards', 'Flash', 'Alexander Kramer{7}', 'Blinkly', 'Segment a', 'Segment b', 'Segment c', 'Segment d', 'Segment e', 'Segment f', 'Segment g', 'Forwarding', 'Bubble', 'Variable', 'SRAM', 'Cursor', 'Pin', 'Flag', 'Interrupt', 'Info', 'Pull-down', 'Pull-up', 'Pull', 'Open-Drain', 'Push-Pull', 'Stall + Forwarding',
   // MQTT: Namen aus der Norm
   'Fixed Header', 'Remaining Length', 'Variable Header', 'Payload', 'Connect Flags', 'Keepalive', 'Session Present', 'Packet Identifier', 'Last Will', 'Topic', 'Clients', 'Client', 'Broker', 'App']);
 /** Dateien, deren Texte erst beim Anzeigen durch T(variable) gehen: Hier genügt der Eintrag im Wörterbuch */

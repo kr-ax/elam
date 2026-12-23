@@ -167,7 +167,7 @@ export const AUFBAU_JS = String.raw`
   // ---------- Eigener Aufbau ----------
   let AUFBAU = {};
   let AE_LIB = [];
-  const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, autoFit: false, stageInit: false, b1Held: false, b1Up: null, probes: {}, pinned: {} };
+  const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, redo: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, autoFit: false, stageInit: false, b1Held: false, b1Up: null, probes: {}, pinned: {} };
   try { const st0 = vscode.getState() || {}; AE.flow = !!st0.aeFlow; if (st0.aeZoom2) AE.zoom = Math.max(0.2, Math.min(4, Number(st0.aeZoom2) || 0)); if (st0.aeLib === false) AE.libOpen = false; } catch (x) {}
   const AE_HI = '#f97316', AE_LO = '#3b82f6', AE_MID = '#a855f7', AE_OFF = '#6b7280', AE_SHORT = '#ef4444';
   const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', hc165: 'IC', mcp3008: 'IC', hct125: 'IC', max7219: 'MX', spule: 'L', pcf8574: 'IC', tlc555: 'IC', kondensator: 'C', dip8: 'S', endschalter: 'ES', gabel: 'GL', pir: 'BM', drehgeber: 'DG', ultraschall: 'US', lcd1602: 'LCD', bc547: 'T', diode: 'D', motor: 'M', drv8833: 'IC', schrittmotor: 'SM', lm75: 'TS', bh1750: 'LS', ds3231: 'RTC', at24c02: 'IC' };
@@ -191,7 +191,7 @@ export const AUFBAU_JS = String.raw`
   }
   function aeSave(key, cfg, keepHist) {
     const A = AUFBAU[key];
-    if (!keepHist) { (AE.hist[key] = AE.hist[key] || []).push(aeClone(A.config)); if (AE.hist[key].length > 60) AE.hist[key].shift(); }
+    if (!keepHist) { (AE.hist[key] = AE.hist[key] || []).push(aeClone(A.config)); if (AE.hist[key].length > 60) AE.hist[key].shift(); AE.redo[key] = []; }
     A.config = cfg;
     post('aufbauSave', { key: key, config: aeFileCfg(cfg) });
   }
@@ -214,7 +214,10 @@ export const AUFBAU_JS = String.raw`
   }
 
   // Symbole der Menüleiste (24er-Raster, Linien in currentColor)
+  /** helle Grautöne (Vorgabe neuer Beschriftungen) sind auf heller Fläche unlesbar und folgen dort dem Farbschema */
+  const aeHell = (c) => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(c || '')); if (!m) return false; const v = [1, 2, 3].map((i) => parseInt(m[i], 16)); return Math.min(...v) >= 130 && Math.max(...v) - Math.min(...v) <= 24; };
   const AE_ICON = {
+    more: '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
     done: '<path d="M4.5 12.5l5 5 10-11"/>',
     select: '<path d="M6 3.5l12.5 7.5-5.6 1.5-2.6 5.5z"/>',
@@ -253,6 +256,13 @@ export const AUFBAU_JS = String.raw`
     st.addEventListener('pointerdown', userView, true);
     st.addEventListener('keydown', userView, true);
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (active() && AE.autoFit) aeApplyZoom(); }).observe(st);
+    // Strg+S speichert den Versuchsaufbau, sonst öffnet der Browser seinen eigenen Dialog. Eine offene Eingabe wird zuerst übernommen.
+    window.addEventListener('keydown', (e) => {
+      if (!active() || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || (e.key !== 's' && e.key !== 'S')) return;
+      e.preventDefault();
+      const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur();
+      setTimeout(() => { if (AE.saveNow) AE.saveNow(); }, 60);
+    });
     // Verschieben der Ansicht: mittlere Maustaste, im Lauf auch linke Taste auf leerer Fläche
     st.addEventListener('pointerdown', (e) => {
       if (!active()) return;
@@ -319,14 +329,14 @@ export const AUFBAU_JS = String.raw`
     const A = AUFBAU[part.key];
     const ui = $('scene-ui');
     ui.textContent = '';
-    ui.hidden = false;
+    ui.hidden = true;
     const box = $('stage-box');
     ['ae-lib', 'ae-tb'].forEach((id) => { const o = $(id); if (o) o.remove(); });
     const oldCtx = $('ae-ctx'); if (oldCtx) oldCtx.remove();
     { const o = $('ae-ftb'); if (o) o.remove(); } { const o = $('ae-bubs'); if (o) o.remove(); }
     if (AE.raf) { cancelAnimationFrame(AE.raf); AE.raf = 0; }
     // seit 0.20.0: beim Öffnen eines Versuchsaufbaus wie „Ganzen Aufbau einpassen“ (seit 0.21.0 AE.autoFit, siehe aeStageInit)
-    if (AE.key !== part.key) { AE.key = part.key; AE.sel = null; AE.tool = 'select'; AE.ctx = null; AE.scroll = [0, 0]; AE.autoFit = true; }
+    if (AE.key !== part.key) { AE.key = part.key; AE.sel = null; AE.tool = 'select'; AE.ctx = null; AE.scroll = [0, 0]; AE.autoFit = true; AE.pk = undefined; }
     aeStageInit();
     const keepScroll = AE.scroll.slice();
     if (!A || !A.render) {
@@ -517,7 +527,7 @@ export const AUFBAU_JS = String.raw`
     });
     // Beschriftungen
     const textG = el('g', {}, g);
-    const texts = R.texts.map((t, i) => { const e = text(textG, t.x, t.y, t.text, t.size, t.color, 600, 'start'); e.classList.add('ae-text'); e.setAttribute('data-i', i); return e; });
+    const texts = R.texts.map((t, i) => { const e = text(textG, t.x, t.y, t.text, t.size, t.color, 600, 'start'); e.classList.add('ae-text'); if (aeHell(t.color)) e.classList.add('ae-hell'); e.setAttribute('data-i', i); return e; });
     // Drähte
     const wireG = el('g', {}, g);
     const flowG = el('g', { 'pointer-events': 'none' }, g);
@@ -603,19 +613,11 @@ export const AUFBAU_JS = String.raw`
       if (cls) b.className = cls;
       b.onclick = fn; tb.appendChild(b); return b;
     };
-    const docBtn = tbBtn('tag', TR('Name und Aufgabe'), () => { const r = docBtn.getBoundingClientRect(); AE.ctx = { kind: 'aufbau', ref: part.key, x: r.left, y: r.bottom + 4 }; openCtx(); }, 'ae-docbtn');
     const editBtn = tbBtn(editing() ? 'done' : 'edit', editing() ? TR('Bearbeiten beenden') : TR('Versuchsaufbau bearbeiten (hält die Simulation an)'), () => {
       if (!editing() && running) post('pause');
       AE.edit = !editing(); AE.sel = null; AE.tool = 'select'; AE.ctx = null;
       choose(curScenario);
     }, 'ae-editbtn ae-main');
-    tb.insertBefore(editBtn, docBtn);
-    const saveAsBtn = tbBtn('saveas', TR('Speichern unter … (Kopie, z. B. als Vorlage)'), () => post('aufbauSaveAs', { key: part.key }), 'ae-saveasbtn');
-    const openBtn = tbBtn('open', TR('Versuchsaufbau öffnen … (z. B. eine Vorlage)'), () => post('aufbauOpen'), 'ae-openbtn');
-    tb.insertBefore(openBtn, docBtn.nextSibling);
-    tb.insertBefore(saveAsBtn, openBtn.nextSibling);
-    const delAufbauBtn = tbBtn('delaufbau', A.mem ? TR('Versuchsaufbau schließen …') : TR('Versuchsaufbau löschen …'), () => post('aufbauDelete', { key: part.key }), 'ae-delbtn');
-    tb.insertBefore(delAufbauBtn, saveAsBtn.nextSibling);
     let selBtn = null, wireBtn = null, textBtn = null, rotBtn = null, delBtn = null, undoBtn = null, libBtn = null;
     if (editing()) {
       sep();
@@ -623,11 +625,9 @@ export const AUFBAU_JS = String.raw`
       // jedem Werkzeug ziehen; Verdrahten/Text noch einmal anklicken oder Esc schaltet zurück
       wireBtn = tbBtn('wire', TR('Verdrahten (W, Esc beendet)'), () => setTool(AE.tool === 'wire' ? 'select' : 'wire'));
       textBtn = tbBtn('text', TR('Beschriftung setzen (T, Esc beendet)'), () => setTool(AE.tool === 'text' ? 'select' : 'text'));
-      sep();
-      rotBtn = tbBtn('rotate', TR('Drehen um 90° (R)'), () => rotateSel());
+      // Drehen steht an der Leiste des Bauteils, im Kontextmenü und auf Taste R
       // seit 0.20.0 kein Papierkorb mehr in der Menüleiste: Löschen über die Leiste am Bauteil, das Kontextmenü oder Entf
-      undoBtn = tbBtn('undo', TR('Rückgängig (Strg+Z)'), () => undo());
-      sep();
+      undoBtn = tbBtn('undo', TR('Rückgängig (Strg+Z), Wiederholen (Strg+Y)'), () => undo());
       libBtn = tbBtn('lib', TR('Bauteilbibliothek ein-/ausblenden (B)'), () => toggleLib());
       libBtn.classList.toggle('on', AE.libOpen);
     }
@@ -636,29 +636,31 @@ export const AUFBAU_JS = String.raw`
     const zl = tbBtn('fit', '', () => aeSetZoom(1), 'ae-zoom'); zl.id = 'ae-zoomlbl'; zl.setAttribute('data-tip', TR('Zoom 100 % (Originalgröße)')); zl.textContent = Math.round((AE.zoom || 1) * 100) + ' %';
     tbBtn('zin', TR('Vergrößern (Strg + Mausrad)'), () => aeSetZoom(AE.zoom * 1.25));
     tbBtn('fit', TR('Ganzen Aufbau einpassen'), () => aeFit());
-    sep();
     const flowBtn = tbBtn('flow', TR('Stromfluss zeigen (gelbe Punkte)'), () => { AE.flow = !AE.flow; flowBtn.classList.toggle('on', AE.flow); saveState({ aeFlow: AE.flow }); if (lastS) update(lastOut, lastS); }, 'ae-flowbtn');
     flowBtn.classList.toggle('on', AE.flow);
-    tbBtn('pins', DATA.web ? TR('Pins als Konstanten für den Sketch kopieren') : TR('Pins in Sketch übernehmen (Konstanten in src/main.cpp bzw. Sketch.ino)'), () => post('aufbauPins', { key: part.key }), 'tip-r ae-pinsbtn');
+    const docBtn = tbBtn('more', TR('Mehr'), () => { const r = docBtn.getBoundingClientRect(); AE.ctx = { kind: 'aufbau', ref: part.key, x: r.right - 260, y: r.bottom + 4 }; openCtx(); }, 'tip-r ae-docbtn'); docBtn.classList.add('ae-push');
     // seit 0.20.0 ohne Hinweistext rechts in der Menüleiste (Bedienung steht im Handbuch); das Element bleibt unsichtbar
     const status = document.createElement('span'); status.className = 'ae-status';
+    AE.saveNow = A.mem && A.dirty ? () => post('aufbauSaveAs', { key: part.key }) : null;   // Strg+S (siehe aeStageInit)
     // ohne Projekt bzw. außerhalb des Projekts: nur im Speicher, gespeichert wird mit „Speichern unter …“ (seit 0.17.6)
     if (A.mem) {
-      const un = document.createElement('span'); un.className = 'ae-unsaved' + (A.dirty ? ' dirty' : '');
-      un.textContent = A.dirty ? TR('● nicht gespeichert') : A.saved ? TR('✓ gespeichert in {0}', A.saved) : TR('✓ gespeichert');
+      // ungespeichert: Taste, die direkt speichert (in der Browser-Version der einzige Weg, den Aufbau zu sichern); der Zustand in Worten steht in der Auswahl oben
+      const un = document.createElement(A.dirty ? 'button' : 'span'); un.className = 'ae-unsaved' + (A.dirty ? ' dirty' : '');
+      if (A.dirty) { un.type = 'button'; un.onclick = AE.saveNow; }
+      un.textContent = A.dirty ? TR('● Speichern …') : A.saved ? TR('✓ gespeichert in {0}', A.saved) : TR('✓ gespeichert');
       if (!DATA.web) un.title = TR('Dieser Versuchsaufbau liegt nicht im geöffneten Projekt. Gespeichert wird nur mit „Speichern unter …“.');
-      tb.appendChild(un);
-      saveAsBtn.classList.toggle('on', !!A.dirty);
-      saveAsBtn.setAttribute('data-tip', DATA.web ? TR('Speichern unter …') : TR('Speichern unter … (nicht im Projekt: nur so wird gespeichert)'));
+      tb.insertBefore(un, docBtn); un.classList.add('ae-push'); docBtn.classList.remove('ae-push');
     }
 
     // ---------- Prüfleiste (unter dem Aufbau), Pins live und Bedienung (im Beschreibungsfeld) ----------
     const markG = el('g', { 'pointer-events': 'none' }, g);   // Dreiecke an Bauteilen mit Warnung/Fehler (seit 0.18.0)
     const hlG = el('g', { 'pointer-events': 'none' }, g);     // „Zeigen“-Rahmen
     const info = $('info'); info.hidden = false;
-    const detOpen = Object.assign({ pins: true, pk: true }, (vscode.getState() || {}).aeDet || {});
-    const bar = document.createElement('details'); bar.className = 'ae-pk ae-bar'; bar.open = !!detOpen.pk; ui.appendChild(bar);
-    bar.addEventListener('toggle', () => { detOpen.pk = bar.open; saveState({ aeDet: Object.assign({}, detOpen) }); });
+    const detOpen = Object.assign({ pins: false }, (vscode.getState() || {}).aeDet || {});
+    const bar = document.createElement('details'); bar.className = 'ae-pk ae-bar'; bar.open = AE.pk === true; FOOT.querySelectorAll('.ae-bar').forEach((o) => o.remove()); FOOT.insertBefore(bar, FOOT.firstChild);   // in der Fußzeile neben Konsole und Beschreibung
+    // Fehler (Kurzschluss, Pin überlastet …) klappen die Prüfung von selbst auf, Warnungen und Hinweise bleiben beim Symbol mit Anzahl und dem Dreieck am Bauteil.
+    // AE.pk: undefined = von selbst, true/false = vom Nutzer auf- bzw. zugeklappt
+    bar.addEventListener('click', (e) => { if (e.target.closest('summary')) AE.pk = !bar.open; });
     // seit 0.21.0 kein Warndreieck mehr in Menü- und Kopfleiste (Nutzer: doppelt) – nur die Prüfung unter der Zeichnung
     const mkDet = (key, title) => {
       const d = document.createElement('details'); d.className = 'ae-det ae-det-' + key; d.open = !!detOpen[key];
@@ -666,7 +668,7 @@ export const AUFBAU_JS = String.raw`
       const s = document.createElement('summary'); s.textContent = title; d.appendChild(s);
       info.appendChild(d); return d;
     };
-    const pinsBox = mkDet('pins', TR('Pins live: Pegel, Werte und Ströme'));
+    const pinsBox = mkDet('pins', TR('Pins live'));
     // seit 0.20.0: „Bedienung“ steht nur noch im Handbuch (Kapitel 5)
     let lastBar = '', lastPins = '';
     const AE_TRI = '<svg class="tri" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 1.5 21h21z" fill="#f2b705" stroke="#8a5a00" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 9v5.5" stroke="#3b2a00" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.3" fill="#3b2a00"/></svg>';
@@ -709,6 +711,8 @@ export const AUFBAU_JS = String.raw`
         bar.appendChild(row);
       });
       { const hw = $('hx-warn'); if (hw) hw.hidden = true; }
+      if (!probs.length && AE.pk === false) AE.pk = undefined;
+      if (n.fehler && AE.pk !== false) bar.open = true;
       // Dreieck an jedem betroffenen Bauteil
       markG.textContent = '';
       const seen = {};
@@ -887,7 +891,14 @@ export const AUFBAU_JS = String.raw`
     }
     function undo() {
       const h = AE.hist[part.key]; if (!h || !h.length) return;
+      (AE.redo[part.key] = AE.redo[part.key] || []).push(aeClone(A.config));
       AE.sel = null; aeCloseCtx(); aeSave(part.key, h.pop(), true);
+    }
+    /** Wiederholen: nimmt das letzte Rückgängig zurück; jede neue Änderung leert den Stapel */
+    function redo() {
+      const r = AE.redo[part.key]; if (!r || !r.length) return;
+      (AE.hist[part.key] = AE.hist[part.key] || []).push(aeClone(A.config));
+      AE.sel = null; aeCloseCtx(); aeSave(part.key, r.pop(), true);
     }
     // ---------- Werkzeuge am Bauteil (seit 0.18.0): schwebende Leiste über dem ausgewählten Bauteil ----------
     const FTB_ICON = {
@@ -1151,7 +1162,12 @@ export const AUFBAU_JS = String.raw`
         const al = document.createElement('label'); al.className = 'ae-col'; al.appendChild(document.createTextNode(TR('Aufgabe'))); al.appendChild(au); m.appendChild(al);
         au.onchange = () => { const cfg = aeClone(A.config); cfg.aufgabe = au.value.trim(); commit(cfg); };
         if (running && !editing()) { nm.disabled = true; au.disabled = true; const n = document.createElement('div'); n.className = 'ae-cn'; n.textContent = TR('Zum Ändern die Simulation anhalten.'); m.appendChild(n); }
-        // seit 0.20.0: Speichern unter und Löschen nur noch über die eigenen Symbole in der Menüleiste
+        ctxSep(m);
+        ctxItem(m, TR('Öffnen …'), '', () => { aeCloseCtx(); post('aufbauOpen'); }).classList.add('ae-openbtn');
+        ctxItem(m, TR('Speichern unter …'), A.mem ? TR('Strg+S') : '', () => { aeCloseCtx(); post('aufbauSaveAs', { key: part.key }); }).classList.add('ae-saveasbtn');
+        ctxItem(m, DATA.web ? TR('Pins für den Sketch kopieren') : TR('Pins in Sketch übernehmen'), '', () => { aeCloseCtx(); post('aufbauPins', { key: part.key }); }).classList.add('ae-pinsbtn');
+        ctxSep(m);
+        ctxItem(m, A.mem ? TR('Versuchsaufbau schließen …') : TR('Versuchsaufbau löschen …'), '', () => { aeCloseCtx(); post('aufbauDelete', { key: part.key }); }).classList.add('ae-delbtn', 'ae-danger');
       } else if (c.kind === 'part') {
         const p = cfgPart(c.ref); if (!p) { AE.ctx = null; return; }
         const lib = (aeLibEntry(p.typ) || {}).name || p.typ;
@@ -1402,7 +1418,8 @@ export const AUFBAU_JS = String.raw`
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (e.key === 'Escape') { if (wiring) { wiring = null; drawWiring(null); } else setTool('select'); }
       else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSel(); }
-      else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); undo(); }
+      else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+      else if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); redo(); }
       else if (e.ctrlKey || e.metaKey || e.altKey) return;
       else if (e.key === 'r' || e.key === 'R') rotateSel();
       else if (e.key === 'w' || e.key === 'W') setTool(AE.tool === 'wire' ? 'select' : 'wire');

@@ -329,7 +329,7 @@ export const TIMER_JS = String.raw`
     const fcnt = fclk / P;
     const period = steps * P / fclk;
     // Takt und Schalter
-    tmTxt('tm-fclk', t.clock ? tmHz(fclk) : TR('Takt aus (RCC)'));
+    tmTxt('tm-fclk', t.clock ? tmHz(fclk) : TR('aus (RCC)'));
     tmCls('tm-b-clk', 'on', t.clock);
     tmCls('tm-w-clk', 'on', t.clock);
     tmSwitch('tm-sw-cen', t.cen, 178, 352, 234);
@@ -366,7 +366,7 @@ export const TIMER_JS = String.raw`
     tmCls('tm-b-uif', 'set', uif);
     const uie = (t.dier & 1) !== 0;
     tmSwitch('tm-sw-uie', uie, 438, 203, 380);
-    tmTxt('tm-uie', uie ? TR('ein|Schalter') : TR('aus (kein Interrupt)'));
+    tmTxt('tm-uie', uie ? TR('ein|Schalter') : TR('aus'));
     tmCls('tm-w-q', 'on', uif);
     tmCls('tm-w-irq', 'on', uif && uie);
     // NVIC und Handler

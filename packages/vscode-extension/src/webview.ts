@@ -22,6 +22,7 @@ import { BOTTLES_JS } from './bottlesview.ts';
 import { AWNING_JS } from './awningview.ts';
 import { WEATHER_JS } from './weatherview.ts';
 import { MQTT_CSS, MQTT_HTML, MQTT_JS } from './mqttview.ts';
+import { UI_CSS, UI_JS } from './uiview.ts';
 import { WEATHER } from './scenes/weather.ts';
 import { RFID_JS } from './rfidview.ts';
 import { SHIFTREG_JS } from './shiftregview.ts';
@@ -455,14 +456,16 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   svg.dp .rfr.rd { fill: rgba(74,163,255,.32); } svg.dp .rfr.wr { fill: rgba(47,158,95,.38); }
   svg.dp .rfr.chg { stroke: #f5c000; stroke-width: 1.4; }
   svg.dp .rfr.pend { stroke: #d99a00; stroke-width: 1.4; stroke-dasharray: 4 2; }
-${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}${ADC_CSS}${KEYPAD_CSS}${AUFBAU_CSS}${ELAM_CSS}${MQTT_CSS}</style>
+${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}${ADC_CSS}${KEYPAD_CSS}${AUFBAU_CSS}${ELAM_CSS}${MQTT_CSS}${UI_CSS}</style>
 ${web ? web.head : ''}</head>
 <body>
 ${web ? web.start : ''}<!-- Kopfleiste seit 0.18.0: eine Zeile – Lernsituation, Start/Pause/Reset, Zustand, Weiteres unter „Mehr“ -->
 <header class="hx" id="hx">
+  <div class="hleft">
   <div class="brand" title="ELAM – Educational Lab for Automation and Microcontrollers">${ELAM_ICON}<h2>ELAM</h2></div>
   <div class="pick">
     <select id="scenario" aria-label="Lernsituation oder Versuchsaufbau" title="Lernsituation oder Versuchsaufbau wählen"></select>
+  </div>
   </div>
   <!-- seit 0.19.0 (Apple HIG: höchstens drei Gruppen): links Lernsituation | Mitte Ablauf | rechts Zustand, Programm, Fokus -->
   <div class="hmid">
@@ -494,7 +497,13 @@ ${web ? web.start : ''}<!-- Kopfleiste seit 0.18.0: eine Zeile – Lernsituation
   </div>
   <button type="button" class="hwarn" id="hx-warn" hidden></button>
   <div class="pgrp">
-  <span class="pill" id="st-pill" role="status" aria-live="polite"><span class="pd" aria-hidden="true">○</span><b id="st-word">Kein Programm</b><span id="st-time"></span></span>
+  <div class="zust" id="zust"><button type="button" class="pill" id="st-pill" aria-haspopup="true" aria-expanded="false"><span class="pd" aria-hidden="true">○</span><b id="st-word" role="status" aria-live="polite">Kein Programm</b><span id="st-time"></span></button>
+  <div class="moremenu" id="st-pop" hidden><dl class="stats">
+  <dt>Simulierte Zeit</dt><dd id="s-time">–</dd>
+  <dt>Zyklen</dt><dd id="s-cycles">–</dd>
+  <dt>PC</dt><dd id="s-pc">–</dd>
+  <dt>Geschwindigkeit</dt><dd id="s-factor">–</dd>
+</dl><div id="file">Keine Firmware geladen.</div></div></div>
   <div class="prog" id="hx-more">
     <button type="button" class="secondary" id="more-btn" aria-haspopup="true" aria-expanded="false" title="Programm"><span aria-hidden="true">▤</span> <span id="prog-name">Eigenes Programm</span> ▾</button>
     <div class="moremenu" id="more-menu" role="menu" hidden>
@@ -666,16 +675,6 @@ ${CONSOLE_HTML}
 </section>
 </section>
 ${MQTT_HTML}
-<details id="sim-det"><summary>Details</summary>
-<dl class="stats">
-  <dt>Zustand</dt><dd id="s-state">–</dd>
-  <dt>Simulierte Zeit</dt><dd id="s-time">–</dd>
-  <dt>Zyklen</dt><dd id="s-cycles">–</dd>
-  <dt>PC</dt><dd id="s-pc">–</dd>
-  <dt>Geschwindigkeit</dt><dd id="s-factor">–</dd>
-</dl>
-<div id="file">Keine Firmware geladen.</div>
-</details>
 </div>
 </div>
 <script nonce="${nonce}">
@@ -1262,7 +1261,7 @@ ${CONSOLE_JS}
     const total = scenario.parts.reduce((a, part) => a + slotOf(part), 0);
     const aePart = scenario.parts.find((part) => part.type === 'aufbau');
     $('stage-box').classList.toggle('aufbau', !!aePart);
-    if (!aePart) { $('stage-box').classList.remove('ae-edit'); ['ae-lib', 'ae-tb', 'ae-ctx', 'ae-hex', 'ae-bubs', 'ae-ftb'].forEach((id) => { const o = $(id); if (o) o.remove(); }); AE.hex = null; }
+    if (!aePart) { document.querySelectorAll('.foot > .ae-bar').forEach((o) => o.remove()); $('stage-box').classList.remove('ae-edit'); ['ae-lib', 'ae-tb', 'ae-ctx', 'ae-hex', 'ae-bubs', 'ae-ftb'].forEach((id) => { const o = $(id); if (o) o.remove(); }); AE.hex = null; }
     const tallH = aePart ? (aeR(aePart) ? aeR(aePart).height + 20 : 400) : scenario.parts.some((part) => part.type === 'stepper') ? 530 : scenario.parts.some((part) => part.type === 'keypad') ? 490 : scenario.parts.some((part) => part.type === 'rpm') ? 640 : scenario.parts.some((part) => part.type === 'bottles') ? 540 : scenario.parts.some((part) => part.type === 'awning') ? 560 : scenario.parts.some((part) => part.type === 'weather') ? 560 : scenario.parts.some((part) => part.type === 'rfid') ? 560 : scenario.parts.some((part) => part.type === 'shiftreg') ? 520 : scenario.parts.some((part) => part.type === 'pcf8574') ? 510 : scenario.parts.some((part) => part.type === 'servomotor') ? 625 : scenario.parts.some((part) => part.type === 'servo') ? 380 : scenario.parts.some((part) => part.type === 'tank' || part.type === 'dusk') ? 450 : hasScene ? 440 : scenario.parts.some((part) => part.type === 'counter') ? 520 : scenario.parts.some((part) => part.type === 'roadlight') ? (scenario.parts.some((part) => part.display) ? 450 : 320) : 310;
     const svg = el('svg', { viewBox: '0 0 ' + total + ' ' + tallH, role: 'img', 'aria-label': scTitle(scenario) });
     let acc = 0;
@@ -1276,7 +1275,7 @@ ${CONSOLE_JS}
     T.forced = scenario.parts.some((part) => part.type === 'counter');
     if (!T.forced) post('bounce', { pins: [], ms: 0 });
     timingSync();
-    stage.appendChild(svg);
+    stage.appendChild(svg); if (uiReady) { infoBlatt(); setTimeout(stageFit, 0); }
     updaters.forEach((u) => u.update(lastOutputs, lastStateSnap));
     chipScenario(scenario);
     sendInputs();
@@ -1347,7 +1346,7 @@ ${CONSOLE_JS}
     $('prog-name').textContent = progName(sol);
   }
   let hasOwn = false;
-  const progName = (sol) => (sol ? TR('Musterlösung') : hasOwn ? TR('Eigenes Programm') : TR('Kein Programm'));
+  const progName = (sol) => (sol ? TR('Musterlösung') : hasOwn ? TR('Eigenes Programm') : TR('Programm wählen'));
   $('solution').onclick = () => { closeProg(); if (!solOn) { solOn = true; solSync(); post('solution', curScenario); } };
   $('prog-own').onclick = () => { closeProg(); if (solOn) { solOn = false; solSync(); post('solution', null); } };
   function choose(id) {
@@ -1355,6 +1354,7 @@ ${CONSOLE_JS}
     if (solOn && s.id !== curScenario) { solOn = false; post('solution', null); }
     // seit 0.21.0: Versuchsaufbau beim (erneuten) Öffnen immer eingepasst; erneutes Zeichnen desselben bleibt wie es ist
     if (s.id !== curScenario && s.id.indexOf('aufbau:') === 0) AE.key = null;
+    if (s.id !== curScenario && typeof conReset === 'function') conReset();   // sonst blieb der Text der vorigen Lernsituation stehen
     curScenario = s.id;
     sel.value = s.id;
     solSync();
@@ -1366,9 +1366,10 @@ ${CONSOLE_JS}
   function navScenario(s) {
     const ae = isAe(s);
     $('grp-ls').textContent = ae ? TR('Versuchsaufbau') : TR('Lernsituation');
-    $('nav-ls-name').textContent = ae ? s.title : scTitle(s);
+    const full = ae ? s.title : scTitle(s);
+    $('nav-ls-name').textContent = ae ? TR('Versuchsaufbau') : TR('Lernsituation'); $('nav-sketch').title = full;
     // seit 0.19.0: Ort nur einmal – Rückweg trägt den kurzen Namen (wie die Zurück-Taste in iOS), der Bereich ist der Titel
-    const short = $('nav-ls-name').textContent.replace(/ *\\([^)]*\\) *$/, '');
+    const short = full.replace(/ *\\([^)]*\\) *$/, '');
     $('crumb-back').textContent = '‹ ' + short;
     $('crumb-back').title = ae ? TR('Zurück zum Versuchsaufbau') : TR('Zurück zur Lernsituation');
     if (!ae) $('hx-warn').hidden = true;   // Warndreieck gibt es nur im Versuchsaufbau
@@ -1379,6 +1380,7 @@ ${CONSOLE_JS}
   }
   // Pinschilder der Lernsituation (z. B. „PA11 · A4“): Klick öffnet „Pins“ mit diesem Pin
   function markPinTags() {
+    T.tags = {}; T.dirty = true;
     if ($('stage-box').classList.contains('aufbau')) return;
     const NS = 'http://www.w3.org/2000/svg';
     $('stage').querySelectorAll('text').forEach((t) => {
@@ -1396,6 +1398,7 @@ ${CONSOLE_JS}
       g.appendChild(r); g.appendChild(t);
       if (sub && sub.tagName === 'text' && +sub.getAttribute('y') < ry + rh && +sub.getAttribute('y') > ry) g.appendChild(sub);
       const tt = document.createElementNS(NS, 'title'); tt.textContent = TR('{0} unter „Pins“ ansehen', name); g.appendChild(tt);
+      if (sub && sub.parentNode === g) T.tags[name] = sub.textContent;   // Name für die Zeile in „Signale“
       g.addEventListener('click', (e) => { e.stopPropagation(); showArea('pins'); if (typeof chipSelect === 'function') chipSelect(name); });
     });
   }
@@ -1501,6 +1504,7 @@ ${CONSOLE_JS}
     }
     if ((area === 'sketch' || split) && AE.ftbPlace && $('ae-ftb')) AE.ftbPlace();   // Leiste am ausgewählten Bauteil wieder an ihren Platz
     saveState({ area: curArea, sub: cpuSub });
+    if (uiReady) uiArea();
   }
   const SPLIT = { on: !!(vscode.getState() || {}).split, left: Number((vscode.getState() || {}).splitL) || 46, swap: !!(vscode.getState() || {}).splitSwap };
   $('main').style.setProperty('--sl', SPLIT.left + '%');
@@ -2565,7 +2569,7 @@ ${CONSOLE_JS}
   }
 
   // ---------- Steuerung & Status ----------
-  $('start').onclick = () => post('start');
+  $('start').onclick = () => post(simRun ? 'pause' : 'start');   // eine Taste: ▶ startet, ❚❚ hält an
   $('pause').onclick = () => post('pause');
   $('reset').onclick = () => post('reset');
   // Beschreibung als Blatt (seit 0.18.2): ✕ oder Esc schließt, „↗ In eigenem Fenster“ öffnet das VS-Code-Fenster wie bis 0.18.1
@@ -2592,7 +2596,7 @@ ${SCROLL_KEEP_JS}  function psOpen(m) {
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('more-menu').hidden) { $('more-menu').hidden = true; $('more-btn').setAttribute('aria-expanded', 'false'); $('more-btn').focus(); } });
   $('speed').onchange = (e) => { post('speed', e.target.value); const tsl = $('tm-slow'); if ([].some.call(tsl.options, (o) => o.value === e.target.value)) tsl.value = e.target.value; };
   const stateWord = (st) => ({ empty: TR('Kein Programm'), ready: TR('Bereit'), running: TR('Läuft'), paused: TR('Angehalten'), halted: TR('Angehalten'), error: TR('Fehler') }[st] || st);
-  let lastMsg = null;
+  let lastMsg = null, simRun = false;
   window.addEventListener('message', (ev) => {
     const m = ev.data;
     if (m.type === 'functions') { funcs = m.functions; fillFunctions(); return; }
@@ -2617,7 +2621,6 @@ ${SCROLL_KEEP_JS}  function psOpen(m) {
       if (src) { const b = document.createElement('span'); b.className = 'fwsrc ' + src[0]; b.textContent = src[1]; el.prepend(b); } }
     if (Array.isArray(m.solutions)) { solutions = m.solutions; solSync(); }
     if (typeof m.solutionSeq === 'number' && m.solutionSeq !== solSeq) { solSeq = m.solutionSeq; solOn = !!m.solution && m.solution === curScenario; solSync(); }
-    $('s-state').textContent = stateWord(s.state);
     $('s-time').textContent = s.simSeconds.toFixed(3).replace('.', DEC) + ' s';
     $('s-cycles').textContent = s.cycles.toLocaleString(LOC);
     $('s-pc').textContent = '0x' + (s.pc >>> 0).toString(16).padStart(8, '0');
@@ -2632,7 +2635,10 @@ ${SCROLL_KEEP_JS}  function psOpen(m) {
       $('st-time').textContent = s.state === 'empty' ? '' : '· ' + s.simSeconds.toFixed(2).replace('.', DEC) + ' s';
     }
     const running = s.state === 'running';
-    $('start').disabled = !(s.state === 'ready' || s.state === 'paused');
+    simRun = running;
+    ['start', 'f-start'].forEach((id) => { const b = $(id), t = running ? TR('Pause – Simulation anhalten') : TR('Start – Simulation starten'); if (b.title !== t || !b.dataset.on) { b.dataset.on = '1'; b.textContent = running ? '❚❚' : '▶'; b.title = t; b.setAttribute('aria-label', running ? TR('Pause') : TR('Start')); } });
+    $('hx').classList.toggle('leer', s.state === 'empty');
+    $('start').disabled = !(s.state === 'ready' || s.state === 'paused' || running);
     $('pause').disabled = !running;
     $('f-start').disabled = $('start').disabled; $('f-pause').disabled = $('pause').disabled;
     $('reset').disabled = s.state === 'empty';
@@ -2665,7 +2671,7 @@ ${SCROLL_KEEP_JS}  function psOpen(m) {
     showArea('start');
   }
   { const pm = (vscode.getState() || {}).pmode; if (pm) { $('p-mode').value = pm; post('pmode', pm); } }
-  post('ready');
+${UI_JS}  post('ready');
   sendInputs();
 </script>
 <div class="credit">Alexander Kramer${ver ? ' · v' + ver : ''}</div>
