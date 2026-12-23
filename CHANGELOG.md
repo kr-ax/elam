@@ -7,6 +7,7 @@ Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-
 - **ELAM im Browser:** eine einzelne HTML-Datei ohne Installation, ohne VS Code und ohne Internet (`download/elam-html-0.26.0.zip`), mit allen
   Lernsituationen, Musterlösungen und dem Versuchsaufbau, auf Deutsch und Englisch, hell und dunkel, auch mit dem Finger bedienbar.
   Eigene Programme (`.elf`) und Aufbauten (`.elam`) zieht man ins Fenster.
+- **Handbücher** (deutsch und englisch): neuer Abschnitt 2.10 „ELAM im Browser (ohne VS Code)“, Hinweise in 2.1, 2.5, 2.8, 5.3, 5.5 und 5.7.
 - Die Erweiterung für VS Code bleibt bei 0.25.0.
 
 ## 0.25.0 – 2026-12-23

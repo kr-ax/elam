@@ -53,7 +53,7 @@ elif __name__ == '__main__':
     D = sys.argv[1]; P = json.load(open(TXT, encoding='utf-8')); neu = {}
     def sub(m):
         r, t = text(m)
-        if not t: return m[0]
+        if not t: return re.sub(r'(?<=>)(\d+),(\d+)(?=(?: |\u00a0|<text:s/>)?[°%]<)', r'\1.\2', m[0])   # reine Zahlen: 1,8° → 1.8°
         if t not in P: neu[t] = 1; return m[0]
         p = P[t].split('¦')
         if len(p) != len(r): print('Zahl der Läufe:', t, '|', P[t]); return m[0]
