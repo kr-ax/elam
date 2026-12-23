@@ -28,7 +28,7 @@ test('SysTick: zählt Zyklen, setzt COUNTFLAG und pended die Ausnahme bei TICKIN
   attachCortexM0PlusSystem(bus, cpu);
   bus.write32(0xe000_e014, 99); // LOAD
   bus.write32(0xe000_e018, 0); // VAL löschen
-  bus.write32(0xe000_e010, 0b011); // ENABLE | TICKINT
+  bus.write32(0xe000_e010, 0b111); // ENABLE | TICKINT | CLKSOURCE (HCLK)
   for (const t of cpu.tickers) t(50);
   assert.equal(cpu.pending.has(EXC_SYSTICK), false);
   for (const t of cpu.tickers) t(60);

@@ -96,7 +96,7 @@ test('SysTick: Periode = LOAD + 1 Takte (LOAD = 47999 ergibt bei 48 MHz genau 1 
   const { bus, cpu } = rig([SELF]);
   bus.write32(0xe000_e014, 99);
   bus.write32(0xe000_e018, 0);
-  bus.write32(0xe000_e010, 0b011);
+  bus.write32(0xe000_e010, 0b111);
   const tick = (n: number): void => { for (const t of cpu.tickers) t(n); };
   const at: number[] = [];
   for (let c = 1; c <= 1000; c++) { tick(1); if (cpu.pending.delete(EXC_SYSTICK)) at.push(c); }
@@ -107,7 +107,7 @@ test('SysTick: ein großer Zeitsprung ergibt denselben Stand wie einzelne Takte'
   for (const load of [1, 2, 9, 99, 47999]) for (const n of [1, 5, 99, 100, 101, 47999, 48000, 48001, 123456]) {
     const stand = (schritt: number): number[] => {
       const { bus, cpu } = rig([SELF]);
-      bus.write32(0xe000_e014, load); bus.write32(0xe000_e018, 0); bus.write32(0xe000_e010, 0b011);
+      bus.write32(0xe000_e014, load); bus.write32(0xe000_e018, 0); bus.write32(0xe000_e010, 0b111);
       for (let c = 0; c < n; c += schritt) for (const t of cpu.tickers) t(Math.min(schritt, n - c));
       return [bus.read32(0xe000_e018), cpu.pending.has(EXC_SYSTICK) ? 1 : 0];
     };
@@ -117,7 +117,7 @@ test('SysTick: ein großer Zeitsprung ergibt denselben Stand wie einzelne Takte'
 
 test('SysTick: gemeldetes nächstes Ereignis ist genau der Takt der Ausnahme (auch direkt nach dem Start)', () => {
   const { bus, cpu } = rig([SELF]);
-  bus.write32(0xe000_e014, 99); bus.write32(0xe000_e018, 0); bus.write32(0xe000_e010, 0b011);
+  bus.write32(0xe000_e014, 99); bus.write32(0xe000_e018, 0); bus.write32(0xe000_e010, 0b111);
   const next = (): number => Math.min(...cpu.eventSources.map((f) => f()));
   for (let k = 0; k < 5; k++) {
     const n = next();
@@ -126,6 +126,36 @@ test('SysTick: gemeldetes nächstes Ereignis ist genau der Takt der Ausnahme (au
     for (const t of cpu.tickers) t(1);
     assert.equal(cpu.pending.delete(EXC_SYSTICK), true, `Runde ${k}`);
   }
+});
+
+test('SysTick gegen ein Modell, das jeden Takt einzeln zählt: zufällige Register- und Bytezugriffe, beide Taktquellen, COUNTFLAG, Zeitsprünge', () => {
+  let s = 0xbeef; const z = (n: number): number => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s % n; };
+  const { bus, cpu } = rig([SELF]), B = 0xe000_e010;
+  let ctrl = 0, load = 0, val = 0, flag = false, vor = 0, exc = false, ausnahmen = 0;
+  const takt = (): void => {                                              // PM0223 4.4: bei 0 wird nachgeladen, beim Schritt 1 → 0 kommen Flag und Ausnahme
+    if (!(ctrl & 1)) return;
+    if (!(ctrl & 4) && (vor = (vor + 1) % 8) !== 0) return;
+    if (val === 0) val = load; else if (--val === 0) { flag = true; if (ctrl & 2) { exc = true; ausnahmen++; } }
+  };
+  for (let k = 0; k < 30_000; k++) {
+    const a = z(9);
+    if (a === 0) { ctrl = [1, 3, 5, 7, 7, 3, 0, 6][z(8)]; bus.write32(B, ctrl | (z(2) << 16)); }
+    else if (a === 1) { load = z(3) ? z(20) : z(300); bus.write32(B + 4, load); if (z(4) === 0) { const b = z(256); load = (load & 0xff_00ff) | (b << 8); bus.write8(B + 5, b); load &= 0xff; bus.write16(B + 4, load); } }
+    else if (a === 2 && z(3) === 0) { bus.write32(B + 8, z(1000)); val = 0; flag = false; }
+    else if (a === 3) { assert.equal(bus.read32(B), ctrl | (flag ? 0x1_0000 : 0), `CTRL in Schritt ${k}`); flag = false; }
+    else {
+      const next = cpu.eventSources[0](), n = z(5) ? 1 + z(12) : 1 + z(900);
+      let bis = Infinity; const m: [number, number, boolean, boolean, number] = [val, vor, flag, exc, ausnahmen];
+      for (let i = 1; i <= Math.min(next, 3000) + 1 && bis === Infinity; i++) { const n0 = ausnahmen; takt(); if (ausnahmen > n0) bis = i; }   // wann käme die nächste Ausnahme?
+      if (next <= 3000 || bis < Infinity) assert.equal(next, bis, `nächstes Ereignis in Schritt ${k}`);
+      [val, vor, flag, exc, ausnahmen] = m;
+      for (let i = 0; i < n; i++) takt();
+      cpu.tickers[0](n);
+    }
+    assert.equal(bus.read32(B + 8), val, `VAL in Schritt ${k}`); assert.equal(bus.read32(B + 4), load);
+    assert.equal(cpu.pending.delete(EXC_SYSTICK), exc, `Ausnahme in Schritt ${k}`); exc = false;
+  }
+  assert.ok(ausnahmen > 2000, `${ausnahmen} Ausnahmen`); assert.equal(bus.read32(B + 0xc) & 0xff_ffff, 1000, 'TENMS (RM0490 13.2)');
 });
 
 // ------------------------------------------------------- Pegelleitungen

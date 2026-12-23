@@ -2,8 +2,8 @@
  * Minimale Cortex-M0+-Systemperipherie: SysTick, NVIC und SCB->SHPR2/3.
  *
  * Vereinfachungen:
- * - SysTick zählt pro verbrauchtem CPU-Zyklus um 1 herunter (die Zyklenwerte
- *   der CPU sind Näherungen); CLKSOURCE wird nicht unterschieden.
+ * - SysTick zählt mit den verbrauchten CPU-Zyklen herunter (die Zyklenwerte der CPU sind Näherungen): CLKSOURCE = 1
+ *   jeden Takt, CLKSOURCE = 0 jeden achten (HCLK/8, RM0490 6.2 und PM0223 4.4.1; seit 0.27.0, vorher nicht unterschieden).
  * - NVIC: nur 32 IRQs, ISER/ICER/ISPR/ICPR/IPR. Ein Peripheriemodell löst
  *   über `raise(irq)` eine Unterbrechung aus; sie wird nur gepended, wenn aktiviert.
  *   Wird ein anstehender IRQ gesperrt (ICER), läuft er nicht an, bleibt aber gemerkt (seit 0.27.0).
@@ -47,6 +47,7 @@ export function attachCortexM0PlusSystem(bus: Bus, cpu: CortexM0Plus): CortexM0P
   let load = 0;
   let val = 0;
   let countFlag = false;
+  let pre = 0;                                   // CLKSOURCE = 0: Takte seit dem letzten Zählschritt (0 … 7)
 
   const systick: Device = {
     read(offset, size) {
@@ -57,7 +58,7 @@ export function attachCortexM0PlusSystem(bus: Bus, cpu: CortexM0Plus): CortexM0P
         countFlag = false;
       } else if (reg === 0x4) w = load;
       else if (reg === 0x8) w = val;
-      else if (reg === 0xc) w = 0x4000_0000; // SKEW=1, TENMS=0 (nicht kalibriert)
+      else if (reg === 0xc) w = 0x4000_03e8; // SKEW = 1, TENMS = 1000 (RM0490 13.2)
       return rd(w, offset, size);
     },
     write(offset, size, value) {
@@ -75,6 +76,7 @@ export function attachCortexM0PlusSystem(bus: Bus, cpu: CortexM0Plus): CortexM0P
   cpu.tickers.push((cycles: number) => {
     if ((ctrl & 1) === 0) return;
     let left = cycles;
+    if ((ctrl & 4) === 0) { left = (pre + cycles) >>> 3; pre = (pre + cycles) & 7; }
     while (left > 0) {
       if (val === 0) {
         if (load === 0) return;
@@ -93,7 +95,11 @@ export function attachCortexM0PlusSystem(bus: Bus, cpu: CortexM0Plus): CortexM0P
     }
   });
 
-  cpu.eventSources.push(() => ((ctrl & 3) !== 3 ? Infinity : val !== 0 ? val : load !== 0 ? load + 1 : Infinity));
+  cpu.eventSources.push(() => {
+    if ((ctrl & 3) !== 3 || (val === 0 && load === 0)) return Infinity;
+    const n = val !== 0 ? val : load + 1;
+    return ctrl & 4 ? n : 8 * n - pre;
+  });
 
   // ---- NVIC
   let enabled = 0;
@@ -186,7 +192,7 @@ export function attachCortexM0PlusSystem(bus: Bus, cpu: CortexM0Plus): CortexM0P
       lines[irq] = active;
     },
     reset() {
-      ctrl = load = val = 0;
+      ctrl = load = val = pre = 0;
       countFlag = false;
       enabled = latched = 0;
       iprBytes.fill(0);
