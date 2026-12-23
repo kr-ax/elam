@@ -35,6 +35,7 @@ export class MqttBroker {
   private note: Msg = '';
   log(t: number, from: string, to: string, bytes: number[]): number {
     this.packets.push({ seq: ++this.seq, t, from, to, bytes, ...(this.note ? { note: this.note } : {}) });
+    if (this.packets.length > 1500) this.packets.splice(0, 500);      // die Ansicht zeigt höchstens 300; sonst wächst die Liste ohne Ende
     const c = this.client(from);
     if (c && to === BROKER) c.lastSeen = t;
     return t + this.dt;

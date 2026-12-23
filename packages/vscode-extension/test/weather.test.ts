@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { Simulator } from '../src/simulator.ts';
 import { WeatherScene, WEATHER, atArgs, type WeatherView } from '../src/scenes/weather.ts';
 import { MQTT_TYPES, publish, remLen, topicMatch } from '../src/scenes/mqtt-proto.ts';
+import { MqttBroker } from '../src/scenes/mqtt-broker.ts';
 
 const CLK = 48e6;
 
@@ -97,6 +98,79 @@ test('Szene ohne CPU: TMP36, Lichtsensor, Anemometer und Regenwippe', () => {
   for (let i = 0; i < 4000; i++) { b.advance(0.001 * CLK); if (last !== false && b.lv.PC7 === false) falls++; last = b.lv.PC7; }
   assert.ok(falls >= 39 && falls <= 41, 'Anemometer: ' + falls + ' Impulse in 4 s');
   assert.equal(b.view().rainTips, 2);
+});
+
+/** Modul ohne CPU: `at` schickt eine Zeile (UTF-8) und liefert die Antwortzeilen aus dem AT-Protokoll */
+function modul() {
+  const b = bench();
+  const at = (zeile: string, warte = 0.3): string[] => {
+    const seq = b.view().at.at(-1)?.seq ?? 0;
+    b.write(Buffer.from(zeile + '\r\n', 'utf8').toString('latin1')); b.advance(warte * CLK);
+    return b.view().at.filter((x) => x.seq > seq && x.dir === 'rx').map((x) => x.text);
+  };
+  const verbinden = (): void => {
+    at('AT+CWMODE=1'); assert.deepEqual(at('AT+CWJAP="Schule","geheim"', 4).slice(-2), ['WIFI GOT IP', 'OK']);
+    assert.deepEqual(at('AT+MQTTUSERCFG=0,1,"station","NULL","",0,0,""'), ['OK']);
+    assert.equal(at(`AT+MQTTCONN=0,"${WEATHER.broker.ip}",${WEATHER.broker.port},0`).at(-1), 'OK');
+  };
+  return { ...b, at, verbinden };
+}
+
+test('Umlaute und „°C“: Nutzlast und Topic gehen als UTF-8 unverändert durch – Paket, Anzeige, Empfang (seit 0.27.0, vorher „Â°C“)', () => {
+  const m = modul(); m.verbinden();
+  assert.deepEqual(m.at('AT+MQTTSUB=0,"büro/#",1'), ['OK']);
+  assert.deepEqual(m.at('AT+MQTTPUB=0,"wetter/temperatur","21.5 °C",0,0'), ['OK']);
+  assert.equal(m.view().display.vals.temperatur, '21.5 °C');
+  const p = m.view().mqtt.packets.filter((x) => x.bytes[0] >> 4 === 3 && x.to === 'broker').at(-1)!;
+  assert.deepEqual(p.bytes, publish('wetter/temperatur', '21.5 °C', 0, false));
+  assert.equal(Buffer.from(p.bytes.slice(-8)).toString('hex'), '32312e3520c2b043', '„21.5 °C“ mit c2 b0 für das Gradzeichen');
+  // zurück zur Station: Längenangabe in Bytes, Text wieder lesbar
+  const rx = m.at('AT+MQTTPUB=0,"büro/tür","größer 5 €",0,0');
+  assert.ok(rx.includes('+MQTTSUBRECV:0,"büro/tür",14,größer 5 €'), rx.join(' | '));
+});
+
+test('AT-Befehle: Abfragen, Fehlerfälle, doppeltes Abonnement, Abmelden, Neustart und Strom weg', () => {
+  const m = modul();
+  assert.deepEqual(m.at('ATE0'), ['OK']); assert.deepEqual(m.at('ATE1'), ['OK']);
+  assert.match(m.at('AT+GMR')[0], /^AT version/);
+  assert.deepEqual(m.at('AT+CWMODE?'), ['+CWMODE:1', 'OK']); assert.deepEqual(m.at('AT+CWMODE=4'), ['ERROR']); assert.deepEqual(m.at('AT+CWMODE=2'), ['OK']);
+  assert.deepEqual(m.at('AT+CWJAP="Schule","pw"'), ['ERROR'], 'nur als Access Point');
+  assert.deepEqual(m.at('AT+CWMODE=3'), ['OK']); assert.deepEqual(m.at('AT+CWJAP?'), ['No AP', 'OK']);
+  assert.deepEqual(m.at('AT+MQTTCONN?'), ['+MQTTCONN:0,0,0,"","","",0', 'OK']);
+  for (const x of ['AT+MQTTPUB=0,"a","b",0,0', 'AT+MQTTSUB=0,"a",0', 'AT+MQTTUNSUB=0,"a"', 'AT+MQTTCONNCFG=0,30,0,"","",0,0', 'AT+UNBEKANNT', 'AT+MQTTCONN=0,"192.168.1.10",1883,0', 'at', 'AT ', 'AT+CWJAP="Schule"', 'AT+MQTTPUB=0,"offen,0,0'])
+    assert.deepEqual(m.at(x), ['ERROR'], x);
+  assert.deepEqual(m.at('AT+CWJAP="Schule","pw"', 4), ['WIFI CONNECTED', 'WIFI GOT IP', 'OK']);
+  assert.deepEqual(m.at('AT+CWJAP?'), ['+CWJAP:"Schule"', 'OK']);
+  assert.deepEqual(m.at('AT+MQTTUSERCFG=0,1,"station","","",0,0,""'), ['OK']); assert.match(m.at('AT+MQTTCONN?')[0], /^\+MQTTCONN:0,1,/);
+  assert.deepEqual(m.at('AT+MQTTCONNCFG=0,7201,0,"","",0,0'), ['ERROR']); assert.deepEqual(m.at('AT+MQTTCONNCFG=0,30,0,"wetter/status","offline",1,1'), ['OK']);
+  assert.match(m.at('AT+MQTTCONN?')[0], /^\+MQTTCONN:0,2,/);
+  assert.deepEqual(m.at('AT+MQTTCONN=0,"192.168.1.99",1883,0', 4), ['ERROR'], 'dort läuft kein Broker');
+  assert.deepEqual(m.at('AT+MQTTCONN=0,"192.168.1.10",1883,0'), ['+MQTTCONNECTED:0,1,"192.168.1.10",1883,"",0', 'OK']);
+  assert.match(m.at('AT+MQTTCONN?')[0], /^\+MQTTCONN:0,4,/);
+  // Abonnements: Abfrage nennt die QoS, die beim Abonnieren stand (bis 0.26.0 immer 1)
+  assert.deepEqual(m.at('AT+MQTTSUB=0,"a/b",2'), ['OK']); assert.deepEqual(m.at('AT+MQTTSUB=0,"c",0'), ['OK']); assert.deepEqual(m.at('AT+MQTTSUB=0,"c",0'), ['ALREADY SUBSCRIBE']);
+  assert.deepEqual(m.at('AT+MQTTSUB?'), ['+MQTTSUB:0,6,"a/b",2', '+MQTTSUB:0,6,"c",0', 'OK']); assert.match(m.at('AT+MQTTCONN?')[0], /^\+MQTTCONN:0,6,/);
+  assert.deepEqual(m.at('AT+MQTTUNSUB=0,"c"'), ['OK']); assert.deepEqual(m.at('AT+MQTTUNSUB=0,"c"'), ['NO UNSUBSCRIBE']);
+  const alle = m.view().mqtt.packets.map((p) => MQTT_TYPES[p.bytes[0] >> 4]); assert.ok(alle.includes('UNSUBSCRIBE') && alle.includes('UNSUBACK'));
+  // WLAN getrennt: Verbindung zum Broker weg
+  assert.deepEqual(m.at('AT+CWQAP'), ['+MQTTDISCONNECTED:0', 'WIFI DISCONNECT', 'OK']); assert.deepEqual(m.at('AT+MQTTPUB=0,"a","b",0,0'), ['ERROR']);
+  // sauber abmelden: DISCONNECT, kein Last Will
+  const n = modul(); n.verbinden(); assert.deepEqual(n.at('AT+MQTTCLEAN=0'), ['OK']);
+  assert.equal(MQTT_TYPES[n.view().mqtt.packets.at(-1)!.bytes[0] >> 4], 'DISCONNECT'); assert.deepEqual(n.at('AT+MQTTCONN?'), ['+MQTTCONN:0,0,0,"","","",0', 'OK']);
+  // Neustart: OK, dann ready; alles vergessen, Echo wieder an
+  assert.deepEqual(n.at('AT+RST', 1), ['OK', 'ready']); assert.deepEqual(n.at('AT+CWJAP?'), ['No AP', 'OK']); assert.equal(n.view().echo, true);
+  // Strom weg: keine Antwort; wieder an: ready
+  assert.equal(n.sc.command('moduleOff'), true); assert.deepEqual(n.at('AT'), []); assert.equal(n.view().power, false);
+  const seq = n.view().at.at(-1)!.seq; assert.equal(n.sc.command('moduleOn'), true); n.advance(0.5 * CLK);
+  assert.deepEqual(n.view().at.filter((x) => x.seq > seq).map((x) => x.text), ['ready']); assert.deepEqual(n.at('AT'), ['OK']);
+});
+
+test('MQTT-Protokoll wächst nicht ohne Ende: 5000 Nachrichten, die letzten 300 Pakete bleiben sichtbar', () => {
+  const b = new MqttBroker(); let t = b.connect(0, 'x', 'X', 'x', 60);
+  for (let i = 0; i < 5000; i++) t = b.publish(t, 'x', 'a', String(i), 1, false);
+  assert.ok(b.packets.length <= 1501, String(b.packets.length));
+  const v = b.view(t).packets; assert.equal(v.length, 300); assert.deepEqual(v.at(-1)!.bytes[0] >> 4, 4);
+  for (let i = 1; i < v.length; i++) assert.equal(v[i].seq, v[i - 1].seq + 1);
 });
 
 // ------------------------------------------------------------------ mit echten ELFs

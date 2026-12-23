@@ -100,6 +100,11 @@ export function atArgs(s: string): Array<string | number> | null {
   return out;
 }
 
+/** Empfangene Bytes (je Zeichen eins) als UTF-8-Text; ungültige Folgen bleiben, wie sie sind (bis 0.26.0 wurde aus „°C“ „Â°C“) */
+function utf8Text(bin: string): string {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))); } catch { return bin; }
+}
+
 export class WeatherScene implements SimScene {
   readonly sceneId = 'weather' as const;
   readonly ownedPins: readonly string[] = [WEATHER.wind.pin, WEATHER.rain.pin, WEATHER.rx.pin];
@@ -289,7 +294,7 @@ export class WeatherScene implements SimScene {
     this.rxBuf += ch;
     if (this.rxBuf.length > 300) this.rxBuf = this.rxBuf.slice(-300);
     if (this.rxBuf.endsWith('\r\n')) {
-      const line = this.rxBuf.slice(0, -2);
+      const line = utf8Text(this.rxBuf.slice(0, -2));
       this.rxBuf = '';
       if (line.length) { this.log('tx', line); this.lines.push(line); this.nextLine(); }
     }
@@ -299,8 +304,7 @@ export class WeatherScene implements SimScene {
     if (!this.power) return;
     const c = Math.max(this.now(), this.outBusy);
     let s = c + this.bitC;
-    for (const ch of text) {
-      const b = ch.charCodeAt(0) & 255;
+    for (const b of new TextEncoder().encode(text)) {      // UTF-8 wie auf der Leitung: „°“ sind zwei Bytes
       const ed: Array<[number, boolean]> = [[s, false]];
       for (let j = 0; j < 8; j++) ed.push([s + (j + 1) * this.bitC, ((b >> j) & 1) !== 0]);
       ed.push([s + 9 * this.bitC, true]);
@@ -341,11 +345,11 @@ export class WeatherScene implements SimScene {
 
   private exec(line: string): void {
     const s = this.sec(this.now());
+    if (line === 'ATE0') { this.echo = false; this.ok(); return; }      // bis 0.26.0 kam ERROR, das Echo blieb an
+    if (line === 'ATE1') { this.echo = true; this.ok(); return; }
     const m = /^AT(\+[A-Z]+)?(\?|=(.*))?$/.exec(line);
     if (!m) { this.err(); return; }
     const cmd = m[1] ?? '', q = m[2] === '?', a = m[3] !== undefined ? atArgs(m[3]) : [];
-    if (line === 'ATE0') { this.echo = false; this.ok(); return; }
-    if (line === 'ATE1') { this.echo = true; this.ok(); return; }
     if (!a) { this.err(); return; }
     switch (cmd) {
       case '': if (q || a.length) this.err(); else this.ok(); return;
@@ -409,7 +413,7 @@ export class WeatherScene implements SimScene {
         return;
       }
       case '+MQTTSUB': {
-        if (q) { this.ok(this.subs.map((x) => '+MQTTSUB:0,6,"' + x + '",1')); return; }
+        if (q) { this.ok(this.subs.map((x) => '+MQTTSUB:0,6,"' + x + '",' + (this.broker.subs.find((b) => b.client === STA && b.filter === x)?.qos ?? 0))); return; }
         if (a.length < 3 || a[0] !== 0 || typeof a[1] !== 'string' || typeof a[2] !== 'number' || a[2] < 0 || a[2] > 2 || !this.connected) { this.err(); return; }
         if (this.subs.includes(a[1] as string)) { this.done(null, ['ALREADY SUBSCRIBE']); return; }
         if (this.subs.length >= 10) { this.err(); return; }
@@ -520,7 +524,7 @@ export class WeatherScene implements SimScene {
     const c = this.now(), s = this.sec(c);
     const m = this.broker.view(s);
     const at = this.at.filter((x) => x.t <= s + 1e-9);
-    const waiting = this.rxBuf && c - this.rxBufAt > 0.5 * this.clockHz ? this.rxBuf.replace(/\r/g, '\\r').replace(/\n/g, '\\n') : '';
+    const waiting = this.rxBuf && c - this.rxBufAt > 0.5 * this.clockHz ? utf8Text(this.rxBuf).replace(/\r/g, '\\r').replace(/\n/g, '\\n') : '';
     return {
       id: 'weather', t: s,
       temp: this.temp, light: this.light, wind: this.wind, rain: this.rainRate, rainTips: this.rainTips, windLevel: this.windLevel,
