@@ -32,6 +32,10 @@ test('Kanäle: Tabelle im Modell = „ADC_INx“ der Pinliste aus dem Datenblatt
   for (const [k, p] of Object.entries(soll)) assert.equal(adcChannelOfPin(p), Number(k));
 });
 
+test('Systemspeicher: Flash-Größe 32 KiB (RM0490 31.2; die Bibliothek EEPROM rechnet damit die Adresse der letzten Seite aus)', () => {
+  const g = geraet(); assert.equal(g.bus.read16(0x1fff_75a0), 32); g.bus.write16(0x1fff_75a0, 1); assert.equal(g.bus.read16(0x1fff_75a0), 32, 'nur lesbar');
+});
+
 test('400 zufällige Einstellungen: Zeitpunkt jeder Wandlung, Abtastzeitpunkt, Ergebnis in DR, Flags und ADSTART', () => {
   const z = zufall(31);
   const ABTAST = [3, 7, 15, 25, 39, 79, 159, 321].map((x) => x / 2), SAR = [25, 21, 17, 13].map((x) => x / 2), TEILER = [1, 2, 4, 6, 8, 10, 12, 16, 32, 64, 128, 256];

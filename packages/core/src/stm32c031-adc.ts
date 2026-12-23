@@ -36,7 +36,7 @@
  *   1 Stufe voneinander ab.
  * - Interne Kanäle: VIN[9] Temperatursensor 0,76 V (V30, nur mit CCR.TSEN), VIN[10] VREFINT 1,212 V (nur mit
  *   CCR.VREFEN), VIN[15] VDDA, VIN[16] VSSA = 0 V. Kalibrierwerte TS_CAL1 (0x1FFF 7568) und VREFINT_CAL (0x1FFF 756A)
- *   liegen als Nur-Lese-Speicher 0x1FFF 7500 … 0x1FFF 75FF vor (übrige Bytes 0).
+ *   liegen als Nur-Lese-Speicher 0x1FFF 7500 … 0x1FFF 75FF vor, dazu die Flash-Größe (0x1FFF 75A0; übrige Bytes 0).
  * - Regel 0.8.1: Jede Änderung eines lesbaren Werts (Flags, DR, CR-Bits) liegt auf einem geplanten Zeitpunkt, der
  *   als Ereignis gemeldet wird (`ticksToNextEvent` → `cpu.eventSources`), und erhöht `bus.activity`.
  *   Kein Register ist `quietRead` (DR lesen löscht EOC): Abfrageschleifen auf EOC werden nie übersprungen.
@@ -52,7 +52,7 @@
  * Verstärkungs- und Linearitätsfehler, Ladezeit des Abtastkondensators (Quellwiderstand), Wirkung der
  * Analogspannung auf den digitalen Eingang (IDR), Fehlbedienungen („undefinierter Zustand“ RM 16.4.7).
  */
-import { Bus, type AccessSize, type Device } from './bus.ts';
+import { Bus, STM32C031, type AccessSize, type Device } from './bus.ts';
 import type { GpioPortName, Stm32C031GpioModel } from './stm32c031-gpio.ts';
 
 export const STM32C031_ADC = {
@@ -70,6 +70,8 @@ export const STM32C031_ADC = {
   CAL_BASE: 0x1fff_7500,
   TS_CAL1: 0x1fff_7568,
   VREFINT_CAL: 0x1fff_756a,
+  /** FSIZER: Größe des Flash-Speichers in KiB (RM0490 31.2) */
+  FLASH_KB: 0x1fff_75a0,
 } as const;
 
 export const ADC_REG = {
@@ -554,6 +556,7 @@ export function attachStm32c031Adc(bus: Bus, gpio: Stm32C031GpioModel | null, op
   const put16 = (addr: number, v: number): void => { const o = addr - STM32C031_ADC.CAL_BASE; cal[o] = v & 0xff; cal[o + 1] = v >>> 8; };
   put16(STM32C031_ADC.TS_CAL1, ADC_TS_CAL1);
   put16(STM32C031_ADC.VREFINT_CAL, ADC_VREFINT_CAL);
+  put16(STM32C031_ADC.FLASH_KB, STM32C031.FLASH_SIZE / 1024);   // seit 0.27.0: vorher 0, EEPROM.read() griff dann daneben (HardFault)
   bus.mapMemory('Systemspeicher (Kalibrierwerte)', STM32C031_ADC.CAL_BASE, cal, true);
 
   return {
