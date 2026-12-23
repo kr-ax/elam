@@ -30,25 +30,75 @@ export interface ElfSymbols {
   dataRanges: Array<[number, number]>;
 }
 
-/** Sehr einfache Entmangelung für C-ähnliche C++-Funktionen (Namen ohne Namensräume/Templates). */
+const TYPES: Record<string, string> = {
+  v: 'void', i: 'int', j: 'unsigned', c: 'char', h: 'unsigned char', s: 'short', t: 'unsigned short',
+  l: 'long', m: 'unsigned long', b: 'bool', f: 'float', d: 'double', a: 'signed char', x: 'long long', y: 'unsigned long long',
+};
+const OPERATORS: Record<string, string> = {
+  aS: '=', pl: '+', pL: '+=', mi: '-', mI: '-=', ml: '*', dv: '/', ix: '[]', eq: '==', ne: '!=', lt: '<', gt: '>', le: '<=', ge: '>=',
+  ls: '<<', rs: '>>', nt: '!', cl: '()', pt: '->', nw: ' new', na: ' new[]', dl: ' delete', da: ' delete[]',
+};
+
+/** Liest ab `i` einen Namen „<Länge><Zeichen>“; null, wenn dort keiner steht */
+function readSourceName(s: string, i: number): { name: string; next: number } | null {
+  const m = /^(\d+)/.exec(s.slice(i, i + 5));
+  if (!m) return null;
+  const from = i + m[1].length, len = Number(m[1]);
+  return from + len <= s.length ? { name: s.slice(from, from + len), next: from + len } : null;
+}
+
+/** Zerlegt einen C++-Namen in Klasse/Funktion und die Kodierung der Parameter; null = nicht verstanden */
+function splitMangled(raw: string): { name: string; params: string } | null {
+  if (!raw.startsWith('_Z')) return null;
+  let i = 2;
+  if (raw[i] === 'Z') return splitMangled('_Z' + raw.slice(3));   // Lambda oder lokale Klasse: Name der umgebenden Funktion
+  if (raw[i] === 'L') i++;                                        // static
+  if (raw[i] !== 'N') {
+    const n = readSourceName(raw, i);
+    if (n) return { name: n.name, params: raw.slice(n.next) };
+    const op = OPERATORS[raw.slice(i, i + 2)];
+    return op ? { name: 'operator' + op, params: raw.slice(i + 2) } : null;
+  }
+  i++;
+  while (raw[i] === 'K' || raw[i] === 'V' || raw[i] === 'r') i++;  // const/volatile-Methode
+  const parts: string[] = [];
+  while (i < raw.length && raw[i] !== 'E') {
+    if (raw[i] === 'L') i++;
+    const n = readSourceName(raw, i);
+    if (n) { parts.push(n.name.startsWith('_GLOBAL__N') ? '' : n.name); i = n.next; continue; }
+    const two = raw.slice(i, i + 2), cls = parts[parts.length - 1];
+    if (/^C[1-5]$/.test(two) && cls) parts.push(cls);
+    else if (/^D[0-5]$/.test(two) && cls) parts.push('~' + cls);
+    else if (OPERATORS[two]) parts.push('operator' + OPERATORS[two]);
+    else if (two === 'St') parts.push('std');
+    else return null;                                             // Templates und Abkürzungen
+    i += 2;
+  }
+  const name = parts.filter((p) => p !== '' && p !== 'arduino').join('::');
+  return raw[i] === 'E' && name ? { name, params: raw.slice(i + 1) } : null;
+}
+
+/** Entfernt Zusätze des Compilers wie `.isra.0` oder `.part.1` */
+const bareName = (raw: string): string => raw.replace(/\.(isra|part|constprop|cold|lto_priv)\b.*$/, '');
+
+/** Name ohne Parameter, z. B. `_ZN4Uart5writeEPKhj` → `Uart::write` (seit 0.28.0) */
+export function functionName(raw: string): string {
+  return splitMangled(bareName(raw))?.name ?? bareName(raw);
+}
+
+/** Einfache Entmangelung von C++-Namen (seit 0.28.0 auch Klassen, ohne Templates) */
 export function demangle(raw: string): string {
-  const m = /^_Z(\d+)(.*)$/.exec(raw);
+  const m = splitMangled(raw);
   if (!m) return raw;
-  const len = Number(m[1]);
-  const rest = m[2];
-  if (!Number.isFinite(len) || rest.length < len) return raw;
-  const name = rest.slice(0, len);
-  const params = rest.slice(len);
-  const types: Record<string, string> = {
-    v: 'void', i: 'int', j: 'unsigned', c: 'char', h: 'unsigned char', s: 'short', t: 'unsigned short',
-    l: 'long', m: 'unsigned long', b: 'bool', f: 'float', d: 'double', a: 'signed char', x: 'long long', y: 'unsigned long long',
-  };
+  const { name, params } = m;
+  if (params === '') return name;   // Variable (static oder in einer Klasse): Funktionen haben immer eine Kodierung, mindestens „v“
   const out: string[] = [];
   for (let i = 0; i < params.length; i++) {
     const ch = params[i];
-    if (ch === 'P' && types[params[i + 1]]) { out.push(types[params[i + 1]] + '*'); i++; continue; }
-    if (ch === 'K' && types[params[i + 1]]) { out.push('const ' + types[params[i + 1]]); i++; continue; }
-    if (types[ch]) { out.push(types[ch]); continue; }
+    if (ch === 'P' && params[i + 1] === 'K' && TYPES[params[i + 2]]) { out.push('const ' + TYPES[params[i + 2]] + '*'); i += 2; continue; }
+    if (ch === 'P' && TYPES[params[i + 1]]) { out.push(TYPES[params[i + 1]] + '*'); i++; continue; }
+    if (ch === 'K' && TYPES[params[i + 1]]) { out.push('const ' + TYPES[params[i + 1]]); i++; continue; }
+    if (TYPES[ch]) { out.push(TYPES[ch]); continue; }
     return `${name}(…)`; // unbekannte Parameterkodierung
   }
   if (out.length === 1 && out[0] === 'void') return `${name}()`;

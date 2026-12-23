@@ -6,6 +6,7 @@ import { ELAM_CSS, ELAM_ICON, LOAD_TITLE, LOAD_TITLE_WEB, START_HTML, START_WEB_
 import { CHIP_CSS, CHIP_HTML, CHIP_JS, chipData } from './chipview.ts';
 import { TIMING_CSS, TIMING_HTML, TIMING_JS } from './timingview.ts';
 import { CONSOLE_CSS, CONSOLE_HTML, CONSOLE_JS } from './consoleview.ts';
+import { CRASH_CSS, CRASH_HTML, CRASH_JS } from './crashview.ts';
 import { TIMER_CSS, TIMER_HTML, TIMER_JS } from './timerview.ts';
 import { CROSSING_CSS, CROSSING_HTML, CROSSING_JS } from './crossingview.ts';
 import { CROSSING } from './scenes/crossing.ts';
@@ -455,7 +456,7 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   svg.dp .rfr.rd { fill: rgba(74,163,255,.32); } svg.dp .rfr.wr { fill: rgba(47,158,95,.38); }
   svg.dp .rfr.chg { stroke: #f5c000; stroke-width: 1.4; }
   svg.dp .rfr.pend { stroke: #d99a00; stroke-width: 1.4; stroke-dasharray: 4 2; }
-${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}${ADC_CSS}${KEYPAD_CSS}${AUFBAU_CSS}${ELAM_CSS}${MQTT_CSS}</style>
+${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${CRASH_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}${ADC_CSS}${KEYPAD_CSS}${AUFBAU_CSS}${ELAM_CSS}${MQTT_CSS}</style>
 ${web ? web.head : ''}</head>
 <body>
 ${web ? web.start : ''}<!-- Kopfleiste seit 0.18.0: eine Zeile – Lernsituation, Start/Pause/Reset, Zustand, Weiteres unter „Mehr“ -->
@@ -494,7 +495,7 @@ ${web ? web.start : ''}<!-- Kopfleiste seit 0.18.0: eine Zeile – Lernsituation
   </div>
   <button type="button" class="hwarn" id="hx-warn" hidden></button>
   <div class="pgrp">
-  <span class="pill" id="st-pill" role="status" aria-live="polite"><span class="pd" aria-hidden="true">○</span><b id="st-word">Kein Programm</b><span id="st-time"></span></span>
+  <div class="pwrap" id="st-wrap"><span class="pill" id="st-pill" role="status" aria-live="polite"><span class="pd" aria-hidden="true">○</span><b id="st-word">Kein Programm</b><span id="st-time"></span></span>${CRASH_HTML}</div>
   <div class="prog" id="hx-more">
     <button type="button" class="secondary" id="more-btn" aria-haspopup="true" aria-expanded="false" title="Programm"><span aria-hidden="true">▤</span> <span id="prog-name">Eigenes Programm</span> ▾</button>
     <div class="moremenu" id="more-menu" role="menu" hidden>
@@ -1667,6 +1668,7 @@ ${CONSOLE_JS}
     box.appendChild(frag);
     markPc(true);
     markBreakpoints();
+    crashMark(!!CR.jump); CR.jump = false;
   }
   function markPc(scroll) {
     if (!lastSnap) return;
@@ -1704,6 +1706,7 @@ ${CONSOLE_JS}
   $('step').onclick = () => { follow = true; if (!$('dbg-on').checked) post('debug', true); post('step'); };
   $('stepover').onclick = () => { follow = true; if (!$('dbg-on').checked) post('debug', true); post('stepOver'); };
 
+${CRASH_JS}
   const EXC = { 2: 'NMI', 3: 'HardFault', 11: 'SVCall', 14: 'PendSV', 15: 'SysTick' };
   function updateRegs(s) {
     const c = s.cpu;
@@ -2617,7 +2620,8 @@ ${SCROLL_KEEP_JS}  function psOpen(m) {
       if (src) { const b = document.createElement('span'); b.className = 'fwsrc ' + src[0]; b.textContent = src[1]; el.prepend(b); } }
     if (Array.isArray(m.solutions)) { solutions = m.solutions; solSync(); }
     if (typeof m.solutionSeq === 'number' && m.solutionSeq !== solSeq) { solSeq = m.solutionSeq; solOn = !!m.solution && m.solution === curScenario; solSync(); }
-    $('s-state').textContent = stateWord(s.state);
+    const crash = s.crash || null, word = crash ? TR('Abgestürzt') : stateWord(s.state);
+    $('s-state').textContent = word;
     $('s-time').textContent = s.simSeconds.toFixed(3).replace('.', DEC) + ' s';
     $('s-cycles').textContent = s.cycles.toLocaleString(LOC);
     $('s-pc').textContent = '0x' + (s.pc >>> 0).toString(16).padStart(8, '0');
@@ -2625,11 +2629,14 @@ ${SCROLL_KEEP_JS}  function psOpen(m) {
     const msg = $('msg'); msg.textContent = s.state === 'error' ? s.message : ''; msg.className = s.state === 'error' ? 'error' : '';
     { // Zustand als Plakette: Zeichen + Wort + Zeit, nie nur Farbe (seit 0.18.0)
       const pill = $('st-pill');
-      pill.className = 'pill s-' + s.state;
-      pill.title = s.message || '';
-      pill.querySelector('.pd').textContent = { running: '●', paused: '❚❚', halted: '❚❚', ready: '○', empty: '○', error: '⚠' }[s.state] || '○';
-      $('st-word').textContent = stateWord(s.state);
-      $('st-time').textContent = s.state === 'empty' ? '' : '· ' + s.simSeconds.toFixed(2).replace('.', DEC) + ' s';
+      pill.className = 'pill s-' + (crash ? 'crash' : s.state);
+      pill.title = crash ? TR('Was ist passiert?') : s.message || '';
+      pill.querySelector('.pd').textContent = crash ? '⚠' : { running: '●', paused: '❚❚', halted: '❚❚', ready: '○', empty: '○', error: '⚠' }[s.state] || '○';
+      $('st-word').textContent = word;
+      // Nach einem Absturz bleibt seine Zeit stehen (seit 0.28.0)
+      $('st-time').textContent = s.state === 'empty' ? '' : '· ' + (crash ? crash.seconds : s.simSeconds).toFixed(2).replace('.', DEC) + ' s';
+      crashUpdate(crash);
+      $('f-state').classList.toggle('crashed', !!crash);
     }
     const running = s.state === 'running';
     $('start').disabled = !(s.state === 'ready' || s.state === 'paused');

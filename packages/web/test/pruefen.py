@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(HERE, '..', 'dist')
 ELF = os.path.join(HERE, '..', '..', 'core', 'test', 'fixtures', 'nucleo-c031c6-blink.elf')
+ABSTURZ = os.path.join(HERE, '..', '..', 'vscode-extension', 'test', 'fixtures', 'absturz.elf')   # stürzt nach 2 s ab
 OUT = sys.argv[1] if len(sys.argv) > 1 else None
 
 class H(http.server.SimpleHTTPRequestHandler):
@@ -76,6 +77,16 @@ def run(b, name, vp, touch, scheme, url=URL):
     # Musterlösung und zurück
     act('#more-btn'); act('#solution'); g.wait_for_timeout(300); act('#more-btn'); act('#prog-own'); g.wait_for_timeout(300)
     ok('Musterlösung aus: eigene Firmware wieder da', g.inner_text(PILL) == 'Neu geladen' and 'blink' in g.evaluate("document.getElementById('more-file').textContent"))
+    # Programm stürzt ab (seit 0.28.0): Kärtchen, Sprung zur Stelle, Reset
+    act('#more-btn')
+    with g.expect_file_chooser() as fc: act('#load')
+    fc.value.set_files(ABSTURZ); word('Neu geladen'); g.select_option('#speed', '10'); act('#start'); word('Abgestürzt'); g.wait_for_timeout(100); pic('absturz')
+    r = g.evaluate("(() => { const r = document.getElementById('crash').getBoundingClientRect(), p = document.getElementById('st-pill').getBoundingClientRect(); return [r.left, r.right, innerWidth, p.height] })()")
+    ok('Absturz: Kärtchen ganz sichtbar', r[0] >= 0 and r[1] <= r[2] and (not touch or r[3] >= 43.5), r)
+    ok('Absturz: Text', g.inner_text('#crash-text').startswith('eintragen() greift auf 0x2000') and g.inner_text('#crash-cause') == 'Oft ist ein Array-Index zu groß.', g.inner_text('#crash'))
+    act('#crash-show'); g.wait_for_selector('.ln.fault'); ok('Absturz: Stelle im Prozessor markiert', g.locator('.ln.fault').count() == 1 and not g.is_visible('#crash'))
+    act('#st-pill'); ok('Absturz: Antippen öffnet das Kärtchen wieder', g.is_visible('#crash')); act('#reset'); word('Bereit'); ok('Absturz: Reset räumt auf', not g.is_visible('#crash') and g.locator('.ln.fault').count() == 0)
+    act('#nav-sketch')
     # Hineinziehen
     import base64
     e = base64.b64encode(open(ELF, 'rb').read()).decode()

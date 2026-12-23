@@ -16,6 +16,7 @@ button, select, summary, label, .pintag, #stage svg { touch-action: manipulation
   .hx button, .hx select, .hx #scenario, .tbar button, .tbar select, .dbgbar button, .pseg button, nav.side button, .moremenu .mi, #crumb-back, .tab, .tab.sub, #fbar button { min-height: 44px; }
   .hx .seg button, .hicon, #fbar button, #split-close { min-width: 44px; }
   .hx .seg select { width: 5.4em; }
+  .hx .pill.s-crash { min-height: 44px; }
   .hx .hicon, nav.side button, .moremenu .mi { align-items: center; }
   nav.side .ic { align-self: center; }
   #split-close { min-height: 44px; }

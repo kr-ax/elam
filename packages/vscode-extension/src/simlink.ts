@@ -8,7 +8,7 @@ import type { FromWorker, ToWorker } from './simloop.ts';
 
 const EMPTY: SimSnapshot = {
   state: 'empty', ledOn: false, outputs: pinOutputs([]), pins: [], cycles: 0, simSeconds: 0, pc: 0, realtimeFactor: null, speed: 1,
-  message: '', debug: false, cpu: EMPTY_CPU, breakpoints: [], pipeline: null, memory: null, stack: null, timing: null, console: null, timers: null, timersOn: [], scene: null, adc: null,
+  message: '', crash: null, debug: false, cpu: EMPTY_CPU, breakpoints: [], pipeline: null, memory: null, stack: null, timing: null, console: null, timers: null, timersOn: [], scene: null, adc: null,
 };
 
 /** Verbindung zum Simulator-Thread: worker_threads in VS Code (simclient.ts), Web Worker im Browser (packages/web) */

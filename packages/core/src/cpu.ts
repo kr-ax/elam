@@ -31,12 +31,34 @@ export const EXC_IRQ_BASE = 16;
 class UndefinedInstruction extends Error {
   readonly address: number;
   readonly opcode: number;
-  constructor(address: number, opcode: number) {
+  /** Ziel eines Sprungs ohne Thumb-Bit, sonst null */
+  readonly target: number | null;
+  constructor(address: number, opcode: number, target: number | null = null) {
     super(`Undefinierter Befehl 0x${opcode.toString(16)} bei 0x${address.toString(16)}`);
     this.name = 'UndefinedInstruction';
     this.address = address;
     this.opcode = opcode;
+    this.target = target;
   }
+}
+
+/** Ursache eines HardFaults (seit 0.28.0), siehe `CortexM0Plus.onFault` */
+export interface CpuFault {
+  /**
+   * 'unmapped' Zugriff auf eine Adresse ohne Speicher, 'unaligned' Adresse passt nicht zur Zugriffsbreite,
+   * 'jump' Sprung an eine Stelle ohne Programm (gerade Adresse oder kein Speicher), 'undefined' kein gültiger Befehl,
+   * 'stacking' die Register ließen sich beim Beginn einer Ausnahme nicht auf den Stack retten.
+   */
+  readonly kind: 'unmapped' | 'unaligned' | 'jump' | 'undefined' | 'stacking';
+  /** Adresse des Zugriffs, Sprungziel oder (bei 'undefined') Adresse des Befehls */
+  readonly address: number;
+  /** Adresse des verursachenden Befehls, bei 'jump' die des Sprungs */
+  readonly pc: number;
+  /** Halbwort des Befehls bei 'undefined', sonst 0 */
+  readonly opcode: number;
+  /** Letzter Sprung über ein Register (BX, BLX, POP {PC}, MOV PC): Adresse des Befehls und Ziel – so kam das Programm hierher */
+  readonly jumpFrom: number;
+  readonly jumpTo: number;
 }
 
 export interface CpuSnapshot {
@@ -97,7 +119,12 @@ export class CortexM0Plus {
   /** Seit 0.27.0: nach jeder Rückkehr aus einer Ausnahme (Nummer); der NVIC fragt damit Pegelleitungen neu ab. */
   onExceptionReturn: ((exc: number) => void) | null = null;
 
+  /** Seit 0.28.0: vor jedem HardFault und Lockup, die Register haben noch den Stand des Fehlers. */
+  onFault: ((fault: CpuFault) => void) | null = null;
+
   private ia = 0; // Adresse des gerade ausgeführten Befehls
+  private jumpFrom = 0; // letzter Sprung über ein Register: Adresse des Befehls und Ziel
+  private jumpTo = 0;
 
   constructor(bus: Bus) {
     this.bus = bus;
@@ -203,7 +230,9 @@ export class CortexM0Plus {
       this.execute();
     } catch (e) {
       if (e instanceof BusError || e instanceof UndefinedInstruction) {
+        const fetched = this.pc !== start;   // false: Schon der Befehl selbst war nicht lesbar
         this.pc = start;
+        if (this.onFault) this.onFault(this.describeFault(e, fetched));
         this.takeFault();
       } else {
         throw e;
@@ -374,6 +403,12 @@ export class CortexM0Plus {
     return true;
   }
 
+  private describeFault(e: BusError | UndefinedInstruction, fetched: boolean): CpuFault {
+    const pc = this.pc, { jumpFrom, jumpTo } = this;
+    if (e instanceof BusError) return fetched ? { kind: e.kind, address: e.address, pc, opcode: 0, jumpFrom, jumpTo } : { kind: 'jump', address: pc, pc: jumpFrom, opcode: 0, jumpFrom, jumpTo };
+    return e.target !== null ? { kind: 'jump', address: e.target, pc, opcode: 0, jumpFrom, jumpTo } : { kind: 'undefined', address: pc, pc, opcode: e.opcode, jumpFrom, jumpTo };
+  }
+
   private takeFault(): void {
     if (this.activePriority() <= -1) {
       this.halted = 'lockup';
@@ -386,8 +421,9 @@ export class CortexM0Plus {
     try {
       this.enterException(exc);
     } catch (e) {
-      if (e instanceof BusError) this.halted = 'lockup';
-      else throw e;
+      if (!(e instanceof BusError)) throw e;
+      this.onFault?.({ kind: 'stacking', address: e.address, pc: this.pc, opcode: 0, jumpFrom: this.jumpFrom, jumpTo: this.jumpTo });
+      this.halted = 'lockup';
     }
   }
 
@@ -550,8 +586,9 @@ export class CortexM0Plus {
       this.exceptionReturn(addr);
       return;
     }
-    if (!(addr & 1)) throw new UndefinedInstruction(this.ia, 0); // ARM-Modus gibt es nicht
-    this.pc = (addr & ~1) >>> 0;
+    if (!(addr & 1)) throw new UndefinedInstruction(this.ia, 0, addr); // ARM-Modus gibt es nicht
+    this.jumpFrom = this.ia;
+    this.pc = this.jumpTo = (addr & ~1) >>> 0;
   }
 
   private setReg(n: number, v: number): void {
@@ -767,7 +804,8 @@ export class CortexM0Plus {
       case 2: { // MOV Rd, Rm
         const v = this.rd(m);
         if (d === 15) {
-          this.pc = (v & ~1) >>> 0;
+          this.jumpFrom = this.ia;
+          this.pc = this.jumpTo = (v & ~1) >>> 0;
           this.cycles += 1;
         } else this.setReg(d, v);
         return;

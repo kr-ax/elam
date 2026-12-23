@@ -155,7 +155,7 @@ function sym(symbols: ElfSymbols, addr: number): string {
 }
 
 /** Odd, im Flash und direkt davor steht ein BL/BLX → sehr wahrscheinlich eine Rücksprungadresse. */
-function isReturnAddress(bus: Bus, symbols: ElfSymbols, v: number): boolean {
+export function isReturnAddress(bus: Bus, symbols: ElfSymbols, v: number): boolean {
   if (!(v & 1)) return false;
   const a = v - 1;
   if (a < STM32C031.FLASH_BASE || a >= STM32C031.FLASH_BASE + STM32C031.FLASH_SIZE) return false;
@@ -172,6 +172,16 @@ function isReturnAddress(bus: Bus, symbols: ElfSymbols, v: number): boolean {
     /* nicht dekodierbar → keine Rücksprungadresse */
   }
   return false;
+}
+
+/** Rücksprungadressen auf dem Stack von `from` (innen) bis vor `to`, höchstens `max` (seit 0.28.0, für den Absturz-Hinweis) */
+export function stackReturns(bus: Bus, symbols: ElfSymbols, from: number, to: number, max = 32): number[] {
+  const out: number[] = [];
+  for (let a = (from + 3) & ~3; a < to && out.length < max; a += 4) {
+    const v = peek32(bus, a);
+    if (v !== null && isReturnAddress(bus, symbols, v)) out.push(v);
+  }
+  return out;
 }
 
 export function buildStackView(bus: Bus, cpu: CortexM0Plus, symbols: ElfSymbols, deepestSp: number | null = null): StackView {

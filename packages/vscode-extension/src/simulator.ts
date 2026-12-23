@@ -32,6 +32,7 @@ import {
   type Stm32C031I2cModel,
   STM32C031_TIMERS,
   EXC_IRQ_BASE,
+  EXC_HARDFAULT,
   type Stm32C031TimerModel,
   type TimerView,
   STM32C031_USART1,
@@ -59,6 +60,7 @@ import {
   type ElfSymbols,
   type FunctionListing,
 } from '@m0plus/core';
+import { describeCrash, type CrashInfo } from './crash.ts';
 import { CrossingScene } from './scenes/crossing.ts';
 import { ConveyorScene } from './scenes/conveyor.ts';
 import { ServoScene } from './scenes/servo.ts';
@@ -172,6 +174,8 @@ export interface SimSnapshot {
   realtimeFactor: number | null;
   speed: number;
   message: string;
+  /** Programm abgestürzt (HardFault): Ort, Art und häufige Ursache; null = läuft (seit 0.28.0) */
+  crash: (CrashInfo & { seconds: number }) | null;
   /** Debug-Modus eingeschaltet (Einzelschritt, Haltepunkte) */
   debug: boolean;
   /** Registerstand für die Debug-Ansicht */
@@ -260,6 +264,7 @@ export class Simulator {
   private factorWallStart = 0;
   private factorCycleStart = 0;
   private symbols: ElfSymbols = { functions: [], dataRanges: [] };
+  private crash: CrashInfo | null = null;
   private debug = false;
   private readonly userBreakpoints = new Set<number>();
   private pipe: PipelineModel | null = null;
@@ -339,6 +344,9 @@ export class Simulator {
     attachStm32c031ScbVtor(bus, cpu);
     attachStm32c031Flash(bus);
     const system = attachCortexM0PlusSystem(bus, cpu);
+    this.crash = null;
+    // Nur der erste Fehler zählt: Ein weiterer im HardFault-Handler ist eine Folge davon
+    cpu.onFault = (f) => { if (!this.crash || !cpu.active.includes(EXC_HARDFAULT)) this.crash = describeCrash(f, cpu, bus, this.symbols, this.minSp); };
     this.consoleLog = [];
     this.consoleSeq = 0;
     this.consoleSent = 0;
@@ -350,6 +358,8 @@ export class Simulator {
       this.consoleLog.push([this.consoleSeq, n, byte]);
       if (this.consoleLog.length > 16384) { this.consoleLog.shift(); this.consoleDropped++; }
     };
+    let usartDue = Infinity;   // vorher ist kein Zeichen fertig gesendet oder angekommen (seit 0.28.0)
+    const usartWake = (): void => { usartDue = -Infinity; };
     this.usarts = [
       attachStm32c031Usart(bus, gpio, STM32C031_USART1, { now: () => cpu.cycles, raise: (n) => system.raise(n), onTx: tx(1), wake: usartWake }),
       attachStm32c031Usart(bus, gpio, STM32C031_USART2, { now: () => cpu.cycles, raise: (n) => system.raise(n), onTx: tx(2), wake: usartWake }),
@@ -358,8 +368,6 @@ export class Simulator {
     attachStm32c031Crc(bus);
     attachStm32c031Syscfg(bus, gpio);
     const irqBusy = (n: number): boolean =>
-    let usartDue = Infinity;   // vorher ist kein Zeichen fertig gesendet oder angekommen (seit 0.28.0)
-    const usartWake = (): void => { usartDue = -Infinity; };
       ((system.irqEnabled >>> n) & 1) === 0 || cpu.pending.has(EXC_IRQ_BASE + n) || cpu.active.includes(EXC_IRQ_BASE + n);
     let timersDue = -Infinity;   // vorher hat kein Timer etwas zu tun (seit 0.27.0; fünf Aufrufe je Befehl kosteten ein Viertel der Rechenzeit)
     this.timers = STM32C031_TIMERS.map((cfg) => attachStm32c031Timer(bus, cfg, {
@@ -413,6 +421,12 @@ export class Simulator {
     cpu.eventSources.push(() => i2c.ticksToNextEvent());
     cpu.eventSources.push(() => spi.ticksToNextEvent());
     cpu.eventSources.push(() => u1.ticksToNextEvent());
+    cpu.tickers.push(() => {
+      if (cpu.cycles < usartDue) return;
+      us1.tick(); us2.tick();
+      usartDue = Math.min(us1.due, us2.due);
+    });
+    cpu.eventSources.push(() => (usartDue === Infinity ? Infinity : Math.min(us1.ticksToNextEvent(), us2.ticksToNextEvent())));
     cpu.tickers.push(() => adc.tick());
     cpu.eventSources.push(() => adc.ticksToNextEvent());
     const timers = this.timers;
@@ -421,12 +435,6 @@ export class Simulator {
       timersDue = Infinity;
       for (const t of timers) t.tick();
       for (const t of timers) timersDue = Math.min(timersDue, t.due);
-    cpu.tickers.push(() => {
-      if (cpu.cycles < usartDue) return;
-      us1.tick(); us2.tick();
-      usartDue = Math.min(us1.due, us2.due);
-    });
-    cpu.eventSources.push(() => (usartDue === Infinity ? Infinity : Math.min(us1.ticksToNextEvent(), us2.ticksToNextEvent())));
     });
     for (const t of timers) cpu.eventSources.push(() => t.ticksToNextIrqEvent());
     // Szene: liest Ausgangsflanken zyklengenau aus dem GPIO-Protokoll und meldet ihr nächstes Ereignis,
@@ -1105,6 +1113,7 @@ export class Simulator {
       realtimeFactor: this.factor,
       speed: this.speed,
       message: TM(this.message),
+      crash: this.crashView(),
       debug: this.debug,
       cpu: has ? this.cpuView() : EMPTY_CPU,
       breakpoints: [...this.userBreakpoints],
@@ -1124,6 +1133,12 @@ export class Simulator {
       scene: has && this.scene ? this.scene.view() : null,
       adc: has ? this.adcView() : null,
     };
+  }
+
+  /** Vorbei ist ein Absturz erst nach Reset (oder wenn ein eigener HardFault-Handler zurückkehrt). */
+  private crashView(): SimSnapshot['crash'] {
+    if (this.crash && !this.cpu?.halted && !this.cpu?.active.includes(EXC_HARDFAULT)) this.crash = null;
+    return this.crash && this.state !== 'empty' ? { ...this.crash, seconds: this.crash.cycle / this.clockHz } : null;
   }
 
   /** Nur für Fehlermeldungen von außen (z. B. ELF nicht lesbar). */
