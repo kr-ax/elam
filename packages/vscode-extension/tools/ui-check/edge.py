@@ -49,16 +49,22 @@ with sync_playwright() as p:
         pg.wait_for_timeout(250); pg.click('#nav-timing'); pg.wait_for_timeout(150)
         return pg
 
+    def kasten(loc):   # Lage eines Elements; das Diagramm wird laufend neu gezeichnet, dann gibt es das Element kurz nicht (None)
+        for _ in range(40):
+            bb = loc.bounding_box()
+            if bb: return bb
+            loc.page.wait_for_timeout(25)
+        raise AssertionError('Element nicht sichtbar')
     def row(pg, pin):
         # Klick auf den Pin-Namen. Das Diagramm wird bei jeder Mausbewegung neu gezeichnet – darum über Koordinaten
         # klicken (Klick wird am svg ausgewertet)
-        bb = pg.locator('svg#timing text.tl', has_text=pin).first.bounding_box()
+        bb = kasten(pg.locator('svg#timing text.tl', has_text=pin).first)
         pg.mouse.click(bb['x'] + 15, bb['y'] + bb['height'] / 2); pg.mouse.move(2, 2); pg.wait_for_timeout(80)
 
     def plot(pg, pin, t):
         # Klick in die Kurvenfläche der Zeile pin bei Zeit t (Fenster 0 … 20 s)
-        bb = pg.locator('svg#timing text.tl', has_text=pin).first.bounding_box()
-        r = pg.locator('svg#timing').bounding_box()
+        bb = kasten(pg.locator('svg#timing text.tl', has_text=pin).first)
+        r = kasten(pg.locator('svg#timing'))
         x = r['x'] + (176 + t / 20 * 550) / 760 * r['width']
         pg.mouse.click(x, bb['y'] + bb['height'] / 2 + 8); pg.mouse.move(2, 2); pg.wait_for_timeout(80)
         # Infozeile zeigt beim Überfahren die Pegel – Maus danach wegbewegen
@@ -149,7 +155,7 @@ with sync_playwright() as p:
     pg.click('#t-live')
     xc = plot(pg, 'PA11', 3.0)
     check(cur_s(pg) is not None, 'Cursor erneut gesetzt')
-    pg.mouse.click(xc + 1, pg.locator('svg#timing text.tl', has_text='PA11').first.bounding_box()['y'] + 12); pg.mouse.move(2, 2); pg.wait_for_timeout(80)
+    pg.mouse.click(xc + 1, kasten(pg.locator('svg#timing text.tl', has_text='PA11').first)['y'] + 12); pg.mouse.move(2, 2); pg.wait_for_timeout(80)
     check(pg.locator('svg#timing .tzm').count() == 0, 'Klick auf den Cursor löscht ihn')
     row(pg, 'PA11'); row(pg, 'PA6')
 
