@@ -52,6 +52,8 @@ export const V_IH = 0.7 * VDD;
 export const V_HYS = 0.2;
 export const V_SW_UP = VDD / 2 + V_HYS / 2;
 export const V_SW_DN = VDD / 2 - V_HYS / 2;
+/** Schaltschwellen der Dioden-Suche in solve(): leitend ab U_F + V_ON, sperrt erst unter I_ON (deutlich über dem Leck von 1e-12 S je Knoten) */
+const V_ON = 5e-4, I_ON = 1e-10;
 /** Erster Zeitschritt für Kondensatoren in s; danach passt ihn die Szene an die Kurve an (Szene „Eigener Aufbau“) */
 export const CAP_STEP = 1e-4;
 
@@ -596,26 +598,76 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
     return m;
   };
   let V = run();
-  for (let iter = 0; iter < 32; iter++) {
-    const next = new Set<string>();
-    for (const d of ds) {
-      const va = V.get(g(d.a)), vk = V.get(g(d.k));
-      if (va === undefined || vk === undefined) continue;
-      if (on.has(d.key) ? (va - vk - d.vf) / d.rs > 1e-6 : va - vk > d.vf + 1e-6) next.add(d.key);
+  const dg = ds.map((d) => ({ key: d.key, a: g(d.a), k: g(d.k), vf: d.vf }));
+  /**
+   * Knoten ohne Verbindung zu einer Quelle, z. B. zwischen zwei LEDs in Reihe, haben keine Spannung, solange alles sperrt; Dioden daran
+   * würden nie einschalten (so war es bis 0.26.0). Gesucht wird deshalb der Weg mit dem größten Spannungsüberschuss: von einem Knoten mit
+   * Spannung durch Dioden (je −U_F) und stromlose Widerstände zu einem anderen. Ist er positiv, leiten die Dioden dieses Weges.
+   */
+  const openPath = (): string[] => {
+    if (!dg.some((d) => !V.has(d.a) && dg.some((e) => e.k === d.a))
+      && !(elems.length + br.length + caps.length > 0 && dg.some((d) => !V.has(d.a)) && dg.some((d) => !V.has(d.k)))) return [];
+    const edges: Array<{ p: number; q: number; drop: number; key: string | null }> = [];
+    for (const d of dg) if (d.a !== d.k && !(V.has(d.a) && V.has(d.k))) edges.push({ p: d.a, q: d.k, drop: d.vf, key: d.key });
+    const both = (x: string, y: string, u: number): void => {
+      const p = gn(x), q = gn(y);
+      if (p !== q && !V.has(p) && !V.has(q)) edges.push({ p, q, drop: u, key: null }, { p: q, q: p, drop: -u, key: null });
+    };
+    for (const e of elems) both(e.a, e.b, 0);
+    for (const b of br) both(b.a, b.b, b.u);
+    for (const k of caps) both(k.a, k.b, k.v0);
+    const lo = new Map<number, { u: number; via: (typeof edges)[number] }>();
+    const at = (x: number): number | undefined => V.get(x) ?? lo.get(x)?.u;
+    for (let round = 0, ch = true; ch && round <= edges.length; round++) {
+      ch = false;
+      for (const e of edges) {
+        const u = at(e.p);
+        if (u === undefined || V.has(e.q)) continue;
+        const old = lo.get(e.q);
+        if (!old || u - e.drop > old.u + 1e-9) { lo.set(e.q, { u: u - e.drop, via: e }); ch = true; }
+      }
     }
+    let best: (typeof edges)[number] | null = null, over = V_ON;
+    for (const e of edges) if (!V.has(e.p) && V.has(e.q) && lo.has(e.p)) { const o = lo.get(e.p)!.u - e.drop - V.get(e.q)!; if (o > over) { over = o; best = e; } }
+    const keys: string[] = [];
+    for (let e = best, n = 0; e && n <= edges.length; n++) { if (e.key) keys.push(e.key); e = V.has(e.p) ? null : lo.get(e.p)!.via; }
+    return keys;
+  };
+  // Schaltzustände suchen, bis Spannungen und Zustände zusammenpassen. Springt die Suche im Kreis, wird je Runde nur noch ein unpassendes
+  // Bauteil umgeschaltet, zuerst einschalten (seit 0.27.0; vorher blieb nach 32 Runden ein zufälliger Zustand stehen).
+  const states = (key: string): string[] => (key.endsWith(':B') ? [key, key.slice(0, -1) + 'act', key.slice(0, -1) + 'cut'] : [key]);
+  const seen = new Set<string>();
+  let single = false;
+  for (let iter = 0; iter < 200; iter++) {
+    let next = new Set<string>();
+    for (const [i, d] of dg.entries()) {
+      const va = V.get(d.a), vk = V.get(d.k);
+      if (va === undefined || vk === undefined) continue;
+      if (on.has(d.key) ? (va - vk - d.vf) / ds[i].rs > I_ON : va - vk > d.vf + V_ON) next.add(d.key);
+    }
+    const path = openPath();
+    for (const k of path) next.add(k);
     for (const t of ts) {
       if (!next.has(t.id + ':B')) continue;
+      // Zuerst Verstärkerbetrieb: „gesättigt“ hebt bei einer Last am Emitter dessen Spannung über die Basis (bis 0.26.0 leitete der Emitterfolger nie)
+      if (!on.has(t.id + ':B')) { next.add(t.id + ':act'); continue; }
       const vb = V.get(t.B), vc = V.get(t.C), ve = V.get(t.E);
-      if (!on.has(t.id + ':B') || vb === undefined || vc === undefined || ve === undefined) continue;   // erst gesättigt versuchen
+      if (vb === undefined || vc === undefined || ve === undefined) continue;
       const ib = Math.max(0, (vb - ve - T_VBE) / T_RB), sat = (vc - ve - T_VCE) / T_RCE;
       if (on.has(t.id + ':act')) { if (vc - ve >= T_VCE + T_RCE * T_B * ib - 1e-6) next.add(t.id + ':act'); }
       else if (on.has(t.id + ':cut')) { if (sat < 1e-6) next.add(t.id + ':cut'); }
       else if (sat > T_B * ib + 1e-7) next.add(t.id + ':act');
       else if (sat < -1e-6) next.add(t.id + ':cut');
     }
-    const same = next.size === on.size && [...next].every((k) => on.has(k));
+    if (next.size === on.size && [...next].every((k) => on.has(k))) break;
+    if (!single && iter > 6) { const s = [...on].sort().join(); single = seen.has(s); seen.add(s); }
+    if (single) {
+      const diff = path.length ? path : [dg.find((d) => next.has(d.key) && !on.has(d.key)) ?? dg.find((d) => states(d.key).some((k) => on.has(k) !== next.has(k)))!].map((d) => d.key);
+      const one = new Set(on);
+      for (const key of diff) for (const k of states(key)) if (next.has(k)) one.add(k); else one.delete(k);
+      next = one;
+    }
     on = next;
-    if (same) break;
     V = run();
   }
   const driven = V.driven!;

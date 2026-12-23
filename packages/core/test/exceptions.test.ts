@@ -305,9 +305,9 @@ for (const [name, opcode] of [
   });
 }
 
-test('Ausnahme-Eintritt kostet 16 Zyklen', () => {
+test('Ausnahme-Eintritt kostet 15 Zyklen (Cortex-M0+ TRM, Interrupt latency; der M0 ohne Plus braucht 16)', () => {
   const m = boot('svc #0\nbkpt #0', { 11: 'bx lr' });
   assert.equal(m.cpu.step(), 1, 'SVC selbst');
-  assert.equal(m.cpu.step(), 16, 'Stacking + Vektor holen');
+  assert.equal(m.cpu.step(), 15, 'Stacking + Vektor holen');
   assert.deepEqual(m.cpu.active, [11]);
 });

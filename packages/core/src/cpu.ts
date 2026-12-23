@@ -10,7 +10,9 @@
  * Nicht enthalten (kommt mit den Peripherie-Modulen): SysTick, NVIC-Register,
  * SCB-Register. Dafür gibt es die Schnittstellen `pend()`, `priorities` und `vtor`.
  *
- * Zyklenzahlen sind Näherungswerte nach dem Cortex-M0+ Technical Reference Manual.
+ * Zyklenzahlen nach dem Cortex-M0+ Technical Reference Manual (ARM DDI 0484C, Tabelle 3-1, Multiplizierer mit 1 Takt),
+ * ohne Wartezyklen des Flash. Näherungen: GPIO-Zugriffe kosten 2 Takte (Hardware: 1 am I/O-Port), Rückkehr aus einer
+ * Ausnahme 14 Takte, kein Tail-Chaining.
  */
 import { Bus, BusError } from './bus.ts';
 
@@ -422,7 +424,7 @@ export class CortexM0Plus {
     this.frames.push(frame);
     this.pc = (vector & ~1) >>> 0;
     this.sleeping = false;
-    this.cycles += 16;
+    this.cycles += 15;
   }
 
   private exceptionReturn(excReturn: number): void {
@@ -866,7 +868,7 @@ export class CortexM0Plus {
         r[13] = addr;
         this.cycles += n;
         if (target !== -1) {
-          this.cycles += 3;
+          this.cycles += 2;                      // zusammen 3 + N (N mit PC)
           this.bxWritePC(target);
         }
         return;
@@ -879,7 +881,10 @@ export class CortexM0Plus {
       case 15: // Hints: NOP, YIELD, WFE, WFI, SEV
         if ((i & 0xf) !== 0) throw new UndefinedInstruction(this.ia, i); // IT gibt es in ARMv6-M nicht
         // NOP, YIELD, SEV und die nicht belegten Hinweise (0xbf50 … 0xbff0) wirken wie NOP (ARMv6-M ARM, Tabelle A5-9)
-        if (((i >> 4) & 15) === 2 || ((i >> 4) & 15) === 3) this.sleeping = true; // WFE, WFI
+        if (((i >> 4) & 15) === 2 || ((i >> 4) & 15) === 3) { // WFE, WFI
+          this.sleeping = true;
+          this.cycles += 1;
+        }
         return;
       default:
         throw new UndefinedInstruction(this.ia, i);
@@ -907,18 +912,18 @@ export class CortexM0Plus {
     // MSR
     if ((hw1 & 0xfff0) === 0xf380 && (hw2 & 0xff00) === 0x8800) {
       this.msr(hw2 & 0xff, this.r[hw1 & 15]);
-      this.cycles += 3;
+      this.cycles += 2;
       return;
     }
     // MRS
     if (hw1 === 0xf3ef && (hw2 & 0xf000) === 0x8000) {
       this.r[(hw2 >> 8) & 15] = this.mrs(hw2 & 0xff);
-      this.cycles += 3;
+      this.cycles += 2;
       return;
     }
     // DSB / DMB / ISB
     if (hw1 === 0xf3bf && (hw2 & 0xff00) === 0x8f00) {
-      this.cycles += 3;
+      this.cycles += 2;
       return;
     }
     throw new UndefinedInstruction(ia, hw1);
