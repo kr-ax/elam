@@ -26,7 +26,10 @@ SOLL = {   # Zeichen: (Anfang, Satz, Ursache)
     '7': ('messreihe() ', sprung('7'), ('Oft hat ein zu großer Array-Index den Stack überschrieben.', 'Often, an array index that is too large has overwritten the stack.')),
     '8': ('loop() ', sprung('8'), RUECKRUF), '9': ('kopieren() → memcpy() ', speicher('9'), ZEIGER), 'a': ('anhaengen() → … → String::concat() ', speicher('a'), ZEIGER),
     'b': ('ohneZiel() ', ('führt einen ungültigen Befehl aus.', 'executes an invalid instruction.'), ZEIGER),
-    'c': ('wachhund() ', ('benutzt IWDG. Diesen Teil des Controllers bildet ELAM nicht nach.', 'uses IWDG. ELAM does not simulate this part of the controller.'), ('Auf der Platine läuft das Programm weiter.', 'On the board, the program keeps running.')),
+    'c': ('uhrzeit() ', ('benutzt RTC. Diesen Teil des Controllers bildet ELAM nicht nach.', 'uses RTC. ELAM does not simulate this part of the controller.'), ('Auf der Platine läuft das Programm weiter.', 'On the board, the program keeps running.')),
+    'H1': ('pwmEinrichten() → analogWriteResolution() ', ('hält das Programm an.', 'stops the program.'), ('Oft ist ein übergebener Wert oder Pin falsch.', 'Often, a value or pin passed to it is wrong.')),
+    'H2': ('', ('Der Interrupt ADC1 ist eingeschaltet, hat aber keine Funktion.', 'The interrupt ADC1 is enabled but has no function.'), ('Oft ist ihr Name falsch geschrieben. Er muss ADC1_IRQHandler heißen.', 'Often, its name is misspelled. It must be ADC1_IRQHandler.')),
+    'H3': ('TIM3_IRQHandler() ', ('läuft ohne Pause. Das Hauptprogramm kommt nicht mehr dran.', 'runs without a break. The main program never gets a turn.'), ('Oft wird das Interrupt-Flag nicht gelöscht.', 'Often, the interrupt flag is not cleared.')),
     'd': ('imRam() ', sprung('d'), RUECKRUF),
     'F': ('__libc_init_array() ', speicher('F'), ('Oft ist das Programm für ein anderes Board gebaut.', 'Often, the program was built for another board.')), 'e': ('eintragen() ', speicher('e'), INDEX),
 }
@@ -58,6 +61,9 @@ with sync_playwright() as p:
             check(pille()[3] == f'⚠ {wort} · {zeit} s', f'{tag} {lang}: Anzeige {pille()[3]}')
         pg.evaluate('window.postMessage({type:"lang", lang:"de"}, "*")'); pg.wait_for_timeout(120)
         check(offen() and text() == SOLL['e'][0] + SOLL['e'][1][0], f'{tag} Sprachwechsel übersetzt das offene Kärtchen')
+        zustand(D['ready']); zustand(D['faelle']['H1']['snapshot'])
+        check(pille()[3].startswith('⚠ Hängt · 0,0') and pg.get_attribute('#crash', 'aria-label') == 'Programm hängt', f'{tag} „Hängt“ statt „Abgestürzt“ {pille()[3]}')
+        if BILD: pg.screenshot(path=os.path.join(BILD, f'haengt_{theme}.png'))
         # öffnen und schließen
         zustand(D['ready']); zustand(D['faelle']['1']['snapshot'])
         check(pille()[:3] == ['pill s-crash', 'BUTTON', 'crash'] and pg.get_attribute('#st-pill', 'aria-expanded') == 'true', f'{tag} die Anzeige gehört jetzt zum Kärtchen')

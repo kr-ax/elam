@@ -29,5 +29,13 @@ for (const z of '123456789abcde') {
   const s = JSON.parse(JSON.stringify(fremd.snapshot()));
   faelle.F = { snapshot: s, spaeter: s, listing: fremd.listing(s.crash.func) };
 }
+// H1 … H3: „Hängt“ (seit 0.30.0)
+for (const [k, datei, z] of [['H1', 'haenger', 'b'], ['H2', 'neustart', 'm'], ['H3', 'neustart', 't']] as const) {
+  const h = new Simulator(); h.load(new Uint8Array(readFileSync(new URL(`../../test/fixtures/${datei}.elf`, import.meta.url)))); h.start();
+  const weiter = (ms: number): void => { for (let i = 0; i < ms; i++) { now++; h.tick(now, 5000); } };
+  weiter(40); h.consoleInput(2, [z.charCodeAt(0)]); weiter(60);
+  const s = JSON.parse(JSON.stringify(h.snapshot()));
+  faelle[k] = { snapshot: s, spaeter: s, listing: h.listing(s.crash.func) };
+}
 writeFileSync(join(OUT, 'absturz.json'), JSON.stringify({ ready, running, functions, faelle }));
 console.log('ok', Object.keys(faelle).length, 'Fehler');
