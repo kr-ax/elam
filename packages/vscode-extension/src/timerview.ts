@@ -65,7 +65,7 @@ export const TIMER_CSS = String.raw`
   table.tmres th, table.tmres td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--vscode-panel-border, #444); vertical-align: top; }
   table.tmres td.m { font-family: var(--vscode-editor-font-family, monospace); }
   .tmcode { font-family: var(--vscode-editor-font-family, monospace); white-space: pre; background: color-mix(in srgb, var(--vscode-foreground) 6%, transparent); padding: 6px 8px; border-radius: 4px; margin: 6px 0 0; overflow-x: auto; }
-  .tmerr { color: var(--vscode-errorForeground, #e0533d); }
+  .tmerr { color: var(--t-rot); }
   .tmexpl ol { margin: 4px 0 0 1.2em; padding: 0; }
   .tmexpl li { margin: 3px 0; }
   ol.tmol { margin: 0 0 0 1.2em; padding: 0; }

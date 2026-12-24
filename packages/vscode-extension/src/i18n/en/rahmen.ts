@@ -58,6 +58,9 @@ export const RAHMEN = {
   'Oft wird das Interrupt-Flag nicht gelöscht.': 'Often, the interrupt flag is not cleared.',
   'wartet endlos, weil die Interrupts gesperrt sind.': 'waits forever because interrupts are disabled.',
   'Oft fehlt {0} nach {1}.': 'Often, {0} is missing after {1}.',
+  'wartet endlos, weil die Interrupt-Funktion noch läuft.': 'waits forever because the interrupt function is still running.',
+  'In einer Interrupt-Funktion steht die Zeit für delay() und millis() still.': 'Inside an interrupt function, time stands still for delay() and millis().',
+  'Solange sie läuft, kommt kein anderer Interrupt dran.': 'While it is running, no other interrupt gets its turn.',
   // Tiefschlaf (seit 0.31.0)
   'Schläft': 'Sleeping',
   'Betriebsart {0}': '{0} mode',
@@ -76,6 +79,7 @@ export const RAHMEN = {
   'Wieder automatisch die zuletzt gebaute firmware.elf bzw. .ino.elf im Projekt verwenden': 'Go back to using the most recently built firmware.elf or .ino.elf in the project',
   'selbst gewählt': 'chosen manually',
   '(automatisch gefunden)': '(found automatically)',
+  'noch keins geladen': 'none loaded yet',
   'noch keins gefunden – in PlatformIO bauen oder laden': 'none found yet – build in PlatformIO or load one',
   'Musterlösung dieser Lernsituation (Programm wechseln im Menü)': 'Sample solution for this scenario (change the program in the menu)',
   'Eigenes Programm: {0} ({1})': 'My program: {0} ({1})',

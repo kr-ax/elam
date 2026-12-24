@@ -7,7 +7,7 @@
  * PlatformIO und Arduino IDE bauen ohne Debug-Informationen.
  */
 import {
-  STM32C031, findFunction, functionName, isReturnAddress, stackReturns, type Bus, type CortexM0Plus, type CpuFault, type ElfFunction, type ElfSymbols,
+  EXC_IRQ_BASE, EXC_SYSTICK, STM32C031, findFunction, functionName, isReturnAddress, stackReturns, type Bus, type CortexM0Plus, type CpuFault, type ElfFunction, type ElfSymbols,
 } from '@m0plus/core';
 
 export type CrashKind =
@@ -31,6 +31,8 @@ export type CrashCause =
   | 'elam'       // auf der Platine kein Fehler
   | 'handler'    // Interrupt freigegeben, aber keine Funktion dafür
   | 'masked'     // wartet auf einen Interrupt, der mit noInterrupts() gesperrt ist (seit 0.31.0)
+  | 'isrtime'    // wartet in einer Interrupt-Funktion darauf, dass Zeit vergeht: delay(), millis() (seit 0.32.0)
+  | 'isrwait'    // wartet in einer Interrupt-Funktion auf eine Variable, die nur ein anderer Interrupt ändern könnte (seit 0.32.0)
   | 'storm'      // Interrupt läuft ohne Pause, sein Flag bleibt gesetzt
   | 'library';   // Bibliothek hält wegen eines falschen Werts an
 
@@ -129,17 +131,32 @@ export function describeHang(cpu: CortexM0Plus, bus: Bus, symbols: ElfSymbols): 
 }
 
 /**
- * Das Programm wartet mit gesperrten Interrupts (seit 0.31.0, `cpu.stuckMasked`): Die Kette endet bei der Funktion, die die eigene Funktion
- * aufgerufen hat, z. B. loop → delay; was delay() selbst aufruft, sagt Schülern nichts.
+ * Wartet das Programm in einem Handler auf etwas, das nie kommt (seit 0.32.0, `cpu.stuckLoads`)? Bei STM32duino haben SysTick, EXTI und Timer
+ * dieselbe Priorität: Solange eine Interrupt-Funktion läuft, zählt `uwTick` (Adresse `tick`) nicht weiter, und `delay()` endet nie. Der USART hat eine höhere
+ * Priorität, deshalb geht `Serial.print()` mit vollem Puffer auch im Handler weiter. Im Zweifel melden wir nichts.
  */
-export function describeMasked(cpu: CortexM0Plus, bus: Bus, symbols: ElfSymbols): CrashInfo {
+export function handlerWait(cpu: CortexM0Plus, tick: number, irqEnabled: number): 'isrtime' | 'isrwait' | null {
+  const loads = cpu.stuckLoads;
+  if (!loads?.size || !cpu.active.length) return null;
+  if (loads.size === 1 && loads.has(tick) && cpu.pending.has(EXC_SYSTICK)) return 'isrtime';      // liest nur die Zeit, und der Tick steht an
+  const limit = Math.min(...cpu.active.map((e) => cpu.priorityOf(e)));
+  if (cpu.priorityOf(EXC_SYSTICK) < limit) return null;
+  for (let i = 0; i < 32; i++) if ((irqEnabled >>> i) & 1 && cpu.priorityOf(EXC_IRQ_BASE + i) < limit) return null;      // könnte die Variable noch ändern
+  return 'isrwait';
+}
+
+/**
+ * Das Programm wartet endlos: mit gesperrten Interrupts (seit 0.31.0, `cpu.stuckMasked`) oder in einem Handler. Die Kette endet bei der Funktion,
+ * die die eigene Funktion aufgerufen hat, z. B. loop → delay; was delay() selbst aufruft, sagt Schülern nichts.
+ */
+export function describeWait(cause: 'masked' | 'isrtime' | 'isrwait', cpu: CortexM0Plus, bus: Bus, symbols: ElfSymbols): CrashInfo {
   const pc = cpu.pc >>> 0, here = findFunction(symbols.functions, pc);
   // Hat die Funktion LR schon gesichert (PUSH am Anfang), steht darin oft noch die alte Adresse aus einer Funktion, die sie selbst aufgerufen hat
   let saved = false;
   if (here) for (let a = here.address; a < Math.min(pc, here.address + 8); a += 2) if ((opcodeAt(bus, a) & 0xff00) === 0xb500) saved = true;
   const { funcs } = callers(cpu, bus, symbols, here, !saved), own = funcs.findIndex(isOwn);
   const chain = own > 0 ? [name(funcs[own]!), name(funcs[own - 1]!)] : chainOf(funcs);
-  return { kind: 'hang', cause: 'masked', chain, address: pc, width: 0, part: '', pc, func: here ? here.address : null, cycle: cpu.cycles };
+  return { kind: 'hang', cause, chain, address: pc, width: 0, part: '', pc, func: here ? here.address : null, cycle: cpu.cycles };
 }
 
 /** Der Interrupt `exc` läuft ununterbrochen, das Hauptprogramm kommt nicht mehr dran (seit 0.30.0). */

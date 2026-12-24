@@ -146,6 +146,14 @@ export class CortexM0Plus {
    */
   stuckMasked = false;
 
+  /**
+   * Seit 0.32.0: Eine Warteschleife in einem Handler ändert nichts mehr, und eine anstehende Ausnahme (z. B. SysTick) kommt erst dran, wenn er endet.
+   * Die Adressen im RAM, die die Schleife liest, ohne ihren Stack: Nur ein Interrupt mit höherer Priorität, der dort etwas ändert, kann sie noch
+   * beenden. null = keine solche Schleife. Ob das Programm hängt, entscheidet der Simulator (`watchHang`).
+   */
+  stuckLoads: ReadonlySet<number> | null = null;
+  private probe: Set<number> | null = null;
+
   /** SCR.SLEEPONEXIT (seit 0.30.0): nach dem letzten Interrupt wieder schlafen */
   sleepOnExit = false;
   private stallUntil = 0;
@@ -174,6 +182,7 @@ export class CortexM0Plus {
     this.sleeping = false;
     this.halted = null;
     this.locked = this.deepSleep = this.eventReg = this.waitEvent = this.stuckMasked = false;
+    this.stuckLoads = this.probe = null;
     this.cycles = 0;
     this.stallUntil = 0;
     this.stalled = false;
@@ -381,6 +390,27 @@ export class CortexM0Plus {
     this.bus.startJournal();
   }
 
+  /** Merkt sich, was der nächste Befehl aus dem RAM liest (`stuckLoads`). Der eigene Stack zählt nicht, LDR mit SP oder PC und POP deshalb auch nicht. */
+  private noteLoad(): void {
+    const { r, pc } = this, op = this.bus.peek8(pc) | (this.bus.peek8(pc + 1) << 8), base = r[(op >>> 3) & 7]!, imm = (op >>> 6) & 31;
+    let a = -1, words = 1;
+    switch (op >>> 11) {
+      case 0b01010: case 0b01011: if (((op >>> 9) & 7) >= 3) a = base + r[(op >>> 6) & 7]!; break;      // LDRSB, LDR, LDRH, LDRB, LDRSH mit zwei Registern
+      case 0b01101: a = base + 4 * imm; break;                                                           // LDR
+      case 0b01111: a = base + imm; break;                                                               // LDRB
+      case 0b10001: a = base + 2 * imm; break;                                                           // LDRH
+      case 0b11001: a = r[(op >>> 8) & 7]!; words = 0; for (let b = op & 0xff; b; b >>>= 1) words += b & 1; break;      // LDM
+    }
+    for (a >>>= 0; words > 0; words--, a += 4) if (a >= 0x2000_0000 && a < r[13]!) this.probe!.add(a);
+  }
+
+  /** Kommt keine der anstehenden Ausnahmen dran, solange der laufende Handler nicht endet? */
+  private allBlocked(): boolean {
+    const limit = this.executionLimit();
+    for (const e of this.pending) if (this.priorityOf(e) < limit) return false;
+    return true;
+  }
+
   /**
    * Warteschleifen-Erkennung. Am Prüfpunkt (PC beim letzten `checkpoint()`) wird verglichen, ob der Zustand
    * wieder genau gleich ist. Eine Runde kann den Prüfpunkt mehrmals passieren, z. B. wenn `loop()` dieselbe
@@ -389,8 +419,9 @@ export class CortexM0Plus {
    * Die Bedingung fürs Überspringen ist unverändert: alles gleich, keine Aktivität, kein geänderter Speicher.
    */
   private watchLoop(): void {
+    if (this.probe !== null) this.noteLoad();
     if (this.pc !== this.ckPc) {
-      if (++this.ckSteps > CortexM0Plus.CK_MAX_STEPS) this.checkpoint();
+      if (++this.ckSteps > CortexM0Plus.CK_MAX_STEPS) this.newLoop();
       return;
     }
     this.ckSteps++;
@@ -402,11 +433,17 @@ export class CortexM0Plus {
       this.ckFlags === this.flagBits() &&
       this.ckDepth === this.active.length &&
       !this.sleeping &&
-      (this.pending.size === 0 || this.primask);   // gesperrte Interrupts ändern nichts, solange PRIMASK gesetzt ist
+      (this.pending.size === 0 || this.primask || this.active.length > 0);
     for (let i = 0; same && i < 15; i++) if (r[i] !== k[i]) same = false;
+    // Gesperrte Interrupts ändern nichts, solange PRIMASK gesetzt ist oder der laufende Handler sie nicht heranlässt (seit 0.32.0)
+    if (same && this.pending.size > 0 && !this.primask && !this.allBlocked()) same = false;
     if (same) {
       const period = this.cycles - this.ckCycles;
-      if (this.pending.size > 0 && this.ckSteps > 1 && this.bus.quiet === this.ckQuiet) this.stuckMasked = true;   // ein Schritt: `while (1);` steht absichtlich
+      if (this.pending.size > 0 && this.ckSteps > 1 && this.bus.quiet === this.ckQuiet) {   // ein Schritt: `while (1);` steht absichtlich
+        if (this.primask) this.stuckMasked = true;
+        else if (this.probe !== null) { this.stuckLoads = this.probe; this.probe = null; }   // eine Runde lang mitgeschrieben
+        else if (this.stuckLoads === null) { this.probe = new Set(); this.noteLoad(); }
+      }
       if (period > 0) {
         const room = Math.min(this.cyclesToNextEvent() - 1, this.fastForwardCeiling - this.cycles);
         const n = Math.floor(room / period);
@@ -420,9 +457,13 @@ export class CortexM0Plus {
       return;
     }
     // Abweichung: Aktivität oder geänderter Speicher machen jeden weiteren Vergleich sinnlos → neu ansetzen.
-    if (this.bus.activity !== this.ckActivity || ++this.ckVisits >= CortexM0Plus.CK_MAX_VISITS || this.ckSteps > CortexM0Plus.CK_MAX_STEPS) {
-      this.checkpoint();
-    }
+    if (this.bus.activity !== this.ckActivity || ++this.ckVisits >= CortexM0Plus.CK_MAX_VISITS || this.ckSteps > CortexM0Plus.CK_MAX_STEPS) this.newLoop();
+  }
+
+  /** Neuer Prüfpunkt, weil die bisherige Schleife verlassen ist */
+  private newLoop(): void {
+    if (this.stuckLoads !== null || this.probe !== null) this.stuckLoads = this.probe = null;
+    this.checkpoint();
   }
 
   /** Setzt nach einem BKPT-Befehl fort (überspringt den BKPT). */
@@ -474,6 +515,7 @@ export class CortexM0Plus {
     }
     if (bestP >= this.executionLimit()) return false;
     this.pending.delete(best);
+    this.stuckLoads = this.probe = null;          // unterbrochen: die Schleife danach neu beurteilen
     this.safeEnter(best);
     return true;
   }

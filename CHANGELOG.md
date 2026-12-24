@@ -2,6 +2,22 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.32.0 – 2026-12-24
+
+- **`delay()` in einer Interrupt-Funktion:** Dort steht die Zeit still, und das Programm wartet endlos. Bisher stand in der Plakette „Läuft“, jetzt
+  „Hängt“, und das Kärtchen nennt den Grund. Das gilt auch, wenn die Funktion auf eine Variable wartet, die ein anderer Interrupt setzen soll.
+- **Schmale Fenster** (unter 700 Bildpunkten, z. B. VS Code neben dem Code): Die Leiste links beginnt eingeklappt, damit die Zeichnung mehr Platz
+  hat. Mit « und » stellt man sie um, ELAM merkt sich das.
+- **Besser lesbar, z. B. am Beamer:** Graue Angaben im Prozessor (Adressen, Maschinencode, Registernamen, Stack, Pipeline) sind kräftiger, farbige
+  Hinweise im hellen Farbschema dunkler.
+- **Kopfleiste:** Start/Pause bleibt bei jeder Fensterbreite am selben Platz. Bisher sprang die Taste in schmalen und mittelbreiten Fenstern beim
+  Drücken zur Seite, und die Leiste wurde höher oder niedriger. Keine Taste überdeckt eine andere oder bricht in zwei Zeilen um.
+- **Kleinere Anzeigefehler:** Die Zahlen der Zeitachse in „Signale“ überlappen in schmalen Ansichten nicht mehr. Die Angaben zum Zustand ragen in
+  schmalen Fenstern nicht mehr links hinaus. „Pins“ zeigt im Standby alle Pins hochohmig statt als Eingang. In der HTML-Datei steht im
+  Programm-Menü „noch keins geladen“ statt eines Hinweises auf PlatformIO.
+- **Handbücher:** neue Zeile zu „Hängt“ in 3.2.
+- **Tests:** 6 neue, dazu Prüfungen für Kontrast, Zeitachse und Kopfleiste bei allen Fensterbreiten.
+
 ## 0.31.1 – 2026-12-24
 
 Fehler aus einem ausführlichen Test. Wer 0.31.0 in VS Code installiert hat, sollte wechseln.

@@ -175,7 +175,7 @@ with sync_playwright() as p:
         check(sv[-1].get('drehung') == 90, f'{tag} R dreht ({sv[-1].get("drehung")})')
         n0 = len(posted('aufbauSave'))
         r1 = pg.locator('#stage .ae-part[data-id="R1"]').bounding_box()
-        pg.mouse.move(r1['x'] + r1['width'] / 2, r1['y'] + r1['height'] / 2); pg.mouse.down(); pg.mouse.move(r1['x'] + r1['width'] / 2 + 40, r1['y'] + r1['height'] / 2 + 20, steps=4); pg.mouse.up(); sync()
+        pg.mouse.move(r1['x'] + r1['width'] / 2, r1['y'] + r1['height'] / 2); pg.mouse.down(); pg.mouse.move(r1['x'] + r1['width'] / 2 + 40, r1['y'] + r1['height'] / 2 + (60 if width < 700 else 20), steps=4); pg.mouse.up(); sync()   # schmal weiter nach unten, dort läge R1 sonst genau auf R2
         sv = posted('aufbauSave')[n0:]
         r1n = [p for p in sv[-1]['config']['bauteile'] if p['id'] == 'R1'][0] if sv else {}
         check(len(sv) == 1 and r1n.get('x', 0) > 790, f'{tag} Verschieben {r1n}')

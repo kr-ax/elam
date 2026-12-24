@@ -303,3 +303,37 @@ test('EXTI: Handler ohne Löschen läuft immer wieder (Hauptprogramm steht), mit
   assert.ok(mit.haupt > 500, 'Hauptprogramm läuft weiter');
   assert.ok(halb.n > 100, 'Leitung 8 bleibt offen');
 });
+
+// ------------------------------------------------------------------ Warten im Handler
+
+test('Warteschleife im Handler: `stuckLoads` nennt genau die gelesenen Adressen im RAM und verschwindet, sobald es weitergeht (seit 0.32.0)', () => {
+  const V = 0x2000_0100, IRQ5 = 21, IRQ6 = 22, IRQ7 = 23;
+  /** push {lr}; Schleife: `op`; cmp r1, #0; beq Schleife; pop {pc}. Beim Start: r0 = V, r2 = 8 */
+  const warten = (op: number[]): number[] => [0xb500, ...op, 0x2900, 0xd000 | (-(3 + op.length) & 0xff), 0xbd00];
+  const bau = (op: number[]) => {
+    const m = rig([SELF], { [IRQ5]: warten(op), [IRQ6]: COUNT, [IRQ7]: COUNT }), { bus, cpu, sys } = m;
+    for (let i = 0; i < 8; i++) bus.write8(0xe000_e400 + i, i === 7 ? 0x80 : 0xc0);                    // IRQ 7 mit höherer Priorität
+    cpu.r[0] = V; cpu.r[2] = 8; bus.write32(ISER, 0xe0); cpu.fastForward = true;
+    const lauf = (n = 300): void => { cpu.fastForwardCeiling = cpu.cycles + 10_000; cpu.run(n); };
+    sys.raise(5); lauf();
+    return { ...m, lauf, anzahl: () => cpu.stuckLoads?.size };
+  };
+  const faelle: Array<[string, number[], number[]]> = [
+    ['LDR, 5 Bit', [0x6841], [4]], ['LDRB, 5 Bit', [0x7941], [5]], ['LDRH, 5 Bit', [0x88c1], [6]], ['LDR, Register', [0x5881], [8]], ['LDRB, Register', [0x5c81], [8]],
+    ['LDRH, Register', [0x5a81], [8]], ['LDRSB', [0x5681], [8]], ['LDRSH', [0x5e81], [8]], ['LDM', [0x1c03, 0xcb22], [0, 4]], ['LDR über SP zählt nicht', [0x9902], []],
+    ['STR, STRH, STRB zählen nicht', [0x5085, 0x5285, 0x5485, 0x6841], [4]], ['zwei Variablen', [0x6805, 0x6841], [0, 4]], ['LDR aus dem Flash zählt nicht', [0x4d00, 0x6841], [4]],
+  ];
+  for (const [name, op, soll] of faelle) {
+    const { bus, cpu, sys, lauf, anzahl } = bau(op);
+    assert.equal(cpu.stuckLoads, null, `${name}: nichts steht an, das warten müsste`); assert.deepEqual(cpu.active, [IRQ5]);
+    sys.raise(6); lauf(); assert.ok(cpu.stuckLoads, name); assert.deepEqual([...cpu.stuckLoads!].map((a) => a - V).sort(), soll, name); assert.equal(cpu.stuckMasked, false);
+    const vorher = cpu.cycles; lauf(); assert.ok(cpu.cycles - vorher > 9_900, `${name}: wird übersprungen`);
+    // Höhere Priorität unterbricht: danach neu beurteilen
+    sys.raise(7); cpu.step(); assert.deepEqual(cpu.active, [IRQ5, IRQ7]); assert.equal(cpu.stuckLoads, null, name); assert.equal(cpu.r[4], 0); lauf(); assert.equal(cpu.r[4], 1); assert.equal(anzahl(), soll.length, name);
+    // Ein anderer Wert beendet die Schleife, dann ist der wartende Interrupt dran
+    if (soll.length) { for (const x of soll) bus.write32(V + (x & ~3), 0x0101_0101); lauf(2000); assert.deepEqual(cpu.active, [], name); assert.equal(cpu.r[4], 2); assert.equal(cpu.stuckLoads, null); }
+  }
+  // Im Hauptprogramm wartet nichts auf das Ende eines Handlers; `while (1);` im Handler steht absichtlich
+  const a = rig([0x6841, 0x2900, 0xd0fc]); a.cpu.r[0] = V; a.cpu.fastForward = true; a.cpu.fastForwardCeiling = 5000; a.cpu.run(300); assert.equal(a.cpu.stuckLoads, null);
+  const b = rig([SELF], { [IRQ5]: [SELF], [IRQ6]: COUNT }); b.bus.write32(ISER, 0x60); b.cpu.fastForward = true; b.cpu.fastForwardCeiling = 5000; b.sys.raise(5); b.cpu.run(5); b.sys.raise(6); b.cpu.run(300); assert.equal(b.cpu.stuckLoads, null);
+});

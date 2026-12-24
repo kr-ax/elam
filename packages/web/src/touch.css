@@ -16,6 +16,7 @@ button, select, summary, label, .pintag, #stage svg { touch-action: manipulation
   .hx button, .hx select, .hx #scenario, .tbar button, .tbar select, .dbgbar button, .pseg button, nav.side button, .moremenu .mi, #crumb-back, .tab, .tab.sub, #fbar button { min-height: 44px; }
   .hx .seg button, .hicon, #fbar button, #split-close { min-width: 44px; }
   .hx .seg select { width: 5.4em; }
+  :root { --hx-r: 446px; } :root:lang(en) { --hx-r: 394px; }   /* rechte Gruppe der Kopfleiste (uiview.ts), hier mit breiterer Fokus-Taste */
   .hx .pill.s-crash { min-height: 44px; }
   .hx .hicon, nav.side button, .moremenu .mi { align-items: center; }
   nav.side .ic { align-self: center; }

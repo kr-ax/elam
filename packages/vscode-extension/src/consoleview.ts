@@ -26,7 +26,7 @@ export const CONSOLE_CSS = String.raw`
   .con-in input { flex: 1; min-width: 0; height: 30px; box-sizing: border-box; padding: 0 10px; border: 0; outline: 0; background: transparent; color: var(--vscode-input-foreground, inherit);
     font-family: var(--vscode-editor-font-family, monospace); font-size: 12.5px; }
   .con-in input::placeholder { color: var(--vscode-input-placeholderForeground, inherit); opacity: .75; }
-  .con-in select { max-width: 45%; height: 28px; border: 0; background: transparent; color: var(--vscode-descriptionForeground, inherit); font: inherit; font-size: .85em; cursor: pointer; }
+  .con-in select { max-width: 45%; height: 28px; border: 0; background: transparent; color: var(--vscode-input-foreground, inherit); opacity: .8; font: inherit; font-size: .85em; cursor: pointer; }
   .con-in select option { background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); }
   .con-in.off { opacity: .55; }
   .con-wrap.closed .con-in { display: none; }

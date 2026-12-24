@@ -96,7 +96,7 @@ export const ELAM_CSS = `
   body:has(#main.on-start) { padding-bottom: 0; display: flex; flex-direction: column; }
   body:has(#main.on-start) .shell { flex: 1 0 auto; align-items: stretch; } body:has(#main.on-start) nav.side { min-height: 0; }
   #main.on-start { padding: 0; display: flex; flex-direction: column; } #main.on-start > #tab-start { flex: 1 0 auto; display: flex; flex-direction: column; }
-  body:has(#main.on-start) .credit { z-index: 1; opacity: .7; }
+  body:has(#main.on-start) .credit { z-index: 1; opacity: .8; }
   body.vscode-dark:has(#main.on-start) .credit, body.vscode-high-contrast:has(#main.on-start) .credit { color: #b9c6da; }
   .startpage h3 { margin: 0 0 18px; font-size: 32px; line-height: 1.15; font-weight: 700; text-align: center; }
   .startpage #st-go { margin-top: 16px; padding: 11px 44px; border: 0; border-radius: 25px; font-size: 17px; font-weight: 700; background: #0a6fe0; color: #fff; }

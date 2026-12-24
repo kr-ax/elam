@@ -32,6 +32,7 @@ with sync_playwright() as p:
         pg.evaluate('m => window.postMessage(m, "*")', {'type': 'listing', 'listing': D['listing'], 'address': None})
         pg.wait_for_timeout(80)
 
+    def mini(pg): return 'mini' in (pg.get_attribute('#shell', 'class') or '').split()
     def crossing(pg):
         pg.select_option('#scenario', 'bahnuebergang')
         for s in D['crossing']:
@@ -140,7 +141,7 @@ with sync_playwright() as p:
     pg.click('#nav-fold')
     wn = pg.eval_on_selector('nav.side', 'e => e.getBoundingClientRect().width')
     check(wn <= 50 and not vis(pg, '#nav-cpu .lbl'), f'Leiste eingeklappt ({wn:.0f} px)')
-    check(pg.evaluate('window.__st.navMini') is True, 'Einklappen gemerkt')
+    check(pg.evaluate('window.__st.navFold') is True, 'Einklappen gemerkt')
     pg.click('#nav-fold')
     check(pg.eval_on_selector('nav.side', 'e => e.getBoundingClientRect().width') > 120, 'Leiste ausgeklappt')
     pg.close()
@@ -177,6 +178,8 @@ with sync_playwright() as p:
     # VS Code neben Code, Dateiliste und Chat (seit 0.31.1): Alles in der Kopfleiste bleibt erreichbar, breite Kästen rollen in sich
     for w in (360, 393, 534, 700):
         pg = page('light', w); feed(pg, D['pipe'][D['fwd']])
+        check(mini(pg) == (w < 700), f'{w} px: Leiste {"eingeklappt" if w < 700 else "ausgeklappt"} (seit 0.32.0)')
+        if mini(pg): pg.click('#nav-fold')
         drin = pg.evaluate('[...document.querySelectorAll("#hx button, #hx select, .toolsw label")].filter((e) => e.getClientRects().length).every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })')
         check(drin, f'{w} px: Kopfleiste und Startseite ragen nicht aus dem Fenster')
         pg.click('#nav-sketch'); pg.click('#con-tog'); pg.wait_for_timeout(60)      # Konsole offen neben der Leiste: „Leeren“ ist zu sehen
@@ -189,6 +192,19 @@ with sync_playwright() as p:
                 if sub: pg.click(f'#sub-{sub}-btn')
                 pg.wait_for_timeout(60); over = pg.evaluate('document.documentElement.scrollWidth - innerWidth'); check(over <= 0, f'{w} px {nav} {sub}: kein waagrechtes Rollen ({over} px)')
         pg.close()
+    # Ohne eigene Wahl folgt die Leiste der Breite, danach bleibt sie, wie der Nutzer sie gestellt hat (seit 0.32.0)
+    def breite(pg, w): pg.set_viewport_size({'width': w, 'height': 900}); pg.wait_for_timeout(80)
+    pg = page('light', 534); folge = [mini(pg)]
+    for w in (1000, 699, 700): breite(pg, w); folge.append(mini(pg))
+    check(folge == [True, False, True, False] and pg.evaluate('window.__st.navFold') is None, f'Leiste folgt der Breite {folge}')
+    # ein verstecktes Fenster meldet kurz 1 px (auch jede ganzseitige Aufnahme): Die Leiste bleibt, sonst verschöbe sich der Versuchsaufbau
+    pg.evaluate("() => { window.__iw = Object.getOwnPropertyDescriptor(window, 'innerWidth'); Object.defineProperty(window, 'innerWidth', { value: 1, configurable: true }); window.dispatchEvent(new Event('resize')); }"); versteckt = mini(pg)
+    pg.evaluate("() => { Object.defineProperty(window, 'innerWidth', window.__iw); window.dispatchEvent(new Event('resize')); }"); check([versteckt, mini(pg)] == [False, False], f'verstecktes Fenster ändert die Leiste nicht {versteckt}')
+    breite(pg, 534); pg.click('#nav-fold'); folge = [mini(pg)]; breite(pg, 1000); breite(pg, 534); folge.append(mini(pg)); pg.click('#nav-fold'); breite(pg, 1000); folge.append(mini(pg))
+    check(folge == [False, False, True], f'eigene Wahl bleibt {folge}'); pg.close()
+    for w, stv, soll in ((534, '{navFold:false}', False), (1100, '{navFold:true}', True), (1100, '{navMini:true}', True), (534, '{navMini:false}', True), (1100, '{navMini:false}', False)):
+        open(os.path.join(OUT, 'nav_leiste.html'), 'w', encoding='utf-8').write(html.replace('window.__st={};', 'window.__st=' + stv + ';', 1))
+        pg = page('dark', w); pg.goto('file://' + os.path.join(OUT, 'nav_leiste.html')); check(mini(pg) == soll, f'gemerkter Zustand {stv} bei {w} px'); pg.close()
     b.close()
 
 errors = [e for e in errors if 'Content Security Policy' not in e]

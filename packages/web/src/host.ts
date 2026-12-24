@@ -23,7 +23,6 @@ const { solutions, worker: workerText, elf } = window.ELAM;
 const STORE = 'elam';
 let saved: { state?: any; lang?: Lang; aufbau?: MemAufbau[] } = {};
 try { saved = JSON.parse(localStorage.getItem(STORE) ?? '{}') ?? {}; } catch { /* leer beginnen */ }
-if (!saved.state && innerWidth < 700) saved.state = { navMini: true };   // schmal: Leiste beim ersten Mal eingeklappt
 function save(patch: typeof saved): void {
   saved = { ...saved, ...patch };
   try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* gilt dann bis zum Schließen */ }

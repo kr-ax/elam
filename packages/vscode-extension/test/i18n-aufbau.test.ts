@@ -78,16 +78,19 @@ test('Simulator: Kondensatorspannung, EEPROM und Uhr laufen beim Umschalten weit
     for (const [a, b] of [['Platine:3V3', 'R9:1'], ['R9:2', 'C9:1'], ['C9:2', 'Platine:GND'], ['C9:1', 'Platine:PB4'], ['S9:1', 'Platine:PB5'], ['S9:2', 'Platine:GND']]) c.draehte.push({ from: a, to: b, farbe: '', punkte: [] });
     const sim = new Simulator(), views: string[] = [], out: string[] = [];
     sim.load(new Uint8Array(readFileSync(join(import.meta.dirname, 'fixtures', 'aufbau', 'aufbau-datenlogger.elf'))));
-    sim.setSpeed(1); sim.setScene('aufbau', { aufbau: c, key: um ? 'a' : 'b' }); sim.setInputs({}); sim.start();
-    let now = Date.now() + 1, last!: AufbauView;
-    for (let k = 0; k < 6; k++) {
-      if (um) setLang(k % 2 ? 'en' : 'de');
-      for (let t = 0; t < 1500; t += 10) { now += 10; sim.tick(now, 5000); }
-      last = sim.snapshot().scene as AufbauView;
-      out.push([...last.live, ...last.checks].map((p) => p.text).join('|'));
-      views.push(JSON.stringify({ ...last, live: last.live.length, checks: last.checks.length }));
-    }
-    setLang('de');
+    sim.setSpeed(1); sim.setScene('aufbau', { aufbau: c, key: um ? 'a' : 'b' }); sim.setInputs({});
+    // eigene Uhr: Sonst zählt mit, wie lange der Rechner zwischen Start und erstem Schritt braucht (unter Last 1 bis 2 ms)
+    const uhr = Date.now; let now = uhr(), last!: AufbauView; Date.now = () => now;
+    try {
+      sim.start();
+      for (let k = 0; k < 6; k++) {
+        if (um) setLang(k % 2 ? 'en' : 'de');
+        for (let t = 0; t < 1500; t += 10) { now += 10; sim.tick(now, 5000); }
+        last = sim.snapshot().scene as AufbauView;
+        out.push([...last.live, ...last.checks].map((p) => p.text).join('|'));
+        views.push(JSON.stringify({ ...last, live: last.live.length, checks: last.checks.length }));
+      }
+    } finally { Date.now = uhr; setLang('de'); }
     return { views, texts: out, last };
   };
   const a = lauf(false), b = lauf(true);

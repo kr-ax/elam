@@ -35,6 +35,7 @@ def ablauf(b):
     ok('ohne Programm: keine Zustandsanzeige, Start gesperrt', not g.is_visible('#st-pill') and g.is_disabled('#start') and g.inner_text('#prog-name') == 'Programm wählen')
     g.click('.stthing[data-go=ampel]'); g.wait_for_timeout(150); blau = g.evaluate("getComputedStyle(document.getElementById('more-btn')).backgroundColor"); lage()
     ok('Lernsituation ohne Programm: „Programm wählen“ ist hervorgehoben', blau == 'rgb(0, 95, 184)', blau)
+    g.click('#more-btn'); ok('Menü sagt „noch keins geladen“ statt „in PlatformIO bauen“', g.inner_text('#more-file') == 'noch keins geladen', g.inner_text('#more-file')); g.keyboard.press('Escape')
     loesung(g, 'ampel'); ok('geladen', W() == 'Neu geladen', W()); lage()
     g.click('#start'); g.wait_for_timeout(500); ok('▶ startet', W() == 'Läuft' and g.get_attribute('#start', 'aria-label') == 'Pause', W()); lage()
     g.click('#start'); g.wait_for_timeout(300); ok('dieselbe Taste hält an', W() == 'Angehalten' and g.get_attribute('#start', 'aria-label') == 'Start', W()); lage()

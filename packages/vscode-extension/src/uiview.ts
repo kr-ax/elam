@@ -14,12 +14,20 @@ export const UI_CSS = String.raw`
   /* so breit wie der längste Eintrag: „Versuchsaufbau“ bricht nicht um */
   nav.side button { gap: 8px; padding-right: 6px; } nav.side { flex: 0 0 auto; width: max-content; min-width: 188px; } .shell.mini nav.side { width: 44px; min-width: 0; } nav.side .lbl { white-space: nowrap; }
   .main { padding-bottom: 28px; min-height: calc(100vh - var(--hxh, 57px)); box-sizing: border-box; }
-  .credit { opacity: .7; }
+  .credit { opacity: .8; }
   .pbar { top: var(--hxh, 57px); }
-  @media (max-width: 1100px) { .hx { flex-wrap: nowrap; gap: 8px 10px; } .hx #scenario { min-width: 120px; } }
-  @media (max-width: 860px) { .hx { flex-wrap: wrap; } }
-  /* sehr schmal (VS Code mit Code, Dateiliste und Chat nebeneinander: unter 400 px): Zustand, Programm und Fokus brechen um, statt aus dem Fenster zu ragen (seit 0.31.1) */
-  @media (max-width: 600px) { .hx .pgrp { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; } .hx .prog { position: static; } .hx .prog .moremenu { left: 0; right: 0; min-width: 0; } }
+  /* Start/Pause steht in jedem Zustand am selben Platz (seit 0.32.0 bei jeder Breite). Eine Zeile: links Name, Mitte Ablauf, rechts Zustand und Programm.
+     Rechts ist mindestens Platz für den längsten Text („Neu geladen · ▶ Start drücken“), die Mitte bleibt in der Mitte, solange das reicht. */
+  .hx { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); }
+  .hx .pgrp { justify-self: end; justify-content: flex-end; min-width: var(--hx-r); } :root { --hx-r: 432px; } :root:lang(en) { --hx-r: 380px; } #hx-warn { display: none; }
+  @media (max-width: 1100px) { .hx { gap: 8px 10px; } .hx #scenario { min-width: 120px; } }
+  /* zwei Zeilen: Zustand, Programm und Fokus darunter */
+  @media (max-width: 960px) { .hx { grid-template-columns: minmax(0, 1fr) auto; } .hx .pgrp { grid-column: 1 / -1; min-width: 0; } .hx .sv .moremenu { left: auto; right: 0; } }
+  @media (max-width: 600px) { .hx .prog { position: static; } .hx .prog .moremenu { left: 0; right: 0; min-width: 0; } }
+  /* drei Zeilen (VS Code mit Code, Dateiliste und Chat nebeneinander, Handy): die unterste bricht um, statt aus dem Fenster zu ragen (seit 0.31.1) */
+  @media (max-width: 499.9px) { .hx { grid-template-columns: minmax(0, 1fr); } .hx .hmid { justify-self: center; } .hx .pgrp { flex-wrap: wrap; gap: 4px 5px; } .hx button.pill { padding: 0 4px; } .hx #more-btn { padding-left: 8px; padding-right: 8px; } #more-btn > [aria-hidden], .hx .pill.s-ready #st-time { display: none; } }
+  /* unter 375 px (VS Code auf einem kleinen Bildschirm mit Dateiliste und Chat: rund 310 px) steht die Zeit nur noch in den Angaben zum Zustand, sonst wüchse die Leiste beim Start */
+  @media (max-width: 374.9px) { .hx .pgrp { gap: 4px; } .hx .pill #st-time { display: none; } .hx button.pill { padding: 0 2px; } .hx .pill.s-crash { padding: 0 5px; } .hx #more-btn { padding-left: 7px; padding-right: 7px; } }
 
   /* 2 Die Zeichnung füllt das Fenster, randlos wie der Versuchsaufbau */
   .stage:not(.aufbau), .stage.wide:not(.aufbau) { max-width: none; padding: 0; border: 0; border-radius: 10px; box-shadow: none; }
@@ -33,9 +41,7 @@ export const UI_CSS = String.raw`
   /* 3 Eine Taste für Start und Pause */
   #pause, #f-pause { display: none; }
   .hx .seg #start { width: 52px; padding: 6px 0; text-align: center; }
-  /* Mitte bleibt in der Mitte: Start/Pause steht immer am selben Platz, egal wie lang Name und Zustand sind */
   .hleft { display: flex; align-items: center; gap: 14px; min-width: 0; } .hleft .pick { flex: 1 1 auto; }
-  @media (min-width: 1000px) { .hx { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } .hx .pgrp { justify-self: end; margin-left: 0; } #hx-warn { display: none; } }
   .hx .seg #start:disabled, #f-start:disabled { background: rgba(128,128,128,.22); color: var(--vscode-foreground); opacity: .45; }
 
   /* 4 Ohne Programm: genau eine blaue Taste, die weiterführt */
@@ -52,7 +58,7 @@ export const UI_CSS = String.raw`
   button.pill:hover { background: var(--vscode-toolbar-hoverBackground, rgba(128,128,128,.18)); }
   .pill #st-time { opacity: 1; }
   body.vscode-light .pill.s-running, body.vscode-high-contrast-light .pill.s-running { color: #17703d; }
-  #st-pop { min-width: 250px; padding: 10px 14px; } #st-pop .stats { margin: 0; } #st-pop #file { opacity: .8; }
+  #st-pop { min-width: 250px; padding: 10px 14px; } #st-pop .stats { margin: 0; }
   .foot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2px 14px; margin-top: 8px; }
   .foot > #info, .foot > .con-wrap { flex: 0 0 auto; margin: 0; }
   .foot > .con-wrap:not(.closed) { flex: 1 1 100%; } .foot #con-clear { color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border-color: var(--vscode-dropdown-border); }
@@ -162,7 +168,10 @@ export const UI_JS = String.raw`
   // erst im nächsten Bild rechnen: stageFit ändert selbst Größen, sonst meldet der Browser eine Schleife
   { let rq = 0; const ro = new ResizeObserver(() => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; stageFit(); }); }); ro.observe($('hx')); ro.observe($('scene-ui')); ro.observe($('main')); ro.observe($('con-wrap')); ro.observe(FOOT); }
   // Einzelheiten (Zyklen, PC, Geschwindigkeit, Datei) hängen an der Zustandsanzeige; nach einem Absturz öffnet sie das Kärtchen (crashview.ts)
-  $('st-pill').onclick = (e) => { e.stopPropagation(); if (CR.info) return; const p = $('st-pop'); p.hidden = !p.hidden; $('st-pill').setAttribute('aria-expanded', p.hidden ? 'false' : 'true'); };
+  // Rechtsbündig unter der Plakette, in schmalen Fenstern so weit nach rechts, dass links nichts abgeschnitten ist (seit 0.32.0)
+  const stPlace = () => { const p = $('st-pop'); if (p.hidden) return; p.style.right = ''; const x = p.getBoundingClientRect().left; if (x < 8) p.style.right = (x - 8) + 'px'; };
+  window.addEventListener('resize', stPlace);
+  $('st-pill').onclick = (e) => { e.stopPropagation(); if (CR.info) return; const p = $('st-pop'); p.hidden = !p.hidden; stPlace(); $('st-pill').setAttribute('aria-expanded', p.hidden ? 'false' : 'true'); };
   document.addEventListener('pointerdown', (e) => { if (!$('st-pop').hidden && !$('st-wrap').contains(e.target)) { $('st-pop').hidden = true; $('st-pill').setAttribute('aria-expanded', 'false'); } });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('st-pop').hidden) { $('st-pop').hidden = true; $('st-pill').setAttribute('aria-expanded', 'false'); $('st-pill').focus(); } });
   // Leertaste: Start/Pause, solange kein Bedienelement den Fokus hat

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Simulator } from '../src/simulator.ts';
-import { describeMasked } from '../src/crash.ts';
+import { describeWait } from '../src/crash.ts';
 import type { CortexM0Plus, ElfSymbols } from '@m0plus/core';
 
 const elf = (n: string): Uint8Array => new Uint8Array(readFileSync(new URL(`./fixtures/${n}.elf`, import.meta.url)));
@@ -45,7 +45,8 @@ test('Stop: Ein Taster weckt über den Interrupt, mit WFE auch über ein Ereigni
 test('Standby: Pins hochohmig, RAM weg, der Weck-Pin startet das Programm neu; SBF, WUF1 und BKP0R bleiben', () => {
   const s = start(SCHLAF); assert.equal(s.lauf(50), 'Start Strom WUF=0 BKP=0\n');
   assert.equal(s.sende('s', 1000), 'Standby\n'); assert.equal(s.sim.snapshot().lowPower, 'standby'); assert.equal(s.sim.snapshot().outputs.PA5, false);
-  s.sim.setInputs({ PA0: false }); assert.equal(s.lauf(50), 'Start Standby WUF=1 BKP=1\n');
+  assert.deepEqual([...new Set(s.sim.snapshot().pins.map((p) => p.mode))], ['analog'], 'Pins zeigt alle hochohmig');
+  s.sim.setInputs({ PA0: false }); assert.equal(s.lauf(50), 'Start Standby WUF=1 BKP=1\n'); assert.equal(s.sim.snapshot().pins.find((p) => p.name === 'PA5')!.mode, 'output');
   assert.match(s.sim.snapshot().message, /^Läuft\. Aus Standby aufgewacht bei 1,\d\d s\.$/); assert.equal(s.sim.snapshot().outputs.PA5, true); assert.equal(s.sim.snapshot().crash, null);
   s.sim.setInputs({}); s.lauf(50); s.sende('s', 100); s.sim.setInputs({ PA0: false }); assert.equal(s.lauf(50), 'Start Standby WUF=1 BKP=2\n');
 });
@@ -77,7 +78,7 @@ test('Hängt: Interrupts gesperrt und danach delay(), Warten auf eine Variable o
     assert.ok(c, z); assert.deepEqual([c.kind, c.cause, c.chain], ['hang', 'masked', chain], z); assert.equal(s.sim.getState(), 'running');
     // An jeder Stelle der Warteschleife derselbe Grund (LR enthält dort oft eine alte Adresse)
     const { cpu, symbols } = s.sim as unknown as { cpu: CortexM0Plus; symbols: ElfSymbols }, ketten = new Set<string>();
-    for (let i = 0; i < 3000; i++) { cpu.step(); ketten.add(describeMasked(cpu, cpu.bus, symbols).chain.join(' → ')); }
+    for (let i = 0; i < 3000; i++) { cpu.step(); ketten.add(describeWait('masked', cpu, cpu.bus, symbols).chain.join(' → ')); }
     assert.deepEqual([...ketten], [chain.join(' → ')], z);
     s.lauf(100); assert.deepEqual(s.sim.snapshot().crash, c); s.sim.reset(); assert.equal(s.sim.snapshot().crash, null);
   }

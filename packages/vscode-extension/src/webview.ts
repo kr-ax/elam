@@ -63,7 +63,9 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ELAM</title>
 <style nonce="${nonce}">
-  :root { --card: #1b2230; --card2: #232c3d; --ink: #e8edf5; --muted: #8b97ab; --accent: #4aa3ff; }
+  :root { --card: #1b2230; --card2: #232c3d; --ink: #e8edf5; --muted: #8b97ab; --accent: #4aa3ff; --t-rot: #ff7b80; --t-gelb: #ffae1f; --t-gruen: #4cc38a; --t-blau: #6aa9ff; --t-braun: #d9a441; }
+  /* Farbige Hinweise als Text (seit 0.32.0): hell dunkler. Auch graue Texte haben mindestens 4,5 : 1, packages/web/test/kontrast.py misst nach */
+  body.vscode-light, body.vscode-high-contrast-light { --t-rot: #b42318; --t-gelb: #7a4a00; --t-gruen: #17703d; --t-blau: #005fb8; --t-braun: #7a4a00; }
   body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); padding: 14px; margin: 0; }
   .top { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
   .top h2 { margin: 0; font-weight: 600; font-size: 1.15em; }
@@ -94,16 +96,16 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   .car:focus-visible { outline: 2px solid var(--vscode-focusBorder); }
   .glow { transition: opacity .06s linear; }
   .stats { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin-top: 14px; font-variant-numeric: tabular-nums; font-size: .92em; }
-  .stats dt { opacity: .65; } .stats dd { margin: 0; }
+  .stats dt { opacity: .78; } .stats dd { margin: 0; }
   /* ---- Kopfleiste (seit 0.18.0) ---- */
-  .hx { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 0 0 10px; }
+  .hx { align-items: center; gap: 8px 14px; }   /* Anordnung in uiview.ts */
   .hx .brand { display: flex; align-items: center; gap: 6px; }
   .hx .brand h2 { margin: 0; font-size: 1.05em; font-weight: 700; letter-spacing: .02em; }
   .hx .brand svg { width: 22px; height: 22px; }
   .hx .pick { display: flex; flex-direction: column; align-items: stretch; gap: 1px; }
   .hx #scenario { font-size: 1.05em; font-weight: 600; padding: 4px 8px; min-width: 260px; max-width: 460px; }
   /* seit 0.19.0: Ablauf ohne Rahmen, nur ▶ Start hervorgehoben (einzige Hauptaktion) */
-  .hx .hmid { display: flex; align-items: center; margin: 0 auto; flex: none; }
+  .hx .hmid { display: flex; align-items: center; }
   .hx .seg { display: inline-flex; align-items: center; gap: 2px; }
   .hx .seg button.secondary, .hx .seg select, .hicon { background: transparent; border: 0; color: var(--vscode-foreground); border-radius: 6px; }
   .hx .seg button.secondary:hover:not(:disabled), .hx .seg select:hover, .hicon:hover { background: var(--vscode-toolbar-hoverBackground, rgba(128,128,128,.18)); }
@@ -114,13 +116,13 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   .pill b { font-weight: 600; } .pill #st-time { opacity: .8; font-variant-numeric: tabular-nums; }
   .pill.s-running { color: #1f9d55; } body.vscode-dark .pill.s-running, body.vscode-high-contrast .pill.s-running { color: #5ee08f; }
   .pill.s-paused, .pill.s-halted, .pill.s-ready, .pill.s-empty { color: var(--vscode-descriptionForeground, #8b97ab); }
-  .pill.s-error { color: var(--vscode-errorForeground, #f14c4c); }
-  .hx { flex-wrap: nowrap; } .hx .pick { min-width: 0; flex: 0 1 auto; } .hx #scenario { min-width: 180px; max-width: 440px; width: 100%; contain: paint; }   /* contain: In Safari machte ein langer Name die Seite breiter als das Fenster */
+  .pill.s-error { color: var(--t-rot); }
+  .hx .pick { min-width: 0; flex: 0 1 auto; } .hx #scenario { min-width: 180px; max-width: 440px; width: 100%; contain: paint; }   /* contain: In Safari machte ein langer Name die Seite breiter als das Fenster */
   .hx .seg { flex: none; } .hx .seg button { padding: 6px 11px; font-size: 14px; line-height: 1; }
   .hx .seg select { padding: 5px 4px 5px 8px; font-weight: 600; min-width: 0; width: 4.4em; }
-  .hx .pill { flex: none; } .hx .pgrp { display: flex; align-items: center; gap: 12px; flex: none; margin-left: auto; }
+  .hx .pill { flex: none; } .hx .pgrp { display: flex; align-items: center; gap: 12px; }
   .prog { position: relative; }
-  #more-btn:disabled { opacity: .45; }
+  #more-btn { white-space: nowrap; } #more-btn:disabled { opacity: .45; }
   .moremenu button.mi[hidden] { display: none; }
   /* Fokus-/Beamermodus (seit 0.19.0): nur die Lernsituation bzw. der Versuchsaufbau, kleine Leiste oben rechts */
   body.focus .hx, body.focus #side, body.focus #crumb, body.focus #con-wrap, body.focus #sim-det, body.focus #split-head, body.focus #view-parts details { display: none !important; }
@@ -131,12 +133,11 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   #fbar.dim:not(:hover):not(:focus-within) { opacity: .35; }
   #fbar #f-state { opacity: .75; font-size: .92em; padding: 0 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   #fbar button { padding: 5px 11px; }
-  .moremenu .mh { font-size: .82em; opacity: .65; padding: 0 8px; }
+  .moremenu .mh { font-size: .82em; opacity: .78; padding: 0 8px; }
   .moremenu .mi { display: flex; align-items: flex-start; gap: 6px; text-align: left; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; }
   .moremenu button.mi:hover, .moremenu button.mi:focus-visible { background: var(--vscode-list-activeSelectionBackground, #0a64d6); color: var(--vscode-list-activeSelectionForeground, #fff); }
-  .moremenu .mi .ck { width: 14px; flex: none; } .moremenu .mi small { display: block; opacity: .7; font-size: .85em; overflow-wrap: anywhere; }
+  .moremenu .mi .ck { width: 14px; flex: none; } .moremenu .mi small { display: block; color: color-mix(in srgb, currentColor 78%, transparent); font-size: .85em; overflow-wrap: anywhere; }
   .moremenu .msep { height: 1px; background: var(--vscode-menu-separatorBackground, #454545); margin: 2px 6px; }
-  @media (max-width: 1100px) { .hx { flex-wrap: wrap; } }
   .more { position: relative; }
   .psheet { position: fixed; z-index: 80; top: 64px; right: 12px; bottom: 12px; width: min(460px, calc(100vw - 40px)); display: flex; flex-direction: column;
     background: var(--vscode-editorWidget-background, #252526); color: var(--vscode-editorWidget-foreground, inherit); border: 1px solid var(--vscode-editorWidget-border, #454545);
@@ -161,7 +162,7 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   .moremenu .small { margin: 0; font-size: .85em; opacity: .75; word-break: break-all; }
   #msg { margin: 0 0 8px; }
   #msg:empty { display: none; }
-  #msg.error { color: var(--vscode-errorForeground); border-left: 3px solid var(--vscode-errorForeground); padding: 4px 10px; background: rgba(241,76,76,.08); }
+  #msg.error { color: var(--t-rot); border-left: 3px solid var(--vscode-errorForeground); padding: 4px 10px; background: rgba(241,76,76,.08); }
   /* Rückweg und Querverweise (seit 0.18.0) */
   #crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 12px; }
   #crumb .path { opacity: .75; } #crumb .path b { opacity: 1; font-size: 1.2em; }
@@ -220,10 +221,10 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   .ic > svg { vertical-align: -2px; }
   .pintag.bad > rect { stroke: #f5a524; }
   #main.on-start > #sim-det { display: none; }
-  #file { opacity: .65; font-size: .88em; margin-top: 8px; word-break: break-all; }
+  #file { color: color-mix(in srgb, currentColor 78%, transparent); font-size: .88em; margin-top: 8px; word-break: break-all; }
   /* seit 0.20.0: Zustand, Zeit, Zyklen, PC, Geschwindigkeit und Datei eingeklappt unter „Details“ */
   #sim-det { margin-top: 12px; }
-  #sim-det > summary { cursor: pointer; font-size: .88em; opacity: .7; width: max-content; list-style: none; }
+  #sim-det > summary { cursor: pointer; font-size: .88em; opacity: .78; width: max-content; list-style: none; }
   #sim-det > summary::-webkit-details-marker { display: none; }
   #sim-det > summary::before { content: '▸ '; } #sim-det[open] > summary::before { content: '▾ '; }
   #sim-det .stats { margin-top: 6px; }
@@ -253,9 +254,9 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   nav.side .lbl small { font-size: .8em; opacity: .72; font-weight: 400; margin-top: 1px; }
   nav.side .lbl small:empty { display: none; }
   nav.side .grp { font-size: .78em; font-weight: 600; opacity: .65; margin: 12px 8px 2px; }
-  nav.side button.adv:not(.active) { opacity: .72; }
+  nav.side button.adv:not(.active) { opacity: .78; } nav.side button.adv .ic, nav.side .fold .ic { opacity: 1; }
   #nav-ls-name { overflow-wrap: anywhere; }
-  nav.side .fold { white-space: nowrap; margin-top: 10px; opacity: .7; font-size: .88em; border-top: 1px solid var(--vscode-panel-border, #444); border-radius: 0; padding-top: 10px; }
+  nav.side .fold { white-space: nowrap; margin-top: 10px; opacity: .78; font-size: .88em; border-top: 1px solid var(--vscode-panel-border, #444); border-radius: 0; padding-top: 10px; }
   nav.side .lang + .fold { margin-top: 0; border-top: 0; padding-top: 8px; }
   nav.side .lang .ic svg { display: block; width: 16px; height: 16px; margin: 0 auto; }
   .shell.mini nav.side { flex-basis: 44px; }
@@ -274,32 +275,33 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   .hint { opacity: .7; font-size: .9em; margin: 0 0 10px; }
   /* Erklärungen erst auf Wunsch (seit 0.14.2): i-Knopf blendet .ibox mit gleichem Schlüssel ein */
   .ibtn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: 20px; height: 20px; min-width: 20px; padding: 0; margin: 0 0 0 2px;
-    border-radius: 10px; border: 1.5px solid #4aa3ff; background: transparent; color: #4aa3ff; font: italic 700 13px Georgia, 'Times New Roman', serif; line-height: 1; vertical-align: middle; flex: none; }
-  .ibtn:hover, .ibtn.on { background: #4aa3ff; color: #fff; }
+    border-radius: 10px; border: 1.5px solid; background: transparent; color: var(--vscode-textLink-foreground, #4aa3ff); font: italic 700 13px Georgia, 'Times New Roman', serif; line-height: 1; vertical-align: middle; flex: none; }
+  .ibtn:hover, .ibtn.on { background: var(--vscode-button-background, #4aa3ff); border-color: var(--vscode-button-background, #4aa3ff); color: var(--vscode-button-foreground, #fff); }
   .ibtn.wide { width: auto; padding: 0 8px 0 7px; font: inherit; font-size: .85em; }
   .ibtn.wide b { font: italic 700 13px Georgia, 'Times New Roman', serif; }
   .ibox { position: relative; border-left: 3px solid #4aa3ff; background: rgba(74,163,255,.10); padding: 6px 30px 6px 10px; margin: 0 0 10px; border-radius: 3px; font-size: .92em; }
   .ibox[hidden] { display: none; }
   .ibox p { opacity: 1; margin: 0; font-size: 1em; max-width: none; }
   .ibox p + p { margin-top: 6px; }
-  .ibox .ix { position: absolute; right: 3px; top: 3px; background: none; border: 0; color: inherit; opacity: .6; padding: 2px 6px; font-size: 13px; }
+  .ibox .ix { position: absolute; right: 3px; top: 3px; background: none; border: 0; color: inherit; opacity: .78; padding: 2px 6px; font-size: 13px; }
   .ibox .ix:hover { opacity: 1; background: none; }
   .dbg { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
   .code { flex: 1 1 520px; min-width: min(360px, 100%); }   /* schmale Fenster (seit 0.31.1): der Kasten rollt in sich, nicht die ganze Seite */
   .side { flex: 0 0 250px; max-width: 100%; }
   .fhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
   .fhead select { max-width: min(280px, 100%); }
-  .fmeta { opacity: .65; font-size: .88em; }
+  .fmeta { opacity: .78; font-size: .88em; }
   .listing { font-family: var(--vscode-editor-font-family, monospace); font-size: var(--vscode-editor-font-size, 13px);
     border: 1px solid var(--vscode-panel-border, #444); border-radius: 4px; max-height: 430px; overflow: auto; background: var(--vscode-editor-background); }
   .ln { display: grid; grid-template-columns: 38px 92px 92px minmax(150px, 1fr); gap: 0 8px; padding: 1px 6px 1px 0; white-space: pre; align-items: center; }
   .ln .g { cursor: pointer; text-align: center; height: 1.4em; line-height: 1.4em; }
   .ln .g:hover::before { content: '●'; color: #e5484d; opacity: .35; }
   .ln.bp .g::before { content: '●'; color: #e5484d; opacity: 1; }
-  .ln .a { opacity: .6; } .ln .h { opacity: .45; }
-  .ln .c { opacity: .55; font-style: italic; }
+  .ln .a { opacity: .78; } .ln .h { opacity: .74; }
+  .ln .c { opacity: .74; font-style: italic; }
+  .ln.pc .a, .ln.pc .h, .ln.pc .c { opacity: .92; }
   .ln .t b { font-weight: 600; }
-  .ln.data .t { opacity: .6; }
+  .ln.data .t { opacity: .78; }
   .ln.pc { background: var(--vscode-editor-stackFrameHighlightBackground, rgba(255,230,0,.22)); outline: 1px solid rgba(255,200,0,.5); }
   .ln .g::before { content: ''; display: inline-block; width: 1.1em; }
   .ln.pc .g::after { content: '▶'; color: #f5c000; display: inline-block; width: 1.1em; }
@@ -308,10 +310,10 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   .ln.pc.bp .g { font-weight: 700; }
   .regs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px 10px; font-family: var(--vscode-editor-font-family, monospace); font-size: .92em; }
   .reg { display: flex; justify-content: space-between; gap: 6px; padding: 1px 6px; border-radius: 3px; background: rgba(128,128,128,.10); }
-  .reg span:first-child { opacity: .65; }
+  .reg:not(.chg) span:first-child { opacity: .78; }
   .reg.chg { background: rgba(245,192,0,.28); }
   .flags { display: flex; gap: 6px; margin: 10px 0 6px; }
-  .flag { padding: 1px 9px; border-radius: 10px; background: rgba(128,128,128,.14); opacity: .6; font-weight: 600; }
+  .flag { padding: 1px 9px; border-radius: 10px; background: rgba(128,128,128,.14); opacity: .78; font-weight: 600; }
   .flag.on { background: #2f7d4f; color: #fff; opacity: 1; }
   .cpuinfo { font-size: .9em; opacity: .85; line-height: 1.6; margin-top: 6px; }
   h3 { margin: 12px 0 6px; font-size: 1em; }
@@ -321,22 +323,22 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   .pstages { display: grid; grid-template-columns: repeat(5, minmax(120px, 1fr)); gap: 8px; margin: 8px 0 4px; overflow-x: auto; }
   .pstg { border: 1px solid var(--vscode-panel-border, #444); border-radius: 6px; overflow: hidden; background: rgba(128,128,128,.06); }
   .pstg h4 { margin: 0; padding: 4px 8px; font-size: .95em; display: flex; justify-content: space-between; align-items: baseline; color: #fff; }
-  .pstg h4 small { font-weight: 400; opacity: .85; font-size: .78em; }
+  .pstg h4 small { font-weight: 400; font-size: .78em; }
   .pstg[data-i="0"] h4 { background: #3b6fb6; } .pstg[data-i="1"] h4 { background: #7b57b4; }
-  .pstg[data-i="2"] h4 { background: #2f8a55; } .pstg[data-i="3"] h4 { background: #b3731f; }
-  .pstg[data-i="4"] h4 { background: #1f8a91; }
+  .pstg[data-i="2"] h4 { background: #2d8451; } .pstg[data-i="3"] h4 { background: #a2681c; }
+  .pstg[data-i="4"] h4 { background: #1d8188; }
   .pcard { padding: 8px; min-height: 118px; font-size: .9em; }
-  .pcard .pa { opacity: .6; font-family: var(--vscode-editor-font-family, monospace); font-size: .85em; }
+  .pcard .pa { opacity: .78; font-family: var(--vscode-editor-font-family, monospace); font-size: .85em; }
   .pcard .pt { font-family: var(--vscode-editor-font-family, monospace); margin: 2px 0; word-break: break-word; }
   .pcard .pt b { font-weight: 700; }
-  .pcard .pc { opacity: .6; font-style: italic; font-size: .85em; }
+  .pcard .pc { opacity: .78; font-style: italic; font-size: .85em; }
   .pcard .pd { margin-top: 4px; opacity: .9; }
   .pcard.stalled { background: rgba(245,160,0,.20); outline: 2px solid #f5a000; outline-offset: -2px; }
-  .pcard.flushed { background: rgba(229,72,77,.14); } .pcard.flushed .pt { text-decoration: line-through; opacity: .7; }
-  .pcard.flushed .pd { color: #e5484d; }
+  .pcard.flushed { background: rgba(229,72,77,.14); } .pcard.flushed .pt { text-decoration: line-through; opacity: .8; }
+  .pcard.flushed .pd { color: var(--t-rot); }
   .pcard.bubble { display: flex; align-items: center; justify-content: center; text-align: center; opacity: .9; font-weight: 600; border: 2px dashed; margin: 6px; border-radius: 6px; min-height: 100px; }
-  .pcard.bubble.stall { color: #f5a000; } .pcard.bubble.flush { color: #e5484d; }
-  .pcard.empty { opacity: .35; display: flex; align-items: center; justify-content: center; }
+  .pcard.bubble.stall { color: var(--t-gelb); } .pcard.bubble.flush { color: var(--t-rot); }
+  .pcard.empty { opacity: .78; display: flex; align-items: center; justify-content: center; }
   .fwdtag { display: inline-block; margin: 4px 4px 0 0; padding: 0 7px; border-radius: 9px; background: #2f7d4f; color: #fff; font-size: .82em; }
   .real2 { display: grid; grid-template-columns: 1fr 4fr; gap: 8px; margin: 0 0 12px; font-size: .85em; }
   .real2 div { text-align: center; padding: 3px 6px; border-radius: 4px; border: 1px dashed var(--vscode-panel-border, #666); opacity: .85; }
@@ -344,17 +346,17 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   .pstats span b { font-weight: 600; }
   .prow { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
   .pev { flex: 1 1 340px; min-width: 260px; }
-  .pev ul { margin: 4px 0 0; padding-left: 18px; line-height: 1.5; } .pev li.warn { color: #f5a000; } .pev li.bad { color: #e5484d; }
+  .pev ul { margin: 4px 0 0; padding-left: 18px; line-height: 1.5; } .pev li.warn { color: var(--t-gelb); } .pev li.bad { color: var(--t-rot); }
   .pregs { flex: 0 0 250px; }
   .diagwrap { overflow-x: auto; margin-top: 4px; }
   table.diag { border-collapse: collapse; font-size: .88em; }
   table.diag th, table.diag td { border: 1px solid var(--vscode-panel-border, #444); padding: 2px 6px; text-align: center; min-width: 38px; }
   table.diag th { font-weight: 600; opacity: .8; } table.diag th.cur { background: rgba(245,192,0,.25); opacity: 1; }
   table.diag td.lbl { text-align: left; white-space: pre; font-family: var(--vscode-editor-font-family, monospace); min-width: 170px; }
-  td.c-IF { background: #3b6fb6; color: #fff; } td.c-ID { background: #7b57b4; color: #fff; } td.c-EX { background: #2f8a55; color: #fff; }
-  td.c-MEM { background: #b3731f; color: #fff; } td.c-WB { background: #1f8a91; color: #fff; }
+  td.c-IF { background: #3b6fb6; color: #fff; } td.c-ID { background: #7b57b4; color: #fff; } td.c-EX { background: #2d8451; color: #fff; }
+  td.c-MEM { background: #a2681c; color: #fff; } td.c-WB { background: #1d8188; color: #fff; }
   td.c-stall { background: repeating-linear-gradient(45deg, #f5a000, #f5a000 4px, #c47f00 4px, #c47f00 8px); color: #000; font-weight: 600; }
-  td.c-x { background: rgba(229,72,77,.22); color: #e5484d; text-decoration: line-through; }
+  td.c-x { background: rgba(229,72,77,.22); color: var(--t-rot); text-decoration: line-through; }
   td.c-fwd::after { content: ' ⇢'; }
   /* ---- Speicher- und Stack-Ansicht ---- */
   .mono { font-family: var(--vscode-editor-font-family, monospace); font-size: var(--vscode-editor-font-size, 13px); }
@@ -363,12 +365,12 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   .mem { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; } .mem > div:first-child { max-width: 100%; }
   .hexbox { flex: 0 1 auto; border: 1px solid var(--vscode-panel-border, #444); border-radius: 4px; background: var(--vscode-editor-background); padding: 6px 8px; overflow-x: auto; }
   .hrow { display: flex; gap: 10px; white-space: pre; align-items: center; }
-  .hrow .ha { opacity: .6; }
+  .hrow .ha { opacity: .78; }
   .hrow .hb { display: flex; gap: 0; }
   .hrow .hb span { display: inline-block; width: 2.3ch; text-align: center; border-radius: 2px; margin-right: 1px; }
   .hrow .hb span:nth-child(4n) { margin-right: 6px; }
-  .hrow .hc { opacity: .65; letter-spacing: 1px; }
-  .hb span.na { opacity: .3; }
+  .hrow .hc { opacity: .78; letter-spacing: 1px; }
+  .hb span.na { opacity: .74; }
   .hb span.v0 { background: rgba(74,163,255,.20); } .hb span.v1 { background: rgba(120,200,120,.20); }
   .hb span.f0 { background: rgba(190,120,220,.20); } .hb span.f1 { background: rgba(220,160,90,.20); }
   .hb span.sp { outline: 1px solid #e5484d; background: rgba(229,72,77,.28); }
@@ -394,19 +396,19 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   table.st { border-collapse: collapse; width: 100%; }
   table.st th { text-align: left; padding: 3px 8px; font-size: .88em; opacity: .75; border-bottom: 1px solid var(--vscode-panel-border, #444); }
   table.st td { padding: 1px 8px; white-space: pre; }
-  table.st td.o { opacity: .6; text-align: right; }
+  table.st td.o { opacity: .78; text-align: right; }
   table.st td.l { white-space: normal; font-family: var(--vscode-font-family); font-size: .92em; }
   table.st tr.spr { background: rgba(229,72,77,.22); outline: 1px solid rgba(229,72,77,.6); }
-  table.st tr.k-return td.l { color: #4cc38a; font-weight: 600; }
-  table.st tr.k-code td.l, table.st tr.k-ram td.l { color: #6aa9ff; }
+  table.st tr.k-return td.l { color: var(--t-gruen); font-weight: 600; }
+  table.st tr.k-code td.l, table.st tr.k-ram td.l { color: var(--t-blau); }
   table.st tr.k-frame { background: rgba(190,120,220,.14); } table.st tr.k-frame td:first-child { border-left: 3px solid #b878dc; }
-  table.st tr.k-excret td.l { color: #d9a441; }
-  table.st tr.k-data { opacity: .8; }
+  table.st tr.k-excret td.l { color: var(--t-braun); }
+  table.st tr.k-data td.l { opacity: .85; }
   table.st td.chg { background: rgba(245,192,0,.35); }
-  table.st tr.cut td { text-align: center; opacity: .6; font-style: italic; }
+  table.st tr.cut td { text-align: center; opacity: .78; font-style: italic; }
   .stwarn { border-left: 3px solid #e5484d; background: rgba(229,72,77,.12); padding: 6px 10px; margin: 0 0 10px; border-radius: 3px; }
   ol.calls { margin: 0; padding-left: 22px; font-size: .92em; line-height: 1.55; }
-  ol.calls li small { display: block; opacity: .65; line-height: 1.3; margin-bottom: 4px; }
+  ol.calls li small { display: block; opacity: .78; line-height: 1.3; margin-bottom: 4px; }
   /* ---- Blockdiagramm ---- */
   .dpwrap { overflow-x: auto; border: 1px solid var(--vscode-panel-border, #444); border-radius: 6px; background: var(--vscode-editor-background); margin: 8px 0; }
   svg.dp { display: block; width: 100%; min-width: 760px; height: auto; }
@@ -414,9 +416,9 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   svg.dp text.m { font-family: var(--vscode-editor-font-family, monospace); }
   svg.dp text.small { font-size: 12px; } svg.dp text.tiny { font-size: 10.5px; }
   svg.dp text.bold { font-weight: 700; } svg.dp text.hd { font-size: 14px; font-weight: 600; }
-  svg.dp text.dim { opacity: .6; } svg.dp text.bad { fill: #e5484d; } svg.dp text.warn { fill: #f5a000; }
+  svg.dp text.dim { opacity: .78; } svg.dp text.bad { fill: var(--t-rot); } svg.dp text.warn { fill: var(--t-gelb); }
   svg.dp text.chip { fill: #fff; font-weight: 600; font-size: 13px; }
-  svg.dp text.pend { fill: #d99a00; }
+  svg.dp text.pend { fill: var(--t-gelb); }
   svg.dp .bx { fill: var(--vscode-editor-background); stroke: var(--vscode-foreground); stroke-opacity: .5; stroke-width: 1.4; }
   svg.dp .bx.on { stroke: #f5c000; stroke-opacity: 1; stroke-width: 2.4; }
   svg.dp .bx.pr { fill: rgba(128,128,128,.22); }
@@ -432,7 +434,7 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   svg.dp .w.hid { stroke-opacity: 0; }
   /* ---- Pipeline: Schaltbild einfach (seit 0.14.0) ---- */
   .pseg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: rgba(128,128,128,.16); }
-  .pseg button { background: transparent; color: var(--vscode-foreground); border: 0; border-radius: 999px; padding: 3px 14px; opacity: .72; }
+  .pseg button { background: transparent; color: var(--vscode-foreground); border: 0; border-radius: 999px; padding: 3px 14px; opacity: .85; }
   .pseg button:hover { background: rgba(128,128,128,.18); opacity: 1; }
   .pseg button.active { background: var(--vscode-button-background); color: var(--vscode-button-foreground); opacity: 1; }
   .phead { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 14px 0 4px; }
@@ -441,22 +443,22 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   svg.sdp text.ins { font-family: var(--vscode-editor-font-family, monospace); font-size: 14px; font-weight: 600; }
   svg.sdp text.m { font-size: 13px; }
   svg.sdp text.m.tiny { font-size: 11.5px; }
-  svg.sdp text.fwt { fill: #2f9e5f; font-weight: 600; }
+  svg.sdp text.fwt { fill: var(--t-gruen); font-weight: 600; }
   svg.sdp circle.jn { fill: var(--vscode-foreground); fill-opacity: .55; }
   svg.sdp circle.jn.on { fill: #f5c000; fill-opacity: 1; }
-  svg.sdp text.ins.dim { opacity: .45; }
+  svg.sdp text.ins.dim { opacity: .78; }
   svg.dp text.hd { paint-order: stroke; stroke-width: 8px; stroke-linejoin: round; }
   @supports (fill: color-mix(in srgb, red 9%, blue)) {
     svg.dp .band0 { fill: color-mix(in srgb, #3b6fb6 11%, var(--vscode-editor-background)); fill-opacity: 1; }
     svg.dp .band1 { fill: color-mix(in srgb, #7b57b4 11%, var(--vscode-editor-background)); fill-opacity: 1; }
-    svg.dp .band2 { fill: color-mix(in srgb, #2f8a55 11%, var(--vscode-editor-background)); fill-opacity: 1; }
-    svg.dp .band3 { fill: color-mix(in srgb, #b3731f 11%, var(--vscode-editor-background)); fill-opacity: 1; }
-    svg.dp .band4 { fill: color-mix(in srgb, #1f8a91 11%, var(--vscode-editor-background)); fill-opacity: 1; }
+    svg.dp .band2 { fill: color-mix(in srgb, #2d8451 11%, var(--vscode-editor-background)); fill-opacity: 1; }
+    svg.dp .band3 { fill: color-mix(in srgb, #a2681c 11%, var(--vscode-editor-background)); fill-opacity: 1; }
+    svg.dp .band4 { fill: color-mix(in srgb, #1d8188 11%, var(--vscode-editor-background)); fill-opacity: 1; }
     svg.dp text.hd0 { stroke: color-mix(in srgb, #3b6fb6 11%, var(--vscode-editor-background)); }
     svg.dp text.hd1 { stroke: color-mix(in srgb, #7b57b4 11%, var(--vscode-editor-background)); }
-    svg.dp text.hd2 { stroke: color-mix(in srgb, #2f8a55 11%, var(--vscode-editor-background)); }
-    svg.dp text.hd3 { stroke: color-mix(in srgb, #b3731f 11%, var(--vscode-editor-background)); }
-    svg.dp text.hd4 { stroke: color-mix(in srgb, #1f8a91 11%, var(--vscode-editor-background)); }
+    svg.dp text.hd2 { stroke: color-mix(in srgb, #2d8451 11%, var(--vscode-editor-background)); }
+    svg.dp text.hd3 { stroke: color-mix(in srgb, #a2681c 11%, var(--vscode-editor-background)); }
+    svg.dp text.hd4 { stroke: color-mix(in srgb, #1d8188 11%, var(--vscode-editor-background)); }
   }
   svg.dp .rfr { fill: rgba(128,128,128,.10); stroke: none; }
   svg.dp .rfr.rd { fill: rgba(74,163,255,.32); } svg.dp .rfr.wr { fill: rgba(47,158,95,.38); }
@@ -1583,9 +1585,13 @@ ${CONSOLE_JS}
     $('nav-fold').querySelector('.ic').textContent = on ? '»' : '«';
     foldText();
     $('nav-fold').setAttribute('aria-expanded', on ? 'false' : 'true');
-    saveState({ navMini: on });
   }
-  $('nav-fold').onclick = () => navMini(!$('shell').classList.contains('mini'));
+  // Seit 0.32.0: Ohne eigene Wahl richtet sich die Leiste nach der Breite (VS Code neben dem Code: oft 400 bis 700 px, Handy). « und » legen sie fest.
+  let navOwn = null;
+  function navFit() { const m = navOwn === null ? innerWidth < 700 : navOwn; if (m !== $('shell').classList.contains('mini')) navMini(m); }
+  // Vor den anderen (capture): Zeichnung und Versuchsaufbau richten sich nach der Leiste. Ein verstecktes Fenster meldet kurz fast 0 Pixel, das zählt nicht.
+  window.addEventListener('resize', () => { if (innerWidth > 99) navFit(); }, true);
+  $('nav-fold').onclick = () => { navOwn = !$('shell').classList.contains('mini'); saveState({ navFold: navOwn }); navFit(); };
   // ---------- Sprache (seit 0.25.0) ----------
   // Der Knopf trägt den Namen der anderen Sprache. Die Erweiterung schaltet um und antwortet mit der Nachricht „lang“.
   function langText() {
@@ -1810,7 +1816,7 @@ ${CRASH_JS}
 
   // ---------- Blockdiagramm der Pipeline ----------
   const STG = ['IF', 'ID', 'EX', 'MEM', 'WB'];
-  const DPCOL = ['#3b6fb6', '#7b57b4', '#2f8a55', '#b3731f', '#1f8a91'];
+  const DPCOL = ['#3b6fb6', '#7b57b4', '#2d8451', '#a2681c', '#1d8188'];
   const stgSub = () => [TR('Befehl holen'), TR('Dekodieren'), TR('Ausführen'), TR('Speicher'), TR('Zurückschreiben')];
   const dpName = (i) => STG[i] + ' · ' + stgSub()[i];
   const DP = { t: {}, w: {}, b: {}, rows: [] };
@@ -2682,7 +2688,7 @@ ${SCROLL_KEEP_JS}  function psOpen(m) {
       const base = own.split(/[\\/]/).pop();
       hasOwn = !!own;
       $('prog-name').textContent = progName(solOn);
-      $('more-file').textContent = own ? base + ' · ' + org + (m.ownAuto ? ' ' + TR('(automatisch gefunden)') : '') : TR('noch keins gefunden – in PlatformIO bauen oder laden');
+      $('more-file').textContent = own ? base + ' · ' + org + (m.ownAuto ? ' ' + TR('(automatisch gefunden)') : '') : DATA.web ? TR('noch keins geladen') : TR('noch keins gefunden – in PlatformIO bauen oder laden');
       $('more-btn').title = solOn ? TR('Musterlösung dieser Lernsituation (Programm wechseln im Menü)') : own ? TR('Eigenes Programm: {0} ({1})', own, org) : TR('Kein eigenes Programm geladen');
     }
     if (m.fresh && s.state === 'ready') { $('st-word').textContent = TR('Neu geladen'); $('st-time').textContent = TR('· ▶ Start drücken'); $('st-pill').title = TR('Neues Programm geladen – ▶ Start drücken'); }
@@ -2701,7 +2707,8 @@ ${SCROLL_KEEP_JS}  function psOpen(m) {
     if (SUBS.indexOf(st.tab) >= 0) sub = st.tab;
     curSub = SUBS.indexOf(sub) >= 0 ? sub : 'code';
     if (CPU_SUBS.indexOf(curSub) >= 0) cpuSub = curSub; else curSub = 'code';
-    navMini(!!st.navMini);
+    navOwn = typeof st.navFold === 'boolean' ? st.navFold : st.navMini && innerWidth >= 700 ? true : null;   // navMini: bis 0.31.1, auch ohne Klick gespeichert
+    navMini(false); navFit();
     showArea('start');
   }
   { const pm = (vscode.getState() || {}).pmode; if (pm) { $('p-mode').value = pm; post('pmode', pm); } }

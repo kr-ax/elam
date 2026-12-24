@@ -11,7 +11,7 @@ const ELF = new Uint8Array(readFileSync(new URL('../../test/fixtures/absturz.elf
 const sim = new Simulator();
 sim.load(ELF);
 const ready = sim.snapshot(), functions = sim.functions();
-let now = Date.now() + 1;
+let now = Date.now(); Date.now = () => now;      // eigene Uhr: Sonst zählt mit, wie lange der Rechner bis zum ersten Schritt braucht
 const lauf = (ms: number): void => { for (let i = 0; i < ms; i++) { now++; sim.tick(now, 5000); } };
 const faelle: Record<string, unknown> = {};
 let running: unknown = null;

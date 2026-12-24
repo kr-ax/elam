@@ -45,7 +45,7 @@ export const MQTT_CSS = `
   .mqtree .f span:first-child { opacity: .75; }
   .mqhex { flex: 0 1 auto; font-family: var(--vscode-editor-font-family, monospace); font-size: .95em; line-height: 1.6; }
   .mqhex .r { white-space: pre; }
-  .mqhex .o { opacity: .5; margin-right: 10px; }
+  .mqhex .o { opacity: .78; margin-right: 10px; }
   .mqhex b { font-weight: 400; padding: 0 2px; border-radius: 2px; }
   .mqhex b.fh { background: rgba(77,163,255,.22); }
   .mqhex b.vh { background: rgba(180,140,255,.22); }

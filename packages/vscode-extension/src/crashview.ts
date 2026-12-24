@@ -11,7 +11,7 @@
 
 export const CRASH_CSS = String.raw`
   .pwrap { position: relative; display: inline-flex; flex: none; }
-  .hx .pill.s-crash { color: var(--vscode-errorForeground, #f14c4c); background: rgba(229,72,77,.12); border-radius: 8px; padding: 0 10px; cursor: pointer; }
+  .hx .pill.s-crash { color: var(--t-rot); background: rgba(229,72,77,.12); border-radius: 8px; padding: 0 10px; cursor: pointer; }
   .hx .pill.s-crash:hover { background: rgba(229,72,77,.20); }
   .hx .pill.s-crash:focus-visible { outline: 2px solid var(--vscode-focusBorder, #0078d4); outline-offset: 1px; }
   .crashbox { position: absolute; top: calc(100% + 11px); left: 0; z-index: 62; box-sizing: border-box; width: min(330px, calc(100vw - 24px)); padding: 13px 16px 14px;
@@ -23,7 +23,7 @@ export const CRASH_CSS = String.raw`
   .crashbox p { margin: 0 0 6px; overflow-wrap: anywhere; } .crashbox p span { display: inline-block; } .crashbox .cause { color: var(--vscode-descriptionForeground, #8b97ab); }
   .crashbox code { font-family: var(--vscode-editor-font-family, monospace); font-size: .94em; background: rgba(128,128,128,.16); border-radius: 4px; padding: 1px 4px; }
   .crashbox button { margin-top: 6px; }
-  #fbar #f-state.crashed { opacity: 1; color: var(--vscode-errorForeground, #f14c4c); font-weight: 600; }
+  #fbar #f-state.crashed { opacity: 1; color: var(--t-rot); font-weight: 600; }
   .ln.fault { background: rgba(229,72,77,.20); outline: 1px solid rgba(229,72,77,.65); }
 `;
 
@@ -36,7 +36,8 @@ export const CRASH_JS = String.raw`
     const a = '0x' + (c.address >>> 0).toString(16).toUpperCase().padStart(8, '0');
     switch (c.kind) {
       case 'hang': return c.cause === 'handler' ? TR('Der Interrupt {0} ist eingeschaltet, hat aber keine Funktion.', c.part)
-        : c.cause === 'storm' ? TR('läuft ohne Pause. Das Hauptprogramm kommt nicht mehr dran.') : c.cause === 'masked' ? TR('wartet endlos, weil die Interrupts gesperrt sind.') : TR('hält das Programm an.');
+        : c.cause === 'storm' ? TR('läuft ohne Pause. Das Hauptprogramm kommt nicht mehr dran.') : c.cause === 'masked' ? TR('wartet endlos, weil die Interrupts gesperrt sind.')
+        : c.cause === 'isrtime' || c.cause === 'isrwait' ? TR('wartet endlos, weil die Interrupt-Funktion noch läuft.') : TR('hält das Programm an.');
       case 'align': return TR('greift auf {0} zu. Für {1} Bytes muss die Adresse durch {1} teilbar sein.', a, c.width);
       case 'jump': return TR('springt zu {0}. Dort ist kein Programm.', a);
       case 'stack': return TR('Der Stack ist voll.');
@@ -57,6 +58,8 @@ export const CRASH_JS = String.raw`
       case 'handler': return TR('Oft ist ihr Name falsch geschrieben. Er muss {0} heißen.', c.part + '_IRQHandler');
       case 'storm': return TR('Oft wird das Interrupt-Flag nicht gelöscht.');
       case 'masked': return TR('Oft fehlt {0} nach {1}.', 'interrupts()', 'noInterrupts()');
+      case 'isrtime': return TR('In einer Interrupt-Funktion steht die Zeit für delay() und millis() still.');
+      case 'isrwait': return TR('Solange sie läuft, kommt kein anderer Interrupt dran.');
       case 'library': return TR('Oft ist ein übergebener Wert oder Pin falsch.');
       case 'elam': return TR('Auf der Platine läuft das Programm weiter.');
       default: return TR('Oft ist ein Array-Index zu groß.');

@@ -22,9 +22,9 @@ export const TIMING_CSS = String.raw`
   svg.timing { display: block; width: 100%; min-width: 640px; height: auto; }
   svg.timing text { font-family: var(--vscode-font-family), system-ui, sans-serif; font-size: 12.5px; fill: var(--vscode-foreground); }
   svg.timing text.tl { font-weight: 600; }
-  svg.timing text.tm { font-size: 11px; opacity: .65; }
+  svg.timing text.tm { font-size: 11px; opacity: .78; }
   svg.timing text.tx { font-size: 11px; opacity: .75; }
-  svg.timing text.t01 { font-size: 10px; opacity: .5; }
+  svg.timing text.t01 { font-size: 10px; opacity: .74; }
   svg.timing .tg { stroke: var(--vscode-foreground); stroke-opacity: .13; stroke-width: 1; }
   svg.timing .tu { fill: none; stroke: var(--vscode-foreground); stroke-opacity: .35; stroke-width: 4.6; stroke-linejoin: miter; stroke-linecap: butt; }
   svg.timing .tw { fill: none; stroke-width: 2.4; stroke-linejoin: miter; stroke-linecap: butt; }
@@ -36,8 +36,8 @@ export const TIMING_CSS = String.raw`
   svg.timing .tdk { fill: var(--vscode-focusBorder, #4aa3ff); fill-opacity: .14; }
   svg.timing .tds { stroke: var(--vscode-foreground); stroke-opacity: .25; stroke-width: 1; }
   svg.timing text.tdv { font-size: 11.5px; font-weight: 600; font-family: var(--vscode-editor-font-family, monospace); }
-  svg.timing text.tdt { font-size: 9px; opacity: .6; }
-  svg.timing text.tdbad { fill: var(--vscode-errorForeground, #e05050); }
+  svg.timing text.tdt { font-size: 9px; opacity: .78; }
+  svg.timing text.tdbad { fill: var(--t-rot); }
   svg.timing .tdack { fill: #3fb950; fill-opacity: .22; }
   svg.timing .tdnak { fill: #e05050; fill-opacity: .30; }
   svg.timing .tdse { stroke: var(--vscode-focusBorder, #4aa3ff); stroke-width: 2; }
@@ -497,11 +497,15 @@ export const TIMING_JS = String.raw`
 
     const fine = step < 0.01;       // feine Fenster: Achse in ms ab der ersten Rasterlinie
     const k0 = Math.ceil(t0 / step - 1e-9), base = k0 * step;
-    for (let k = k0; k * step <= t1 + 1e-9; k++) {
-      const t = k * step;
-      el('line', { class: 'tg', x1: X(t), x2: X(t), y1: T_TOP, y2: bottom }, svg);
-      const lab = el('text', { class: 'tx', x: X(t), y: bottom + 16, 'text-anchor': 'middle' }, svg);
-      lab.textContent = fine ? fmtMs((k - k0) * step * 1000, step * 1000) : fmtT(t, step);
+    const label = (k) => (fine ? fmtMs((k - k0) * step * 1000, step * 1000) : fmtT(k * step, step)), k1 = Math.floor(t1 / step + 1e-9);
+    // Schmales Diagramm (geteilte Ansicht): Zahlen nur an jeder zweiten, fünften … Linie, damit sie sich nicht überlappen (seit 0.32.0)
+    const need = (label(k1).length * 6.3 + 10) * win / (step * pw), every = [1, 2, 5, 10].find((n) => n >= need) || 10;
+    for (let k = k0; k <= k1; k++) {
+      const x = X(k * step);
+      el('line', { class: 'tg', x1: x, x2: x, y1: T_TOP, y2: bottom }, svg);
+      if ((fine ? k - k0 : k) % every) continue;
+      const lab = el('text', { class: 'tx', x: x, y: bottom + 16, 'text-anchor': 'middle' }, svg);
+      lab.textContent = label(k);
     }
     el('line', { class: 'tax', x1: T_LBL, x2: T_LBL + pw, y1: bottom, y2: bottom }, svg);
     const ax = el('text', { class: 'tx', x: T_LBL + pw, y: bottom + 28, 'text-anchor': 'end' }, svg);

@@ -58,12 +58,13 @@ with sync_playwright() as p:
                 th = [g[0] for i, g in enumerate(geo) if i != 1]
                 check(max(th) / min(th) < 1.02, 'Tafeln nicht gleich groß: %r' % th)
                 check(pg.evaluate('() => document.documentElement.scrollHeight <= innerHeight'), 'Startseite scrollt senkrecht')
-            check(min(g[1] for g in geo) >= 188 and max(g[2] for g in geo) <= w, 'Szene ragt hinaus: %r' % geo)
+            links = pg.eval_on_selector('nav.side', 'e => e.getBoundingClientRect().right')      # Leiste, schmal eingeklappt (seit 0.32.0)
+            check(min(g[1] for g in geo) >= links and max(g[2] for g in geo) <= w, 'Szene ragt hinaus: %r' % geo)
             pg.screenshot(path=os.path.join(OUT, f'start_{theme}_{w}.png'), full_page=True)
             pg.click('#st-go'); pg.wait_for_timeout(60)
             check(pg.is_visible('#st-bub') and pg.get_attribute('#st-go', 'aria-expanded') == 'true', '„Los geht’s“ öffnet die Schritte nicht')
             bb = pg.eval_on_selector('#st-bub', 'e => { const r = e.getBoundingClientRect(); return [r.left, r.right]; }')
-            check(bb[0] >= 188 and bb[1] <= w, 'Sprechblase ragt hinaus: %r' % bb)
+            check(bb[0] >= links and bb[1] <= w, 'Sprechblase ragt hinaus: %r' % bb)
             # Seit 0.17.8: Umschalter PlatformIO | Arduino IDE, anfangs PlatformIO, Auswahl gemerkt
             check(pg.is_checked('#st-tool-pio') and pg.is_visible('ol.tl-pio') and not pg.is_visible('ol.tl-ard'), f'{theme}/{w}: Start nicht mit PlatformIO')
             check('Build' in pg.inner_text('ol.tl-pio') and 'Lernsituation' in pg.inner_text('ol.tl-pio'), 'PlatformIO-Schritte unvollständig')

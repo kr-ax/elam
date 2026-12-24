@@ -29,7 +29,7 @@ function lauf(M: any, elf: Uint8Array, eingaben: Eingabe[], ende: number): { sig
     sim.markTimingSent(x.timing.last); sim.markConsoleSent(x.console?.last ?? 0);
     sim.usarts.forEach((u: any, n: number) => { for (const b of u.bytesSince(gelesen[n])) { gelesen[n] = b.seq; if (!zu || b.seq <= grenze[n]!) zeichen.push([n, b.cycle, b.byte]); } });
   }
-  const c = sim.snapshot().crash;
+  let c = sim.snapshot().crash; if (c && c.cycle > ende) c = null;      // nach dem Vergleichsfenster
   zeichen.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return { sig: [...pegel, ...zeichen.map(([n, t, b]) => `${t} USART${n + 1} ${b}`), zustand], hinweis: c ? `${c.kind}/${c.cause} ${c.chain.join('→')} ${c.part}` : '', ms: performance.now() - t0 };
 }

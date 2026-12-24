@@ -70,7 +70,7 @@ import {
   type ElfSymbols,
   type FunctionListing,
 } from '@m0plus/core';
-import { describeCrash, describeHang, describeMasked, describeStorm, type CrashInfo } from './crash.ts';
+import { describeCrash, describeHang, describeStorm, describeWait, handlerWait, type CrashInfo } from './crash.ts';
 import { CrossingScene } from './scenes/crossing.ts';
 import { ConveyorScene } from './scenes/conveyor.ts';
 import { ServoScene } from './scenes/servo.ts';
@@ -278,6 +278,8 @@ export class Simulator {
   private factorWallStart = 0;
   private factorCycleStart = 0;
   private symbols: ElfSymbols = { functions: [], dataRanges: [] };
+  /** Zähler von HAL_GetTick(), also von millis() und delay(); −1 = nicht im Programm */
+  private tickAddress = -1;
   private crash: CrashInfo | null = null;
   /** Zuletzt als harmlos erkannte Endlosschleife (Adresse, Ausnahme), damit sie nicht jedes Mal neu gedeutet wird */
   private loopSeen = '';
@@ -342,6 +344,7 @@ export class Simulator {
   load(elfBytes: Uint8Array): void {
     this.elf = elfBytes;
     this.symbols = parseElfSymbols(elfBytes);
+    this.tickAddress = this.symbols.objects?.find((o) => o.name === 'uwTick')?.address ?? -1;
     this.userBreakpoints.clear();
     this.flashBytes = null;
     this.resetFlags = Simulator.POWER_ON;
@@ -1243,7 +1246,9 @@ export class Simulator {
   snapshot(): SimSnapshot {
     const has = this.state !== 'empty' && this.cpu;
     if (has) this.trackSp();
-    const pins = has ? packagePinStates(this.gpio) : [];
+    let pins = has ? packagePinStates(this.gpio) : [];
+    // Standby und Shutdown: Alle Pins sind hochohmig. Das Modell führt sie als Eingang, damit die Weck-Pins den Pegel sehen (Anzeige seit 0.32.0)
+    if (has && this.cpu.deepSleep && this.lowPower !== null && this.lowPower !== 'stop') pins = pins.map((p) => ({ ...p, mode: 'analog', level: false }));
     return {
       state: this.state,
       ledOn: has ? this.gpio.ledOn : false,
@@ -1282,7 +1287,10 @@ export class Simulator {
   /** Steht das Programm in einer Endlosschleife, aus der es nicht mehr herauskommt? (seit 0.30.0) */
   private watchHang(): void {
     const { cpu } = this, pc = cpu.pc >>> 0;
-    if (cpu.stuckMasked && !this.crash) this.crash = describeMasked(cpu, cpu.bus, this.symbols);
+    if (!this.crash) {
+      const cause = cpu.stuckMasked ? 'masked' : handlerWait(cpu, this.tickAddress, this.irqEnabled());
+      if (cause) this.crash = describeWait(cause, cpu, cpu.bus, this.symbols);
+    }
     if (this.crash || (cpu.bus.peek8(pc) | (cpu.bus.peek8(pc + 1) << 8)) !== 0xe7fe) return;   // B auf sich selbst
     const key = `${pc}/${cpu.ipsr}`;
     if (key === this.loopSeen) return;
