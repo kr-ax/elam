@@ -74,7 +74,8 @@ export function attachCortexM0PlusSystem(bus: Bus, cpu: CortexM0Plus): CortexM0P
   bus.mapDevice('SysTick', CORTEX_M0P_SYSTEM.SYSTICK_BASE, 0x10, systick);
 
   cpu.tickers.push((cycles: number) => {
-    if ((ctrl & 1) === 0) return;
+    if ((ctrl & 1) === 0 || cpu.deepSleep) return;     // in Stop und Standby steht der Takt (seit 0.31.0)
+    if (cycles < val && ctrl & 4) { val -= cycles; return; }     // der häufigste Fall
     let left = cycles;
     if ((ctrl & 4) === 0) { left = (pre + cycles) >>> 3; pre = (pre + cycles) & 7; }
     while (left > 0) {
@@ -96,7 +97,7 @@ export function attachCortexM0PlusSystem(bus: Bus, cpu: CortexM0Plus): CortexM0P
   });
 
   cpu.eventSources.push(() => {
-    if ((ctrl & 3) !== 3 || (val === 0 && load === 0)) return Infinity;
+    if (cpu.deepSleep || (ctrl & 3) !== 3 || (val === 0 && load === 0)) return Infinity;
     const n = val !== 0 ? val : load + 1;
     return ctrl & 4 ? n : 8 * n - pre;
   });

@@ -2,6 +2,23 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.31.0 – 2026-12-24
+
+- **Gesperrte Interrupts:** Wartet ein Programm nach `noInterrupts()` endlos, z. B. in `delay()`, zeigt die Plakette „Hängt“ und das Kärtchen
+  den Grund. Kurze Sperren und lange Rechnungen meldet ELAM nicht.
+- **Voller Stack:** Zeit, PWM und Lernsituation laufen danach weiter wie auf der Platine, und Start und Pause bleiben bedienbar.
+- **Tiefschlaf:** Stop, Standby und Shutdown mit Aufwachen durch Pin, Uhr oder Watchdog. Die Plakette zeigt „☾ Schläft“.
+- **Uhr (RTC) und Fenster-Watchdog (WWDG)** sind nachgebildet, auch mit den Bibliotheken STM32duino RTC und STM32duino Low Power.
+- **Flaschen-Förderband (PWM):** Die vier Taster haben Panels und erscheinen mit Namen in „Signale“.
+- **I2C-Pins als Push-Pull:** Ein Dreieck am Panel und ein Satz unter „Pins“ weisen darauf hin.
+- **MQTT** hat ein eigenes Zeichen, ⇄ steht nur noch für „Seiten tauschen“.
+- **C++-Namen mit Templates** sind im Prozessor lesbar, z. B. `begrenze<int>(int, int, int)`.
+- **Schneller:** Rechnende Programme laufen rund 1,5-mal so schnell wie in 0.27.0. Das Tempo, das 0.28.0 gekostet hatte, ist damit wieder da.
+- **Fehler behoben:** „Pins“ behauptete bei PWM, I2C, SPI und UART, der Baustein sei nicht nachgebildet. Wer das Tempo im Lauf von „max“ auf 1×
+  zurückstellte, blieb bei „max“.
+- **Handbücher:** neuer Abschnitt B.5 „Uhr und Tiefschlaf“, Ergänzungen in 3.2 und 3.4.
+- **Tests:** 18 neue, dazu vier Zyklenvergleiche mit Tiefschlaf, Uhr, gesperrten Interrupts und vollem Stack.
+
 ## 0.30.0 – 2026-12-23
 
 - **Konsole mit Eingabe:** In der aufgeklappten Konsole steht ein Feld, das Text an das Programm schickt (`Serial.read()`). Die Zeichen kommen
@@ -15,7 +32,7 @@ Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-
   `IWatchdog.isReset()` erkennt die Ursache.
 - **Schlafmodus:** `HAL_PWR_EnterSLEEPMode()` läuft. Stop und Standby bildet ELAM weiterhin nicht nach, das Kärtchen sagt es.
 - **Handbücher:** neuer Teil „Wenn dein Programm hängt“ (3.2), neuer Abschnitt B.4 „EEPROM, Watchdog und Neustart“, Eingabe in der Konsole (3.2, B.2).
-- **Tests:** 17 neue, dazu ein Zyklenvergleich mit EEPROM, Neustart und Watchdog.
+- **Tests:** 18 neue, dazu ein Zyklenvergleich mit EEPROM, Neustart und Watchdog.
 
 ## 0.29.0 – 2026-12-23
 

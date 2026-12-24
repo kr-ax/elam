@@ -36,7 +36,7 @@ export const CRASH_JS = String.raw`
     const a = '0x' + (c.address >>> 0).toString(16).toUpperCase().padStart(8, '0');
     switch (c.kind) {
       case 'hang': return c.cause === 'handler' ? TR('Der Interrupt {0} ist eingeschaltet, hat aber keine Funktion.', c.part)
-        : c.cause === 'storm' ? TR('läuft ohne Pause. Das Hauptprogramm kommt nicht mehr dran.') : TR('hält das Programm an.');
+        : c.cause === 'storm' ? TR('läuft ohne Pause. Das Hauptprogramm kommt nicht mehr dran.') : c.cause === 'masked' ? TR('wartet endlos, weil die Interrupts gesperrt sind.') : TR('hält das Programm an.');
       case 'align': return TR('greift auf {0} zu. Für {1} Bytes muss die Adresse durch {1} teilbar sein.', a, c.width);
       case 'jump': return TR('springt zu {0}. Dort ist kein Programm.', a);
       case 'stack': return TR('Der Stack ist voll.');
@@ -56,6 +56,7 @@ export const CRASH_JS = String.raw`
       case 'board': return TR('Oft ist das Programm für ein anderes Board gebaut.');
       case 'handler': return TR('Oft ist ihr Name falsch geschrieben. Er muss {0} heißen.', c.part + '_IRQHandler');
       case 'storm': return TR('Oft wird das Interrupt-Flag nicht gelöscht.');
+      case 'masked': return TR('Oft fehlt {0} nach {1}.', 'interrupts()', 'noInterrupts()');
       case 'library': return TR('Oft ist ein übergebener Wert oder Pin falsch.');
       case 'elam': return TR('Auf der Platine läuft das Programm weiter.');
       default: return TR('Oft ist ein Array-Index zu groß.');
@@ -100,7 +101,9 @@ export const CRASH_JS = String.raw`
     const t = crashText(c), cut = t.indexOf('. ') + 2;
     p.appendChild(document.createTextNode((!whole ? ' ' : c.chain.length ? ': ' : '') + (cut > 1 ? t.slice(0, cut) : t)));
     if (cut > 1) { const s2 = document.createElement('span'); s2.textContent = t.slice(cut); p.appendChild(s2); }
-    $('crash-cause').textContent = crashCause(c);
+    // Namen von Funktionen in der Ursache wie im Satz darüber als Code
+    const cause = $('crash-cause'); cause.textContent = '';
+    crashCause(c).split(/([A-Za-z_]+\(\))/).forEach((s, i) => { if (!s) return; const n = document.createElement(i % 2 ? 'code' : 'span'); n.textContent = s; n.style.display = 'inline'; cause.appendChild(n); });
     $('crash-show').hidden = c.func === null;
     if (fresh) crashOpen(true); else crashPlace();
   }

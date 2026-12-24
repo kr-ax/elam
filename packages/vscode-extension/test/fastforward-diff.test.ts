@@ -146,3 +146,10 @@ test('Vergleich mit/ohne Überspringen + Förderband mit Zähler (360 1/min, Sol
 // seit 0.30.0: EEPROM schreiben (CPU wartet), Neustart durch das Programm, Schlafmodus, Watchdog mit und ohne Nachladen, Interrupt ohne Pause
 test('Vergleich mit/ohne Überspringen: EEPROM, Neustart, Schlafmodus und Watchdog (neustart.elf)', () => compare('../../../vscode-extension/test/fixtures/neustart.elf',
   { seconds: 2.6, eingaben: [[0.1, 'w'], [0.2, 's'], [0.3, 'z'], [0.5, 'g'], [0.6, 'f'], [1.2, 'e'], [1.9, 'd']] }));
+
+// seit 0.31.0: Stop, Standby, Shutdown, Fenster-Watchdog, Uhr mit Alarm (die Bausteine stehen im Tiefschlaf) und gesperrte Interrupts
+const FIX = '../../../vscode-extension/test/fixtures/';
+test('Vergleich mit/ohne Überspringen: Fenster-Watchdog, Standby mit Watchdog, Shutdown (schlaf.elf)', () => compare(FIX + 'schlaf.elf', { seconds: 2.2, eingaben: [[0.1, 'W'], [1.3, 'F'], [1.5, 'i'], [1.7, 'w'], [1.9, 'h']] }));
+test('Vergleich mit/ohne Überspringen: Uhr, Tiefschlaf mit PWM, Alarm (uhr.elf)', () => compare(FIX + 'uhr.elf', { seconds: 9, eingaben: [[0.1, 't'], [2.4, 'u'], [5.8, 'a'], [8.3, 'z'], [8.4, 'n'], [8.6, 'b']] }));
+test('Vergleich mit/ohne Überspringen: Interrupts kurz und dauernd gesperrt (gesperrt.elf)', () => compare(FIX + 'gesperrt.elf', { seconds: 1.5, eingaben: [[0.1, 'd'], [0.4, 'e'], [1, 'a']] }));
+test('Vergleich mit/ohne Überspringen: voller Stack, danach läuft die Zeit weiter (absturz.elf)', () => compare(FIX + 'absturz.elf', { seconds: 1, eingaben: [[0.2, '2']] }));

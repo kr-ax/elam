@@ -11,6 +11,13 @@ import {
   attachStm32c031ScbVtor,
   attachStm32c031Flash,
   attachStm32c031Iwdg,
+  attachStm32c031Pwr,
+  attachStm32c031Rtc,
+  attachStm32c031Wwdg,
+  STM32C031_RTC,
+  STM32C031_WWDG,
+  type LowPowerMode,
+  type Stm32C031PwrModel,
   STM32C031,
   STM32C031_FLASH,
   attachCortexM0PlusSystem,
@@ -63,7 +70,7 @@ import {
   type ElfSymbols,
   type FunctionListing,
 } from '@m0plus/core';
-import { describeCrash, describeHang, describeStorm, type CrashInfo } from './crash.ts';
+import { describeCrash, describeHang, describeMasked, describeStorm, type CrashInfo } from './crash.ts';
 import { CrossingScene } from './scenes/crossing.ts';
 import { ConveyorScene } from './scenes/conveyor.ts';
 import { ServoScene } from './scenes/servo.ts';
@@ -179,6 +186,8 @@ export interface SimSnapshot {
   message: string;
   /** Programm abgestürzt (HardFault, seit 0.28.0) oder hängt (kind 'hang', seit 0.30.0): Ort, Art und häufige Ursache; null = läuft */
   crash: (CrashInfo & { seconds: number }) | null;
+  /** Tiefschlaf (seit 0.31.0): Stop, Standby oder Shutdown; null = wach oder nur WFI im Sleep-Modus */
+  lowPower: LowPowerMode | null;
   /** Debug-Modus eingeschaltet (Einzelschritt, Haltepunkte) */
   debug: boolean;
   /** Registerstand für die Debug-Ansicht */
@@ -320,6 +329,9 @@ export class Simulator {
   /** I2C1 (seit 0.13.0) – Szenen hängen ihre Bausteine an */
   i2c: Stm32C031I2cModel | null = null;
 
+  private lowPower: LowPowerMode | null = null;
+  private adcShift = 0;
+
   readonly clockHz: number;
 
   constructor(clockHz = 48_000_000) {
@@ -348,6 +360,7 @@ export class Simulator {
   private static readonly POWER_ON = (1 << 27) | (1 << 26);
   private static readonly SOFTWARE_RESET = 1 << 28;
   private static readonly WATCHDOG_RESET = 1 << 29;
+  private static readonly WINDOW_RESET = 1 << 30;
   private gpioFlags(): number {
     return this.gpio?.resetFlags ?? 0;
   }
@@ -356,21 +369,45 @@ export class Simulator {
     const bus = createStm32c031Bus();
     const cpu = new CortexM0Plus(bus);
     let exti: Stm32C031ExtiModel | null = null;
+    let pwr: Stm32C031PwrModel | null = null;
+    // Takt der Peripherie (seit 0.31.0): In Stop und Standby bleibt er stehen, die Zeit (`cpu.cycles`), RTC und IWDG laufen weiter.
+    // Timer, USART, SPI, I2C, ADC und WWDG rechnen mit `core()`; alles, was sie nach außen melden, bekommt `shift` dazu.
+    let shift = 0, stoppedAt = -1;
+    const core = (): number => (stoppedAt >= 0 ? stoppedAt : cpu.cycles) - shift;
+    const awake = (f: () => number) => (): number => (stoppedAt >= 0 ? Infinity : f());
+    this.lowPower = null;
     let timerIn: ((port: 'A', pin: number, level: boolean) => void) | null = null;
     let usartPinIn: ((port: 'A', pin: number, level: boolean) => void) | null = null;
-    const gpio = attachStm32c031Gpio(bus, { now: () => cpu.cycles, onPinChange: (port, pin, level) => { exti?.pinChanged(port, pin, level); timerIn?.(port as 'A', pin, level); usartPinIn?.(port as 'A', pin, level); } });
+    const gpio = attachStm32c031Gpio(bus, { now: () => cpu.cycles, onPinChange: (port, pin, level) => { exti?.pinChanged(port, pin, level); pwr?.pinChanged(port, pin, level); if (stoppedAt >= 0) return; timerIn?.(port as 'A', pin, level); usartPinIn?.(port as 'A', pin, level); } });
     // Abfrageschleifen auf GPIO (digitalRead) dürfen übersprungen werden: Szene und Timer melden jede Pegeländerung vorher als
     // Ereignis, Eingaben der Oberfläche kommen nur zwischen zwei run()-Aufrufen, Prellen begrenzt das Überspringen selbst
     // (fastForwardCeiling). Regel: UEBERGABE-m0plus-v0.8.1-Nachtrag.md. Seit 0.27.0 auch ohne Szene (Ampel, Besucherzähler …).
     gpio.quietReads = true;
+    const gpioCore = Object.create(gpio) as typeof gpio;
+    gpioCore.peripheralOutputChanged = (c) => gpio.peripheralOutputChanged(c + shift);
     let usartDue = -Infinity;   // vorher ist kein Zeichen fertig gesendet oder angekommen (seit 0.28.0), auch Watchdog und Neustart (seit 0.30.0)
     const usartWake = (): void => { usartDue = -Infinity; };
-    let resetCause = 0;
-    const askReset = (cause: number): void => { resetCause = cause; bus.activity++; usartWake(); };
+    let resetCause = 0, resetFrom: LowPowerMode | null = null;
+    const askReset = (cause: number, from: LowPowerMode | null = null): void => { resetCause = cause; resetFrom = from; bus.activity++; usartWake(); };
     const scb = attachStm32c031ScbVtor(bus, cpu, () => askReset(Simulator.SOFTWARE_RESET));
     const system = attachCortexM0PlusSystem(bus, cpu);
     const flash = attachStm32c031Flash(bus, { stall: (n) => cpu.stall(n), clockHz: this.clockHz, raise: (n) => system.raise(n) });
     const iwdg = attachStm32c031Iwdg(bus, { now: () => cpu.cycles, clockHz: this.clockHz, onReset: () => askReset(Simulator.WATCHDOG_RESET), wake: usartWake });
+    // Tiefschlaf mit Uhr und Fenster-Watchdog (seit 0.31.0)
+    const wwdg = attachStm32c031Wwdg(bus, { now: core, rcc: (off) => gpio.rccRegister(off), raise: (n) => system.raise(n), onReset: () => askReset(Simulator.WINDOW_RESET), wake: usartWake });
+    const rtc = attachStm32c031Rtc(bus, { now: () => cpu.cycles, clockHz: this.clockHz, rcc: (off) => gpio.rccRegister(off), wake: usartWake,
+      raise: (n) => { if (stoppedAt < 0 || (exti!.state().imr >>> STM32C031_RTC.EXTI_LINE) & 1) system.raise(n); } });
+    gpio.onRtcReset = () => rtc.reset(true);
+    gpio.onRccWrite = (off) => { if (off === 0x5c || off === 0x60) rtc.clockChanged(); };
+    const power = pwr = attachStm32c031Pwr(bus, { rcc: (off) => gpio.rccRegister(off), padLevel: (port, pin) => gpio.padLevel(port, pin),
+      onWakeup: () => { if (this.lowPower === 'standby') askReset(Simulator.PIN_RESET, 'standby'); else if (this.lowPower === 'shutdown') askReset(Simulator.POWER_ON, 'shutdown'); } });
+    cpu.lockupRuns = true;                       // wie auf der Platine: Nach vollem Stack laufen Timer, PWM und Watchdog weiter
+    cpu.onDeepWake = () => {
+      shift += cpu.cycles - stoppedAt; stoppedAt = -1;
+      this.lowPower = null;
+      timersDue = usartDue = -Infinity; busActive = true;
+      if (rtc.irqLine) system.raise(STM32C031_RTC.IRQ);
+    };
     this.crash = null;
     this.loopSeen = '';
     // Nur der erste Fehler zählt: Ein weiterer im HardFault-Handler ist eine Folge davon
@@ -387,18 +424,18 @@ export class Simulator {
       if (this.consoleLog.length > 16384) { this.consoleLog.shift(); this.consoleDropped++; }
     };
     this.usarts = [
-      attachStm32c031Usart(bus, gpio, STM32C031_USART1, { now: () => cpu.cycles, raise: (n) => system.raise(n), onTx: tx(1), wake: usartWake }),
-      attachStm32c031Usart(bus, gpio, STM32C031_USART2, { now: () => cpu.cycles, raise: (n) => system.raise(n), onTx: tx(2), wake: usartWake }),
+      attachStm32c031Usart(bus, gpio, STM32C031_USART1, { now: core, raise: (n) => system.raise(n), onTx: tx(1), wake: usartWake }),
+      attachStm32c031Usart(bus, gpio, STM32C031_USART2, { now: core, raise: (n) => system.raise(n), onTx: tx(2), wake: usartWake }),
     ];
-    exti = attachStm32c031Exti(bus, { raise: (n) => system.raise(n), pinLevel: (port, pin) => gpio.pinLevel(port, pin) });
+    exti = attachStm32c031Exti(bus, { raise: (n) => system.raise(n), pinLevel: (port, pin) => gpio.pinLevel(port, pin), event: () => cpu.event() });
     const crc = attachStm32c031Crc(bus);
     const syscfg = attachStm32c031Syscfg(bus, gpio);
     const irqBusy = (n: number): boolean =>
       ((system.irqEnabled >>> n) & 1) === 0 || cpu.pending.has(EXC_IRQ_BASE + n) || cpu.active.includes(EXC_IRQ_BASE + n);
     let timersDue = -Infinity;   // vorher hat kein Timer etwas zu tun (seit 0.27.0; fünf Aufrufe je Befehl kosteten ein Viertel der Rechenzeit)
     this.timers = STM32C031_TIMERS.map((cfg) => attachStm32c031Timer(bus, cfg, {
-      now: () => cpu.cycles, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), irqBusy, clockHz: this.clockHz,
-      onOutput: (c) => gpio.peripheralOutputChanged(c),   // PWM-Flanken: zyklengenau ins GPIO-Protokoll (Timing-Diagramm, Szenen)
+      now: core, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), irqBusy, clockHz: this.clockHz,
+      onOutput: (c) => gpio.peripheralOutputChanged(c + shift),   // PWM-Flanken: zyklengenau ins GPIO-Protokoll (Timing-Diagramm, Szenen)
       wake: () => { timersDue = -Infinity; },
     }));
     connectTimerOutputs(gpio, this.timers);
@@ -408,17 +445,17 @@ export class Simulator {
     // zusätzliche Aufrufe je Befehl ≈ 10–30 % Tempo). Die Modelle wecken ihn bei Registerzugriffen bzw. RX-Startbit.
     let busActive = false;
     const wake = (): void => { busActive = true; };
-    usart1Pins = attachUsartPins(gpio, this.usarts[0], { now: () => cpu.cycles, wake });
+    usart1Pins = attachUsartPins(gpioCore, this.usarts[0], { now: core, wake });
     const u1 = usart1Pins;
     usartPinIn = (port, pin, level) => u1.pinChanged(port, pin, level);
     // (nach connectTimerOutputs: attachUsartPins verkettet gpio.afOutput mit den Timer-Ausgängen)
     // seit 0.13.0: SPI1 als Master (Pinsignale SCK/MOSI, MISO-Abtastung); verkettet gpio.afOutput ebenfalls
-    const spi = attachStm32c031Spi(bus, gpio, { now: () => cpu.cycles, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), wake,
+    const spi = attachStm32c031Spi(bus, gpioCore, { now: core, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), wake,
       // seit 0.24.0: Flanken bis zur Abtastung zuerst an die Szene, damit MISO stimmt
       settle: () => { const sc = this.scene; if (sc && gpio.lastEventSeq !== this.sceneSeen) this.feedScene(gpio, sc); } });
     this.spi = spi;
     // seit 0.13.0: I2C1 als Master (SCL/SDA als Open-Drain-Signal, Bausteine der Szene am Bus)
-    const i2c = attachStm32c031I2c(bus, gpio, { now: () => cpu.cycles, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), wake });
+    const i2c = attachStm32c031I2c(bus, gpioCore, { now: core, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), wake });
     this.i2c = i2c;
     // Pegelleitungen (seit 0.27.0): Bleibt nach einem Handler ein Flag offen, läuft er erneut (z. B. I2C: RXNE und TC zugleich).
     // Timer und ADC lösen das selbst (irqBusy).
@@ -428,38 +465,70 @@ export class Simulator {
     system.level(STM32C031_USART2.irq, () => us2.irqLine);
     system.level(STM32C031_SPI1.irq, () => spi.irqLine);
     system.level(STM32C031_I2C1.irq, () => i2c.irqLine);
+    system.level(STM32C031_RTC.IRQ, () => rtc.irqLine);
+    system.level(STM32C031_WWDG.IRQ, () => wwdg.irqLine);
     // ADC (seit 0.10.0): Spannung an den Pins liefert die Szene (stetig in der Zeit, zum Ende der Abtastzeit gefragt)
     const adc = attachStm32c031Adc(bus, gpio, {
-      now: () => cpu.cycles, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), irqBusy, clockHz: this.clockHz,
+      now: core, raise: (n) => system.raise(n), rcc: (off) => gpio.rccRegister(off), irqBusy, clockHz: this.clockHz,
       voltage: (pin, cycle) => {
+        this.adcShift = shift;
         const sc = this.scene;
         if (!sc || !sc.analogVoltage) return null;
         if (gpio.lastEventSeq !== this.sceneSeen) this.feedScene(gpio, sc);   // Flanken bis jetzt zuerst an die Szene
-        return sc.analogVoltage(pin, cycle);
+        return sc.analogVoltage(pin, cycle + shift);
       },
     });
     this.adc = adc;
-    cpu.tickers.push(() => {
-      if (!busActive) return;
+    // Ein Aufruf je Befehl für die ganze Peripherie (seit 0.31.0, vorher sechs): Jeder Teil prüft zuerst, ob er etwas zu tun hat.
+    const tickBus = (): void => {
       const a = u1.tick(), b = spi.tick(), c = i2c.tick();
       busActive = a || b || c;
+    };
+    cpu.eventSources.push(awake(() => i2c.ticksToNextEvent()));
+    cpu.eventSources.push(awake(() => spi.ticksToNextEvent()));
+    cpu.eventSources.push(awake(() => u1.ticksToNextEvent()));
+    const tickDue = (): void => {
+      if (stoppedAt < 0) { us1.tick(); us2.tick(); wwdg.tick(); }
+      iwdg.tick(); rtc.tick();
+      if (resetCause) { const c = resetCause; resetCause = 0; restart(c, resetFrom); }
+      usartDue = Math.min(iwdg.due, rtc.due);
+      if (stoppedAt < 0) usartDue = Math.min(usartDue, Math.min(us1.due, us2.due, wwdg.due) + shift);
+    };
+    cpu.eventSources.push(() => {
+      if (usartDue === Infinity) return Infinity;
+      if (resetCause) return 1;
+      const n = Math.min(iwdg.ticksToNextEvent(), rtc.ticksToNextEvent());
+      return stoppedAt >= 0 ? n : Math.min(n, us1.ticksToNextEvent(), us2.ticksToNextEvent(), wwdg.ticksToNextEvent());
     });
-    cpu.eventSources.push(() => i2c.ticksToNextEvent());
-    cpu.eventSources.push(() => spi.ticksToNextEvent());
-    cpu.eventSources.push(() => u1.ticksToNextEvent());
-    cpu.tickers.push(() => {
-      if (cpu.cycles < usartDue) return;
-      us1.tick(); us2.tick(); iwdg.tick();
-      if (resetCause) { const c = resetCause; resetCause = 0; restart(c); }
-      usartDue = Math.min(us1.due, us2.due, iwdg.due);
-    });
-    cpu.eventSources.push(() => (usartDue === Infinity ? Infinity : Math.min(us1.ticksToNextEvent(), us2.ticksToNextEvent(), iwdg.ticksToNextEvent())));
+    const coreModules = [us1, us2, u1, spi, i2c, adc, crc, syscfg, flash, ex, system, scb, wwdg];
+    // Beginn von Stop, Standby oder Shutdown (WFI bzw. WFE mit SLEEPDEEP, RM0490 Tabelle 28)
+    cpu.onDeepSleep = () => {
+      const mode = power.mode, e = ex.state();
+      if (((e.rpr | e.fpr) & e.imr) !== 0 || (mode !== 'stop' && power.wakeupPending)) { cpu.sleeping = false; return; }   // Weckgrund liegt schon an
+      stoppedAt = cpu.cycles; cpu.deepSleep = true;
+      this.lowPower = mode;
+      bus.activity++; usartWake();
+      if (mode === 'stop') return;
+      // Der Kern ist stromlos: Register, RAM und Uhr verlieren ihren Inhalt, die Pins sind hochohmig
+      if (mode === 'standby') power.setStandbyFlag(); else iwdg.reset();
+      for (const t of this.timers) t.reset();
+      for (const m of coreModules) m.reset();
+      gpio.standby((port) => power.pulls(port));
+      rtc.reset(true);
+      cpu.pending.clear();
+      bus.load(STM32C031.RAM_BASE, Uint8Array.from({ length: STM32C031.RAM_SIZE }, (_, i) => (i * 197 + 91) & 0xff));
+    };
     // Systemreset mitten im Lauf (seit 0.30.0): Register zurück auf Anfang, RAM und Flash bleiben, die Zeit läuft weiter.
-    const restart = (cause: number): void => {
+    const restart = (cause: number, from: LowPowerMode | null): void => {
       const now = cpu.cycles;
+      if (stoppedAt >= 0) { shift += now - stoppedAt; stoppedAt = -1; }
+      this.lowPower = null;
       gpio.reset(); gpio.resetFlags |= cause | Simulator.PIN_RESET;
       for (const t of this.timers) t.reset();
-      for (const m of [us1, us2, u1, spi, i2c, adc, crc, syscfg, flash, iwdg, ex, system, scb]) m.reset();
+      for (const m of coreModules) m.reset();
+      if (from !== 'standby') iwdg.reset();     // läuft über Standby hinweg weiter (RM0490 6.1.1)
+      power.reset(from === 'standby' || from === 'shutdown' ? from : undefined);
+      rtc.clockChanged(); rtc.reset();
       cpu.reset();
       cpu.cycles = now;
       this.crash = null; this.loopSeen = ''; this.minSp = null;
@@ -467,26 +536,23 @@ export class Simulator {
       bus.activity++;
       this.pipe?.invalidate('Neustart: Die Pipeline füllt sich ab dem Reset-Handler neu.');
       const at = (now / this.clockHz).toFixed(2).replace('.', getLang() === 'de' ? ',' : '.');
-      if (this.state === 'running') this.message = cause === Simulator.WATCHDOG_RESET ? M('Läuft. Neustart durch den Watchdog bei {0} s.', at) : M('Läuft. Neustart durch das Programm bei {0} s.', at);
+      if (this.state === 'running') this.message = from === 'standby' ? M('Läuft. Aus Standby aufgewacht bei {0} s.', at) : from ? M('Läuft. Aus Shutdown aufgewacht bei {0} s.', at) : cause === Simulator.WATCHDOG_RESET || cause === Simulator.WINDOW_RESET ? M('Läuft. Neustart durch den Watchdog bei {0} s.', at) : M('Läuft. Neustart durch das Programm bei {0} s.', at);
     };
-    cpu.tickers.push(() => adc.tick());
-    cpu.eventSources.push(() => adc.ticksToNextEvent());
+    cpu.eventSources.push(awake(() => adc.ticksToNextEvent()));
     const timers = this.timers;
-    cpu.tickers.push(() => {
-      if (cpu.cycles < timersDue) return;
+    const tickTimers = (): void => {
       timersDue = Infinity;
       for (const t of timers) t.tick();
       for (const t of timers) timersDue = Math.min(timersDue, t.due);
-    });
-    for (const t of timers) cpu.eventSources.push(() => t.ticksToNextIrqEvent());
+      timersDue += shift;
+    };
+    for (const t of timers) cpu.eventSources.push(awake(() => t.ticksToNextIrqEvent()));
     // Szene: liest Ausgangsflanken zyklengenau aus dem GPIO-Protokoll und meldet ihr nächstes Ereignis,
     // damit das Überspringen von Warteschleifen keine Kontaktflanke und keinen Zugstart überspringt.
     // Seit 0.13.0: Szenen mit `watchConfig` (Matrixtastatur, Versuchsaufbau) erfahren auch Moduswechsel ohne Pegeländerung,
     // seit 0.27.0 auch einen internen Pull-up oder Pull-down und Pins an Port D und F.
     let lastCfg = -1;
-    cpu.tickers.push(() => {
-      const sc = this.scene;
-      if (!sc) return;
+    const tickScene = (sc: SimScene): void => {
       if (gpio.lastEventSeq !== this.sceneSeen) this.feedScene(gpio, sc);
       if (sc.watchConfig && gpio.configSeq !== lastCfg) {
         lastCfg = gpio.configSeq;
@@ -494,15 +560,27 @@ export class Simulator {
         if (gpio.lastEventSeq !== this.sceneSeen) this.feedScene(gpio, sc);
       }
       if (cpu.cycles >= sc.due) sc.tick();
-    });
+    };
     cpu.eventSources.push(() => (this.scene ? this.scene.nextEventCycles() : Infinity));
     this.irqEnabled = () => system.irqEnabled;
     this.isrCount = new Map();
     let lastDepth = 0;
     // Interrupt ohne Pause (seit 0.30.0): Zwischen dem Ende eines Handlers und dem nächsten Anlauf kommt das Hauptprogramm 10 ms lang nie dran
     let gap = 1, busySince = 0, repeats = 0;
+    const { active } = cpu;
     cpu.tickers.push(() => {
-      const d = cpu.active.length;
+      if (stoppedAt < 0) {
+        if (busActive) tickBus();
+        if (cpu.cycles >= usartDue) tickDue();
+      } else if (cpu.cycles >= usartDue) tickDue();
+      if (stoppedAt < 0) {
+        adc.tick();
+        if (cpu.cycles >= timersDue) tickTimers();
+      }
+      const sc = this.scene;
+      if (sc) tickScene(sc);
+      const d = active.length;
+      if (d === 0 && lastDepth === 0 && gap > 0) return;     // Hauptprogramm läuft
       if (d === 0) {
         if (lastDepth > 0) gap = 0;
         else if (gap++ === 0) { repeats = 0; if (this.crash?.cause === 'storm') this.crash = null; }
@@ -556,8 +634,9 @@ export class Simulator {
     this.speed = speed > 0 ? speed : 1;
     // Vorsprung der CPU vor dem Zeitziel verwerfen (seit 0.9.0): Befehle laufen in Blöcken, die CPU steht oft
     // einige tausend Takte vor dem Ziel. In der Zeitlupe (z. B. 24 Takte je Bild) stand die Anzeige sonst sekundenlang.
-    if (this.cpu && this.state === 'running' && Number.isFinite(this.targetCycles)) {
-      this.targetCycles = Math.max(this.targetCycles, this.cpu.cycles);
+    if (this.cpu && this.state === 'running') {
+      // Nach „max“ steht das Ziel auf unendlich: hier neu ansetzen, sonst rechnet ELAM auch mit 1× weiter so schnell es geht (seit 0.31.0)
+      this.targetCycles = Number.isFinite(this.targetCycles) ? Math.max(this.targetCycles, this.cpu.cycles) : this.cpu.cycles;
     }
   }
 
@@ -900,6 +979,7 @@ export class Simulator {
 
   /** Zeichen von außen an die Firmware senden (Konsole → RX), eins nach dem anderen mit der eingestellten Baudrate (seit 0.28.0). `usart` 1 oder 2. */
   consoleInput(usart: 1 | 2, bytes: number[]): void {
+    if (this.cpu?.deepSleep) return;             // Der USART hat keinen Takt, die Zeichen gehen verloren
     this.usarts[usart - 1]?.feed(bytes);
   }
 
@@ -996,7 +1076,7 @@ export class Simulator {
     const pins = new Set<string>();
     for (const ch of v.sequence) { const p = ADC_CHANNEL_PINS[ch]; if (p) pins.add(p); }
     if (v.last?.pin) pins.add(v.last.pin);
-    return { enabled: v.enabled, conversions: v.conversions, adcClockHz: v.adcClockHz, last: v.last, readBits: ok(rb), internalBits: ok(ib), pins: [...pins] };
+    return { enabled: v.enabled, conversions: v.conversions, adcClockHz: v.adcClockHz, last: v.last && this.adcShift ? { ...v.last, cycle: v.last.cycle + this.adcShift, sampleCycle: v.last.sampleCycle + this.adcShift } : v.last, readBits: ok(rb), internalBits: ok(ib), pins: [...pins] };
   }
 
   // ------------------------------------------------------------ Speicher und Stack
@@ -1129,6 +1209,8 @@ export class Simulator {
     if (this.cpu.halted) {
       this.state = 'halted';
       this.message = this.cpu.halted === 'bkpt' ? M('Angehalten (BKPT).') : M('CPU-Lockup (HardFault im Handler).');
+    } else if (this.cpu.locked) {
+      this.message = M('CPU-Lockup (HardFault im Handler).');
     } else if (this.cpu.sleeping) {
       this.message = M('Einzelschritt – CPU schläft (WFI) und wartet auf einen Interrupt.');
     }
@@ -1174,6 +1256,7 @@ export class Simulator {
       speed: this.speed,
       message: TM(this.message),
       crash: this.crashView(),
+      lowPower: has && this.cpu.deepSleep ? this.lowPower : null,
       debug: this.debug,
       cpu: has ? this.cpuView() : EMPTY_CPU,
       breakpoints: [...this.userBreakpoints],
@@ -1199,6 +1282,7 @@ export class Simulator {
   /** Steht das Programm in einer Endlosschleife, aus der es nicht mehr herauskommt? (seit 0.30.0) */
   private watchHang(): void {
     const { cpu } = this, pc = cpu.pc >>> 0;
+    if (cpu.stuckMasked && !this.crash) this.crash = describeMasked(cpu, cpu.bus, this.symbols);
     if (this.crash || (cpu.bus.peek8(pc) | (cpu.bus.peek8(pc + 1) << 8)) !== 0xe7fe) return;   // B auf sich selbst
     const key = `${pc}/${cpu.ipsr}`;
     if (key === this.loopSeen) return;
@@ -1208,7 +1292,7 @@ export class Simulator {
 
   /** Vorbei ist ein Absturz erst nach Reset (oder wenn ein eigener HardFault-Handler zurückkehrt). */
   private crashView(): SimSnapshot['crash'] {
-    if (this.crash && this.crash.kind !== 'hang' && !this.cpu?.halted && !this.cpu?.active.includes(EXC_HARDFAULT)) this.crash = null;
+    if (this.crash && this.crash.kind !== 'hang' && !this.cpu?.halted && !this.cpu?.locked && !this.cpu?.active.includes(EXC_HARDFAULT)) this.crash = null;
     return this.crash && this.state !== 'empty' ? { ...this.crash, seconds: this.crash.cycle / this.clockHz } : null;
   }
 

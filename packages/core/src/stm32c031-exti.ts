@@ -23,8 +23,10 @@
  * - Ändert sich die Portauswahl (EXTICR), wird der neue Pegel der Leitung übernommen; ein dadurch
  *   entstehender Pegelwechsel zählt wie an der Hardware als Flanke (dort ein Glitch).
  *
- * Bewusst NICHT modelliert: Ereignisausgang (EMR1 wird nur gespeichert, kein Event/Wake-up), Stop-Modi,
- * die direkten Leitungen (RTC, I2C1, USART1, LSE_CSS; sie haben kein EXTI-Pending-Bit), die Leitungen 34/36
+ * - Ereignisse (EMR1) wecken eine mit WFE schlafende CPU (seit 0.31.0). Aus Stop wecken die Leitungen 0–15 und die RTC (Leitung 19,
+ *   Maske in IMR1); das prüft der Simulator.
+ *
+ * Bewusst NICHT modelliert: die direkten Leitungen von I2C1, USART1 und LSE_CSS, die Leitungen 34/36
  * der Variante STM32C071 (RTSR2 usw., dort „reserved"), Takt/Reset-Gating.
  */
 import { Bus, type AccessSize, type Device } from './bus.ts';
@@ -62,6 +64,8 @@ export function extiIrqOfLine(line: number): number {
 export interface ExtiOptions {
   /** Meldet eine Interrupt-Anforderung an den NVIC (z. B. `system.raise`). */
   raise?: (irq: number) => void;
+  /** Ereignis für WFE: Flanke an einer in EMR1 freigegebenen Leitung (seit 0.31.0) */
+  event?: () => void;
   /** Liefert den aktuellen Pegel eines Pins (z. B. `gpio.pinLevel`). */
   pinLevel: (port: GpioPortName, pin: number) => boolean;
 }
@@ -120,6 +124,7 @@ export function attachStm32c031Exti(bus: Bus, opts: ExtiOptions): Stm32C031ExtiM
   /** Flanke an einer Leitung: Pending nur bei freigegebener Maske. */
   const edge = (line: number, rising: boolean): void => {
     const bit = 1 << line;
+    if ((emr >>> line) & 1) opts.event?.();
     if (!((imr >>> line) & 1)) return;
     if (rising) rpr = (rpr | bit) >>> 0;
     else fpr = (fpr | bit) >>> 0;

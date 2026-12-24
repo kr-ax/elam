@@ -35,8 +35,10 @@ export const CONVEYOR_JS = String.raw`
       const cap = el('g', {}, grp);
       const body = el('circle', { cx: cx, cy: 108, r: 22, fill: color, stroke: '#10151f', 'stroke-width': 2 }, cap);
       text(cap, cx, 114, sym, 16, '#10151f', 800);
-      text(grp, cx, 150, caption, 11.5, '#e8edf5', 700);
-      text(grp, cx, 166, sig.signal, 10, '#9aa7bd', 600);
+      // Panel darunter (seit 0.31.0): eigenes Element, ein Klick darauf öffnet „Pins“ und drückt den Taster nicht
+      el('rect', { x: cx - 36, y: 138, width: 72, height: 40, rx: 7, fill: '#10151f', stroke: color, 'stroke-width': 1.6 }, g);
+      text(g, cx, 155, sig.signal, 14, color, 700);
+      text(g, cx, 171, caption, 11, color, 600);
       const set = (on) => {
         if (!!pressed[sig.signal] === on) return;
         pressed[sig.signal] = on;

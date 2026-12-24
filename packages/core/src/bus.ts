@@ -121,9 +121,15 @@ export class Bus {
     this.regions.push(r);
   }
 
+  /** Zuletzt benutzte Bereiche (seit 0.31.0): einer für 16-Bit-Lesen, das sind fast immer Befehle, einer für alles andere */
+  private code: Region | null = null;
+  private data: Region | null = null;
+
   private find(addr: number, size: number): Region {
+    const d = this.data;
+    if (d !== null && addr >= d.base && addr + size <= d.base + d.size) return d;
     for (const r of this.regions) {
-      if (addr >= r.base && addr + size <= r.base + r.size) return r;
+      if (addr >= r.base && addr + size <= r.base + r.size) return (this.data = r);
     }
     throw new BusError('unmapped', addr);
   }
@@ -139,8 +145,10 @@ export class Bus {
   read16(addr: number): number {
     addr >>>= 0;
     if (addr & 1) throw new BusError('unaligned', addr);
+    const c = this.code;
+    if (c !== null && addr >= c.base && addr + 2 <= c.base + c.size) return c.view!.getUint16(addr - c.base, true);
     const r = this.find(addr, 2);
-    if (r.view) return r.view.getUint16(addr - r.base, true);
+    if (r.view) { if (r.readOnly) this.code = r; return r.view.getUint16(addr - r.base, true); }
     if (!r.dev!.quietRead?.(addr - r.base)) this.activity++;
     return r.dev!.read(addr - r.base, 2) & 0xffff;
   }

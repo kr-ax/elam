@@ -30,6 +30,7 @@ export type CrashCause =
   | 'board'      // Programm für einen anderen Controller gebaut
   | 'elam'       // auf der Platine kein Fehler
   | 'handler'    // Interrupt freigegeben, aber keine Funktion dafür
+  | 'masked'     // wartet auf einen Interrupt, der mit noInterrupts() gesperrt ist (seit 0.31.0)
   | 'storm'      // Interrupt läuft ohne Pause, sein Flag bleibt gesetzt
   | 'library';   // Bibliothek hält wegen eines falschen Werts an
 
@@ -42,7 +43,7 @@ export interface CrashInfo {
   address: number;
   /** Zugriffsbreite in Byte bei 'align', sonst 0 */
   width: number;
-  /** Name des Bausteins bei 'missing', z. B. „RTC“, bei cause 'handler' Name des Interrupts, z. B. „TIM3“, sonst leer */
+  /** Name des Bausteins bei 'missing', z. B. „DMA1“, bei cause 'handler' Name des Interrupts, z. B. „TIM3“, sonst leer */
   part: string;
   /** Befehl, an dem es passiert ist, und der Anfang seiner Funktion (für die Assembler-Ansicht); func = null: in keiner Funktion */
   pc: number;
@@ -53,7 +54,6 @@ export interface CrashInfo {
 
 /** Vorhanden auf dem STM32C031 (RM0490 Tabelle 3, PM0223 Kapitel 4), aber in ELAM nicht nachgebildet: [Anfang, Ende, Name] */
 const MISSING: ReadonlyArray<readonly [number, number, string]> = [
-  [0x4000_2800, 0x4000_2bff, 'RTC'], [0x4000_2c00, 0x4000_2fff, 'WWDG'], [0x4000_7000, 0x4000_73ff, 'PWR'],
   [0x4001_5800, 0x4001_5bff, 'DBG'], [0x4002_0000, 0x4002_03ff, 'DMA1'], [0x4002_0800, 0x4002_0bff, 'DMAMUX'],
   [0xe000_1000, 0xe000_1fff, 'DWT'], [0xe000_2000, 0xe000_2fff, 'BPU'], [0xe000_ed00, 0xe000_ed8f, 'SCB'], [0xe000_ed90, 0xe000_edef, 'MPU'],
   [0x1fff_0000, 0x1fff_17ff, 'System memory'], [0x1fff_7000, 0x1fff_73ff, 'OTP'], [0x1fff_7800, 0x1fff_787f, 'Option bytes'],
@@ -89,11 +89,11 @@ const isLibrary = (f: ElfFunction): boolean => !isOwn(f) && f.rawName !== 'main'
   && (!f.rawName.startsWith('_Z') || CORE_FUNCTIONS.has(name(f)) || /^_ZN?K?\d+(HardwareTimer|TwoWire|SPIClass|HardwareSerial|Uart|Servo|String|EEPROMClass|IWatchdogClass)/.test(f.rawName));
 
 /** Aufrufkette von innen nach außen, ohne Wiederholungen; `count` zählt die Aufrufe je Funktion */
-function callers(cpu: CortexM0Plus, bus: Bus, symbols: ElfSymbols, here: ElfFunction | undefined): { funcs: ElfFunction[]; count: Map<ElfFunction, number> } {
+function callers(cpu: CortexM0Plus, bus: Bus, symbols: ElfSymbols, here: ElfFunction | undefined, useLr = true): { funcs: ElfFunction[]; count: Map<ElfFunction, number> } {
   const RAM = STM32C031.RAM_BASE, RAM_END = RAM + STM32C031.RAM_SIZE, marks = symbols.markers ?? {}, sp = cpu.sp >>> 0, lr = cpu.lr >>> 0;
   // Im Handler nur bis zum Ausnahme-Frame: Was darunter liegt, wurde unterbrochen, nicht aufgerufen.
   const top = cpu.frames[cpu.frames.length - 1] ?? (marks._estack && marks._estack <= RAM_END ? marks._estack : RAM_END);
-  const returns = [...(isReturnAddress(bus, symbols, lr) ? [lr] : []), ...stackReturns(bus, symbols, Math.max(sp, RAM), top)];
+  const returns = [...(useLr && isReturnAddress(bus, symbols, lr) ? [lr] : []), ...stackReturns(bus, symbols, Math.max(sp, RAM), top)];
   const funcs = here ? [here] : [], count = new Map<ElfFunction, number>();
   for (const v of returns) {
     const f = findFunction(symbols.functions, (v - 3) >>> 0);
@@ -126,6 +126,20 @@ export function describeHang(cpu: CortexM0Plus, bus: Bus, symbols: ElfSymbols): 
   if (!STOP_FUNCTIONS.has(name(here)) && !(isLibrary(here) && funcs.some(isOwn))) return null;
   while (funcs.length > 1 && STOP_FUNCTIONS.has(name(funcs[0]!))) funcs.shift();
   return { ...base, cause: 'library', chain: chainOf(funcs), part: '' };
+}
+
+/**
+ * Das Programm wartet mit gesperrten Interrupts (seit 0.31.0, `cpu.stuckMasked`): Die Kette endet bei der Funktion, die die eigene Funktion
+ * aufgerufen hat, z. B. loop → delay; was delay() selbst aufruft, sagt Schülern nichts.
+ */
+export function describeMasked(cpu: CortexM0Plus, bus: Bus, symbols: ElfSymbols): CrashInfo {
+  const pc = cpu.pc >>> 0, here = findFunction(symbols.functions, pc);
+  // Hat die Funktion LR schon gesichert (PUSH am Anfang), steht darin oft noch die alte Adresse aus einer Funktion, die sie selbst aufgerufen hat
+  let saved = false;
+  if (here) for (let a = here.address; a < Math.min(pc, here.address + 8); a += 2) if ((opcodeAt(bus, a) & 0xff00) === 0xb500) saved = true;
+  const { funcs } = callers(cpu, bus, symbols, here, !saved), own = funcs.findIndex(isOwn);
+  const chain = own > 0 ? [name(funcs[own]!), name(funcs[own - 1]!)] : chainOf(funcs);
+  return { kind: 'hang', cause: 'masked', chain, address: pc, width: 0, part: '', pc, func: here ? here.address : null, cycle: cpu.cycles };
 }
 
 /** Der Interrupt `exc` läuft ununterbrochen, das Hauptprogramm kommt nicht mehr dran (seit 0.30.0). */

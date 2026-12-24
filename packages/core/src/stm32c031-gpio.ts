@@ -181,6 +181,10 @@ export interface Stm32C031GpioModel {
   peripheralOutputChanged(cycle: number): void;
   /** Wird nach jedem Schreibzugriff auf ein RCC-Register aufgerufen (Offset), z. B. für Peripherie-Resets (seit 0.10.0: ADC). */
   onRccWrite: ((offset: number) => void) | null;
+  /** RCC_CSR1.RTCRST hat den RTC-Bereich zurückgesetzt (seit 0.31.0) */
+  onRtcReset: (() => void) | null;
+  /** Beginn von Standby und Shutdown (seit 0.31.0): Alle Pins sind hochohmig, nur Pulls aus PWR_PUCRx/PDCRx gelten */
+  standby(pulls: (port: GpioPortName) => readonly [number, number]): void;
   /** Reset-Ursachen in RCC_CSR2 (Bit 31:25), seit 0.30.0. Ein Reset löscht sie nicht, nur RMVF. */
   resetFlags: number;
 }
@@ -531,12 +535,16 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
   // CR: HSION->HSIRDY, HSEON->HSERDY (sofort bereit); CFGR: SW[2:0] -> SWS[5:3].
   const RCC_CR = 0x00;
   const RCC_CFGR = 0x08;
+  const RCC_CSR1 = 0x5c;
   const RCC_CSR2 = 0x60;
   let resetFlags = 0;
   const rccRegisters = new Uint32Array(STM32C031_GPIO.RCC_SIZE >>> 2);
   let onRccWrite: ((offset: number) => void) | null = null;
+  let onRtcReset: (() => void) | null = null;
   const rccReset = (): void => {
+    const csr1 = rccRegisters[RCC_CSR1 >>> 2]!;
     rccRegisters.fill(0);
+    rccRegisters[RCC_CSR1 >>> 2] = csr1;            // Takt der RTC: bleibt bei einem Systemreset (RM0490 6.1.3)
     rccRegisters[RCC_CR >>> 2] = 0x0000_1540; // RM0490 6.4.1: Power-on-Reset-Wert 0x0000 1540
   };
   rccReset();
@@ -567,6 +575,12 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
           if (word & (1 << 16)) word |= 1 << 17; // HSERDY
         } else if (registerOffset === RCC_CFGR) {
           word = ((word & ~(0b111 << 3)) | ((word & 0b111) << 3)) >>> 0;
+        } else if (registerOffset === RCC_CSR1) {
+          // LSEON -> LSERDY (sofort bereit); RTCSEL lässt sich erst nach RTCRST wieder ändern
+          const old = rccRegisters[index]!;
+          if (old & 0x300) word = (word & ~0x300) | (old & 0x300);
+          word = (word & ~2) | ((word & 1) << 1);
+          if (word & (1 << 16)) { word = (1 << 16) | (word & (3 << 24)); if (!(old & (1 << 16))) onRtcReset?.(); }
         } else if (registerOffset === RCC_CSR2) {
           word = (word & 1) * 3 | (word & (1 << 23));   // LSION -> LSIRDY (sofort bereit), RMVF
           if (word & (1 << 23)) resetFlags = 0;
@@ -608,6 +622,20 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
     set resetFlags(v: number) { resetFlags = v >>> 0; },
     get onRccWrite() { return onRccWrite; },
     set onRccWrite(f) { onRccWrite = f; },
+    get onRtcReset() { return onRtcReset; },
+    set onRtcReset(f) { onRtcReset = f; },
+    standby(pulls): void {
+      rccRegisters[RCC_CSR1 >>> 2] = 0;             // der RTC-Bereich ist stromlos
+      this.reset();
+      for (const p of ports) {
+        p.moder = 0;                                // die Weck-Pins lesen den Pegel am Pad, auch wenn der Pin vorher analog war
+        const [up, down] = pulls(p.info.name);
+        for (let pin = 0; pin < 16; pin++) p.pupdr = (p.pupdr & ~(3 << (2 * pin))) | (((up >>> pin) & 1 ? 1 : (down >>> pin) & 1 ? 2 : 0) << (2 * pin));
+        p.pupdr >>>= 0;
+      }
+      configSeq++;
+      recordAll();
+    },
     get afOutput() { return afOutput; },
     set afOutput(f) {
       afOutput = f;

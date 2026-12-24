@@ -28,10 +28,11 @@ for (let n = 1; n <= 6; n++) {
     const sim = new Simulator();
     sim.load(new Uint8Array(readFileSync(file)));
     sim.setScene('crossing');
-    sim.setSpeed(Infinity);
+    sim.setSpeed(1);                             // setup() im Echtzeittempo: Mit „max“ kann ein Aufruf schon über den ersten Zug hinausrechnen
     sim.start();
     let now = Date.now();
-    while (sim.snapshot().simSeconds < 0.05) { now += 16; sim.tick(now, 200); }   // setup()
+    while (sim.snapshot().simSeconds < 0.05) { now += 16; sim.tick(now, 200); }
+    sim.setSpeed(Infinity);
     assert.equal(sim.sceneCmd('trainNow'), true);
     while (((sim.snapshot().scene as CrossingView | null)?.results.length ?? 0) < 1) {
       now += 16; sim.tick(now, 500);

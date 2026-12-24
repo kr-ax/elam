@@ -20,7 +20,7 @@ EXTRA void messreihe(int n) { volatile int werte[4]; for (int i = 0; i < n; i++)
 EXTRA void kopieren(char *ziel) { memcpy(ziel, puffer, 7 + eins); }                                // Absturz in einer C-Funktion
 EXTRA void anhaengen(String *s) { *s += "x"; }                                                     // Absturz in einer Klasse
 EXTRA void ohneZiel() { digitalWrite(LED_BUILTIN, LOW); int *p = nullptr; *p = 5; }                 // der Compiler setzt UDF
-EXTRA void uhrzeit() { RTC->CR = 1; }                                                                // gibt es in ELAM nicht
+EXTRA void uebertragung() { DMA1_Channel1->CCR = 1; }                                                              // gibt es in ELAM nicht
 EXTRA void imRam() { ((void (*)())(((uint32_t)puffer) | 1))(); }                                   // Daten als Programm ausführen
 void isrTaste() { eintragen(2000, 1, 7); }
 
@@ -44,7 +44,7 @@ void loop() {
   if (c == '9') kopieren((char *)0x60000000);
   if (c == 'a') anhaengen((String *)0x60000000);
   if (c == 'b') ohneZiel();
-  if (c == 'c') uhrzeit();
+  if (c == 'c') uebertragung();
   if (c == 'd') imRam();
   if (c == 'e') EXTI->SWIER1 = 1 << 10;                                                            // Interrupt wie vom Taster
   if (c == 'f') { Serial.println("vor dem Absturz"); eintragen(2000, 1, 7); }                      // Text steht noch im Sendepuffer

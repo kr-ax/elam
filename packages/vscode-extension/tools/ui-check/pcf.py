@@ -46,6 +46,18 @@ with sync_playwright() as p:
         st = svgtext()
         check('keine Antwort (NACK)' in st, f'{tag} falsche Adresse NACK')
         shot('nack')
+        # I2C-Pins als Push-Pull (seit 0.31.0): Dreieck am Panel, Satz unter „Pins“
+        check(pg.locator('.pinwarn').count() == 0, f'{tag} kein Dreieck bei Open-Drain')
+        falsch = json.loads(json.dumps(S['green']))
+        for x in falsch['pins']:
+            if x['name'] == 'PB9': x['outputType'] = 'push-pull'
+        feed(falsch)
+        check(pg.eval_on_selector_all('.pintag.bad', 'e => e.map(g => g.querySelector("text").textContent)') == ['PB9'] and pg.locator('.pinwarn').count() == 1, f'{tag} Dreieck nur an PB9')
+        shot('pushpull')
+        pg.locator('.pintag.bad').click(); pg.wait_for_timeout(120); feed(falsch)
+        check('I2C braucht Open-Drain. Eingestellt ist Push-Pull.' in pg.inner_text('#pdet'), f'{tag} Pins: Hinweis')
+        feed(S['green']); check('Open-Drain' not in pg.inner_text('#pdet') and 'nicht modelliert' not in pg.inner_text('#pdet'), f'{tag} Pins: kein Hinweis bei Open-Drain')
+        pg.click('#nav-sketch'); pg.wait_for_timeout(60); check(pg.locator('.pinwarn').count() == 0, f'{tag} Dreieck wieder weg'); feed(S['nack'])
         n0 = len(posted('sceneParam'))
         bt = pg.locator('#stage svg .kp-key').nth(0); bb = bt.bounding_box()
         pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); pg.mouse.down(); pg.mouse.up()

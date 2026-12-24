@@ -88,16 +88,22 @@ test('Rücksprungadressen auf dem Stack: ungerade, im Flash und direkt hinter ei
   assert.deepEqual(stackReturns(m.bus, symbols, TOP - 8, TOP + 64), [], 'über dem RAM-Ende steht nichts');
 });
 
-test('C++-Namen: Klassen, static, Konstruktoren, Operatoren; Templates bleiben roh', () => {
+test('C++-Namen: Klassen, static, Konstruktoren, Operatoren, Templates', () => {
   for (const [roh, name, lang] of [
     ['loop', 'loop', 'loop'], ['_Z9eintrageniii', 'eintragen', 'eintragen(int, int, int)'], ['_ZL5isr_1v', 'isr_1', 'isr_1()'],
     ['_ZN4Uart5writeEPKhj', 'Uart::write', 'Uart::write(const unsigned char*, unsigned)'], ['_ZN4Uart5flushEv', 'Uart::flush', 'Uart::flush()'],
     ['_ZN7arduino6String6concatERKS0_', 'String::concat', 'String::concat(…)'], ['_ZN7arduino6StringC1EPKc', 'String::String', 'String::String(const char*)'],
     ['_ZN7arduino6StringD2Ev', 'String::~String', 'String::~String()'], ['_ZNK7arduino6StringeqERKS0_', 'String::operator==', 'String::operator==(…)'],
     ['_ZN12_GLOBAL__N_14testEv', 'test', 'test()'], ['_Z6messenPc.isra.0', 'messen', 'messen(…)'], ['memcpy.constprop.0', 'memcpy', 'memcpy.constprop.0'],
-    ['_ZZ5setupvENKUlvE_clEv', 'setup', 'setup(…)'], ['_ZL7zaehler', 'zaehler', 'zaehler'], ['_ZNSt8functionIFvvEEC1Ev', '_ZNSt8functionIFvvEEC1Ev', '_ZNSt8functionIFvvEEC1Ev'],
+    ['_ZZ5setupvENKUlvE_clEv', 'setup', 'setup(…)'], ['_ZL7zaehler', 'zaehler', 'zaehler'], ['_ZNSt8functionIFvvEEC1Ev', 'std::function::function', 'std::function<void ()>::function()'],
+    // Templates (seit 0.31.0), Soll aus c++filt, ohne Rückgabetyp
+    ['_Z8begrenzeIiET_S0_S0_S0_', 'begrenze', 'begrenze<int>(int, int, int)'], ['_ZN6PufferIiLi8EE3putEi', 'Puffer::put', 'Puffer<int, 8>::put(int)'],
+    ['_Z7groesseIiLj3EEiRAT0__T_', 'groesse', 'groesse<int, 3>(…)'], ['_Z5summeIJidlEEiDpT_', 'summe', 'summe<int, double, long>(int, double, long)'],
+    ['_Z4rufeIPFvvEEvT_PFviE', 'rufe', 'rufe<void (*)()>(void (*)(), void (*)(int))'], ['_ZN6PufferIiLi8EE3alsIdEET_PS2_PKi', 'Puffer::als', 'Puffer<int, 8>::als<double>(double*, const int*)'],
+    ['_ZN6regler3PIDIfE6rechneEfPS1_RS1_', 'regler::PID::rechne', 'regler::PID<float>::rechne(float, regler::PID<float>*, regler::PID<float>&)'],
+    ['_ZN4UartcvbEv', 'Uart::operator bool', 'Uart::operator bool()'], ['_ZNSt8functionIFvvEEaSERKS1_.isra.0', 'std::function::operator=', 'std::function<void ()>::operator=(const std::function<void ()>&)'],
   ] as Array<[string, string, string]>) {
     assert.equal(functionName(roh), name, roh); assert.equal(demangle(roh), lang, roh);
   }
-  for (const kaputt of ['_Z', '_ZN', '_Z99x', '_ZN3ab', '_ZNK', '_ZZ', '_ZZ3', '', '_ZN1aE1']) assert.equal(typeof functionName(kaputt), 'string');
+  for (const kaputt of ['_Z', '_ZN', '_Z99x', '_ZN3ab', '_ZNK', '_ZZ', '_ZZ3', '', '_ZN1aE1', '_Z1fIiET', '_ZN1aIS_E', '_Z1fILi', '_ZN1aIiEE1', '_Z1fIJE', '_Z1fIiEvS9_']) assert.equal(typeof functionName(kaputt), 'string');
 });

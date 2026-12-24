@@ -113,6 +113,7 @@ export const BEOBACHTEN = {
   'aus (RCC_IOPENR)': 'off (RCC_IOPENR)',
   'I/O-Typ': 'I/O type',
   'Zusatz': 'Additional',
+  'I2C braucht Open-Drain. Eingestellt ist Push-Pull.': 'I2C needs open-drain. It is set to push-pull.',
   'Peripherie ist im Simulator nicht modelliert: Der Pin verhält sich wie ein Eingang.': 'The peripheral is not modeled in the simulator: the pin behaves like an input.',
   'Im Aufbau: {0}': 'In the circuit: {0}',
   'Alle Alternativfunktionen': 'All alternate functions',

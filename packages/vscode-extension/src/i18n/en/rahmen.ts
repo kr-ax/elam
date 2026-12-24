@@ -56,6 +56,11 @@ export const RAHMEN = {
   'Oft ist ihr Name falsch geschrieben. Er muss {0} heißen.': 'Often, its name is misspelled. It must be {0}.',
   'läuft ohne Pause. Das Hauptprogramm kommt nicht mehr dran.': 'runs without a break. The main program never gets a turn.',
   'Oft wird das Interrupt-Flag nicht gelöscht.': 'Often, the interrupt flag is not cleared.',
+  'wartet endlos, weil die Interrupts gesperrt sind.': 'waits forever because interrupts are disabled.',
+  'Oft fehlt {0} nach {1}.': 'Often, {0} is missing after {1}.',
+  // Tiefschlaf (seit 0.31.0)
+  'Schläft': 'Sleeping',
+  'Betriebsart {0}': '{0} mode',
   'Stelle im Prozessor zeigen': 'Show in processor view',
   // Programm-Menü
   'Programm': 'Program',

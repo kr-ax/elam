@@ -170,7 +170,8 @@ function elfRun(params: Record<string, number> = {}) {
   sim.setSpeed(Infinity);
   sim.start();
   let now = Date.now();
-  const runTo = (s: number) => { while (sim.snapshot().cycles < s * HZ) { now += 16; sim.tick(now, 5); assert.equal(sim.getState(), 'running'); } };
+  // genau: in Echtzeit-Schritten, damit ein Tastendruck unabhängig von der Rechnerlast gleich lang dauert (Prellen beim Loslassen löst START erneut aus)
+  const runTo = (s: number, genau = false) => { sim.setSpeed(genau ? 1 : Infinity); while (sim.snapshot().cycles < s * HZ) { now += 16; sim.tick(now, genau ? 5000 : 5); assert.equal(sim.getState(), 'running'); } };
   const digit = () => { const o = sim.snapshot().outputs as Record<string, boolean>; const m = BOTTLES.seg.reduce((a, p, i) => a | (o[p] ? 1 << i : 0), 0); return [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f].indexOf(m); };
   const text = () => (sim.snapshot().console as unknown as { items: number[][] }).items.map((x) => String.fromCharCode(x[2])).join('');
   const events = (port: string, pin: number) => ((sim as unknown as { gpio: { eventsSince(n: number): Array<{ port: string; pin: number; level: boolean; cycle: number }> } }).gpio.eventsSince(0)).filter((e) => e.port === port && e.pin === pin);
@@ -189,7 +190,7 @@ test('Echte ELF: START (mit Prellen) → Band läuft, 5 Flaschen (DIP 5), Motor 
   r.runTo(0.3);
   assert.equal(r.sim.snapshot().outputs.PA9, false);
   assert.equal(r.digit(), 0);
-  r.sim.sceneParam('start', 1); r.runTo(0.45); r.sim.sceneParam('start', 0);
+  r.sim.sceneParam('start', 1); r.runTo(0.45, true); r.sim.sceneParam('start', 0);
   r.runTo(5);
   const mot = r.events('A', 9);
   assert.deepEqual(mot.map((e) => e.level), [true, false], 'Motor einmal an, einmal aus (trotz Prellen)');
@@ -208,13 +209,13 @@ test('Echte ELF: START (mit Prellen) → Band läuft, 5 Flaschen (DIP 5), Motor 
 
 test('Echte ELF: zweiter START → Warnleuchte aus, Zähler 0, neue Sollmenge (9) bei 360 1/min, periodeUs 8333', () => {
   const r = elfRun({ dip: 3 });
-  r.sim.sceneParam('start', 1); r.runTo(0.15); r.sim.sceneParam('start', 0);
-  r.runTo(2.5);
+  r.sim.sceneParam('start', 1); r.runTo(0.15, true); r.sim.sceneParam('start', 0);
+  r.runTo(2.5, true);
   assert.equal(r.digit(), 3);
   assert.equal(r.sim.snapshot().outputs.PA9, false);
   r.sim.sceneCmd('swapBox');
   r.sim.sceneParam('dip', 9); r.sim.sceneParam('rpm', 360);
-  r.sim.sceneParam('start', 1); r.runTo(2.65); r.sim.sceneParam('start', 0);
+  r.sim.sceneParam('start', 1); r.runTo(2.65, true); r.sim.sceneParam('start', 0);
   r.runTo(2.8);
   assert.equal(r.sim.snapshot().outputs.PA15, false, 'Warnleuchte aus');
   assert.equal(r.sim.snapshot().outputs.PA9, true);

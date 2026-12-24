@@ -4,8 +4,8 @@
  *
  * - ICSR: PendSV, SysTick und NMI anmelden und abmelden, VECTACTIVE, VECTPENDING, ISRPENDING.
  * - AIRCR: SYSRESETREQ mit Schlüssel 0x05FA meldet einen Neustart (`onSystemReset`), z. B. aus `NVIC_SystemReset()`.
- * - SCR: SLEEPONEXIT wirkt (`cpu.sleepOnExit`). SLEEPDEEP und SEVONPEND werden nur gespeichert: Stop, Standby und Shutdown
- *   brauchen den Baustein PWR, den ELAM nicht nachbildet. WFI schläft immer im Sleep-Modus.
+ * - SCR: SLEEPONEXIT und SLEEPDEEP wirken (`cpu.sleepOnExit`, `cpu.sleepDeep`; seit 0.31.0 führt SLEEPDEEP in Stop, Standby oder
+ *   Shutdown, siehe stm32c031-pwr.ts). SEVONPEND wird nur gespeichert.
  */
 import { Bus, type AccessSize, type Device } from './bus.ts';
 import { EXC_NMI, EXC_PENDSV, EXC_SYSTICK, type CortexM0Plus } from './cpu.ts';
@@ -56,9 +56,9 @@ export function attachStm32c031ScbVtor(bus: Bus, cpu: CortexM0Plus, onSystemRese
       read: (offset, size) => lane(offset < 4 ? 0xfa05_0000 : offset < 8 ? scr : CCR, offset, size),
       write(offset, size, value) {
         if (offset === 0) { if (size === 4 && value >>> 16 === 0x05fa && value & 4) onSystemReset(); }
-        else if (offset === 4) { scr = value & 0x16; cpu.sleepOnExit = (scr & 2) !== 0; }
+        else if (offset === 4) { scr = value & 0x16; cpu.sleepOnExit = (scr & 2) !== 0; cpu.sleepDeep = (scr & 4) !== 0; }
       },
     });
   }
-  return { reset() { scr = 0; cpu.vtor = 0; cpu.sleepOnExit = false; } };
+  return { reset() { scr = 0; cpu.vtor = 0; cpu.sleepOnExit = cpu.sleepDeep = false; } };
 }

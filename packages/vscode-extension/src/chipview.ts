@@ -258,7 +258,8 @@ export const CHIP_JS = String.raw`
     addRow(dl, TR('I/O-Typ'), chipIo(d.io));
     if (d.additional.length) addRow(dl, TR('Zusatz'), d.additional.join(', '));
     box.appendChild(dl);
-    if (st && st.mode === 'af' && cls !== 'swd')
+    if (st && pinI2cBad(st)) box.appendChild(hEl('div', 'note sim', TR('I2C braucht Open-Drain. Eingestellt ist Push-Pull.')));
+    if (st && st.mode === 'af' && cls !== 'swd' && !/^(TIM\d+_CH|USART[12]_[TR]X|SPI1_|I2C1_S(CL|DA))/.test(st.afName || ''))
       box.appendChild(hEl('div', 'note sim', TR('Peripherie ist im Simulator nicht modelliert: Der Pin verhält sich wie ein Eingang.')));
     if (d.note) box.appendChild(hEl('div', 'note', LANG === 'en' ? d.noteEn : d.note));
     const u = chipUi.used[p.name];

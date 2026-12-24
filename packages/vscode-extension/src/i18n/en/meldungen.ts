@@ -6,6 +6,8 @@ export const MELDUNGEN = {
   'Läuft.': 'Running.',
   'Läuft. Neustart durch das Programm bei {0} s.': 'Running. Restarted by the program at {0} s.',
   'Läuft. Neustart durch den Watchdog bei {0} s.': 'Running. Restarted by the watchdog at {0} s.',
+  'Läuft. Aus Standby aufgewacht bei {0} s.': 'Running. Woke up from Standby at {0} s.',
+  'Läuft. Aus Shutdown aufgewacht bei {0} s.': 'Running. Woke up from Shutdown at {0} s.',
   'Pausiert.': 'Paused.',
   'Haltepunkt bei {0}.': 'Breakpoint at {0}.',
   'Angehalten (BKPT).': 'Halted (BKPT).',

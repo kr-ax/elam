@@ -48,6 +48,9 @@ export interface WebPage {
   start: string;
 }
 
+/** Zeichen für MQTT (seit 0.31.0): Broker mit drei Clients; ⇄ steht nur noch für „Seiten tauschen“ */
+const MQTT_ICON = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 8V3.6M8 8l4.2 3M8 8l-4.2 3" fill="none" stroke="currentColor" stroke-width="1.3"/><g fill="currentColor"><circle cx="8" cy="8" r="2.3"/><circle cx="8" cy="2.6" r="1.6"/><circle cx="13" cy="11.7" r="1.6"/><circle cx="3" cy="11.7" r="1.6"/></g></svg>';
+
 export function getWebviewHtml(nonce: string, cspSource: string, version = '', lang: Lang = 'de', web?: WebPage): string {
   const ver = String(version).replace(/[^0-9A-Za-z.+-]/g, '');
   // '<' maskieren, damit die JSON-Daten das <script>-Element nie vorzeitig beenden können
@@ -214,6 +217,8 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
     background: transparent; border: 1px solid var(--vscode-panel-border, #555); }
   .pintag { cursor: pointer; }
   .pintag:hover rect { stroke-width: 2.5; }
+  .ic > svg { vertical-align: -2px; }
+  .pintag.bad > rect { stroke: #f5a524; }
   #main.on-start > #sim-det { display: none; }
   #file { opacity: .65; font-size: .88em; margin-top: 8px; word-break: break-all; }
   /* seit 0.20.0: Zustand, Zeit, Zyklen, PC, Geschwindigkeit und Datei eingeklappt unter „Details“ */
@@ -491,7 +496,7 @@ ${web ? web.start : ''}<!-- Kopfleiste seit 0.18.0: eine Zeile – Lernsituation
       <button class="mi" role="menuitemradio" aria-checked="false" data-split="timing"><span class="ck"></span><span class="ic" aria-hidden="true">∿</span>Signale</button>
       <button class="mi" role="menuitemradio" aria-checked="false" data-split="pins"><span class="ck"></span><span class="ic" aria-hidden="true">⌗</span>Pins</button>
       <button class="mi" role="menuitemradio" aria-checked="false" data-split="timer"><span class="ck"></span><span class="ic" aria-hidden="true">◷</span>Timer</button>
-      <button class="mi" role="menuitemradio" aria-checked="false" data-split="mqtt" id="split-mqtt" hidden><span class="ck"></span><span class="ic" aria-hidden="true">⇄</span>MQTT</button>
+      <button class="mi" role="menuitemradio" aria-checked="false" data-split="mqtt" id="split-mqtt" hidden><span class="ck"></span><span class="ic" aria-hidden="true">${MQTT_ICON}</span>MQTT</button>
       <button class="mi" role="menuitemradio" aria-checked="false" data-split="cpu"><span class="ck"></span><span class="ic" aria-hidden="true">▦</span>Prozessor</button>
     </div>
   </div>
@@ -536,7 +541,7 @@ ${web ? web.start : ''}<!-- Kopfleiste seit 0.18.0: eine Zeile – Lernsituation
   <button class="nav" id="nav-timing" data-area="timing" title="Signale: Pegel der Pins über der Zeit (Timing-Diagramm)"><span class="ic">∿</span><span class="lbl">Signale</span></button>
   <button class="nav" id="nav-pins" data-area="pins" title="Pins: wie jeder Anschluss des Controllers eingestellt ist"><span class="ic">⌗</span><span class="lbl">Pins</span></button>
   <button class="nav" id="nav-timer" data-area="timer" title="Timer: Zähler, Takt, PWM und Interrupts"><span class="ic">◷</span><span class="lbl">Timer</span></button>
-  <button class="nav" id="nav-mqtt" data-area="mqtt" title="MQTT: Ablauf, Pakete, Broker, AT-Befehle" hidden><span class="ic">⇄</span><span class="lbl">MQTT</span></button>
+  <button class="nav" id="nav-mqtt" data-area="mqtt" title="MQTT: Ablauf, Pakete, Broker, AT-Befehle" hidden><span class="ic">${MQTT_ICON}</span><span class="lbl">MQTT</span></button>
   <div class="grp">Für Fortgeschrittene</div>
   <button class="nav adv" id="nav-cpu" data-area="cpu" title="Prozessor: Assembler, Codespeicher, Stack, Pipeline – Schritt für Schritt"><span class="ic">▦</span><span class="lbl">Prozessor</span></button>
   <button class="fold lang" id="nav-lang"><span class="ic"><svg viewBox="0 0 16 16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="6.4"/><ellipse cx="8" cy="8" rx="2.9" ry="6.4"/><path d="M1.6 8h12.8M2.5 4.8h11M2.5 11.2h11"/></g></svg></span><span class="lbl" id="nav-lang-name"></span></button>
@@ -1379,10 +1384,30 @@ ${CONSOLE_JS}
     if (!mq && $('nav-mqtt').classList.contains('active')) showArea('sketch');
     setTimeout(() => { markPinTags(); }, 0);
   }
+  // Hinweis auf falsch eingestellte I2C-Pins (seit 0.31.0): Dreieck am Panel in der Lernsituation, der Satz dazu steht unter „Pins“
+  const pinI2cBad = (p) => p.mode === 'af' && p.outputType === 'push-pull' && /^I2C1_S(CL|DA)/.test(p.afName || '');
+  let pinWarnKey = '';
+  function pinWarn(s) {
+    const bad = s && s.pins ? s.pins.filter(pinI2cBad).map((p) => p.name) : [], key = bad.join();
+    if (key === pinWarnKey) return;
+    pinWarnKey = key;
+    $('stage').querySelectorAll('.pintag').forEach((g) => {
+      const on = bad.indexOf(g.querySelector('text').textContent.trim()) >= 0, old = g.querySelector('.pinwarn');
+      g.classList.toggle('bad', on);
+      if (old) old.remove();
+      if (!on) return;
+      const r = g.querySelector('rect'), x = +r.getAttribute('x') + +r.getAttribute('width') - 12, y = +r.getAttribute('y') + 4;
+      const w = el('g', { class: 'pinwarn' }, g);
+      el('path', { d: 'M' + x + ' ' + (y - 9) + ' l10 17 h-20 Z', fill: '#f5a524', stroke: '#10151f', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, w);
+      el('path', { d: 'M' + x + ' ' + (y - 3) + ' v5 M' + x + ' ' + (y + 4.5) + ' v.6', stroke: '#10151f', 'stroke-width': 2, 'stroke-linecap': 'round' }, w);
+      g.querySelector('title').textContent = TR('I2C braucht Open-Drain. Eingestellt ist Push-Pull.');
+    });
+  }
   // Pinschilder der Lernsituation (z. B. „PA11 · A4“): Klick öffnet „Pins“ mit diesem Pin
   function markPinTags() {
     T.tags = {}; T.dirty = true;
     if ($('stage-box').classList.contains('aufbau')) return;
+    pinWarnKey = '';
     const NS = 'http://www.w3.org/2000/svg';
     $('stage').querySelectorAll('text').forEach((t) => {
       const name = (t.textContent || '').trim();
@@ -1402,6 +1427,7 @@ ${CONSOLE_JS}
       if (sub && sub.parentNode === g) T.tags[name] = sub.textContent;   // Name für die Zeile in „Signale“
       g.addEventListener('click', (e) => { e.stopPropagation(); showArea('pins'); if (typeof chipSelect === 'function') chipSelect(name); });
     });
+    pinWarn(lastStateSnap);
   }
   // Eigener Aufbau (seit 0.17.0): Aufbau-Dateien aus dem Projektordner als eigene Gruppe im Menü
   let aeGroup = null;
@@ -2617,6 +2643,7 @@ ${SCROLL_KEEP_JS}  function psOpen(m) {
     timingUpdate(s);
     updaters.forEach((u) => u.update(lastOutputs, s));
     chipUpdate(s);
+    pinWarn(s);
     consoleUpdate(s);
     mqttUpdate(s);
     { const f = m.file || ''; const el = $('file'), sol = m.solution && DATA.scenarios.find((x) => x.id === m.solution); el.textContent = sol ? scTitle(sol) : f || TR('Keine Firmware geladen.');
@@ -2624,7 +2651,7 @@ ${SCROLL_KEEP_JS}  function psOpen(m) {
       if (src) { const b = document.createElement('span'); b.className = 'fwsrc ' + src[0]; b.textContent = src[1]; el.prepend(b); } }
     if (Array.isArray(m.solutions)) { solutions = m.solutions; solSync(); }
     if (typeof m.solutionSeq === 'number' && m.solutionSeq !== solSeq) { solSeq = m.solutionSeq; solOn = !!m.solution && m.solution === curScenario; solSync(); }
-    const crash = s.crash || null, word = crash ? (crash.kind === 'hang' ? TR('Hängt') : TR('Abgestürzt')) : stateWord(s.state);
+    const crash = s.crash || null, word = crash ? (crash.kind === 'hang' ? TR('Hängt') : TR('Abgestürzt')) : s.lowPower && s.state === 'running' ? TR('Schläft') : stateWord(s.state);
     $('s-time').textContent = s.simSeconds.toFixed(3).replace('.', DEC) + ' s';
     $('s-cycles').textContent = s.cycles.toLocaleString(LOC);
     $('s-pc').textContent = '0x' + (s.pc >>> 0).toString(16).padStart(8, '0');
@@ -2633,8 +2660,8 @@ ${SCROLL_KEEP_JS}  function psOpen(m) {
     { // Zustand als Plakette: Zeichen + Wort + Zeit, nie nur Farbe (seit 0.18.0)
       const pill = $('st-pill');
       pill.className = 'pill s-' + (crash ? 'crash' : s.state);
-      pill.title = crash ? TR('Was ist passiert?') : s.message || '';
-      pill.querySelector('.pd').textContent = crash ? '⚠' : { running: '●', paused: '❚❚', halted: '❚❚', ready: '○', empty: '○', error: '⚠' }[s.state] || '○';
+      pill.title = crash ? TR('Was ist passiert?') : s.lowPower ? TR('Betriebsart {0}', s.lowPower.charAt(0).toUpperCase() + s.lowPower.slice(1)) : s.message || '';
+      pill.querySelector('.pd').textContent = crash ? '⚠' : s.lowPower && s.state === 'running' ? '☾' : { running: '●', paused: '❚❚', halted: '❚❚', ready: '○', empty: '○', error: '⚠' }[s.state] || '○';
       $('st-word').textContent = word;
       // Nach einem Absturz bleibt seine Zeit stehen (seit 0.28.0)
       $('st-time').textContent = s.state === 'empty' ? '' : '· ' + (crash ? crash.seconds : s.simSeconds).toFixed(2).replace('.', DEC) + ' s';

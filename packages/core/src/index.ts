@@ -56,3 +56,9 @@ export { TIMER_PIN_ROUTES, connectTimerOutputs, connectTimerInputs } from './stm
 export type { TimerPinRoute } from './stm32c031-tim-pins.ts';
 export { attachStm32c031Adc, adcCode, adcChannelOfPin, STM32C031_ADC, ADC_REG, ADC_ISR, ADC_CR, ADC_CFGR1, ADC_CHANNEL_PINS, ADC_INTERNAL_CHANNELS, ADC_SAMPLING_CYCLES, ADC_SAR_CYCLES, ADC_VREFINT_CAL, ADC_TS_CAL1, ADC_CAL_FACTOR } from './stm32c031-adc.ts';
 export type { AdcCharacteristic, AdcConversion, AdcView, AdcOptions, Stm32C031AdcModel } from './stm32c031-adc.ts';
+export { attachStm32c031Pwr, STM32C031_PWR, WAKEUP_PINS } from './stm32c031-pwr.ts';
+export type { Stm32C031PwrModel, LowPowerMode } from './stm32c031-pwr.ts';
+export { attachStm32c031Rtc, STM32C031_RTC } from './stm32c031-rtc.ts';
+export type { Stm32C031RtcModel } from './stm32c031-rtc.ts';
+export { attachStm32c031Wwdg, STM32C031_WWDG } from './stm32c031-wwdg.ts';
+export type { Stm32C031WwdgModel } from './stm32c031-wwdg.ts';

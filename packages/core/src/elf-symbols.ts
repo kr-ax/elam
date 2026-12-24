@@ -36,7 +36,7 @@ const TYPES: Record<string, string> = {
 };
 const OPERATORS: Record<string, string> = {
   aS: '=', pl: '+', pL: '+=', mi: '-', mI: '-=', ml: '*', dv: '/', ix: '[]', eq: '==', ne: '!=', lt: '<', gt: '>', le: '<=', ge: '>=',
-  ls: '<<', rs: '>>', nt: '!', cl: '()', pt: '->', nw: ' new', na: ' new[]', dl: ' delete', da: ' delete[]',
+  ls: '<<', rs: '>>', nt: '!', cl: '()', pt: '->', pp: '++', mm: '--', de: '*', ad: '&', an: '&', or: '|', eo: '^', rm: '%', dV: '/=', mL: '*=', aa: '&&', oo: '||', nw: ' new', na: ' new[]', dl: ' delete', da: ' delete[]',
 };
 
 /** Liest ab `i` einen Namen „<Länge><Zeichen>“; null, wenn dort keiner steht */
@@ -83,13 +83,139 @@ const bareName = (raw: string): string => raw.replace(/\.(isra|part|constprop|co
 
 /** Name ohne Parameter, z. B. `_ZN4Uart5writeEPKhj` → `Uart::write` (seit 0.28.0) */
 export function functionName(raw: string): string {
-  return splitMangled(bareName(raw))?.name ?? bareName(raw);
+  const bare = bareName(raw), m = splitMangled(bare);
+  return (m && !m.params.startsWith('I') ? m.name : demangleTemplate(bare)?.short) ?? bare;
 }
 
-/** Einfache Entmangelung von C++-Namen (seit 0.28.0 auch Klassen, ohne Templates) */
+/**
+ * Entmangelt C++-Namen mit Templates und Abkürzungen (S_, T_ …) nach der Itanium-ABI (seit 0.31.0), z. B.
+ * `_Z8begrenzeIiET_S0_S0_S0_` → `begrenze<int>(int, int, int)`. Der Rückgabetyp fällt weg. null = nicht verstanden.
+ */
+export function demangleTemplate(raw: string): { name: string; short: string; params: string[] } | null {
+  let i = 2;
+  const subs: string[] = [];
+  let targs: string[] = [];
+  const fail = (): never => { throw new Error('unbekannt'); };
+  const STD: Record<string, string> = { a: 'std::allocator', b: 'std::basic_string', s: 'std::string', i: 'std::istream', o: 'std::ostream', d: 'std::iostream' };
+  const MORE: Record<string, string> = { ...TYPES, w: 'wchar_t', n: '__int128', o: 'unsigned __int128', e: 'long double', z: '...' };
+  const add = (s: string): string => { subs.push(s); return s; };
+  const number36 = (): number => { const m = /^([0-9A-Z]*)_/.exec(raw.slice(i, i + 6)); if (!m) return fail(); i += m[0].length; return m[1] === '' ? 0 : parseInt(m[1]!, 36) + 1; };
+  const substitution = (): string => {          // hinter „S“
+    const c = raw[i]!;
+    if (c === 't') { i++; return 'std'; }
+    if (STD[c]) { i++; return STD[c]!; }
+    return subs[number36()] ?? fail();
+  };
+  const template = (): string => { i++; return targs[number36()] ?? fail(); };                                     // „T_“
+  const source = (): string => { const n = readSourceName(raw, i); if (!n) return fail(); i = n.next; return n.name.startsWith('_GLOBAL__N') || n.name === 'arduino' ? '' : n.name; };
+  const args = (): string[] => {                // „I … E“
+    i++;
+    const out: string[] = [];
+    while (raw[i] !== 'E') {
+      if (i >= raw.length) fail();
+      if (raw[i] === 'J') out.push(args().join(', '));   // Parameterliste variabler Länge zählt als ein Argument
+      else if (raw[i] === 'L') {
+        i++;
+        if (raw.startsWith('_Z', i)) fail();
+        const t = type(), m = /^(n?)([0-9a-f]*)E/.exec(raw.slice(i, i + 40)) ?? fail();
+        i += m[0].length;
+        out.push(t === 'bool' ? (m[2] === '1' ? 'true' : 'false') : INTEGERS.has(t) ? (m[1] ? '-' : '') + m[2] : `(${t})${m[1] ? '-' : ''}${m[2]}`);
+      } else out.push(type());
+    }
+    i++;
+    return out;
+  };
+  const comma = (a: string[]): string => a.filter((x) => x !== '').join(', ');
+  const list = (a: string[]): string => `<${comma(a)}>`;
+  let last = { short: '', isTemplate: false, isCtor: false };
+  const nested = (): string => {                // „N … E“
+    i++;
+    while (raw[i] === 'K' || raw[i] === 'V' || raw[i] === 'r' || raw[i] === 'R' || raw[i] === 'O') i++;
+    let full = '', short = '', cls = '', tpl = false, ctor = false;
+    const join = (s: string): void => { full += full && s ? '::' + s : s; short += short && s ? '::' + s : s; cls = s; tpl = false; };
+    while (raw[i] !== 'E') {
+      const two = raw.slice(i, i + 2);
+      if (raw[i] === 'I') { const own = args(); full += list(own); targs = own; tpl = true; }
+      else if (raw[i] === 'S') { i++; const s = substitution(); full = s; short = s.replace(/<.*>/, ''); cls = short.split('::').pop()!; tpl = false; if (raw[i] === 'I' || raw[i] !== 'E') continue; }
+      else if (raw[i] === 'T') { full = short = template(); cls = full; }
+      else if (/^C[1-5]$/.test(two)) { i += 2; const c = cls; join(c); ctor = true; }
+      else if (/^D[0-5]$/.test(two)) { i += 2; const c = cls; join('~' + c); cls = c; ctor = true; }
+      else if (raw[i] === 'L') { i++; continue; }
+      else if (/\d/.test(raw[i]!)) join(source());
+      else if (OPERATORS[two]) { i += 2; join('operator' + OPERATORS[two]); }
+      else if (two === 'cv') { i += 2; join('operator ' + type()); ctor = true; }
+      else fail();
+      if (raw[i] !== 'E') add(full);
+    }
+    i++;
+    last = { short, isTemplate: tpl, isCtor: ctor };
+    return full;
+  };
+  const name = (): string => {
+    if (raw[i] === 'N') return nested();
+    let s: string;
+    if (raw[i] === 'S') { i++; s = substitution(); if (s === 'std') { s = 'std::' + source(); if (raw[i] === 'I') add(s); } }
+    else {
+      if (raw[i] === 'L') i++;
+      const op = OPERATORS[raw.slice(i, i + 2)];
+      if (/\d/.test(raw[i]!)) s = source(); else if (op) { i += 2; s = 'operator' + op; } else return fail();
+      if (raw[i] === 'I') add(s);
+    }
+    last = { short: s.replace(/<.*>/, ''), isTemplate: false, isCtor: false };
+    if (raw[i] === 'I') { const a = args(); targs = a; last = { ...last, isTemplate: true }; return s + (s.endsWith('<') ? ' ' : '') + list(a); }
+    return s;
+  };
+  function type(): string {
+    const c = raw[i] ?? fail();
+    if (MORE[c]) { i++; return MORE[c]!; }
+    if (raw.startsWith('Dn', i)) { i += 2; return 'nullptr_t'; }
+    if (raw.startsWith('Dp', i)) { i += 2; return type(); }
+    // Funktions- und Feldtypen stehen als „void ()(int)“ da: Stern und & gehören in die leere Klammer. & und && fallen zu & zusammen.
+    const wrap = (s: string, sign: string): string => {
+      const m = /[)\]]$/.test(s) ? /\(([*&]*(?: const)?&*)\)/.exec(s.replace(/<.*>/g, (x) => '#'.repeat(x.length))) : null, old = m ? m[1]! : /&*$/.exec(s)![0];
+      if (sign[0] === '&' && old.endsWith('&')) return sign === '&' && old.endsWith('&&') ? s.replace('&&', '&') : s;
+      return m ? s.replace(m[0], `(${m[1]}${sign})`) : s + sign;
+    };
+    if (c === 'P') { i++; return add(wrap(type(), '*')); }
+    if (c === 'R') { i++; return add(wrap(type(), '&')); }
+    if (c === 'O') { i++; return add(wrap(type(), '&&')); }
+    if (c === 'K' || c === 'V') { i++; const t = type(), q = c === 'K' ? 'const' : 'volatile'; return add(/\(\*\)/.test(t) ? t.replace('(*)', `(* ${q})`) : /[*&]$/.test(t) ? `${t} ${q}` : `${q} ${t}`); }
+    if (c === 'F') {
+      i++; const ret = type(), p: string[] = [];
+      while (raw[i] !== 'E') p.push(type());
+      i++;
+      return add(`${ret} ()(${comma(p) === 'void' ? '' : comma(p)})`);
+    }
+    if (c === 'Z') { const m = /^Z.*?EUl.*?E\d*_/.exec(raw.slice(i)) ?? fail(); i += m[0].length; return add('lambda'); }
+    if (c === 'A') { i++; const m = /^(\d+)_/.exec(raw.slice(i, i + 12)) ?? fail(); i += m[0].length; return add(`${type()} () [${m[1]}]`); }
+    if (c === 'T') { const s = add(template()); return raw[i] === 'I' ? add(s + list(args())) : s; }
+    if (c === 'S' && raw[i + 1] !== 't') { i++; const s = substitution(); return raw[i] === 'I' ? add(s + list(args())) : s; }
+    if (c === 'N' || c === 'S' || /\d/.test(c)) { const keep = targs, was = last, s = name(); targs = keep; last = was; return add(s); }
+    return fail();
+  }
+  try {
+    if (!raw.startsWith('_Z')) return null;
+    const full = name(), { short, isTemplate, isCtor } = last;
+    if (raw[i] === undefined) return { name: full, short, params: [] };
+    const plain = (x: string): string => x.replace(/ \(\)\(/g, ' (').replace(/ \(\) \[/g, ' [');   // Funktionstyp ohne Zeiger: „void (int)“
+    const params: string[] = [];
+    try {
+      if (isTemplate && !isCtor) type();        // Rückgabetyp: steht nur bei Templates dabei
+      while (i < raw.length) params.push(type());
+    } catch { return { name: plain(full), short, params: ['…'] }; }
+    return { name: plain(full), short, params: params.map(plain).filter((p) => p !== '') };
+  } catch { return null; }
+}
+/** Zahlentypen, deren Werte ohne Umwandlung geschrieben werden */
+const INTEGERS = new Set(['int', 'unsigned', 'char', 'unsigned char', 'short', 'unsigned short', 'long', 'unsigned long', 'signed char', 'long long', 'unsigned long long']);
+
+/** Einfache Entmangelung von C++-Namen (seit 0.28.0 auch Klassen, seit 0.31.0 Templates) */
 export function demangle(raw: string): string {
   const m = splitMangled(raw);
-  if (!m) return raw;
+  if (!m || m.params.startsWith('I')) {
+    const t = demangleTemplate(bareName(raw));
+    return !t ? raw : t.params.length ? `${t.name}(${t.params.join(', ') === 'void' ? '' : t.params.join(', ')})` : t.name;
+  }
   const { name, params } = m;
   if (params === '') return name;   // Variable (static oder in einer Klasse): Funktionen haben immer eine Kodierung, mindestens „v“
   const out: string[] = [];

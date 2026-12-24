@@ -26,10 +26,11 @@ SOLL = {   # Zeichen: (Anfang, Satz, Ursache)
     '7': ('messreihe() ', sprung('7'), ('Oft hat ein zu großer Array-Index den Stack überschrieben.', 'Often, an array index that is too large has overwritten the stack.')),
     '8': ('loop() ', sprung('8'), RUECKRUF), '9': ('kopieren() → memcpy() ', speicher('9'), ZEIGER), 'a': ('anhaengen() → … → String::concat() ', speicher('a'), ZEIGER),
     'b': ('ohneZiel() ', ('führt einen ungültigen Befehl aus.', 'executes an invalid instruction.'), ZEIGER),
-    'c': ('uhrzeit() ', ('benutzt RTC. Diesen Teil des Controllers bildet ELAM nicht nach.', 'uses RTC. ELAM does not simulate this part of the controller.'), ('Auf der Platine läuft das Programm weiter.', 'On the board, the program keeps running.')),
+    'c': ('uebertragung() ', ('benutzt DMA1. Diesen Teil des Controllers bildet ELAM nicht nach.', 'uses DMA1. ELAM does not simulate this part of the controller.'), ('Auf der Platine läuft das Programm weiter.', 'On the board, the program keeps running.')),
     'H1': ('pwmEinrichten() → analogWriteResolution() ', ('hält das Programm an.', 'stops the program.'), ('Oft ist ein übergebener Wert oder Pin falsch.', 'Often, a value or pin passed to it is wrong.')),
     'H2': ('', ('Der Interrupt ADC1 ist eingeschaltet, hat aber keine Funktion.', 'The interrupt ADC1 is enabled but has no function.'), ('Oft ist ihr Name falsch geschrieben. Er muss ADC1_IRQHandler heißen.', 'Often, its name is misspelled. It must be ADC1_IRQHandler.')),
     'H3': ('TIM3_IRQHandler() ', ('läuft ohne Pause. Das Hauptprogramm kommt nicht mehr dran.', 'runs without a break. The main program never gets a turn.'), ('Oft wird das Interrupt-Flag nicht gelöscht.', 'Often, the interrupt flag is not cleared.')),
+    'H4': ('pause() → delay() ', ('wartet endlos, weil die Interrupts gesperrt sind.', 'waits forever because interrupts are disabled.'), ('Oft fehlt interrupts() nach noInterrupts().', 'Often, interrupts() is missing after noInterrupts().')),
     'd': ('imRam() ', sprung('d'), RUECKRUF),
     'F': ('__libc_init_array() ', speicher('F'), ('Oft ist das Programm für ein anderes Board gebaut.', 'Often, the program was built for another board.')), 'e': ('eintragen() ', speicher('e'), INDEX),
 }
@@ -54,6 +55,7 @@ with sync_playwright() as p:
         # alle Fehler, deutsch und englisch
         for i, lang in enumerate(('de', 'en')):
             pg.evaluate('l => window.postMessage({type:"lang", lang:l}, "*")', lang); pg.wait_for_timeout(120)
+            zustand(D['ready']); zustand(D['schlaf']); check(not offen() and pille()[3].startswith('☾ ' + ('Schläft', 'Sleeping')[i]) and pg.get_attribute('#st-pill', 'title') == ('Betriebsart Standby', 'Standby mode')[i], f'{tag} {lang} Tiefschlaf: {pille()}')
             for z, (anfang, satz, ursache) in SOLL.items():
                 zustand(D['ready']); zustand(D['faelle'][z]['snapshot'])
                 check(offen() and text() == anfang + satz[i] and pg.inner_text('#crash-cause') == ursache[i], f'{tag} {lang} {z}: {text()} / {pg.inner_text("#crash-cause")}')

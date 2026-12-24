@@ -117,7 +117,7 @@ export class PipelineModel {
     this.regfile = this.snapshotRegs();
     this.changed.clear();
     this.events = [why];
-    if (this.stopped && !this.cpu.halted) this.stopped = null;
+    if (this.stopped && !this.cpu.halted && !this.cpu.locked) this.stopped = null;
   }
 
   setMode(mode: HazardMode): void { this.mode = mode; }
@@ -188,7 +188,7 @@ export class PipelineModel {
     this.events = [];
     this.redirect = null;
     if (this.stopped) { this.events.push(this.stopped); return; }
-    if (cpu.halted) {
+    if (cpu.halted || cpu.locked) {
       this.stopped = cpu.halted === 'bkpt' ? 'CPU angehalten (BKPT).' : 'CPU-Lockup (HardFault im Handler).';
       this.events.push(this.stopped);
       return;
@@ -356,7 +356,7 @@ export class PipelineModel {
       const mask = (v: number): number => (m.size === 4 ? v >>> 0 : v & ((1 << (m.size * 8)) - 1));
       s.memValue = mask(m.load ? s.after.r[m.rt] : regs0[m.rt]);
     }
-    if (cpu.halted) {
+    if (cpu.halted || cpu.locked) {
       this.stopped = cpu.halted === 'bkpt' ? 'BKPT erreicht: CPU angehalten.' : 'CPU-Lockup (HardFault im Handler).';
       this.events.push(this.stopped);
       return;

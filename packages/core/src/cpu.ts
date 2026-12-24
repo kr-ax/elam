@@ -122,6 +122,29 @@ export class CortexM0Plus {
   /** Seit 0.28.0: vor jedem HardFault und Lockup, die Register haben noch den Stand des Fehlers. */
   onFault: ((fault: CpuFault) => void) | null = null;
 
+  /**
+   * Seit 0.31.0: Nach einem Lockup (Fehler im HardFault-Handler, voller Stack) steht nur die CPU. Zeit und Peripherie laufen weiter
+   * wie auf der Platine, `run()` hält nicht an. Aus: `halted = 'lockup'` wie bisher.
+   */
+  lockupRuns = false;
+  locked = false;
+
+  /** SCR.SLEEPDEEP (seit 0.31.0): WFI und WFE melden `onDeepSleep`, bevor die CPU schläft */
+  sleepDeep = false;
+  onDeepSleep: (() => void) | null = null;
+  onDeepWake: (() => void) | null = null;
+  /** Der Takt der CPU und der Peripherie steht (Stop, Standby); SysTick zählt dann nicht. Setzt der Aufrufer in `onDeepSleep`. */
+  deepSleep = false;
+  /** Ereignis-Merker für WFE (gesetzt von SEV, Ausnahmen und Ereignissen des EXTI) */
+  private eventReg = false;
+  private waitEvent = false;
+
+  /**
+   * Seit 0.31.0: Eine Warteschleife ändert nichts mehr, und der Interrupt, auf den sie wartet, ist mit PRIMASK gesperrt.
+   * Daraus kommt das Programm nicht mehr heraus, z. B. `delay()` nach `noInterrupts()`.
+   */
+  stuckMasked = false;
+
   /** SCR.SLEEPONEXIT (seit 0.30.0): nach dem letzten Interrupt wieder schlafen */
   sleepOnExit = false;
   private stallUntil = 0;
@@ -149,6 +172,7 @@ export class CortexM0Plus {
     this.pending.clear();
     this.sleeping = false;
     this.halted = null;
+    this.locked = this.deepSleep = this.eventReg = this.waitEvent = this.stuckMasked = false;
     this.cycles = 0;
     this.stallUntil = 0;
     this.stalled = false;
@@ -220,7 +244,7 @@ export class CortexM0Plus {
    */
   step(): number {
     const used = this.stepCore();
-    if (used > 0) for (const t of this.tickers) t(used);
+    if (used > 0) { const all = this.tickers; for (let i = 0; i < all.length; i++) all[i]!(used); }
     return used;
   }
 
@@ -238,8 +262,8 @@ export class CortexM0Plus {
       return skip;
     }
     this.stalled = false;
-    if (this.sleeping) {
-      if (this.pending.size === 0) {
+    if (this.sleeping || this.locked) {
+      if (this.pending.size === 0 || this.locked) {
         let skip = 1;
         if (this.fastForward) {
           const room = Math.min(this.cyclesToNextEvent() - 1, this.fastForwardCeiling - this.cycles);
@@ -249,9 +273,9 @@ export class CortexM0Plus {
         this.cycles += skip;
         return skip;
       }
-      this.sleeping = false;
+      this.wake();
     }
-    if (this.takePending()) return this.cycles - c0;
+    if (this.pending.size > 0 && this.takePending()) return this.cycles - c0;
 
     const start = this.pc;
     try {
@@ -275,14 +299,32 @@ export class CortexM0Plus {
    * an der aktuellen Adresse übersprungen, damit „Weiter“ funktioniert.
    */
   run(maxSteps: number): RunResult {
-    const ff = this.fastForward;
+    const ff = this.fastForward, stops = this.breakpoints;
     for (let i = 0; i < maxSteps; i++) {
       if (this.halted) return this.halted;
-      if (i > 0 && this.breakpoints.has(this.pc)) return 'breakpoint';
+      if (stops.size > 0 && i > 0 && stops.has(this.pc)) return 'breakpoint';
       this.step();
       if (ff && !this.stalled) this.watchLoop();
     }
     return this.halted ?? 'limit';
+  }
+
+  private wake(): void {
+    this.sleeping = this.waitEvent = false;
+    if (this.deepSleep) { this.deepSleep = false; this.onDeepWake?.(); }
+  }
+
+  /** Ereignis für WFE (seit 0.31.0): weckt eine mit WFE schlafende CPU, sonst merkt es sich der Kern für das nächste WFE */
+  event(): void {
+    if (this.sleeping && this.waitEvent) this.wake(); else this.eventReg = true;
+  }
+
+  /** WFI oder WFE */
+  private sleep(event: boolean): void {
+    if (event && this.eventReg) { this.eventReg = false; return; }
+    this.sleeping = true;
+    this.waitEvent = event;
+    if (this.sleepDeep && this.pending.size === 0) this.onDeepSleep?.();
   }
 
   // ------------------------------------------------ Warteschleifen überspringen
@@ -321,7 +363,7 @@ export class CortexM0Plus {
   }
 
   private flagBits(): number {
-    return (this.n ? 1 : 0) | (this.z ? 2 : 0) | (this.c ? 4 : 0) | (this.v ? 8 : 0) | (this.primask ? 16 : 0);
+    return (this.n ? 1 : 0) | (this.z ? 2 : 0) | (this.c ? 4 : 0) | (this.v ? 8 : 0) | (this.primask ? 16 : 0) | (this.eventReg ? 32 : 0);
   }
 
   private checkpoint(): void {
@@ -357,10 +399,11 @@ export class CortexM0Plus {
       this.ckFlags === this.flagBits() &&
       this.ckDepth === this.active.length &&
       !this.sleeping &&
-      this.pending.size === 0;
+      (this.pending.size === 0 || this.primask);   // gesperrte Interrupts ändern nichts, solange PRIMASK gesetzt ist
     for (let i = 0; same && i < 15; i++) if (r[i] !== k[i]) same = false;
     if (same) {
       const period = this.cycles - this.ckCycles;
+      if (this.pending.size > 0 && this.ckSteps > 1) this.stuckMasked = true;   // ein Schritt: `while (1);` steht absichtlich
       if (period > 0) {
         const room = Math.min(this.cyclesToNextEvent() - 1, this.fastForwardCeiling - this.cycles);
         const n = Math.floor(room / period);
@@ -417,7 +460,6 @@ export class CortexM0Plus {
   }
 
   private takePending(): boolean {
-    if (this.pending.size === 0) return false;
     let best = -1;
     let bestP = Infinity;
     for (const e of this.pending) {
@@ -441,7 +483,7 @@ export class CortexM0Plus {
 
   private takeFault(): void {
     if (this.activePriority() <= -1) {
-      this.halted = 'lockup';
+      this.lockup();
       return;
     }
     this.safeEnter(EXC_HARDFAULT);
@@ -453,8 +495,12 @@ export class CortexM0Plus {
     } catch (e) {
       if (!(e instanceof BusError)) throw e;
       this.onFault?.({ kind: 'stacking', address: e.address, pc: this.pc, opcode: 0, jumpFrom: this.jumpFrom, jumpTo: this.jumpTo });
-      this.halted = 'lockup';
+      this.lockup();
     }
+  }
+
+  private lockup(): void {
+    if (this.lockupRuns) this.locked = true; else this.halted = 'lockup';
   }
 
   private setSpSel(sel: number): void {
@@ -490,6 +536,7 @@ export class CortexM0Plus {
     this.frames.push(frame);
     this.pc = (vector & ~1) >>> 0;
     this.sleeping = false;
+    this.eventReg = true;
     this.cycles += 15;
   }
 
@@ -528,7 +575,8 @@ export class CortexM0Plus {
     const done = this.active.pop()!;
     this.frames.pop();
     this.cycles += 14;
-    if (this.sleepOnExit && this.active.length === 0) this.sleeping = true;
+    this.eventReg = true;
+    if (this.sleepOnExit && this.active.length === 0) this.sleep(false);
     this.onExceptionReturn?.(done);
   }
 
@@ -949,11 +997,11 @@ export class CortexM0Plus {
         return;
       case 15: // Hints: NOP, YIELD, WFE, WFI, SEV
         if ((i & 0xf) !== 0) throw new UndefinedInstruction(this.ia, i); // IT gibt es in ARMv6-M nicht
-        // NOP, YIELD, SEV und die nicht belegten Hinweise (0xbf50 … 0xbff0) wirken wie NOP (ARMv6-M ARM, Tabelle A5-9)
+        // NOP, YIELD und die nicht belegten Hinweise (0xbf50 … 0xbff0) wirken wie NOP, SEV setzt den Merker für WFE (ARMv6-M ARM, Tabelle A5-9)
         if (((i >> 4) & 15) === 2 || ((i >> 4) & 15) === 3) { // WFE, WFI
-          this.sleeping = true;
+          this.sleep(((i >> 4) & 15) === 2);
           this.cycles += 1;
-        }
+        } else if (((i >> 4) & 15) === 4) this.event(); // SEV
         return;
       default:
         throw new UndefinedInstruction(this.ia, i);
