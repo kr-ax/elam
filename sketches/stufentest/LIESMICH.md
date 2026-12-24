@@ -16,7 +16,7 @@ Dieses PlatformIO-Projekt baut jede Stufe jedes Schüler-Sketches als eigene `fi
    pio run
    ```
 
-   Das baut alle 55 Stufen. Der erste Durchlauf lädt die Plattform und die Keypad-Bibliothek und dauert länger;
+   Das baut alle 64 Stufen. Der erste Durchlauf lädt die Plattform und die Keypad-Bibliothek und dauert länger;
    danach holt sich jede Stufe den Arduino-Core aus dem Zwischenspeicher (`.pio/cache`).
 3. Die ELFs liegen danach gesammelt in **`elf/`** (z. B. `elf/servomotor_s1.elf`).
 4. Den Ordner `elf/` zippen und im Chat hochladen. Ich prüfe jede ELF im Simulator: Symbole (`nm`) und Verhalten

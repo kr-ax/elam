@@ -64,14 +64,33 @@ test('Ringpuffer: alte Ereignisse fallen heraus, seq läuft weiter, droppedEvent
   const { bus, gpio, setClock } = rig({ maxEvents: 16 });
   setMode(bus, 6, 1);
   for (let i = 0; i < 200; i++) { setClock(1000 + i); bus.write32(A + 0x18, i % 2 === 0 ? 1 << 6 : 1 << 22); }
-  const all = gpio.eventsSince(0);
-  assert.ok(all.length >= 16 && all.length <= 20, `Länge ${all.length}`);
+  const all = gpio.eventsSince(0).filter((e) => e.pin === 6);
+  assert.ok(all.length >= 15 && all.length <= 20, `Länge ${all.length}`);
   assert.equal(gpio.lastEventSeq, 201);
-  assert.equal(gpio.droppedEvents + all.length, 201);
+  assert.equal(gpio.droppedEvents + gpio.eventsSince(0).length, 201);
+  assert.deepEqual(gpio.lostEvents(), [{ port: 'A', pin: 6, seq: all[0].seq - 1 }]);
   assert.equal(all[all.length - 1].seq, 201);
   for (let i = 1; i < all.length; i++) assert.equal(all[i].seq, all[i - 1].seq + 1);
   assert.deepEqual(gpio.eventsSince(all[0].seq, 3).map((e) => e.seq), [all[1].seq, all[2].seq, all[3].seq]);
   assert.deepEqual(gpio.eventsSince(201), []);
+});
+
+test('Protokoll je Pin: eine schnelle PWM verdrängt die Wechsel ruhiger Pins nicht', () => {
+  const { bus, gpio, setClock } = rig({ maxEvents: 100 });
+  setMode(bus, 6, 1); setMode(bus, 7, 1);
+  let quiet = 0;
+  for (let i = 0; i < 5000; i++) {
+    setClock(1000 + i);
+    bus.write32(A + 0x18, i % 2 === 0 ? 1 << 6 : 1 << 22);
+    if (i % 250 === 100) { bus.write32(A + 0x18, quiet % 2 === 0 ? 1 << 7 : 1 << 23); quiet++; }
+  }
+  const ev = gpio.eventsSince(0), p7 = ev.filter((e) => e.pin === 7), p6 = ev.filter((e) => e.pin === 6);
+  assert.equal(p7.length, quiet, 'ruhiger Pin vollständig');
+  assert.ok(ev.length <= 125 && p6.length >= 100 - quiet - 1, `${ev.length} Ereignisse, davon ${p6.length} der PWM`);
+  for (let i = 1; i < ev.length; i++) assert.ok(ev[i].seq > ev[i - 1].seq, 'aufsteigend');
+  for (let i = 1; i < p6.length; i++) assert.equal(p6[i].cycle, p6[i - 1].cycle + 1, 'die neuesten der PWM ohne Lücke');
+  assert.deepEqual(gpio.lostEvents().map((l) => l.port + l.pin), ['A6']);
+  assert.equal(gpio.droppedEvents + ev.length, gpio.lastEventSeq);
 });
 
 function build(file: URL, recorder: boolean) {

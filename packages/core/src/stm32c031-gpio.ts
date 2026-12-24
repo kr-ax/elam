@@ -119,7 +119,7 @@ export interface GpioPinEvent {
 export interface GpioOptions {
   /** Aktueller Zyklenzähler (z. B. `() => cpu.cycles`); ohne Angabe immer 0. */
   now?: () => number;
-  /** Größe des Ringpuffers (Standard 20000). */
+  /** Größe des Pegelprotokolls für alle Pins zusammen (Standard 20000). */
   maxEvents?: number;
   /** Wird bei jeder Pegeländerung eines Pins aufgerufen (für das EXTI-Modell). */
   onPinChange?: (port: GpioPortName, pin: number, level: boolean) => void;
@@ -128,8 +128,10 @@ export interface GpioOptions {
 export interface Stm32C031GpioModel {
   /** Nummer des zuletzt protokollierten Ereignisses (0 = keines). */
   readonly lastEventSeq: number;
-  /** Anzahl Ereignisse, die der Ringpuffer verworfen hat. */
+  /** Anzahl Ereignisse, die das Protokoll verworfen hat. */
   readonly droppedEvents: number;
+  /** Pins, deren ältere Ereignisse verworfen sind, mit der Folgenummer des letzten verworfenen (seit 0.33.0). */
+  lostEvents(): Array<{ port: GpioPortName; pin: number; seq: number }>;
   /** Gespeicherte Ereignisse mit seq > afterSeq, aufsteigend, höchstens `limit` (älteste zuerst). */
   eventsSince(afterSeq: number, limit?: number): GpioPinEvent[];
   /** Pins, deren Modus seit dem letzten Reset vom Reset-Wert abweicht. */
@@ -451,6 +453,30 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
   let events: GpioPinEvent[] = [];
   let seq = 0;
   let dropped = 0;
+  /** je Pin (Port · 16 + Pin): Folgenummer des letzten verworfenen Ereignisses, 0 = keines */
+  const lost = new Float64Array(96);
+  const pinKey = (e: GpioPinEvent): number => (e.port.charCodeAt(0) - 65) * 16 + e.pin;
+  /**
+   * Protokoll auf `maxEvents` kürzen. Jeder Pin hat seinen eigenen Anteil (seit 0.33.0): Ruhige Pins behalten ihren ganzen
+   * Verlauf, gekürzt wird bei denen, die am häufigsten schalten. Vorher verdrängte eine PWM die Flanken von Tastern.
+   */
+  const prune = (): void => {
+    const count = new Int32Array(96);
+    for (const e of events) count[pinKey(e)]++;
+    const busy = [...count].filter((n) => n > 0).sort((a, b) => a - b);
+    let rest = maxEvents, share = Infinity;
+    for (let i = 0; i < busy.length; i++) {
+      const each = Math.floor(rest / (busy.length - i));
+      if (busy[i] > each) { share = each; break; }
+      rest -= busy[i];
+    }
+    const keep: GpioPinEvent[] = [];
+    for (const e of events) {
+      const k = pinKey(e);
+      if (count[k] > share) { count[k]--; lost[k] = e.seq; dropped++; } else keep.push(e);
+    }
+    events = keep;
+  };
   const lastIdr = new Map<GpioPort, number>();
   const usedMask = new Map<GpioPort, number>();
   const resetMode = new Map<GpioPort, number>();
@@ -461,11 +487,7 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
   }
   const push = (port: GpioPort, pin: number, level: boolean, cycle = now()): void => {
     events.push({ seq: ++seq, cycle, port: port.info.name, pin, level });
-    if (events.length > maxEvents * 1.25) {
-      const cut = events.length - maxEvents;
-      dropped += cut;
-      events = events.slice(cut);
-    }
+    if (events.length > maxEvents * 1.25) prune();
   };
   const lastModer = new Map<GpioPort, number>();
   const record = (port: GpioPort, cycle?: number): void => {
@@ -648,6 +670,11 @@ export function attachStm32c031Gpio(bus: Bus, options: GpioOptions = {}): Stm32C
       for (const p of ports) if ((p.moder >>> 1) & ~p.moder & 0x5555_5555) record(p, cycle);   // nur Ports mit einem Pin im AF-Modus (MODER = 10)
     },
     get droppedEvents(): number { return dropped; },
+    lostEvents(): Array<{ port: GpioPortName; pin: number; seq: number }> {
+      const out: Array<{ port: GpioPortName; pin: number; seq: number }> = [];
+      lost.forEach((s, k) => { if (s) out.push({ port: String.fromCharCode(65 + (k >> 4)) as GpioPortName, pin: k & 15, seq: s }); });
+      return out;
+    },
     eventsSince(afterSeq: number, limit = Infinity): GpioPinEvent[] {
       let lo = 0;
       let hi = events.length;

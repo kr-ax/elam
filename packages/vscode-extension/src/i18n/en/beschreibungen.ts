@@ -311,4 +311,17 @@ export const BESCHREIBUNGEN: Readonly<Record<string, string>> = {
   'Von Hand mit dem Schieber unter der Zeichnung (0 … 100 %, nach Reset {0} %) oder automatisch im Tageslauf: Ein Tag dauert {1} s Simulationszeit. 0 s Mitternacht (0 %), {2} s Morgen (50 %), {3} s Mittag (100 %), {4} s Abend (50 %); dazwischen ändert sich die Helligkeit gleichmäßig weich (Kosinus).': 'By hand with the slider below the drawing (0 … 100 %, {0} % after reset) or automatically in a day cycle: one day lasts {1} s of simulated time. 0 s midnight (0 %), {2} s morning (50 %), {3} s noon (100 %), {4} s evening (50 %); in between the brightness changes smoothly (cosine).',
   '{0} zeigt die Straßenlampe ohne Verzögerung an. Das Licht der Lampe fällt nicht auf den Sensor.': 'The street lamp shows {0} without delay. The light of the lamp does not reach the sensor.',
   'Helligkeit, Sensorspannung und Rohwandelwert ohne Rauschen (Beispiele)': 'Brightness, sensor voltage and raw value without noise (examples)',
+  // Kinosaal
+  'Taster „Film ab“ (gegen GND geschaltet)': 'button “Start film” (switched to GND)',
+  'Taster „Licht an“ (gegen GND geschaltet)': 'button “Lights on” (switched to GND)',
+  'D/A-Wandler, steuert den Dimmer': 'D/A converter, controls the dimmer',
+  '0 V … 3,3 V': '0 V … 3.3 V',
+  'Beide Taster schalten gegen GND und prellen nicht. Losgelassen ist der Eingang offen – ein Pull-up ist nötig, z. B. pinMode(x, INPUT_PULLUP).': 'Both buttons switch to GND and do not bounce. When released, the input is open – a pull-up is needed, e.g. pinMode(x, INPUT_PULLUP).',
+  'Die Helligkeit folgt der Spannung gleichmäßig: 0 V = dunkel, 1,65 V = 50 %, 3,3 V = 100 %. In echten Anlagen sind 0 bis 10 V üblich.': 'The brightness follows the voltage linearly: 0 V = dark, 1.65 V = 50 %, 3.3 V = 100 %. Real systems usually use 0 to 10 V.',
+  'Der Film läuft, sobald der Saal {0} s lang dunkel ist (unter {1} %).': 'The film runs as soon as the hall has been dark for {0} s (below {1} %).',
+  'Wie in der Formelsammlung: analogWriteResolution(12), dann analogWrite({0}, x) mit x = 0 … 4095. Es gilt U_a = x / (2^n − 1) · 3,3 V.': 'As in the formula sheet: analogWriteResolution(12), then analogWrite({0}, x) with x = 0 … 4095. U_a = x / (2^n − 1) · 3.3 V.',
+  'RC-Glied': 'RC circuit',
+  'Der STM32C031 hat keinen eingebauten D/A-Wandler. analogWrite gibt schnelle Pulse aus (PWM, 1 kHz), das RC-Glied (10 kΩ, 10 µF) glättet sie zur Spannung. „Signale“ zeigt beides: die Pulse an {0} und darunter U_a.': 'The STM32C031 has no built-in D/A converter. analogWrite outputs fast pulses (PWM, 1 kHz), and the RC circuit (10 kΩ, 10 µF) smooths them into the voltage. “Signals” shows both: the pulses at {0} and U_a below them.',
+  'Helligkeit, Spannung und Ausgabewert bei 12 Bit (Beispiele)': 'Brightness, voltage and output value at 12 bits (examples)',
+  'Ausgabewert x': 'Output value x',
 };

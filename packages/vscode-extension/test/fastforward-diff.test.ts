@@ -14,7 +14,7 @@ import { Simulator } from '../src/simulator.ts';
 const HZ = 48_000_000;
 const DIR = fileURLToPath(new URL('../../core/test/fixtures/', import.meta.url));
 
-interface Opts { scene?: boolean | 'crossing-servo' | 'conveyor' | 'servo' | 'servomotor' | 'stepper' | 'tank' | 'dusk' | 'keypad' | 'rpm' | 'rfid' | 'shiftreg' | 'pcf8574' | 'bottles' | 'awning' | 'weather'; seconds: number; params?: Record<string, number>; eingaben?: Array<[number, string]> }
+interface Opts { scene?: boolean | 'crossing-servo' | 'conveyor' | 'servo' | 'servomotor' | 'stepper' | 'tank' | 'dusk' | 'keypad' | 'rpm' | 'rfid' | 'shiftreg' | 'pcf8574' | 'bottles' | 'awning' | 'weather' | 'cinema'; seconds: number; params?: Record<string, number>; eingaben?: Array<[number, string]> }
 
 /** Pegelwechsel [Zyklus, Pin, Pegel] bis `seconds`, mit oder ohne Überspringen. */
 function trace(file: string, fast: boolean, o: Opts): { ev: string[]; wallMs: number } {
@@ -43,7 +43,7 @@ function trace(file: string, fast: boolean, o: Opts): { ev: string[]; wallMs: nu
   // zwischen zwei Abholungen nicht überlaufen, sonst fehlen frühe Flanken (der schnelle Lauf rechnet je Aufruf weiter).
   // Seit der letzten Abholung darf der Ringpuffer der GPIO nichts verworfen haben, solange das Vergleichsfenster
   // noch läuft (Flanken nach dem Fenster zählen nicht).
-  const gpio = (sim as unknown as { gpio: { eventsSince(a: number, l?: number): Array<{ seq: number }> } }).gpio;
+  const gpio = (sim as unknown as { gpio: { lostEvents(): Array<{ seq: number }> } }).gpio;
   let sent = 0, done = false;
   const adcEv: string[] = [], zeichen: string[][] = [[], []];
   (sim as unknown as { adc: { onConversion: ((c: { cycle: number; sampleCycle: number; channel: number; code: number }) => void) | null } }).adc.onConversion =
@@ -54,8 +54,7 @@ function trace(file: string, fast: boolean, o: Opts): { ev: string[]; wallMs: nu
     // Gesendete Zeichen mit dem Takt ihres Startbits (seit 0.28.0)
     usarts.forEach((u, n) => { for (const b of u.bytesSince(gelesen[n]!)) { gelesen[n] = b.seq; if (b.cycle <= end) zeichen[n]!.push(`${b.cycle} USART${n + 1}=${b.byte}`); } });
     if (!done) {
-      const first = gpio.eventsSince(0, 1)[0];
-      assert.ok(!first || first.seq <= sent + 1, 'Flanke im Vergleichsfenster verworfen (Ringpuffer) – Testaufbau zu grob');
+      assert.ok(gpio.lostEvents().every((l) => l.seq <= sent), 'Flanke im Vergleichsfenster verworfen (Ringpuffer) – Testaufbau zu grob');
     }
     for (const e of tv.events) {
       if (e[1] > end) { done = true; break; }
@@ -141,6 +140,8 @@ test('Vergleich mit/ohne Überspringen + Förderband mit Zähler (START mit Prel
 // seit 0.15.3: Markise mit Windwächter (EXTI CHANGE an PA10, EXTI an PA4, TIM14-Blinken, TIM3-Capture Kanal 2 an PC7)
 test('Vergleich mit/ohne Überspringen + Markise (TASTER mit Prellen bei 0,3 s, Böe 60 km/h bei 1,5 s): markise.elf', () => compare('markise.elf', { scene: 'awning', seconds: 3, params: { pressAt: 300, gustAt: 1500 } }));
 test('Vergleich mit/ohne Überspringen + Markise (Wind 30 km/h, ohne Prellen, Grenze 2): markise.elf', () => compare('markise.elf', { scene: 'awning', seconds: 2.5, params: { bounce: 0, wind: 30, dip: 2, pressAt: 200 } }));
+// Kinosaal (seit 0.33.0): „Film ab“ bei 0,3 s, „Licht an“ bei 6,5 s; die PWM an PA5 dimmt in Schritten von 20 ms.
+test('Vergleich mit/ohne Überspringen + Kinosaal: kinosaal.elf (echte ELF, analogWrite 12 Bit)', () => compare('kinosaal.elf', { scene: 'cinema', seconds: 8, params: { filmAt: 300, lightAt: 6500 } }));
 test('Vergleich mit/ohne Überspringen + Förderband mit Zähler (360 1/min, Sollmenge 9, ohne Prellen): foerderband-zaehler.elf', () => compare('foerderband-zaehler.elf', { scene: 'bottles', seconds: 3.5, params: { bounce: 0, rpm: 360, dip: 9, pressAt: 200 } }));
 
 // seit 0.30.0: EEPROM schreiben (CPU wartet), Neustart durch das Programm, Schlafmodus, Watchdog mit und ohne Nachladen, Interrupt ohne Pause

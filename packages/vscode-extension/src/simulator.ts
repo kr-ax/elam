@@ -80,6 +80,7 @@ import { KeypadScene } from './scenes/keypad.ts';
 import { AufbauScene, type PinConfig } from './scenes/aufbau.ts';
 import type { AufbauConfig } from './scenes/aufbau-model.ts';
 import { RpmScene, type Tim3Info } from './scenes/rpm.ts';
+import { CinemaScene } from './scenes/cinema.ts';
 import { BottlesScene } from './scenes/bottles.ts';
 import { AwningScene } from './scenes/awning.ts';
 import { WeatherScene } from './scenes/weather.ts';
@@ -131,8 +132,10 @@ export interface TimingView {
   events: TimingEventTuple[];
   /** Folgenummer des letzten Ereignisses in `events` (sonst die zuletzt quittierte). */
   last: number;
-  /** Vom Ringpuffer des Kerns verworfene Ereignisse. */
+  /** Vom Protokoll des Kerns verworfene Ereignisse. */
   dropped: number;
+  /** Pins mit verworfenen Ereignissen: Folgenummer des letzten verworfenen (seit 0.33.0). Davor ist der Verlauf unbekannt. */
+  lost: Record<string, number>;
   /** Im Code verwendete Pins (Modus weicht vom Reset ab), z. B. ["PA2", "PA11"]. */
   used: string[];
   /** Seit 0.13.11: Einstellungen zum Dekodieren der Bussignale in der Ansicht (Takte je Bit; 0 = nicht eingerichtet). */
@@ -871,6 +874,8 @@ export class Simulator {
       ? new ShiftRegScene({ clockHz: this.clockHz })
       : id === 'rfid'
       ? new RfidScene({ clockHz: this.clockHz, pinLevel: (pin) => this.gpio.pinLevel(pin[1] as 'A', Number(pin.slice(2))) })
+      : id === 'cinema'
+      ? new CinemaScene({ clockHz: this.clockHz, bits: () => { const b = this.ramWord('_writeResolution'); return b !== null && b >= 1 && b <= 32 ? b : null; } })
       : id === 'bottles'
       ? new BottlesScene({ clockHz: this.clockHz })
       : id === 'awning'
@@ -1005,6 +1010,7 @@ export class Simulator {
       events,
       last: evs.length ? evs[evs.length - 1].seq : this.timingSent,
       dropped: this.gpio.droppedEvents,
+      lost: Object.fromEntries(this.gpio.lostEvents().map((l) => [`P${l.port}${l.pin}`, l.seq])),
       used: this.gpio.usedPins().map((p) => `P${p.port}${p.pin}`).filter((n) => !!packagePin(n)),
       bus: this.timingBus(),
     };

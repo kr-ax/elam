@@ -13,6 +13,7 @@ import { SERVOMOTOR, servoDeg } from './scenes/servomotor.ts';
 import { STEPPER } from './scenes/stepper.ts';
 import { KEYPAD } from './scenes/keypad.ts';
 import { RPM } from './scenes/rpm.ts';
+import { CINEMA } from './scenes/cinema.ts';
 import { BOTTLES } from './scenes/bottles.ts';
 import { AWNING } from './scenes/awning.ts';
 import { RFID } from './scenes/rfid.ts';
@@ -224,7 +225,13 @@ export interface DuskPart {
   lamp: Lamp;
 }
 
-export type Part = LedPart | TrafficLightPart | RoadLightPart | CounterPart | CrossingPart | ConveyorPart | ServoPart | ServomotorPart | StepperPart | KeypadPart | RpmPart | BottlesPart | AwningPart | WeatherPart | RfidPart | ShiftRegPart | PcfPart | TankPart | DuskPart;
+/** Kinosaal mit dimmbarem Licht (seit 0.33.0): zwei Taster, D/A-Wandler mit Dimmer (Szene `cinema`). */
+export interface CinemaPart {
+  type: 'cinema';
+  label: string;
+}
+
+export type Part = LedPart | TrafficLightPart | RoadLightPart | CounterPart | CrossingPart | ConveyorPart | ServoPart | ServomotorPart | StepperPart | KeypadPart | RpmPart | BottlesPart | AwningPart | WeatherPart | RfidPart | ShiftRegPart | PcfPart | TankPart | DuskPart | CinemaPart;
 
 /** Zeile der Pin-Tabelle in der Beschreibung */
 export interface InfoIo { pin: string; arduino: string; dir: 'in' | 'out'; meaning: string; level: string }
@@ -547,6 +554,30 @@ export function weatherInfo(): ScenarioInfo {
       ],
     },
     notes: [T('Der Simulator ersetzt WLAN, Broker und Clients. Auf echter Hardware läuft derselbe Sketch mit einem ESP-01S und einem Broker im Schulnetz.')],
+  };
+}
+
+/** Beschreibung des Kinosaals – Zahlen aus den Konstanten des Szenen-Modells. */
+export function cinemaInfo(): ScenarioInfo {
+  const K = CINEMA, btn = (b: { pin: string; arduino: string }, meaning: string): InfoIo => ({ pin: b.pin, arduino: b.arduino, dir: 'in', meaning, level: T('gedrückt = LOW, sonst offen') });
+  return {
+    io: [
+      btn(K.film, T('Taster „Film ab“ (gegen GND geschaltet)')),
+      btn(K.light, T('Taster „Licht an“ (gegen GND geschaltet)')),
+      { pin: K.dac.pin, arduino: K.dac.arduino, dir: 'out', meaning: T('D/A-Wandler, steuert den Dimmer'), level: T('0 V … 3,3 V') },
+    ],
+    timing: [
+      { object: T('Taster'), text: T('Beide Taster schalten gegen GND und prellen nicht. Losgelassen ist der Eingang offen – ein Pull-up ist nötig, z. B. pinMode(x, INPUT_PULLUP).') },
+      { object: T('Dimmer'), text: T('Die Helligkeit folgt der Spannung gleichmäßig: 0 V = dunkel, 1,65 V = 50 %, 3,3 V = 100 %. In echten Anlagen sind 0 bis 10 V üblich.') },
+      { object: T('Film'), text: T('Der Film läuft, sobald der Saal {0} s lang dunkel ist (unter {1} %).', K.filmAfterS, K.darkAt * 100) },
+      { object: T('D/A-Wandler'), text: T('Wie in der Formelsammlung: analogWriteResolution(12), dann analogWrite({0}, x) mit x = 0 … 4095. Es gilt U_a = x / (2^n − 1) · 3,3 V.', K.dac.arduino) },
+      { object: T('RC-Glied'), text: T('Der STM32C031 hat keinen eingebauten D/A-Wandler. analogWrite gibt schnelle Pulse aus (PWM, 1 kHz), das RC-Glied (10 kΩ, 10 µF) glättet sie zur Spannung. „Signale“ zeigt beides: die Pulse an {0} und darunter U_a.', K.dac.pin) },
+    ],
+    table: {
+      caption: T('Helligkeit, Spannung und Ausgabewert bei 12 Bit (Beispiele)'),
+      head: [T('Helligkeit'), 'U_a', T('Ausgabewert x')],
+      rows: [0, 25, 50, 75, 100].map((p) => [`${p} %`, `${fmt((p / 100) * K.dac.vref, 3)} V`, String(Math.round((p / 100) * 4095))]),
+    },
   };
 }
 
@@ -1003,6 +1034,14 @@ export const SCENARIOS: Scenario[] = [
     info: duskInfo(),
   },
   {
+    id: 'kinosaal',
+    group: 'DAC',
+    title: 'Kinosaal mit dimmbarem Licht (DAC)',
+    description: '',
+    parts: [{ type: 'cinema', label: 'Kinosaal' }],
+    info: cinemaInfo(),
+  },
+  {
     id: 'rfid-zutritt',
     group: 'UART',
     title: 'Zutritt mit RFID-Karte (UART)',
@@ -1045,6 +1084,7 @@ const INFOS: Readonly<Record<string, () => ScenarioInfo>> = {
   foerderband: conveyorInfo,
   wassertank: tankInfo,
   daemmerung: duskInfo,
+  kinosaal: cinemaInfo,
   'rfid-zutritt': rfidInfo,
   'wetterstation-mqtt': weatherInfo,
   meldeleuchten: shiftRegInfo,

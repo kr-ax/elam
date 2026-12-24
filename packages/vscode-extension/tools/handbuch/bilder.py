@@ -1,7 +1,7 @@
 # Bilder im Handbuch austauschen: bilder.py ODT-ORDNER VORSILBE BILDORDNER …      (z. B. hb026 /tmp/bilder /tmp/kap4)
 # Gesucht wird je Bild der Name ohne Vorsilbe und Nummer (hb018_11_mqtt1.png → mqtt1.png) in den Bildordnern; nicht gefundene bleiben.
 # Quellen: tools/ui-check/hb-shots.py (Kapitel 3 und 5, Bauteile) und kap4-shots.py (Aufbauten in Kapitel 4, Name kap4_<id>.png).
-# Signalbilder in Kapitel 4: tools/ui-check/sig-shots.py (Namen sig01.png … sig18.png; bis 0.28.0 hießen sie im deutschen Handbuch „…076C…“).
+# Signalbilder in Kapitel 4: tools/ui-check/sig-shots.py (Namen sig01.png … sig20.png; bis 0.28.0 hießen sie im deutschen Handbuch „…076C…“).
 import os, re, shutil, sys
 from PIL import Image
 D, VOR, *QU = sys.argv[1:]; P = D + '/Pictures/'

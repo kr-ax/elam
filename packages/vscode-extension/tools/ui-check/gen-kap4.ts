@@ -25,6 +25,7 @@ const LS: Record<string, { scene: string | null; s: number; steps?: Step[]; inpu
   'foerderband': { scene: 'conveyor', s: 9, inputs: { PA7: true, PA0: true, PA4: true, PA1: true }, steps: [{ at: 0.3, inputs: { PA7: false, PA0: true, PA4: true, PA1: true } }, { at: 0.5, inputs: { PA7: true, PA0: true, PA4: true, PA1: true } }] },
   'wassertank': { scene: 'tank', s: 8 },
   'daemmerung': { scene: 'dusk', s: 3, steps: [{ at: 0, param: ['auto', 0] }, { at: 0, param: ['light', 25] }] },
+  'kinosaal': { scene: 'cinema', s: 3.6, steps: [{ at: 1, param: ['film', 1] }, { at: 1.2, param: ['film', 0] }] },   // halb gedimmt
   'rfid-zutritt': { scene: 'rfid', s: 1.2, steps: [{ at: 0.3, param: ['card', 0] }] },
   'wetterstation-mqtt': { scene: 'weather', s: 12 },
   'meldeleuchten': { scene: 'shiftreg', s: 1.5 },

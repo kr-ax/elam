@@ -14,6 +14,7 @@ import type { RpmView } from './rpm.ts';
 import type { RfidView } from './rfid.ts';
 import type { ShiftRegView } from './shiftreg.ts';
 import type { PcfView } from './pcf8574.ts';
+import type { CinemaView } from './cinema.ts';
 import type { BottlesView } from './bottles.ts';
 import type { AwningView } from './awning.ts';
 import type { WeatherView } from './weather.ts';
@@ -23,10 +24,10 @@ import type { Msg } from '../i18n.ts';
 export type { SceneIO };
 
 /** `crossing-servo` (Bahnübergang mit Servo) gibt es noch im Modell und in Tests, aber nicht mehr im Menü. */
-export type SceneId = 'crossing' | 'crossing-servo' | 'conveyor' | 'servo' | 'tank' | 'dusk' | 'servomotor' | 'stepper' | 'keypad' | 'rpm' | 'rfid' | 'shiftreg' | 'pcf8574' | 'bottles' | 'awning' | 'weather' | 'aufbau';
-export const SCENE_IDS: readonly SceneId[] = ['crossing', 'crossing-servo', 'conveyor', 'servo', 'tank', 'dusk', 'servomotor', 'stepper', 'keypad', 'rpm', 'rfid', 'shiftreg', 'pcf8574', 'bottles', 'awning', 'weather', 'aufbau'];
+export type SceneId = 'crossing' | 'crossing-servo' | 'conveyor' | 'servo' | 'tank' | 'dusk' | 'servomotor' | 'stepper' | 'keypad' | 'rpm' | 'rfid' | 'shiftreg' | 'pcf8574' | 'bottles' | 'awning' | 'weather' | 'cinema' | 'aufbau';
+export const SCENE_IDS: readonly SceneId[] = ['crossing', 'crossing-servo', 'conveyor', 'servo', 'tank', 'dusk', 'servomotor', 'stepper', 'keypad', 'rpm', 'rfid', 'shiftreg', 'pcf8574', 'bottles', 'awning', 'weather', 'cinema', 'aufbau'];
 export type SceneCmd = 'trainNow' | 'resetScore' | 'nextStep' | 'swapBox' | 'moduleOff' | 'moduleOn';
-export type SceneView = CrossingView | ConveyorView | ServoBarrierView | TankView | DuskView | ServomotorView | StepperView | KeypadView | RpmView | RfidView | ShiftRegView | PcfView | BottlesView | AwningView | WeatherView | AufbauView;
+export type SceneView = CrossingView | ConveyorView | ServoBarrierView | TankView | DuskView | ServomotorView | StepperView | KeypadView | RpmView | RfidView | ShiftRegView | PcfView | BottlesView | AwningView | WeatherView | CinemaView | AufbauView;
 
 export interface SimScene {
   readonly sceneId: SceneId;

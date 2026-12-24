@@ -24,6 +24,7 @@ Englische Fassung der Quelltexte: `quellen/en/`, gleiche Dateinamen. Verschieden
 | `foerderband-zaehler.elf` | `quellen/loesung_foerderband_zaehler.cpp` |
 | `foerderband.elf` | `quellen/loesung_foerderband.cpp` |
 | `i2c-ampel.elf` | `quellen/loesung_i2c_ampel.cpp` |
+| `kinosaal.elf` | `quellen/loesung_kinosaal.cpp` |
 | `markise.elf` | `quellen/loesung_markise.cpp` |
 | `meldeleuchten.elf` | `quellen/loesung_meldeleuchten.cpp` |
 | `rfid-zutritt.elf` | `quellen/loesung_rfid_zutritt.cpp` |

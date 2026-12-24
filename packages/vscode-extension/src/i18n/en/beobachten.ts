@@ -40,6 +40,8 @@ export const BEOBACHTEN = {
     'Time = cycles ÷ clock (48 MHz). All pins configured by the code are shown. Very short spikes are real: <code>digitalWrite()</code> switches the pins one after another. Move the mouse over the diagram to read the levels at a point in time. Clicking a pin name makes the row <b>active</b> (blue, click again = off): “Last edge” and ◀ and ▶ then search only this row; without an active row, “Last edge” searches all pins. A click into the diagram sets the orange <b>cursor</b> and makes the row active: “Last edge” then jumps to the last edge <b>before</b> the cursor, ◀ and ▶ start from there. A click on the cursor or “Live” removes it. Find bus signals with “Last edge”, then choose a suitable time window: SPI (1 MHz) 10–50 µs, I2C 100–500 µs, UART (9600 baud) 2 ms for one byte, 20 ms for a whole message.',
   'Messspitze (0–3,3 V)': 'Probe (0–3.3 V)',
   'Spitze {0}': 'Probe {0}',
+  'U_a · nach RC-Glied': 'U_a · after RC circuit',
+  'Spannung (0–3,3 V)': 'Voltage (0–3.3 V)',
   'Adr. 0x{0} lesen': 'Addr. 0x{0} read',
   'Adr. 0x{0} schreiben': 'Addr. 0x{0} write',
   '{0} (Stoppbit fehlt)': '{0} (stop bit missing)',

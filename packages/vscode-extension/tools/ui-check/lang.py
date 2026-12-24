@@ -37,6 +37,7 @@ RARE = {
     'foerderband': [{'v': 0, 'lastTip': None}, {'t': 9, 'lastTip': {'t': 8.9, 'cause': 'belt jerks (PWM 5.0 Hz – too slow)'}}, {'t': 19, 'lastTip': {'t': 8.9, 'cause': 'belt jerks (PWM 5.0 Hz – too slow)'}}],
     'wassertank': [{'overflow': True}, {'empty': True, 'pump': True}, {'empty': True, 'pump': False}],
     'daemmerung': [{'auto': True, 'hour': 13.5}, {'lamp': False}],
+    'kinosaal': [{'film': 2.5, 'light': 0, 'x': 0, 'duty': 0, 'u': 0}, {'bits': 16, 'x': 40000, 'exact': False}],
     'rfid-zutritt': [{'sending': 0}, {'frames': [], 'door': True}],
     'wetterstation-mqtt': [{'power': False}, {'connected': False}, {'connected': False, 'wifi': False}, {'waiting': 'AT+MQTTPUB=0,"wetter"'}, {'framing': 3}, {'interval': 30}],
     'meldeleuchten': [{'pending': 1}, {'pending': 5}, {'transfers': []}],

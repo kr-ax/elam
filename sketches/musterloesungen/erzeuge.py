@@ -28,6 +28,7 @@ LOESUNGEN = [
     ('foerderband', 'loesung_foerderband.cpp', 'Flaschen-Förderband (PWM)'),
     ('wassertank', 'loesung_wassertank.cpp', 'Wassertank mit Füllstandssensor (ADC)'),
     ('daemmerung', 'loesung_daemmerung.cpp', 'Dämmerungsschalter (ADC)'),
+    ('kinosaal', 'loesung_kinosaal.cpp', 'Kinosaal mit dimmbarem Licht (DAC)'),
     ('rfid-zutritt', 'loesung_rfid_zutritt.cpp', 'Zutritt mit RFID-Karte (UART)'),
     ('wetterstation-mqtt', 'loesung_wetterstation.cpp', 'Wetterstation mit MQTT (UART + WLAN-Modul)'),
     ('meldeleuchten', 'loesung_meldeleuchten.cpp', 'Meldeleuchten mit Schieberegister (SPI)'),
@@ -84,7 +85,7 @@ schreib(os.path.join(ZIEL, 'LIESMICH.md'),
         '# ELAM – Musterlösungen als PlatformIO-Projekte\n\n'
         'Je Lernsituation ein eigenes Projekt (Ordner = Szenario-ID, `src/main.cpp` = Musterlösung) – zum Ansehen,\n'
         'Ändern und Aufspielen auf das echte Board. Jedes Projekt einzeln in VS Code öffnen und mit ✓ bauen.\n\n'
-        '`alle-bauen/` baut alle 17 Lösungen auf einmal; die ELFs liegen danach in `alle-bauen/elf/` mit denselben\n'
+        f'`alle-bauen/` baut alle {len(LOESUNGEN)} Lösungen auf einmal; die ELFs liegen danach in `alle-bauen/elf/` mit denselben\n'
         'Namen wie die in ELAM eingebauten Musterlösungen (z. B. `wassertank.elf`).\n\n'
         '| Ordner | Lernsituation |\n|---|---|\n'
         + ''.join(f'| `{sid}` | {titel} |\n' for sid, _, titel in LOESUNGEN)

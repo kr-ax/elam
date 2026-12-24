@@ -29,6 +29,7 @@ node tools/ui-check/gen.ts /tmp/m0-ui && node tools/ui-check/gen-nav.ts /tmp/m0-
 I2C-Sensoren (seit 0.23.0): `gen-sensoren.ts`, dann `sensoren.py`.
 Uhr DS3231 und EEPROM 24C02 (seit 0.23.0): `gen-uhr.ts`, dann `uhr.py`.
 SPI-Bausteine, LED-Matrix und Spule (seit 0.24.0): `gen-spi.ts`, dann `spi.py`.
+Kinosaal mit D/A-Wandler (seit 0.33.0): `gen-cinema.ts`, dann `cinema.py` (Taster, Dimmer, Film, D/A-Wandler bei 8 bis 32 Bit, „Signale“ mit U_a und Lücke in der PWM).
 Programm abgestürzt (seit 0.28.0): `gen-absturz.ts`, dann `absturz.py` (Kärtchen, Plakette, Stelle im Prozessor; deutsch und englisch, 900 bis 390 px).
 
 Versuchsaufbau (seit 0.17.0, bis 0.17.5 „Eigener Aufbau“; Menüleiste, Zoom, Kontextmenü, Drahtgriffe, Speichern seit 0.17.6): Gruppe im Menü, Platine mit allen 108 Stiften/Buchsen, Bauteile, Pegelfarben, Bedienung
@@ -58,7 +59,7 @@ Handbuch Kapitel 4 (seit 0.21.0): `gen-kap4.ts` lässt jede Lernsituation mit ih
 node tools/ui-check/gen.ts D && node tools/ui-check/gen-kap4.ts D && M0_UI=D python3 tools/ui-check/kap4-shots.py ZIEL
 ```
 Signalbilder in Kapitel 4 (seit 0.29.0): `gen-sig.ts` nimmt zu jeder Lernsituation den passenden Zeitausschnitt auf, `sig-shots.py`
-macht daraus `sig01.png` bis `sig18.png` (englisch mit `en` als zweitem Wert):
+macht daraus `sig01.png` bis `sig20.png` (englisch mit `en` als zweitem Wert):
 ```
 node tools/ui-check/gen.ts D && node tools/ui-check/gen-sig.ts D && M0_UI=D python3 tools/ui-check/sig-shots.py ZIEL [en]
 ```

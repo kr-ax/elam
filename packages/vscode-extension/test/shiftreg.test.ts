@@ -10,12 +10,12 @@ test('Echte ELF test-spi.elf: 74HC595 übernimmt 0x01, 0x02, 0x04, 0x08 … 0xA5
   const sim = new Simulator();
   sim.load(new Uint8Array(readFileSync(new URL('../../core/test/fixtures/test-spi.elf', import.meta.url))));
   sim.setScene('shiftreg');
-  sim.setSpeed(Infinity);
+  sim.setSpeed(1);   // mit „max“ sprang der Lauf auf einem schnellen Rechner über ganze Sekunden, der Test war dann manchmal rot (bis 0.32.0)
   sim.start();
-  let now = Date.now();
+  let now = 0;
   const seen: number[] = [];
   for (let t = 0.5; t < 10; t += 1) {
-    while (sim.snapshot().cycles < t * 48e6) { now += 16; sim.tick(now, 5); assert.equal(sim.getState(), 'running'); }
+    while (sim.snapshot().cycles < t * 48e6) { now += 16; sim.tick(now, 5000); assert.equal(sim.getState(), 'running'); }
     seen.push((sim.snapshot().scene as ShiftRegView).out);
   }
   assert.deepEqual(seen, [0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0xa5, 0x00]);

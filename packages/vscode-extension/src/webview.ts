@@ -19,6 +19,8 @@ import { ADC_CSS, ADC_JS } from './adcview.ts';
 import { KEYPAD_CSS, KEYPAD_JS } from './keypadview.ts';
 import { AUFBAU_CSS, AUFBAU_JS } from './aufbauview.ts';
 import { RPM_JS } from './rpmview.ts';
+import { DAC_JS } from './dacview.ts';
+import { CINEMA_JS } from './cinemaview.ts';
 import { BOTTLES_JS } from './bottlesview.ts';
 import { AWNING_JS } from './awningview.ts';
 import { WEATHER_JS } from './weatherview.ts';
@@ -32,6 +34,8 @@ import { PCF } from './scenes/pcf8574.ts';
 import { SHIFTREG } from './scenes/shiftreg.ts';
 import { RFID } from './scenes/rfid.ts';
 import { RPM } from './scenes/rpm.ts';
+import { DAC } from './scenes/dac.ts';
+import { CINEMA } from './scenes/cinema.ts';
 import { BOTTLES } from './scenes/bottles.ts';
 import { AWNING } from './scenes/awning.ts';
 import { KEYPAD } from './scenes/keypad.ts';
@@ -54,7 +58,7 @@ const MQTT_ICON = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="
 export function getWebviewHtml(nonce: string, cspSource: string, version = '', lang: Lang = 'de', web?: WebPage): string {
   const ver = String(version).replace(/[^0-9A-Za-z.+-]/g, '');
   // '<' maskieren, damit die JSON-Daten das <script>-Element nie vorzeitig beenden können
-  const scenarioJson = JSON.stringify({ ...(web ? { web: true } : {}), en: web ? { ...WEB, ...WEBSEITE } : WEB, scenarios: web ? SCENARIOS.filter((s) => web.scenarios.includes(s.id)) : SCENARIOS, infoEn: scenarioInfos('en'), fallback: web ? web.scenarios[0] : DEFAULT_SCENARIO, chip: chipData(), crossing: CROSSING, conveyor: CONVEYOR, tank: TANK, dusk: DUSK, servomotor: SERVOMOTOR_DATA, keypad: KEYPAD, rpm: RPM, bottles: BOTTLES, awning: AWNING, weather: WEATHER, rfid: RFID, shiftreg: SHIFTREG, pcf: PCF }).replace(/</g, '\\u003c');
+  const scenarioJson = JSON.stringify({ ...(web ? { web: true } : {}), en: web ? { ...WEB, ...WEBSEITE } : WEB, scenarios: web ? SCENARIOS.filter((s) => web.scenarios.includes(s.id)) : SCENARIOS, infoEn: scenarioInfos('en'), fallback: web ? web.scenarios[0] : DEFAULT_SCENARIO, chip: chipData(), crossing: CROSSING, conveyor: CONVEYOR, tank: TANK, dusk: DUSK, servomotor: SERVOMOTOR_DATA, keypad: KEYPAD, rpm: RPM, bottles: BOTTLES, dac: DAC, cinema: CINEMA, awning: AWNING, weather: WEATHER, rfid: RFID, shiftreg: SHIFTREG, pcf: PCF }).replace(/</g, '\\u003c');
   return /* html */ `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
@@ -1230,6 +1234,8 @@ ${STEPPER_JS}
 ${KEYPAD_JS}
 ${RPM_JS}
 ${BOTTLES_JS}
+${DAC_JS}
+${CINEMA_JS}
 ${AWNING_JS}
 ${WEATHER_JS}
 ${MQTT_JS}
@@ -1238,8 +1244,8 @@ ${SHIFTREG_JS}
 ${PCF_JS}
 ${ADC_JS}
 ${AUFBAU_JS}
-  const DRAWERS = { led: drawLed, traffic: drawTraffic, roadlight: drawRoadLight, counter: drawCounter, crossing: drawCrossing, conveyor: drawConveyor, servo: drawServo, servomotor: drawServomotor, stepper: drawStepper, keypad: drawKeypad, rpm: drawRpm, bottles: drawBottles, awning: drawAwning, weather: drawWeather, rfid: drawRfid, shiftreg: drawShiftReg, pcf8574: drawPcf, tank: drawTank, dusk: drawDusk, aufbau: drawAufbau };
-  const SCENE_TYPES = ['crossing', 'conveyor', 'servo', 'servomotor', 'stepper', 'keypad', 'rpm', 'bottles', 'awning', 'weather', 'rfid', 'shiftreg', 'pcf8574', 'tank', 'dusk', 'aufbau'];
+  const DRAWERS = { led: drawLed, traffic: drawTraffic, roadlight: drawRoadLight, counter: drawCounter, crossing: drawCrossing, conveyor: drawConveyor, servo: drawServo, servomotor: drawServomotor, stepper: drawStepper, keypad: drawKeypad, rpm: drawRpm, bottles: drawBottles, cinema: drawCinema, awning: drawAwning, weather: drawWeather, rfid: drawRfid, shiftreg: drawShiftReg, pcf8574: drawPcf, tank: drawTank, dusk: drawDusk, aufbau: drawAufbau };
+  const SCENE_TYPES = ['crossing', 'conveyor', 'servo', 'servomotor', 'stepper', 'keypad', 'rpm', 'bottles', 'cinema', 'awning', 'weather', 'rfid', 'shiftreg', 'pcf8574', 'tank', 'dusk', 'aufbau'];
 ${CHIP_JS}
 ${TIMING_JS}
 ${TIMER_JS}
@@ -1271,7 +1277,7 @@ ${CONSOLE_JS}
     const aePart = scenario.parts.find((part) => part.type === 'aufbau');
     $('stage-box').classList.toggle('aufbau', !!aePart);
     if (!aePart) { document.querySelectorAll('.foot > .ae-bar').forEach((o) => o.remove()); $('stage-box').classList.remove('ae-edit'); ['ae-lib', 'ae-tb', 'ae-ctx', 'ae-hex', 'ae-bubs', 'ae-ftb'].forEach((id) => { const o = $(id); if (o) o.remove(); }); AE.hex = null; }
-    const tallH = aePart ? (aeR(aePart) ? aeR(aePart).height + 20 : 400) : scenario.parts.some((part) => part.type === 'stepper') ? 530 : scenario.parts.some((part) => part.type === 'keypad') ? 490 : scenario.parts.some((part) => part.type === 'rpm') ? 640 : scenario.parts.some((part) => part.type === 'bottles') ? 540 : scenario.parts.some((part) => part.type === 'awning') ? 560 : scenario.parts.some((part) => part.type === 'weather') ? 560 : scenario.parts.some((part) => part.type === 'rfid') ? 560 : scenario.parts.some((part) => part.type === 'shiftreg') ? 520 : scenario.parts.some((part) => part.type === 'pcf8574') ? 510 : scenario.parts.some((part) => part.type === 'servomotor') ? 625 : scenario.parts.some((part) => part.type === 'servo') ? 380 : scenario.parts.some((part) => part.type === 'tank' || part.type === 'dusk') ? 450 : hasScene ? 440 : scenario.parts.some((part) => part.type === 'counter') ? 520 : scenario.parts.some((part) => part.type === 'roadlight') ? (scenario.parts.some((part) => part.display) ? 450 : 320) : 310;
+    const tallH = aePart ? (aeR(aePart) ? aeR(aePart).height + 20 : 400) : scenario.parts.some((part) => part.type === 'stepper') ? 530 : scenario.parts.some((part) => part.type === 'keypad') ? 490 : scenario.parts.some((part) => part.type === 'rpm') ? 640 : scenario.parts.some((part) => part.type === 'cinema') ? 490 : scenario.parts.some((part) => part.type === 'bottles') ? 540 : scenario.parts.some((part) => part.type === 'awning') ? 560 : scenario.parts.some((part) => part.type === 'weather') ? 560 : scenario.parts.some((part) => part.type === 'rfid') ? 560 : scenario.parts.some((part) => part.type === 'shiftreg') ? 520 : scenario.parts.some((part) => part.type === 'pcf8574') ? 510 : scenario.parts.some((part) => part.type === 'servomotor') ? 625 : scenario.parts.some((part) => part.type === 'servo') ? 380 : scenario.parts.some((part) => part.type === 'tank' || part.type === 'dusk') ? 450 : hasScene ? 440 : scenario.parts.some((part) => part.type === 'counter') ? 520 : scenario.parts.some((part) => part.type === 'roadlight') ? (scenario.parts.some((part) => part.display) ? 450 : 320) : 310;
     const svg = el('svg', { viewBox: '0 0 ' + total + ' ' + tallH, role: 'group', 'aria-label': scTitle(scenario) });   // nicht img: Die Taster darin sollen Vorleseprogramme finden
     let acc = 0;
     scenario.parts.forEach((part, i) => {

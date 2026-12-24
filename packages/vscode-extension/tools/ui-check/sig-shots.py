@@ -1,6 +1,6 @@
 # Signalbilder für Kapitel 4 des Handbuchs (seit 0.29.0): das Diagramm aus „Signale“, hell, 950 px breit, doppelte Auflösung.
 # Vorher: node tools/ui-check/gen.ts D && node tools/ui-check/gen-sig.ts D   (Englisch: beide mit --import ./tools/ui-check/en.ts)
-# Aufruf: M0_UI=D python3 tools/ui-check/sig-shots.py ZIEL [en]     →  sig01.png … sig18.png   (danach tools/handbuch/bilder.py)
+# Aufruf: M0_UI=D python3 tools/ui-check/sig-shots.py ZIEL [en]     →  sig01.png … sig20.png   (danach tools/handbuch/bilder.py)
 import json, os, sys, tempfile
 from playwright.sync_api import sync_playwright
 
@@ -11,11 +11,11 @@ K = json.load(open(os.path.join(OUT, 'sig-snaps.json')))
 T_DEC = 30   # Höhe der Bytes-Zeile wie in timingview.ts
 W = {'blinkly': (5,), 'ampel': (20,), 'ampel-schleife': (20,), 'ampel-schleife-7seg': (20,), 'besucherzaehler': (.01, 'PA7'), 'schrittmotor': (5,), 'bahnuebergang': (60,),
      'drehzahl': (.1,), 'foerderband-zaehler': (10,), 'markise': (20,), 'servomotor': (.05,), 'servo-schranke': (.05,), 'foerderband': (.005,), 'wassertank': (60,), 'daemmerung': (60,),
-     'rfid-zutritt': (.02, 'PB7', True), 'meldeleuchten': (.00002, 'PA5', True), 'i2c-ampel': (.0002, 'PB9', True)}
+     'rfid-zutritt': (.02, 'PB7', True), 'meldeleuchten': (.00002, 'PA5', True), 'i2c-ampel': (.0002, 'PB9', True), 'kinosaal': (20,), 'kinosaal-pwm': (.005,)}
 with sync_playwright() as p:
     b = p.chromium.launch()
     for i, k in enumerate(K):
-        win, act, dec = (*W[k['id']], None, False)[:3] if len(W[k['id']]) == 1 else (*W[k['id']], False)[:3]
+        win, act, dec = (*w, None, False)[:3] if len(w := W[k.get('name', k['id'])]) == 1 else (*w, False)[:3]
         pg = b.new_page(viewport={'width': 1200, 'height': 700}, device_scale_factor=2); pg.goto('file://' + os.path.join(OUT, 'page_light.html'))
         if EN: pg.evaluate('() => window.postMessage({type: "lang", lang: "en"}, "*")'); pg.wait_for_timeout(150)
         st = lambda: pg.evaluate('a => window.postMessage({type: "state", snapshot: a, file: "firmware.elf"}, "*")', k['snap'])

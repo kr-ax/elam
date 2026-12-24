@@ -531,4 +531,18 @@ export const SZENEN = {
   ' · Messintervall laut App {0} s': ' · measuring interval set by the app: {0} s',
   'WLAN verbunden · noch nicht mit dem Broker': 'Wi-Fi connected · not yet to the broker',
   'WLAN-Modul wartet auf AT-Befehle': 'Wi-Fi module is waiting for AT commands',
+  // D/A-Wandler, Kinosaal
+  'D/A-Wandler': 'D/A converter',
+  'Ausgabewert': 'Output value',
+  'Spannung': 'Voltage',
+  '{0} Bit': '{0} bits',
+  'RC-Glied (10 kΩ, 10 µF): glättet die Ausgangsspannung': 'RC circuit (10 kΩ, 10 µF): smooths the output voltage',
+  'Vorführraum': 'Projection room',
+  'Film ab': 'Start film',
+  'Film': 'Film',
+  'Licht an': 'Lights on',
+  'Elam auf dem Mond': 'Elam on the Moon',
+  'Der Film beginnt gleich': 'The film is about to start',
+  'Dimmer': 'Dimmer',
+  '0 … 3,3 V': '0 … 3.3 V',
 };

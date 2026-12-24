@@ -2,6 +2,18 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.33.0 – 2026-12-25
+
+- **Neue Lernsituation „Kinosaal mit dimmbarem Licht (DAC)“:** „Film ab“ dimmt das Saallicht, „Licht an“ macht es wieder hell. Die Spannung für
+  den Dimmer kommt aus dem D/A-Wandler, mit den Befehlen der Formelsammlung (`analogWriteResolution(12)`, `analogWrite(D13, x)`). Mit Musterlösung,
+  vier Stufen und Beschreibung, deutsch und englisch.
+- **Signale** zeigt im Kinosaal unter der PWM an PA5 auch die Spannung nach dem RC-Glied.
+- **Fehler in „Signale“ behoben:** Bei schneller PWM verschwanden nach einiger Zeit die Pegelwechsel der langsamen Pins, z. B. der Taster am
+  Flaschen-Förderband, und die Zeile zeigte dauernd LOW. Jetzt hat jeder Pin seinen eigenen Anteil am Speicher. Wo der Verlauf einer schnellen PWM
+  nicht mehr gespeichert ist, bleibt eine Lücke.
+- **Handbücher:** neuer Abschnitt 4.17 mit Startgerüst und Quelltext, die Abschnitte dahinter rücken um eins weiter.
+- **Tests:** 15 neue, darunter ein Zyklenvergleich mit dem Kinosaal, dazu eine Prüfung der Oberfläche.
+
 ## 0.32.0 – 2026-12-24
 
 - **`delay()` in einer Interrupt-Funktion:** Dort steht die Zeit still, und das Programm wartet endlos. Bisher stand in der Plakette „Läuft“, jetzt

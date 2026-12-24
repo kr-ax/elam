@@ -113,7 +113,7 @@ export const TIMING_HTML = String.raw`
 export const TIMING_JS = String.raw`
   // ---------- Timing-Diagramm ----------
   const T = {
-    epoch: -1, ev: {}, seq: 0, clockHz: 48000000, used: [], dropped: 0, now: 0,
+    epoch: -1, ev: {}, gap: {}, seen: 0, seq: 0, clockHz: 48000000, used: [], dropped: 0, now: 0,
     sel: false, hwVisible: true, wanted: false, forced: false,
     live: true, win: Number((vscode.getState() || {}).twin) || 20, start: 0,
     dirty: true, hoverX: null, snap: null, total: 0, running: false,
@@ -168,7 +168,7 @@ export const TIMING_JS = String.raw`
     for (let i = 0; i < pins.length; i++) if (pins[i].name === name) return pins[i].mode;
     return '';
   }
-  const timingMode = (name) => (T.probes[name] ? TR('Messspitze (0–3,3 V)') : modeShort(timingPinMode(name)));
+  const timingMode = (name) => (T.probes[name] ? T.probes[name].mode || TR('Messspitze (0–3,3 V)') : modeShort(timingPinMode(name)));
 
   /** Neue Pegelwechsel aufnehmen (Doppelte über die Folgenummer verwerfen). */
   function timingUpdate(s) {
@@ -176,20 +176,28 @@ export const TIMING_JS = String.raw`
     T.running = s.state === 'running';
     // Versuchsaufbau: Spannungsverlauf auch bei geschlossener Ansicht sammeln (der Simulator gibt ihn nur einmal heraus)
     timingAufbau(s.scene && s.scene.id === 'aufbau' ? s.scene : null);
+    if (s.scene && s.scene.traceEpoch && s.scene.id !== 'aufbau') {
+      timingTrace(s.scene);
+      T.probes['@U_a'] = { net: 0, label: TR('U_a · nach RC-Glied'), mode: TR('Spannung (0–3,3 V)'), after: DATA.dac.pin };
+    }
     const t = s.timing;
     if (!t) return;
     T.clockHz = t.clockHz || T.clockHz;
-    if (t.epoch !== T.epoch) { T.epoch = t.epoch; T.ev = {}; T.seq = 0; T.total = 0; T.mark = null; T.cur = null; T.dirty = true; }
+    if (t.epoch !== T.epoch) { T.epoch = t.epoch; T.ev = {}; T.seq = 0; T.total = 0; T.gap = {}; T.seen = 0; T.mark = null; T.cur = null; T.dirty = true; }
+    const seen = T.seq, lost = t.lost || {};
     for (let i = 0; i < t.events.length; i++) {
       const e = t.events[i];
       if (e[0] <= T.seq) continue;
       T.seq = e[0];
       const a = T.ev[e[2]] || (T.ev[e[2]] = []);
+      // Hat das Protokoll des Kerns Wechsel dieses Pins verworfen, bevor sie hier ankamen: Lücke statt eines erfundenen Pegels (seit 0.33.0)
+      if (lost[e[2]] > seen) { (T.gap[e[2]] || (T.gap[e[2]] = [])).push([T.seen, e[1]]); lost[e[2]] = 0; }
       a.push(e[1], e[3]);
       T.total++;
-      if (a.length > 200000) a.splice(0, a.length - 160000);
+      if (a.length > 200000) { a.splice(0, a.length - 160000); T.gap[e[2]] = [[0, a[0]]].concat((T.gap[e[2]] || []).filter((g) => g[0] > a[0])); }
       T.dirty = true;
     }
+    T.seen = s.cycles;
     const now = s.cycles / T.clockHz;
     if (now !== T.now) { T.now = now; T.dirty = true; }
 
@@ -203,17 +211,15 @@ export const TIMING_JS = String.raw`
       if (af && !timingPart(n) && (af.indexOf('USART2') === 0 || (T.ev[n] || []).length <= 2)) { hidden.push(n + ' · ' + af); return false; }
       return true;
     });
-    Object.keys(T.probes).forEach((k) => lanes.push(k));
+    Object.keys(T.probes).forEach((k) => { const i = lanes.indexOf(T.probes[k].after); if (i < 0) lanes.push(k); else lanes.splice(i + 1, 0, k); });
     if (lanes.join(',') !== T.used.join(',')) T.dirty = true;
     T.used = lanes; T.hidden = hidden;
     T.dropped = t.dropped;
     T.bus = t.bus || null;
   }
 
-  /** Versuchsaufbau: Spannungsverlauf übernehmen, Messspitzen-Zeilen und Bauteil-Beschriftung der Pins bestimmen. */
-  function timingAufbau(sc) {
-    T.probes = {}; T.aeLab = {};
-    if (!sc) return;
+  /** Spannungsverlauf einer Szene (Versuchsaufbau, Gruppe DAC) übernehmen. */
+  function timingTrace(sc) {
     if (sc.traceEpoch !== T.trEpoch) { T.trEpoch = sc.traceEpoch; T.tr = {}; T.trSig = ''; }
     // derselbe Abschnitt noch einmal (Umschalten der Sprache zeichnet den letzten Stand neu): nicht doppelt anhängen
     const all = sc.trace || [], sig = all.length ? all.length + ':' + all[0] + ':' + all[all.length - 3] : T.trSig, tr = sig === T.trSig ? [] : all;
@@ -224,6 +230,12 @@ export const TIMING_JS = String.raw`
       if (a.length > 200000) a.splice(0, a.length - 160000);
       T.dirty = true;
     }
+  }
+  /** Versuchsaufbau: Spannungsverlauf übernehmen, Messspitzen-Zeilen und Bauteil-Beschriftung der Pins bestimmen. */
+  function timingAufbau(sc) {
+    T.probes = {}; T.aeLab = {};
+    if (!sc) return;
+    timingTrace(sc);
     // Netz → Bauteile (ohne Steckbrett/Verteiler) und Controller-Pins
     const parts = {}, pins = {};
     Object.keys(sc.netOf).forEach((node) => {
@@ -267,6 +279,14 @@ export const TIMING_JS = String.raw`
     let lo = 0, hi = a.length / 2;
     while (lo < hi) { const mid = (lo + hi) >>> 1; if (a[mid * 2] <= c) lo = mid + 1; else hi = mid; }
     return lo;
+  }
+  /** Bekannte Abschnitte eines Pins zwischen c0 und c1 (Zyklen), ohne die Lücken. */
+  function timingKnown(name, c0, c1) {
+    const out = [];
+    let c = c0;
+    (T.gap[name] || []).forEach((g) => { if (g[1] <= c || g[0] >= c1) return; if (g[0] > c) out.push([c, g[0]]); c = g[1]; });
+    if (c < c1) out.push([c, c1]);
+    return out;
   }
   function timingLevelAt(a, c) {
     if (!a || a.length === 0) return 0;
@@ -572,16 +592,18 @@ export const TIMING_JS = String.raw`
       el('line', { class: 'tg', x1: T_LBL, x2: T_LBL + pw, y1: yLo, y2: yLo }, svg);
       const a = T.ev[name] || [], tEnd = Math.min(t1, T.now);
       if (tEnd <= t0) return;
-      let lvl = timingLevelAt(a, t0 * clk);
-      let d = 'M' + X(t0).toFixed(1) + ' ' + (lvl ? yHi : yLo);
-      for (let k = timingUpper(a, t0 * clk); k < a.length / 2; k++) {
-        const t = a[k * 2] / clk;
-        if (t > tEnd) break;
-        const x = X(t).toFixed(1), nl = a[k * 2 + 1];
-        d += ' L' + x + ' ' + (lvl ? yHi : yLo) + ' L' + x + ' ' + (nl ? yHi : yLo);
-        lvl = nl;
-      }
-      d += ' L' + X(tEnd).toFixed(1) + ' ' + (lvl ? yHi : yLo);
+      let d = '';
+      timingKnown(name, t0 * clk, tEnd * clk).forEach((s) => {
+        let lvl = timingLevelAt(a, s[0]);
+        d += (d ? ' M' : 'M') + X(s[0] / clk).toFixed(1) + ' ' + (lvl ? yHi : yLo);
+        for (let k = timingUpper(a, s[0]); k < a.length / 2 && a[k * 2] <= s[1]; k++) {
+          const x = X(a[k * 2] / clk).toFixed(1), nl = a[k * 2 + 1];
+          d += ' L' + x + ' ' + (lvl ? yHi : yLo) + ' L' + x + ' ' + (nl ? yHi : yLo);
+          lvl = nl;
+        }
+        d += ' L' + X(s[1] / clk).toFixed(1) + ' ' + (lvl ? yHi : yLo);
+      });
+      if (!d) return;
       el('path', { class: 'tu', d: d }, svg);
       el('path', { class: 'tw', d: d, stroke: timingColor(name) }, svg);
       if (name === act && T.mark !== null && T.mark >= t0 && T.mark <= tEnd) {
@@ -624,7 +646,7 @@ export const TIMING_JS = String.raw`
       lanes.forEach((name) => {
         const pr = T.probes[name];
         if (pr) { const v = timingVoltAt(pr.net, cursorT * T.clockHz); s += ' · ' + name.slice(1) + ' = ' + (v === null ? TR('offen') : v.toFixed(2).replace('.', DEC) + ' V'); }
-        else s += ' · ' + name + ' = ' + timingLevelAt(T.ev[name], cursorT * T.clockHz);
+        else s += ' · ' + name + ' = ' + (timingKnown(name, cursorT * T.clockHz, cursorT * T.clockHz + 1).length ? timingLevelAt(T.ev[name], cursorT * T.clockHz) : '?');
       });
     } else {
       s = TR('Fenster {0} bis {1}', fmtT(w.t0, T.win < 0.1 ? 0.000001 : 0.01), fmtT(w.t1, T.win < 0.1 ? 0.000001 : 0.01)) + ' · ' + lanes.length + (lanes.length === 1 ? ' Pin' : ' Pins') +

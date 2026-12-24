@@ -6,7 +6,7 @@ import { Simulator } from '../../src/simulator.ts';
 const M: Record<string, string | null> = { blinkly: null, ampel: null, 'ampel-schleife': null, 'ampel-schleife-7seg': null, besucherzaehler: null,
   schrittmotor: 'stepper', codeschloss: 'keypad', bahnuebergang: 'crossing', drehzahl: 'rpm', servomotor: 'servomotor',
   'servo-schranke': 'crossing-servo', foerderband: 'conveyor', wassertank: 'tank', daemmerung: 'dusk', 'rfid-zutritt': 'rfid',
-  meldeleuchten: 'shiftreg', 'i2c-ampel': 'pcf8574', 'foerderband-zaehler': 'bottles', markise: 'awning' };
+  meldeleuchten: 'shiftreg', 'i2c-ampel': 'pcf8574', 'foerderband-zaehler': 'bottles', markise: 'awning', kinosaal: 'cinema' };
 const OUT = process.argv[2] ?? join(tmpdir(), 'm0-ui');
 mkdirSync(OUT, { recursive: true });
 const out: Record<string, unknown> = {};

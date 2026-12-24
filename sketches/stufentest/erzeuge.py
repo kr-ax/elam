@@ -5,7 +5,7 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 SK = os.path.dirname(HIER); OUT = HIER
 os.makedirs(os.path.join(OUT, 'src'), exist_ok=True); os.makedirs(os.path.join(OUT, 'elf'), exist_ok=True)
 plan=[('bahnuebergang',range(1,7)),('codeschloss',range(1,5)),('daemmerung',range(1,4)),('drehzahl',range(1,5)),
-('foerderband',range(1,6)),('i2c_ampel',range(1,5)),('meldeleuchten',range(1,5)),('prellen',range(0,4)),('rfid',range(1,5)),
+('foerderband',range(1,6)),('i2c_ampel',range(1,5)),('kinosaal',range(1,5)),('meldeleuchten',range(1,5)),('prellen',range(0,4)),('rfid',range(1,5)),
 ('schrittmotor',range(1,6)),('servo_schranke',range(1,5)),('servomotor',range(1,5)),('tank',range(1,5)),('wetterstation',range(1,6))]
 envs=[]
 for name,st in plan:
