@@ -246,6 +246,14 @@ with sync_playwright() as p:
         nd = len(posted('aufbauSave')[-1]['config']['draehte'])
         pg.keyboard.press('Control+z'); sync()
         check(len(posted('aufbauSave')[-1]['config']['draehte']) == nd + 1, f'{tag} Löschen und Rückgängig')
+        # zweimal „Knickpunkte entfernen“: Das zweite Mal ändert nichts, einmal Strg+Z bringt die Knickpunkte zurück (seit 0.31.1)
+        for _ in range(2):
+            q = pg.evaluate("""() => { const e = document.querySelector('#stage polyline[data-w="0"]'), a = e.points.getItem(0), b = e.points.getItem(1);
+                const q = e.ownerSVGElement.createSVGPoint(); q.x = (a.x + b.x) / 2; q.y = (a.y + b.y) / 2; const r = q.matrixTransform(e.getScreenCTM()); return [r.x, r.y]; }""")
+            pg.mouse.click(q[0], q[1], button='right'); pg.wait_for_timeout(50); pg.locator('#ae-ctx .ae-ci').nth(1).click(); sync()
+        ohne = posted('aufbauSave')[-1]['config']['draehte'][0]
+        pg.keyboard.press('Escape'); pg.keyboard.press('Control+z'); sync(); wieder = posted('aufbauSave')[-1]['config']['draehte'][0]
+        check(len(ohne) == 3 and len(wieder) == 4, f'{tag} ohne Änderung kein Schritt für Rückgängig ({ohne} → {wieder})')
         # Beschriftung
         pg.click('#ae-tb button[aria-label^="Beschriftung"]')
         pg.mouse.click(st['x'] + st['width'] * 0.75, st['y'] + st['height'] * 0.05); sync()

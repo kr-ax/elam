@@ -1,5 +1,5 @@
 # Leitungsenden in allen Aufbau-Zeichnungen (seit 0.13.5): jedes Ende einer Leitung muss an einem Bauteil, Schild
-# oder einer anderen Leitung anliegen (Abstand <= 1 px). Beabsichtigt offene Enden stehen in ERLAUBT.
+# oder einer anderen Leitung anliegen (Abstand <= 1 Einheit der Zeichnung; die Zeichnung ist seit 0.29.0 größer als 1:1). Beabsichtigt offene Enden stehen in ERLAUBT.
 # Aufruf: node tools/ui-check/gen.ts /tmp/m0-ui && node tools/ui-check/gen-wires.ts /tmp/m0-ui && M0_UI=/tmp/m0-ui python3 tools/ui-check/wires.py
 import json, sys, os, tempfile
 OUT = os.environ.get('M0_UI', os.path.join(tempfile.gettempdir(), 'm0-ui'))
@@ -52,7 +52,7 @@ JS = r"""
           if (isWire(s.e)) { for (const [px,py] of wsamp.get(s.e)) { const d = Math.hypot(px-x,py-y) - (s.sw/2); if (d < best) { best = d; who = s.e.tagName + '.' + (s.e.getAttribute('class')||''); } } continue; }
           const b = s.b; const dx = Math.max(b.left - x, 0, x - b.right), dy = Math.max(b.top - y, 0, y - b.bottom); const d = Math.hypot(dx, dy);
           if (d < best) { best = d; who = s.e.tagName + '.' + (s.e.getAttribute('class')||''); } }
-        if (best > 1.0) out.push({ svg: svg.id || svg.getAttribute('class') || '', wire: w.tagName + '.' + (w.getAttribute('class')||'') + ' ' + (w.getAttribute('d')||'').slice(0,60) + (w.tagName==='line'?[w.getAttribute('x1'),w.getAttribute('y1'),w.getAttribute('x2'),w.getAttribute('y2')].join(','):''), at: [Math.round(x), Math.round(y)], gap: +best.toFixed(1), nearest: who });
+        if (best > Math.max(1, w.getScreenCTM()?.a || 1)) out.push({ svg: svg.id || svg.getAttribute('class') || '', wire: w.tagName + '.' + (w.getAttribute('class')||'') + ' ' + (w.getAttribute('d')||'').slice(0,60) + (w.tagName==='line'?[w.getAttribute('x1'),w.getAttribute('y1'),w.getAttribute('x2'),w.getAttribute('y2')].join(','):''), at: [Math.round(x), Math.round(y)], gap: +best.toFixed(1), nearest: who });
       }
     }
   }

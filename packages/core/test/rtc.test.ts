@@ -23,7 +23,7 @@ function uhr(quelle: 'LSE' | 'LSI' = 'LSE') {
     bus.write32(CR, cr); bus.write32(TR, tr); bus.write32(DR, dr); bus.write32(ICSR, 0);
   };
   const lies = (): [number, number] => { bus.read32(SSR); return [bus.read32(TR), bus.read32(DR)]; };
-  return { bus, rtc, irqs, vor, auf, stelle, lies, get now() { return now; } };
+  return { bus, gpio, rtc, irqs, vor, auf, stelle, lies, get now() { return now; } };
 }
 
 test('RTC: ohne Takt keine Einstellung, ohne Schlüssel kein Schreiben; RSF und INITF kommen 2 Takte später', () => {
@@ -31,6 +31,11 @@ test('RTC: ohne Takt keine Einstellung, ohne Schlüssel kein Schreiben; RSF und 
   u.bus.write32(ICSR, 0x80); assert.equal(u.bus.read32(ICSR) & 0x80, 0, 'gesperrt');
   u.auf(); u.bus.write32(ICSR, 0x80); assert.equal(u.bus.read32(ICSR) & 0xc0, 0x80); u.vor(2929); assert.equal(u.bus.read32(ICSR) & 0x40, 0); u.vor(2); assert.equal(u.bus.read32(ICSR) & 0x40, 0x40);
   u.bus.write32(ICSR, 0); assert.equal(u.bus.read32(ICSR) & 0x20, 0); u.vor(9000); assert.equal(u.bus.read32(ICSR) & 0x20, 0x20);
+  // RSF fällt beim Löschen, bei SHIFTR und beim Wechsel von BYPSHAD; zwei RTC-Takte später steht es wieder (24.3.10)
+  const rsf = (): boolean => (u.bus.read32(ICSR) & 0x20) !== 0;
+  for (const [was, tu] of [['ICSR', () => u.bus.write32(ICSR, 0)], ['SHIFTR', () => u.bus.write32(SHIFTR, 5)], ['BYPSHAD', () => { u.bus.write32(CR, 0x20); assert.equal(rsf(), false); u.vor(9000); assert.equal(rsf(), false, 'bei BYPSHAD nie'); u.bus.write32(CR, 0); }]] as Array<[string, () => void]>) {
+    assert.equal(rsf(), true, was); tu(); assert.equal(rsf(), false, was); u.vor(2920); assert.equal(rsf(), false, was); u.vor(20); assert.equal(rsf(), true, was);
+  }
   u.bus.write32(CSR1, (1 << 8) | 1); u.bus.write32(ICSR, 0x80); u.vor(HZ); assert.equal(u.bus.read32(ICSR) & 0x40, 0, 'RTCEN = 0');
   u.bus.write32(APB1, 0); assert.equal(u.bus.read32(PRER), 0, 'ohne RTCAPBEN liest alles 0');
 });
@@ -50,6 +55,16 @@ test('RTC: AM/PM, SSR zählt abwärts, Lesen von SSR hält TR und DR fest, SHIFT
   u.vor(HZ); assert.equal(u.bus.read32(TR), (1 << 22) | 0x11_59_59, 'festgehalten'); u.bus.read32(DR); assert.equal(u.bus.read32(TR), 0x12_00_00, '12 Uhr nachts = 12 AM'); u.bus.read32(DR);
   const s = u.bus.read32(SSR); u.bus.read32(DR); u.bus.write32(SHIFTR, 0x8000_0000 | 128); assert.equal((u.bus.read32(SSR) + 256 - s) % 256, 128, 'eine halbe Sekunde vor'); u.bus.read32(DR);
   const k = uhr(); k.stelle(0, 0x262101); k.vor(6000); k.bus.write32(CALR, 0x8000); k.vor(2048 * HZ); assert.equal(k.lies()[0], 0x00_34_09, '+488,5 ppm: 2049 s');
+});
+
+test('RTC: Startwert von ICSR ist 7; mit LSI und mit LSE läuft die Uhr über einen Systemreset weiter (RM0490 6.2.10, 24.6.4)', () => {
+  assert.equal(uhr().bus.read32(ICSR), 7);
+  for (const q of ['LSE', 'LSI'] as const) {
+    const u = uhr(q); u.stelle(0, 0x262101); u.vor(10 * HZ); const vor = u.lies()[0];
+    u.gpio.reset(); u.rtc.clockChanged(); u.rtc.reset(); u.bus.write32(APB1, 1 << 10);         // Systemreset: RCC_CSR2.LSION = 0, RCC_CSR1 bleibt
+    assert.equal(u.bus.read32(CSR2) & 1, 0); u.vor(HZ); u.vor(20 * HZ);                          // bis 0.31.0 blieb die Uhr mit LSI hier stehen
+    assert.ok([0x30, 0x31].includes(u.lies()[0]) && vor < 0x11, `${q}: ${u.lies()[0].toString(16)}`);
+  }
 });
 
 test('RTC: Alarm gegen ein Modell, das jede Sekunde prüft (alle Masken, Datum und Wochentag, 12 und 24 Stunden)', () => {
@@ -85,6 +100,17 @@ test('RTC: Alarm mit Sekundenbruchteilen; ohne ALRAIE nur das Flag; RTCRST setzt
   u.bus.write32(CSR1, 1 << 16); assert.equal(u.bus.read32(CR), 0); assert.equal(u.rtc.due, Infinity); assert.equal(u.bus.read32(PRER), 0x7f_00ff);
 });
 
+test('RTC: Alarm genau auf der nächsten Teilerstufe und Taktwechsel mitten im Einstellen', () => {
+  for (let ab = 1; ab <= 3; ab++) {                                              // ALRMASSR: alle 15 Bits von SS vergleichen, alles andere ausgeblendet
+    const u = uhr(); u.stelle(0, 0x262101); u.vor(HZ / 2); u.auf(); const ss = u.bus.read32(SSR); u.bus.read32(DR);
+    u.bus.write32(ALRMAR, 0x8080_8080); u.bus.write32(ALRMASSR, (15 << 24) | (ss - ab)); u.bus.write32(CR, 0x1100);
+    let schritte = 0; while (u.bus.read32(SSR) !== ss - ab) { u.bus.read32(DR); assert.equal(u.bus.read32(SR), 0, `${ab} Stufen vorher`); u.vor(1000); assert.ok(schritte++ < 1000); }
+    u.vor(1); assert.equal(u.bus.read32(SR), 1, `nach ${ab} Stufen`); assert.equal(u.irqs.length, 1);
+  }
+  const u = uhr(); u.auf(); u.bus.write32(CSR1, 1 | (1 << 8)); u.bus.write32(ICSR, 0x80); u.vor(HZ);      // INIT ohne Takt: INITF kommt erst, wenn RTCEN wieder steht
+  assert.equal(u.bus.read32(ICSR) & 0x40, 0); u.bus.write32(CSR1, 1 | (1 << 8) | (1 << 15)); u.vor(1400); assert.equal(u.bus.read32(ICSR) & 0x40, 0); u.vor(2000); assert.equal(u.bus.read32(ICSR) & 0x40, 0x40);
+});
+
 test('RTC: nach 200 zufälligen Zugriffen geht die Uhr auf einen Takt genau', () => {
   const u = uhr(); u.stelle(0, 0x262101); u.vor(5860); const t0 = u.now;
   let z = 3; for (let i = 0; i < 200; i++) { z = (Math.imul(z, 1103515245) + 12345) >>> 0; u.vor((z >>> 8) % 3_000_000); u.lies(); u.bus.write32(CR, i & 1 ? 0x100 : 0); }
@@ -103,6 +129,7 @@ test('WWDG: 43,7 ms bei WDGTB = 3 (Beispiel im Handbuch), EWI eine Stufe vorher,
   assert.equal(a.resets, 0); a.bis(64 * 32768 - 1); assert.equal(a.resets, 0); a.bis(64 * 32768); assert.equal(a.resets, 1);   // 2 097 152 Takte = 43,69 ms
   const b = bau(); b.bus.write32(B + 4, 0x60); b.bus.write32(B, 0xff); b.bis(31 * 4096); b.bus.write32(B, 0xff); assert.equal(b.resets, 0, 'im Fenster'); b.bis(40 * 4096); b.bus.write32(B, 0xff); assert.equal(b.resets, 1, 'zu früh');
   const c = bau(); c.bus.write32(B, 0x80 | 0x3f); assert.equal(c.resets, 1);
+  const e = bau(); e.bus.write32(B, 0x80 | 0x40); assert.equal(e.resets, 0, 'T = 0x40 geht noch eine Stufe'); assert.equal(e.w.irqLine, false, 'ohne EWI'); e.bis(4095); assert.equal(e.resets, 0); e.bis(4096); assert.equal(e.resets, 1);
   const d = bau(); d.takt = 0; d.bus.write32(B, 0xff); assert.equal(d.w.running, false); assert.equal(d.bus.read32(B), 0);
 });
 

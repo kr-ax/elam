@@ -115,7 +115,7 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   .pill.s-running { color: #1f9d55; } body.vscode-dark .pill.s-running, body.vscode-high-contrast .pill.s-running { color: #5ee08f; }
   .pill.s-paused, .pill.s-halted, .pill.s-ready, .pill.s-empty { color: var(--vscode-descriptionForeground, #8b97ab); }
   .pill.s-error { color: var(--vscode-errorForeground, #f14c4c); }
-  .hx { flex-wrap: nowrap; } .hx .pick { min-width: 0; flex: 0 1 auto; } .hx #scenario { min-width: 180px; max-width: 440px; width: 100%; }
+  .hx { flex-wrap: nowrap; } .hx .pick { min-width: 0; flex: 0 1 auto; } .hx #scenario { min-width: 180px; max-width: 440px; width: 100%; contain: paint; }   /* contain: In Safari machte ein langer Name die Seite breiter als das Fenster */
   .hx .seg { flex: none; } .hx .seg button { padding: 6px 11px; font-size: 14px; line-height: 1; }
   .hx .seg select { padding: 5px 4px 5px 8px; font-weight: 600; min-width: 0; width: 4.4em; }
   .hx .pill { flex: none; } .hx .pgrp { display: flex; align-items: center; gap: 12px; flex: none; margin-left: auto; }
@@ -285,10 +285,10 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   .ibox .ix { position: absolute; right: 3px; top: 3px; background: none; border: 0; color: inherit; opacity: .6; padding: 2px 6px; font-size: 13px; }
   .ibox .ix:hover { opacity: 1; background: none; }
   .dbg { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
-  .code { flex: 1 1 520px; min-width: 360px; }
-  .side { flex: 0 0 250px; }
+  .code { flex: 1 1 520px; min-width: min(360px, 100%); }   /* schmale Fenster (seit 0.31.1): der Kasten rollt in sich, nicht die ganze Seite */
+  .side { flex: 0 0 250px; max-width: 100%; }
   .fhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
-  .fhead select { max-width: 280px; }
+  .fhead select { max-width: min(280px, 100%); }
   .fmeta { opacity: .65; font-size: .88em; }
   .listing { font-family: var(--vscode-editor-font-family, monospace); font-size: var(--vscode-editor-font-size, 13px);
     border: 1px solid var(--vscode-panel-border, #444); border-radius: 4px; max-height: 430px; overflow: auto; background: var(--vscode-editor-background); }
@@ -318,7 +318,7 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   h3.h0 { margin-top: 0; }
   /* ---- Pipeline-Ansicht ---- */
   .pnote { border-left: 3px solid #4aa3ff; background: rgba(74,163,255,.10); padding: 6px 10px; margin: 0 0 10px; border-radius: 3px; font-size: .92em; }
-  .pstages { display: grid; grid-template-columns: repeat(5, minmax(120px, 1fr)); gap: 8px; margin: 8px 0 4px; }
+  .pstages { display: grid; grid-template-columns: repeat(5, minmax(120px, 1fr)); gap: 8px; margin: 8px 0 4px; overflow-x: auto; }
   .pstg { border: 1px solid var(--vscode-panel-border, #444); border-radius: 6px; overflow: hidden; background: rgba(128,128,128,.06); }
   .pstg h4 { margin: 0; padding: 4px 8px; font-size: .95em; display: flex; justify-content: space-between; align-items: baseline; color: #fff; }
   .pstg h4 small { font-weight: 400; opacity: .85; font-size: .78em; }
@@ -360,7 +360,7 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   .mono { font-family: var(--vscode-editor-font-family, monospace); font-size: var(--vscode-editor-font-size, 13px); }
   .mbar { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 8px; }
   .mbar input[type=text] { font: inherit; width: 110px; padding: 3px 6px; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, #555); border-radius: 3px; }
-  .mem { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+  .mem { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; } .mem > div:first-child { max-width: 100%; }
   .hexbox { flex: 0 1 auto; border: 1px solid var(--vscode-panel-border, #444); border-radius: 4px; background: var(--vscode-editor-background); padding: 6px 8px; overflow-x: auto; }
   .hrow { display: flex; gap: 10px; white-space: pre; align-items: center; }
   .hrow .ha { opacity: .6; }
@@ -376,7 +376,7 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   .hb span.chg { background: rgba(245,192,0,.55); color: #000; }
   .hnote { font-size: .88em; opacity: .75; margin: 6px 0 0; }
   .ibox.hbox { margin: 6px 0 0; }
-  .vars { flex: 1 1 320px; min-width: 300px; max-height: 330px; overflow: auto; border: 1px solid var(--vscode-panel-border, #444); border-radius: 4px; }
+  .vars { flex: 1 1 320px; min-width: min(300px, 100%); max-height: 330px; overflow: auto; border: 1px solid var(--vscode-panel-border, #444); border-radius: 4px; }
   table.vt { border-collapse: collapse; width: 100%; font-size: .9em; }
   table.vt th { text-align: left; position: sticky; top: 0; background: var(--vscode-editor-background); padding: 3px 8px; border-bottom: 1px solid var(--vscode-panel-border, #444); }
   table.vt td { padding: 2px 8px; border-bottom: 1px solid rgba(128,128,128,.12); }
@@ -389,8 +389,8 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   .rblegend span { opacity: .85; }
   .rblegend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
   .stk { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-  .stkbox { flex: 1 1 560px; min-width: 420px; }
-  .callbox { flex: 0 0 300px; }
+  .stkbox { flex: 1 1 560px; min-width: min(420px, 100%); overflow-x: auto; }
+  .callbox { flex: 0 0 300px; max-width: 100%; }
   table.st { border-collapse: collapse; width: 100%; }
   table.st th { text-align: left; padding: 3px 8px; font-size: .88em; opacity: .75; border-bottom: 1px solid var(--vscode-panel-border, #444); }
   table.st td { padding: 1px 8px; white-space: pre; }
@@ -1270,7 +1270,7 @@ ${CONSOLE_JS}
     $('stage-box').classList.toggle('aufbau', !!aePart);
     if (!aePart) { document.querySelectorAll('.foot > .ae-bar').forEach((o) => o.remove()); $('stage-box').classList.remove('ae-edit'); ['ae-lib', 'ae-tb', 'ae-ctx', 'ae-hex', 'ae-bubs', 'ae-ftb'].forEach((id) => { const o = $(id); if (o) o.remove(); }); AE.hex = null; }
     const tallH = aePart ? (aeR(aePart) ? aeR(aePart).height + 20 : 400) : scenario.parts.some((part) => part.type === 'stepper') ? 530 : scenario.parts.some((part) => part.type === 'keypad') ? 490 : scenario.parts.some((part) => part.type === 'rpm') ? 640 : scenario.parts.some((part) => part.type === 'bottles') ? 540 : scenario.parts.some((part) => part.type === 'awning') ? 560 : scenario.parts.some((part) => part.type === 'weather') ? 560 : scenario.parts.some((part) => part.type === 'rfid') ? 560 : scenario.parts.some((part) => part.type === 'shiftreg') ? 520 : scenario.parts.some((part) => part.type === 'pcf8574') ? 510 : scenario.parts.some((part) => part.type === 'servomotor') ? 625 : scenario.parts.some((part) => part.type === 'servo') ? 380 : scenario.parts.some((part) => part.type === 'tank' || part.type === 'dusk') ? 450 : hasScene ? 440 : scenario.parts.some((part) => part.type === 'counter') ? 520 : scenario.parts.some((part) => part.type === 'roadlight') ? (scenario.parts.some((part) => part.display) ? 450 : 320) : 310;
-    const svg = el('svg', { viewBox: '0 0 ' + total + ' ' + tallH, role: 'img', 'aria-label': scTitle(scenario) });
+    const svg = el('svg', { viewBox: '0 0 ' + total + ' ' + tallH, role: 'group', 'aria-label': scTitle(scenario) });   // nicht img: Die Taster darin sollen Vorleseprogramme finden
     let acc = 0;
     scenario.parts.forEach((part, i) => {
       const w = slotOf(part);
@@ -1392,15 +1392,15 @@ ${CONSOLE_JS}
     if (key === pinWarnKey) return;
     pinWarnKey = key;
     $('stage').querySelectorAll('.pintag').forEach((g) => {
-      const on = bad.indexOf(g.querySelector('text').textContent.trim()) >= 0, old = g.querySelector('.pinwarn');
+      const name = g.querySelector('text').textContent.trim(), on = bad.indexOf(name) >= 0, old = g.querySelector('.pinwarn');
       g.classList.toggle('bad', on);
       if (old) old.remove();
+      g.querySelector('title').textContent = on ? TR('I2C braucht Open-Drain. Eingestellt ist Push-Pull.') : TR('{0} unter „Pins“ ansehen', name);
       if (!on) return;
       const r = g.querySelector('rect'), x = +r.getAttribute('x') + +r.getAttribute('width') - 12, y = +r.getAttribute('y') + 4;
       const w = el('g', { class: 'pinwarn' }, g);
       el('path', { d: 'M' + x + ' ' + (y - 9) + ' l10 17 h-20 Z', fill: '#f5a524', stroke: '#10151f', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, w);
       el('path', { d: 'M' + x + ' ' + (y - 3) + ' v5 M' + x + ' ' + (y + 4.5) + ' v.6', stroke: '#10151f', 'stroke-width': 2, 'stroke-linecap': 'round' }, w);
-      g.querySelector('title').textContent = TR('I2C braucht Open-Drain. Eingestellt ist Push-Pull.');
     });
   }
   // Pinschilder der Lernsituation (z. B. „PA11 · A4“): Klick öffnet „Pins“ mit diesem Pin

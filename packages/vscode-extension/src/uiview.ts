@@ -18,13 +18,15 @@ export const UI_CSS = String.raw`
   .pbar { top: var(--hxh, 57px); }
   @media (max-width: 1100px) { .hx { flex-wrap: nowrap; gap: 8px 10px; } .hx #scenario { min-width: 120px; } }
   @media (max-width: 860px) { .hx { flex-wrap: wrap; } }
+  /* sehr schmal (VS Code mit Code, Dateiliste und Chat nebeneinander: unter 400 px): Zustand, Programm und Fokus brechen um, statt aus dem Fenster zu ragen (seit 0.31.1) */
+  @media (max-width: 600px) { .hx .pgrp { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; } .hx .prog { position: static; } .hx .prog .moremenu { left: 0; right: 0; min-width: 0; } }
 
   /* 2 Die Zeichnung füllt das Fenster, randlos wie der Versuchsaufbau */
   .stage:not(.aufbau), .stage.wide:not(.aufbau) { max-width: none; padding: 0; border: 0; border-radius: 10px; box-shadow: none; }
   .stage:not(.aufbau) #stage { display: grid; place-items: center; min-height: 200px; }
   .stage:not(.aufbau) svg, .stage.wide:not(.aufbau) svg { max-height: none; }
   #scene-ui, #info, .con-wrap { max-width: none; }
-  #scene-ui { margin-top: 8px; padding: 0 8px; box-sizing: border-box; }   /* Text beginnt auf derselben Linie wie Beschreibung und Konsole */
+  #scene-ui { margin-top: 8px; padding: 0 8px; box-sizing: border-box; } #scene-ui label { max-width: 100%; } #scene-ui select { min-width: 0; max-width: 100%; }   /* Text beginnt auf derselben Linie wie Beschreibung und Konsole */
   body.focus .stage:not(.aufbau) { border-radius: 0; }
   body.focus .main { padding: 0; min-height: 0; } body.focus #scene-ui { padding: 0 14px 6px; } body.focus .foot { margin: 0; } body.focus .foot > :not(.ae-bar.has-f) { display: none !important; }
 
@@ -81,7 +83,7 @@ export const UI_CSS = String.raw`
   .foot > #info > details > summary::before { content: '▸'; display: inline-block; width: 1em; }
   .foot > #info > details[open] > summary::before { content: '▾'; }
   .foot > #info > details > summary:hover, .foot .con-head h3 button:hover { background: var(--vscode-toolbar-hoverBackground, rgba(128,128,128,.18)); }
-  .foot .con-head { margin: 0; gap: 2px; } .foot .con-head h3 { flex: none; } .foot .con-wrap:not(.closed) .con-info { flex: 1; }
+  .foot .con-head { margin: 0; gap: 2px; } .foot .con-head h3 { flex: 0 1 auto; } .foot .con-wrap:not(.closed) .con-info { flex: 1; }
   .foot > #info > details > *:not(summary) { margin-left: 8px; margin-right: 8px; }
   #tab-dbg.m-timer label[for=tm-slow] { display: none; }
   nav.side .grp { opacity: .8; }

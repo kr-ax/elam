@@ -36,13 +36,13 @@ for (const [id, c] of Object.entries(LS)) {
   sim.load(new Uint8Array(readFileSync(join(import.meta.dirname, '..', '..', 'loesungen', id + '.elf'))));
   sim.setScene((c.scene ?? null) as never);
   if (c.inputs) sim.setInputs(c.inputs);
-  sim.setSpeed(Infinity); sim.start();
+  sim.setSpeed(1); sim.start();
   let now = Date.now();
   const steps = [...(c.steps ?? [])];
   while (sim.snapshot().cycles < c.s * 48e6) {
     const t = sim.snapshot().cycles / 48e6;
     while (steps.length && steps[0].at <= t) { const st = steps.shift()!; if (st.param) sim.sceneParam(...st.param); if (st.inputs) sim.setInputs(st.inputs); }
-    now += 16; sim.tick(now, 2);
+    now += 16; sim.tick(now, 1000);
   }
   res[id] = JSON.parse(JSON.stringify(sim.snapshot()));
   console.log('ok', id, (sim.snapshot().cycles / 48e6).toFixed(2));

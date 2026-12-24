@@ -60,6 +60,8 @@ export class Bus {
    * der einen Wert wirklich ändert. Die CPU erkennt damit Warteschleifen ohne Wirkung.
    */
   activity = 0;
+  /** Zähler für Lesezugriffe auf ein Gerät, die keine Aktivität sind (`quietRead`, z. B. GPIO_IDR, USART_ISR; seit 0.31.1) */
+  quiet = 0;
 
   /**
    * Schreibprotokoll für die Warteschleifen-Erkennung: Solange es läuft, zählen geänderte
@@ -138,7 +140,7 @@ export class Bus {
     addr >>>= 0;
     const r = this.find(addr, 1);
     if (r.mem) return r.mem[addr - r.base];
-    if (!r.dev!.quietRead?.(addr - r.base)) this.activity++;
+    if (r.dev!.quietRead?.(addr - r.base)) this.quiet++; else this.activity++;
     return r.dev!.read(addr - r.base, 1) & 0xff;
   }
 
@@ -149,7 +151,7 @@ export class Bus {
     if (c !== null && addr >= c.base && addr + 2 <= c.base + c.size) return c.view!.getUint16(addr - c.base, true);
     const r = this.find(addr, 2);
     if (r.view) { if (r.readOnly) this.code = r; return r.view.getUint16(addr - r.base, true); }
-    if (!r.dev!.quietRead?.(addr - r.base)) this.activity++;
+    if (r.dev!.quietRead?.(addr - r.base)) this.quiet++; else this.activity++;
     return r.dev!.read(addr - r.base, 2) & 0xffff;
   }
 
@@ -158,7 +160,7 @@ export class Bus {
     if (addr & 3) throw new BusError('unaligned', addr);
     const r = this.find(addr, 4);
     if (r.view) return r.view.getUint32(addr - r.base, true);
-    if (!r.dev!.quietRead?.(addr - r.base)) this.activity++;
+    if (r.dev!.quietRead?.(addr - r.base)) this.quiet++; else this.activity++;
     return r.dev!.read(addr - r.base, 4) >>> 0;
   }
 

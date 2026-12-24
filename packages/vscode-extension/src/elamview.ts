@@ -102,7 +102,7 @@ export const ELAM_CSS = `
   .startpage #st-go { margin-top: 16px; padding: 11px 44px; border: 0; border-radius: 25px; font-size: 17px; font-weight: 700; background: #0a6fe0; color: #fff; }
   .startpage #st-go:hover { background: #0a62c4; }
   .startpage button:focus-visible { outline: 2px solid var(--vscode-focusBorder, #4aa3ff); outline-offset: 3px; }
-  .toolsw { display: inline-flex; padding: 3px; border-radius: 21px; background: var(--sw); border: 1px solid var(--swl); }
+  .toolsw { display: inline-flex; flex-wrap: wrap; justify-content: center; max-width: 100%; box-sizing: border-box; padding: 3px; border-radius: 21px; background: var(--sw); border: 1px solid var(--swl); }
   .toolsw > input { position: absolute; opacity: 0; pointer-events: none; }
   .toolsw > label { display: inline-flex; align-items: center; gap: 7px; padding: 6px 15px 6px 8px; border-radius: 18px; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--swt); user-select: none; white-space: nowrap; }
   .toolsw > input:checked + label { background: var(--swon); color: var(--swton); }

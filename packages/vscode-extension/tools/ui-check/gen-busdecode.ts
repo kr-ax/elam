@@ -10,11 +10,11 @@ mkdirSync(OUT, { recursive: true });
 function seq(elf: URL, scene: string, secs: number, name: string, card?: number): void {
   const sim = new Simulator();
   sim.load(new Uint8Array(readFileSync(elf)));
-  sim.setScene(scene as never); sim.setSpeed(Infinity); sim.setTimingView(true); sim.start();
+  sim.setScene(scene as never); sim.setSpeed(1); sim.setTimingView(true); sim.start();
   let now = Date.now(), sent = false; const snaps: unknown[] = [];
   while (sim.snapshot().cycles < secs * 48e6) {
     if (card !== undefined && !sent && sim.snapshot().cycles > 0.3 * 48e6) { sim.sceneParam('card', card); sent = true; }
-    now += 16; sim.tick(now, 5);
+    now += 16; sim.tick(now, 1000);
     const s = JSON.parse(JSON.stringify(sim.snapshot()));
     if (s.timing) sim.markTimingSent(s.timing.last);
     snaps.push(s);

@@ -116,6 +116,18 @@ test('SysTick: ein großer Zeitsprung ergibt denselben Stand wie einzelne Takte'
   }
 });
 
+test('SysTick: ein Zeitsprung über Wochen wird ausgerechnet, nicht gezählt (Schlaf ohne Tick-Interrupt bis zu einem fernen RTC-Alarm)', () => {
+  // 31 Tage bei 48 MHz sind mehr als 2^32 Takte. Bis 0.31.0 stand ELAM hier 10 bis 20 Sekunden still.
+  for (const ctrl of [0b101, 0b001]) for (const rest of [0, 1, 7, 8, 9, 47_999, 48_000, 123_456]) {
+    const { bus, cpu } = rig([SELF]), n = 31 * 86_400 * 48_000_000 + rest;
+    bus.write32(0xe000_e014, 47_999); bus.write32(0xe000_e018, 0); bus.write32(0xe000_e010, ctrl);
+    const t0 = performance.now(); cpu.tickers[0](n); assert.ok(performance.now() - t0 < 100, 'Rechenzeit');
+    const schritte = (ctrl & 4 ? n : Math.floor(n / 8)) % 48_000;                                     // aus val = 0: ein Takt Nachladen, dann abwärts
+    assert.equal(bus.read32(0xe000_e018), schritte === 0 ? 0 : 47_999 - (schritte - 1), `CTRL ${ctrl}, Rest ${rest}`);
+    assert.equal(bus.read32(0xe000_e010) >>> 16, 1, 'COUNTFLAG');
+  }
+});
+
 test('SysTick: gemeldetes nächstes Ereignis ist genau der Takt der Ausnahme (auch direkt nach dem Start)', () => {
   const { bus, cpu } = rig([SELF]);
   bus.write32(0xe000_e014, 99); bus.write32(0xe000_e018, 0); bus.write32(0xe000_e010, 0b111);

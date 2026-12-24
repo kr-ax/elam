@@ -50,9 +50,10 @@ export const TIMER_CSS = String.raw`
   svg.tmd .led.on { fill: #2f9e5f; fill-opacity: 1; stroke: none; }
   svg.tmd .led.pend { fill: #d99a00; fill-opacity: 1; stroke: none; }
   svg.tmd .led.act { fill: #4aa3ff; fill-opacity: 1; stroke: none; }
-  .tmgrid { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(300px, 1fr); gap: 12px; margin-top: 12px; }
+  .tmgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(300px, 50% - 6px)), 1fr)); gap: 12px; margin-top: 12px; }   /* höchstens zwei Spalten */
+  .tmgrid:has(.tmcalc) { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(415px, 50% - 6px)), 1fr)); }   /* die Tabellen der Rechner brauchen 415 px, sonst untereinander */
   @media (max-width: 760px) { .tmgrid { grid-template-columns: 1fr; } }
-  .tmcard { border: 1px solid var(--vscode-panel-border, #444); border-radius: 6px; padding: 10px 12px; }
+  .tmcard { border: 1px solid var(--vscode-panel-border, #444); border-radius: 6px; padding: 10px 12px; min-width: 0; } .tmcalc { overflow-x: auto; }
   .tmcard h3 { margin: 0 0 8px; font-size: 1em; }
   .tmform { line-height: 1.6; }
   .tmform .f { font-family: var(--vscode-editor-font-family, monospace); font-size: 1.05em; padding: 4px 8px; margin: 4px 0; border-left: 3px solid #4aa3ff; background: color-mix(in srgb, #4aa3ff 8%, transparent); }

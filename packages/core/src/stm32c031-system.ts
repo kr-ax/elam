@@ -77,23 +77,18 @@ export function attachCortexM0PlusSystem(bus: Bus, cpu: CortexM0Plus): CortexM0P
     if ((ctrl & 1) === 0 || cpu.deepSleep) return;     // in Stop und Standby steht der Takt (seit 0.31.0)
     if (cycles < val && ctrl & 4) { val -= cycles; return; }     // der häufigste Fall
     let left = cycles;
-    if ((ctrl & 4) === 0) { left = (pre + cycles) >>> 3; pre = (pre + cycles) & 7; }
-    while (left > 0) {
-      if (val === 0) {
-        if (load === 0) return;
-        val = load;                              // Nachladen: ein Takt
-        left--;
-        continue;
-      }
-      if (left < val) {
-        val -= left;
-        return;
-      }
-      left -= val;
-      val = 0;
-      countFlag = true;
-      if (ctrl & 2) cpu.pend(EXC_SYSTICK);
+    if ((ctrl & 4) === 0) { const n = pre + cycles; left = Math.floor(n / 8); pre = n % 8; }
+    if (left < val) { val -= left; return; }
+    // Erreicht die 0, danach volle Perioden aus LOAD + 1 Takten (Nachladen: ein Takt). Ausgerechnet statt gezählt (seit 0.31.1):
+    // Schläft das Programm ohne Tick-Interrupt bis zu einem RTC-Alarm in Wochen, waren das Milliarden Perioden.
+    let zero = val > 0;
+    left -= val;
+    val = 0;
+    if (load > 0) {
+      if (left > load) { zero = true; left %= load + 1; }
+      if (left > 0) val = load - (left - 1);
     }
+    if (zero) { countFlag = true; if (ctrl & 2) cpu.pend(EXC_SYSTICK); }
   });
 
   cpu.eventSources.push(() => {

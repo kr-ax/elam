@@ -159,7 +159,7 @@ export const AUFBAU_CSS = String.raw`
   table.ae-pins { border-collapse: collapse; margin-top: 4px; font-size: .92em; }
   table.ae-pins td, table.ae-pins th { padding: 3px 10px 3px 0; text-align: left; border-bottom: 1px solid var(--vscode-panel-border, #333); }
   table.ae-pins th { opacity: .75; font-weight: 600; }
-  .ae-legend span { margin-right: 12px; white-space: nowrap; display: inline-block; }
+  .ae-legend span { margin-right: 12px; display: inline-block; }
   .ae-c-hi { color: #f97316; } .ae-c-lo { color: #3b82f6; } .ae-c-mid { color: #a855f7; } .ae-c-off { color: #6b7280; } .ae-c-flow { color: #eab308; }
 `;
 
@@ -191,7 +191,8 @@ export const AUFBAU_JS = String.raw`
   }
   function aeSave(key, cfg, keepHist) {
     const A = AUFBAU[key];
-    if (!keepHist) { (AE.hist[key] = AE.hist[key] || []).push(aeClone(A.config)); if (AE.hist[key].length > 60) AE.hist[key].shift(); AE.redo[key] = []; }
+    // seit 0.31.1: nur echte Änderungen, z. B. nicht ein Bauteil, das wieder an seinen alten Platz einrastet; sonst täte Strg + Z einmal scheinbar nichts
+    if (!keepHist && JSON.stringify(aeFileCfg(cfg)) !== JSON.stringify(aeFileCfg(A.config))) { (AE.hist[key] = AE.hist[key] || []).push(aeClone(A.config)); if (AE.hist[key].length > 60) AE.hist[key].shift(); AE.redo[key] = []; }
     A.config = cfg;
     post('aufbauSave', { key: key, config: aeFileCfg(cfg) });
   }

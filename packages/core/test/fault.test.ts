@@ -95,7 +95,7 @@ test('C++-Namen: Klassen, static, Konstruktoren, Operatoren, Templates', () => {
     ['_ZN7arduino6String6concatERKS0_', 'String::concat', 'String::concat(…)'], ['_ZN7arduino6StringC1EPKc', 'String::String', 'String::String(const char*)'],
     ['_ZN7arduino6StringD2Ev', 'String::~String', 'String::~String()'], ['_ZNK7arduino6StringeqERKS0_', 'String::operator==', 'String::operator==(…)'],
     ['_ZN12_GLOBAL__N_14testEv', 'test', 'test()'], ['_Z6messenPc.isra.0', 'messen', 'messen(…)'], ['memcpy.constprop.0', 'memcpy', 'memcpy.constprop.0'],
-    ['_ZZ5setupvENKUlvE_clEv', 'setup', 'setup(…)'], ['_ZL7zaehler', 'zaehler', 'zaehler'], ['_ZNSt8functionIFvvEEC1Ev', 'std::function::function', 'std::function<void ()>::function()'],
+    ['_ZZ5setupvENKUlvE_clEv', 'setup', 'setup()::lambda'], ['_ZL7zaehler', 'zaehler', 'zaehler'], ['_ZNSt8functionIFvvEEC1Ev', 'std::function::function', 'std::function<void ()>::function()'],
     // Templates (seit 0.31.0), Soll aus c++filt, ohne Rückgabetyp
     ['_Z8begrenzeIiET_S0_S0_S0_', 'begrenze', 'begrenze<int>(int, int, int)'], ['_ZN6PufferIiLi8EE3putEi', 'Puffer::put', 'Puffer<int, 8>::put(int)'],
     ['_Z7groesseIiLj3EEiRAT0__T_', 'groesse', 'groesse<int, 3>(…)'], ['_Z5summeIJidlEEiDpT_', 'summe', 'summe<int, double, long>(int, double, long)'],
@@ -105,5 +105,14 @@ test('C++-Namen: Klassen, static, Konstruktoren, Operatoren, Templates', () => {
   ] as Array<[string, string, string]>) {
     assert.equal(functionName(roh), name, roh); assert.equal(demangle(roh), lang, roh);
   }
+  // Namen in Funktionen (seit 0.31.1): static-Variablen, Lambdas, lokale Klassen; dazu leere Parameterlisten und Funktionszeiger mit Templates
+  for (const [roh, lang] of [
+    ['_ZZ4loopE7letzter', 'loop()::letzter'], ['_ZZ7blinkenvE2an', 'blinken()::an'], ['_ZZ7blinkenvE1x_0', 'blinken()::x'], ['_ZZ7blinkenvE1x__10_', 'blinken()::x'],
+    ['_ZZN9Entprellt9gedruecktEvE12letzteFlanke', 'Entprellt::gedrueckt()::letzteFlanke'], ['_ZZ7maximumIiET_S0_S0_E8groesste', 'maximum<int>(int, int)::groesste'],
+    ['_ZZ3fooPN3abc3defEE1x', 'foo(abc::def*)::x'], ['_ZZZ5setupENKUlvE_clEvE8inLambda', 'setup()::lambda::inLambda'], ['_ZZ5setupENUlvE_4_FUNEv', 'setup()::lambda'], ['_ZZ5setupENUlvE0_4_FUNEv.isra.0', 'setup()::lambda'],
+    ['_ZZ4loopEN5Lokal5testeEi', 'loop()::Lokal::teste(int)'], ['_ZZ9messreihePKcifE5summe', 'messreihe(const char*, int, float)::summe'],
+    ['_Z6zaehleIJEEiDpT_', 'zaehle<>()'], ['_Z4nimmIiEvPF4PaarIT_ES2_E', 'nimm<int>(Paar<int> (*)(Paar<int>))'], ['_Z5nimm2IiEvPF4PaarIPFvvEET_E', 'nimm2<int>(Paar<void (*)()> (*)(int))'],
+  ] as Array<[string, string]>) assert.equal(demangle(roh), lang, roh);
+  for (const kaputt of ['_ZZ', '_ZZ4loopE', '_ZZ4loopE9kurz', '_ZZ4loopEs', '_ZZE1x', '_ZZZZ4loopE1x', '_ZZ4loopE1x_', '_ZZ5setupENKUlvE_cl']) assert.equal(typeof demangle(kaputt), 'string', kaputt);
   for (const kaputt of ['_Z', '_ZN', '_Z99x', '_ZN3ab', '_ZNK', '_ZZ', '_ZZ3', '', '_ZN1aE1', '_Z1fIiET', '_ZN1aIS_E', '_Z1fILi', '_ZN1aIiEE1', '_Z1fIJE', '_Z1fIiEvS9_']) assert.equal(typeof functionName(kaputt), 'string');
 });

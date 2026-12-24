@@ -89,6 +89,17 @@ test('Kein Hinweis: Interrupts kurz gesperrt, lange Rechnung, while (1);, Warten
   }
 });
 
+test('Kein Hinweis: Mit gesperrten Interrupts selbst abfragen (Taster, Flag des USART, SPI.transfer) geht weiter (seit 0.31.1)', () => {
+  // Der Tick steht dabei an, aber die Schleife wartet nicht auf ihn. Bis 0.31.0 blieb „Hängt“ bis zum Reset stehen.
+  const h = start(GESPERRT); h.lauf(50); assert.equal(h.sende('h', 500), ''); assert.equal(h.sim.snapshot().crash, null, 'Taster noch nicht gedrückt');
+  h.sim.setInputs({ PA7: false }); assert.equal(h.lauf(50), 'gut\n'); assert.equal(h.sim.snapshot().crash, null);
+  for (const [z, text] of [['i', 'U'.repeat(30) + 'gut\n'], ['j', 'gut\n']] as const) {
+    const s = start(GESPERRT); s.lauf(50); assert.equal(s.sende(z, 100), text, z); assert.equal(s.sim.snapshot().crash, null, z);
+  }
+  const k = start(GESPERRT); k.lauf(50); k.sende('k', 100); const c = k.sim.snapshot().crash!;       // hier steht delay() in der Schleife: hängt wirklich
+  assert.deepEqual([c.kind, c.cause, c.chain], ['hang', 'masked', ['tasterMitPause', 'delay']]);
+});
+
 test('Voller Stack: Die Zeit und die PWM laufen weiter, die Start-Taste bleibt bedienbar', () => {
   const s = start(ABSTURZ); s.lauf(20); s.sende('2', 100); const a = s.sim.snapshot();
   assert.equal(a.crash!.kind, 'stack'); assert.equal(a.state, 'running');

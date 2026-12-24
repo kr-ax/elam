@@ -8,10 +8,10 @@ const OUT = process.argv[2] ?? join(tmpdir(), 'm0-ui');
 mkdirSync(OUT, { recursive: true });
 const sim = new Simulator();
 sim.load(new Uint8Array(readFileSync(new URL('../../../core/test/fixtures/test-i2c.elf', import.meta.url))));
-sim.setScene('pcf8574'); sim.setSpeed(Infinity); sim.setTimingView(true); sim.start();
+sim.setScene('pcf8574'); sim.setSpeed(1); sim.setTimingView(true); sim.start();
 let now = Date.now(); const snaps: unknown[] = [];
 while (sim.snapshot().cycles < 0.9 * 48e6) {
-  now += 16; sim.tick(now, 5);
+  now += 16; sim.tick(now, 1000);
   const s = JSON.parse(JSON.stringify(sim.snapshot()));
   if (s.timing) sim.markTimingSent(s.timing.last);
   snaps.push(s);

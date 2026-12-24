@@ -15,10 +15,10 @@ for (const [id, scene] of Object.entries(M)) {
   // seit 0.15.0: ohne Lösungs-ELF (noch nicht gebaut) läuft die Blink-ELF
   const sol = new URL(`../../loesungen/${id}.elf`, import.meta.url);
   sim.load(new Uint8Array(readFileSync(existsSync(sol) ? sol : new URL('../../../core/test/fixtures/nucleo-c031c6-blink.elf', import.meta.url))));
-  sim.setScene(scene as any); sim.setSpeed(Infinity); sim.start();
+  sim.setScene(scene as any); sim.setSpeed(1); sim.start();
   if (scene === 'crossing' || scene === 'crossing-servo') sim.sceneCmd('trainNow');
   let now = Date.now();
-  while (sim.snapshot().cycles < 2.5 * 48e6) { now += 16; sim.tick(now, 5); }
+  while (sim.snapshot().cycles < 2.5 * 48e6) { now += 16; sim.tick(now, 1000); }
   out[id] = JSON.parse(JSON.stringify(sim.snapshot()));
 }
 writeFileSync(join(OUT, 'wires.json'), JSON.stringify(out));

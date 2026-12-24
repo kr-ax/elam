@@ -25,8 +25,7 @@ with sync_playwright() as p:
         load(pg, theme, 'rfid-zutritt', 'busdecode-uart')
         labels = pg.eval_on_selector_all('#timing text.tl', 'e => e.map(t => t.textContent)')
         check('PB7 · USART1_RX' in labels and not any('USART2' in l for l in labels) and 'PB6 · USART1_TX' not in labels, f'UART-Zeilen: {labels}')
-        note = pg.inner_text('#t-note')
-        check('Konsole' in note and 'PB6 · USART1_TX' in note, f'Hinweis: {note!r}')
+        check(pg.is_hidden('#t-note'), 'Hinweiszeile zu ausgeblendeten Pins gibt es seit 0.20.0 nicht mehr')
         check(not pg.is_checked('#t-dec') and show(pg, '0.02') == [], 'Bytes müssen ab Werk aus sein')
         pg.check('#t-dec')
         v = show(pg, '0.02')
@@ -39,7 +38,7 @@ with sync_playwright() as p:
         # SPI: Meldeleuchten, H1 an (0x01), Mode 0, MSB zuerst
         load(pg, theme, 'meldeleuchten', 'busdecode-spi')
         labels = pg.eval_on_selector_all('#timing text.tl', 'e => e.map(t => t.textContent)')
-        check('PA5 · SPI1_SCK' in labels and 'PA7 · SPI1_MOSI' in labels and not any('MISO' in l or 'I2S' in l for l in labels), f'SPI-Zeilen: {labels}')
+        check(labels == ['PA5 · SRCLK', 'PA7 · SER', 'PB0 · RCLK'], f'SPI-Zeilen (Namen aus der Lernsituation): {labels}')
         opts = pg.eval_on_selector_all('#t-win option', 'e => e.map(o => o.textContent)')
         check(opts[:3] == ['10 µs', '20 µs', '50 µs'], f'Fenster: {opts[:3]}')
         pg.check('#t-dec')   # (die Testseite hat keinen bleibenden vscode-Zustand)
@@ -57,7 +56,7 @@ with sync_playwright() as p:
         se = pg.eval_on_selector_all('#timing text.tdse', 'e => e.map(t => t.textContent)')
         check(se[:1] == ['S'] and 'P' in se, f'Start/Stopp: {se}')
         check(pg.eval_on_selector_all('#timing rect.tdack', 'e => e.length') >= 2, 'ACK-Felder grün')
-        v = show(pg, '0.001'); check(v[:2] == ['20W', '0xFE'], f'I2C 1 ms (kurz): {v}')
+        v = show(pg, '0.001'); check(v[:2] == ['0x20 W', '0xFE'], f'I2C 1 ms (kurz): {v}')
         pg.screenshot(path=os.path.join(OUT, f'busdecode_i2c_{theme}.png'), full_page=True)
         # I2C-Ampel Stufe 4: falsche Adresse 0x21 → NACK (rot), danach 0x20 mit ACK
         load(pg, theme, 'i2c-ampel', 'busdecode-i2c-nack'); pg.check('#t-dec')

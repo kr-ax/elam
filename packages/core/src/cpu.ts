@@ -141,7 +141,8 @@ export class CortexM0Plus {
 
   /**
    * Seit 0.31.0: Eine Warteschleife ändert nichts mehr, und der Interrupt, auf den sie wartet, ist mit PRIMASK gesperrt.
-   * Daraus kommt das Programm nicht mehr heraus, z. B. `delay()` nach `noInterrupts()`.
+   * Daraus kommt das Programm nicht mehr heraus, z. B. `delay()` nach `noInterrupts()`. Fragt die Schleife ein Gerät ab
+   * (Taster mit `digitalRead()`, Flag im Register), wartet sie nicht auf den Interrupt und geht irgendwann weiter (seit 0.31.1).
    */
   stuckMasked = false;
 
@@ -349,6 +350,7 @@ export class CortexM0Plus {
   private static readonly IDLE_SKIP = 48_000;
   private ckCycles = 0;
   private ckActivity = 0;
+  private ckQuiet = 0;
   private ckFlags = 0;
   private ckDepth = 0;
   private readonly ckRegs = new Uint32Array(16);
@@ -372,6 +374,7 @@ export class CortexM0Plus {
     this.ckVisits = 0;
     this.ckCycles = this.cycles;
     this.ckActivity = this.bus.activity;
+    this.ckQuiet = this.bus.quiet;
     this.ckFlags = this.flagBits();
     this.ckDepth = this.active.length;
     this.ckRegs.set(this.r);
@@ -403,7 +406,7 @@ export class CortexM0Plus {
     for (let i = 0; same && i < 15; i++) if (r[i] !== k[i]) same = false;
     if (same) {
       const period = this.cycles - this.ckCycles;
-      if (this.pending.size > 0 && this.ckSteps > 1) this.stuckMasked = true;   // ein Schritt: `while (1);` steht absichtlich
+      if (this.pending.size > 0 && this.ckSteps > 1 && this.bus.quiet === this.ckQuiet) this.stuckMasked = true;   // ein Schritt: `while (1);` steht absichtlich
       if (period > 0) {
         const room = Math.min(this.cyclesToNextEvent() - 1, this.fastForwardCeiling - this.cycles);
         const n = Math.floor(room / period);

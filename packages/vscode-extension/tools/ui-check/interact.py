@@ -1,7 +1,7 @@
 import os, sys
 import json, time
 from playwright.sync_api import sync_playwright
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(__import__('tempfile').gettempdir(), 'm0-ui')
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.environ.get('M0_UI', os.path.join(__import__('tempfile').gettempdir(), 'm0-ui'))
 snaps = json.load(open(os.path.join(OUT, 'snaps.json')))
 def post(page, snap):
     page.evaluate("m => window.postMessage(m, '*')", {'type':'state','snapshot':snap,'file':'x.elf','speedValue':'1'})

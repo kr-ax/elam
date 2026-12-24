@@ -2,6 +2,23 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.31.1 – 2026-12-24
+
+Fehler aus einem ausführlichen Test. Wer 0.31.0 in VS Code installiert hat, sollte wechseln.
+
+- **Zwei Korrekturen fehlten in der Erweiterung 0.31.0**, weil sie zu früh gebaut war (die HTML-Datei war richtig): Wer im Lauf von „max“ auf 1×
+  zurückstellt, hat jetzt auch in VS Code wirklich 1×, und „Hängt“ nennt die richtige Funktion.
+- **Kein falscher Hinweis „Hängt“** mehr, wenn ein Programm bei gesperrten Interrupts selbst einen Taster oder ein Flag abfragt, z. B. mit
+  `digitalRead()` oder `SPI.transfer()`.
+- **Tempo „max“ und Einzelschritt:** ELAM stand mehrere Sekunden still, wenn ein Programm bis zu einem Uhr-Alarm in Tagen oder Wochen schläft.
+- **Uhr (RTC) mit LSI** läuft nach einem Neustart durch Programm oder Watchdog weiter.
+- **Prozessor:** `static`-Variablen in Funktionen tragen ihren Namen, z. B. `loop()::letzter`. Bisher hießen alle wie die Funktion.
+- **Schmale Fenster** (VS Code neben dem Code, Handy): Die Seite läuft nicht mehr quer, und alle Tasten bleiben im Fenster. Im Timer liegen die
+  Tabellen der beiden Rechner nicht mehr übereinander.
+- **Versuchsaufbau:** Strg + Z nimmt immer eine sichtbare Änderung zurück. Bisher zählte auch ein Bauteil, das wieder an seinem alten Platz einrastete.
+- **Kleinere Fehler:** Text am I2C-Dreieck, Namen einiger C++-Funktionen mit Templates, Taster und Schalter für Vorleseprogramme.
+- **Tests:** 10 neue, dazu zufällige Bedienung der Oberfläche und des Versuchsaufbaus und ein Abgleich der Downloads mit dem Quelltext.
+
 ## 0.31.0 – 2026-12-24
 
 - **Gesperrte Interrupts:** Wartet ein Programm nach `noInterrupts()` endlos, z. B. in `delay()`, zeigt die Plakette „Hängt“ und das Kärtchen

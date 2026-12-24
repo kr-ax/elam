@@ -61,7 +61,7 @@ export function attachStm32c031Rtc(bus: Bus, opts: RtcOptions): Stm32C031RtcMode
     const c = opts.rcc(0x5c), sel = (c >>> 8) & 3;
     if (!(c & (1 << 15))) return 0;
     if (sel === 1) return c & 2 ? 32_768 : 0;
-    if (sel === 2) return opts.rcc(0x60) & 2 ? 32_000 : 0;
+    if (sel === 2) return 32_000;               // Die RTC fordert den LSI selbst an, auch wenn ein Reset LSION gelöscht hat (RM0490 6.2.10, 6.4.23; seit 0.31.1)
     return sel === 3 ? opts.clockHz / 32 : 0;
   };
   const rate = (): number => {                  // Schritte des synchronen Teilers je Takt der Simulation
@@ -153,7 +153,7 @@ export function attachStm32c031Rtc(bus: Bus, opts: RtcOptions): Stm32C031RtcMode
       case R.SSR: if (!(cr & 0x20)) held ??= now; return ssOf(now) & 0xffff;
       case R.TR: { const p = held ?? now; if (!(cr & 0x20)) held ??= now; return tr(secOf(p)); }
       case R.DR: { const p = held ?? now; held = null; return dr(secOf(p)); }
-      case R.ICSR: return (init ? 0x80 : 0) | (init && n >= initAt ? 0x40 : 0) | (rsf && !init && !(cr & 0x20) ? 0x20 : 0) | (dr(secOf(now)) >>> 16 ? 0x10 : 0) | (cr & 0x100 || init ? 0 : 1);
+      case R.ICSR: return (init ? 0x80 : 0) | (init && n >= initAt ? 0x40 : 0) | (rsf && !init && !(cr & 0x20) ? 0x20 : 0) | (dr(secOf(now)) >>> 16 ? 0x10 : 0) | 6 | (cr & 0x100 || init ? 0 : 1);   // Bit 2:1 reserviert, Startwert 7
       case R.PRER: return (predA << 16) | predS;
       case R.CR: return cr >>> 0;
       case R.CALR: return calr;

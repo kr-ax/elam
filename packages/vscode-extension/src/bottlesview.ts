@@ -48,10 +48,10 @@ export const BOTTLES_JS = String.raw`
 
     text(g, 160, 214, TR('SOLLMENGE'), 11, C_DIM, 600);
     el('rect', { x: 40, y: 224, width: 240, height: 64, rx: 4, fill: '#b8322a', stroke: '#7a1f19' }, g);
-    const knobs = [];
+    const knobs = [], switches = [];
     for (let j = 0; j < 4; j++) {
       const bit = 3 - j, x = 58 + j * 58;
-      const sw = el('g', { cursor: 'pointer', role: 'switch', 'aria-label': B.dip[bit] }, g);
+      const sw = switches[bit] = el('g', { cursor: 'pointer', role: 'switch', 'aria-label': B.dip[bit] }, g);
       el('rect', { x: x, y: 232, width: 28, height: 48, rx: 3, fill: '#f1f1f1' }, sw);
       knobs[bit] = el('rect', { x: x + 4, y: 236, width: 20, height: 20, rx: 2, fill: '#4a4f58' }, sw);
       sw.addEventListener('click', () => { dip ^= 1 << bit; saveState({ btDip: dip }); post('sceneParam', { name: 'dip', value: dip }); drawDip(); });
@@ -62,7 +62,7 @@ export const BOTTLES_JS = String.raw`
     tag(160, 362, 150, 'PD0 … PD3', TR('Sollmenge'), C_HOT);
     wire('M40 256 H24 V384 H85', C_HOT);
     function drawDip() {
-      for (let bit = 0; bit < 4; bit++) knobs[bit].setAttribute('y', (dip >> bit) & 1 ? 236 : 256);
+      for (let bit = 0; bit < 4; bit++) { knobs[bit].setAttribute('y', (dip >> bit) & 1 ? 236 : 256); switches[bit].setAttribute('aria-checked', (dip >> bit) & 1 ? 'true' : 'false'); }
       const bin = [3, 2, 1, 0].map((b) => (dip >> b) & 1).join('');
       dipTxt.textContent = TR('eingestellt: {0}₂ = {1}', bin, dip);
     }

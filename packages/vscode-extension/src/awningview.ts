@@ -65,10 +65,10 @@ export const AWNING_JS = String.raw`
     text(g, 160, 400, TR('GRENZSTUFE'), 11, C_DIM, 600);
     el('rect', { x: 40, y: 408, width: 240, height: 58, rx: 4, fill: '#2a64b8', stroke: '#1b427a' }, g);
     text(g, 50, 420, 'ON', 9, '#dfe9fb', 700, 'start');
-    const knobs = [];
+    const knobs = [], switches = [];
     for (let j = 0; j < 4; j++) {
       const bit = 3 - j, x = 62 + j * 56;
-      const sw = el('g', { cursor: 'pointer', role: 'switch', 'aria-label': A.dip[bit] }, g);
+      const sw = switches[bit] = el('g', { cursor: 'pointer', role: 'switch', 'aria-label': A.dip[bit] }, g);
       el('rect', { x: x, y: 414, width: 26, height: 46, rx: 3, fill: '#f1f1f1' }, sw);
       knobs[bit] = el('rect', { x: x + 4, y: 418, width: 18, height: 18, rx: 2, fill: '#4a4f58' }, sw);
       sw.addEventListener('click', () => { dip ^= 1 << bit; saveState({ awDip: dip }); post('sceneParam', { name: 'dip', value: dip }); drawDip(); });
@@ -77,7 +77,7 @@ export const AWNING_JS = String.raw`
     }
     const dipTxt = text(g, 160, 514, '', 11.5, C_TXT, 600);
     function drawDip() {
-      for (let bit = 0; bit < 4; bit++) knobs[bit].setAttribute('y', (dip >> bit) & 1 ? 418 : 438);
+      for (let bit = 0; bit < 4; bit++) { knobs[bit].setAttribute('y', (dip >> bit) & 1 ? 418 : 438); switches[bit].setAttribute('aria-checked', (dip >> bit) & 1 ? 'true' : 'false'); }
       const bin = [3, 2, 1, 0].map((b) => (dip >> b) & 1).join('');
       dipTxt.textContent = TR('ON: {0}₂ = {1} · Pins lesen {2}₂', bin, dip, [3, 2, 1, 0].map((b) => (dip >> b) & 1 ? 0 : 1).join(''));
     }

@@ -87,6 +87,13 @@ export function functionName(raw: string): string {
   return (m && !m.params.startsWith('I') ? m.name : demangleTemplate(bare)?.short) ?? bare;
 }
 
+/** Ersetzt alles in spitzen Klammern durch gleich viele „#“; die Stellen davor und danach bleiben, wo sie sind */
+function maskAngles(s: string): string {
+  let out = '', depth = 0;
+  for (const c of s) { if (c === '<') depth++; out += depth > 0 ? '#' : c; if (c === '>' && depth > 0) depth--; }
+  return out;
+}
+
 /**
  * Entmangelt C++-Namen mit Templates und Abkürzungen (S_, T_ …) nach der Itanium-ABI (seit 0.31.0), z. B.
  * `_Z8begrenzeIiET_S0_S0_S0_` → `begrenze<int>(int, int, int)`. Der Rückgabetyp fällt weg. null = nicht verstanden.
@@ -172,9 +179,9 @@ export function demangleTemplate(raw: string): { name: string; short: string; pa
     if (raw.startsWith('Dp', i)) { i += 2; return type(); }
     // Funktions- und Feldtypen stehen als „void ()(int)“ da: Stern und & gehören in die leere Klammer. & und && fallen zu & zusammen.
     const wrap = (s: string, sign: string): string => {
-      const m = /[)\]]$/.test(s) ? /\(([*&]*(?: const)?&*)\)/.exec(s.replace(/<.*>/g, (x) => '#'.repeat(x.length))) : null, old = m ? m[1]! : /&*$/.exec(s)![0];
+      const m = /[)\]]$/.test(s) ? /\(([*&]*(?: const)?&*)\)/.exec(maskAngles(s)) : null, old = m ? m[1]! : /&*$/.exec(s)![0];
       if (sign[0] === '&' && old.endsWith('&')) return sign === '&' && old.endsWith('&&') ? s.replace('&&', '&') : s;
-      return m ? s.replace(m[0], `(${m[1]}${sign})`) : s + sign;
+      return m ? `${s.slice(0, m.index)}(${m[1]}${sign})${s.slice(m.index + m[0].length)}` : s + sign;
     };
     if (c === 'P') { i++; return add(wrap(type(), '*')); }
     if (c === 'R') { i++; return add(wrap(type(), '&')); }
@@ -203,14 +210,41 @@ export function demangleTemplate(raw: string): { name: string; short: string; pa
       if (isTemplate && !isCtor) type();        // Rückgabetyp: steht nur bei Templates dabei
       while (i < raw.length) params.push(type());
     } catch { return { name: plain(full), short, params: ['…'] }; }
-    return { name: plain(full), short, params: params.map(plain).filter((p) => p !== '') };
+    const shown = params.map(plain).filter((p) => p !== '');
+    return { name: plain(full), short, params: shown.length ? shown : ['void'] };                    // leere Liste variabler Länge: f<>()
   } catch { return null; }
 }
 /** Zahlentypen, deren Werte ohne Umwandlung geschrieben werden */
 const INTEGERS = new Set(['int', 'unsigned', 'char', 'unsigned char', 'short', 'unsigned short', 'long', 'unsigned long', 'signed char', 'long long', 'unsigned long long']);
 
+/**
+ * Name innerhalb einer Funktion, „_ZZ<Funktion>E<Name>“ (seit 0.31.1): `_ZZ4loopE7letzter` → `loop()::letzter` (static-Variable),
+ * `_ZZ5setupENKUlvE_clEv` → `setup()::lambda`. Bis 0.31.0 hieß beides wie die Funktion, also `loop(…)`. null = nicht verstanden.
+ */
+function demangleLocal(raw: string): string | null {
+  const whole = (enc: string): string | null => {                 // ganz verstandene Funktion mit Klammern, sonst null
+    if (enc.startsWith('_ZZ')) return demangleLocal(enc);
+    const t = demangleTemplate(enc);
+    return t && t.name && !t.params.includes('…') ? `${t.name}(${comma(t.params)})` : null;
+  };
+  const comma = (a: string[]): string => (a.join(', ') === 'void' ? '' : a.join(', '));
+  const inner = (rest: string): string | null => {
+    const n = readSourceName(rest, 0);
+    if (n) return /^(_\d|__\d+_)?$/.test(rest.slice(n.next)) ? n.name : null;        // gleicher Name mehrmals in der Funktion: _0, _1 …
+    if (/^NK?Ul.*?E\d*_(cl|4_FUN)(E.|I)/.test(rest)) return 'lambda';
+    return rest[0] === 'N' ? whole('_Z' + rest) : null;                                // Methode einer Klasse, die in der Funktion steht
+  };
+  for (let k = raw.indexOf('E', 4); k > 0; k = raw.indexOf('E', k + 1)) {
+    const name = inner(raw.slice(k + 1)), outer = name === null ? null : whole('_Z' + raw.slice(3, k));
+    if (outer !== null) return `${outer}::${name}`;
+  }
+  return null;
+}
+
 /** Einfache Entmangelung von C++-Namen (seit 0.28.0 auch Klassen, seit 0.31.0 Templates) */
 export function demangle(raw: string): string {
+  const local = raw.startsWith('_ZZ') ? demangleLocal(bareName(raw)) : null;
+  if (local !== null) return local;
   const m = splitMangled(raw);
   if (!m || m.params.startsWith('I')) {
     const t = demangleTemplate(bareName(raw));

@@ -13,10 +13,10 @@ const snapAt = (rpm: number, s: number, early = false, untilHigh = false, untilL
   sim.load(new Uint8Array(readFileSync(new URL('../../../core/test/fixtures/test-capture.elf', import.meta.url))));
   sim.setScene('rpm');
   sim.sceneParam('rpm', rpm);
-  sim.setSpeed(Infinity);
+  sim.setSpeed(1);
   sim.start();
   let now = Date.now();
-  while (sim.snapshot().cycles < s * HZ) { now += 16; sim.tick(now, 5); }
+  while (sim.snapshot().cycles < s * HZ) { now += 16; sim.tick(now, 1000); }
   // bis der gewünschte Pegel anliegt: in 1-ms-Schritten mit Echtzeit-Geschwindigkeit
   const until = (want: boolean): void => {
     sim.setSpeed(1);

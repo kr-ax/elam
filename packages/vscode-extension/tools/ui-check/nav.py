@@ -174,6 +174,21 @@ with sync_playwright() as p:
     over = pg.evaluate('document.documentElement.scrollWidth - innerWidth')
     check(over <= 2, f'schmal: kein waagrechtes Scrollen ({over} px)')
     shot(pg, 'nav_13_schmal_eingeklappt'); pg.close()
+    # VS Code neben Code, Dateiliste und Chat (seit 0.31.1): Alles in der Kopfleiste bleibt erreichbar, breite Kästen rollen in sich
+    for w in (360, 393, 534, 700):
+        pg = page('light', w); feed(pg, D['pipe'][D['fwd']])
+        drin = pg.evaluate('[...document.querySelectorAll("#hx button, #hx select, .toolsw label")].filter((e) => e.getClientRects().length).every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })')
+        check(drin, f'{w} px: Kopfleiste und Startseite ragen nicht aus dem Fenster')
+        pg.click('#nav-sketch'); pg.click('#con-tog'); pg.wait_for_timeout(60)      # Konsole offen neben der Leiste: „Leeren“ ist zu sehen
+        drin = pg.evaluate('[...document.querySelectorAll(".con-head button, .con-in > *")].every((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; })')
+        over = pg.evaluate('document.documentElement.scrollWidth - innerWidth'); check(drin and over <= 0, f'{w} px: offene Konsole ragt nicht aus dem Fenster ({over} px)')
+        pg.click('#nav-fold')
+        for nav in ('sketch', 'timing', 'pins', 'timer', 'cpu'):
+            pg.click('#nav-' + nav)
+            for sub in ('code', 'mem', 'stack', 'pipe') if nav == 'cpu' else ('',):
+                if sub: pg.click(f'#sub-{sub}-btn')
+                pg.wait_for_timeout(60); over = pg.evaluate('document.documentElement.scrollWidth - innerWidth'); check(over <= 0, f'{w} px {nav} {sub}: kein waagrechtes Rollen ({over} px)')
+        pg.close()
     b.close()
 
 errors = [e for e in errors if 'Content Security Policy' not in e]

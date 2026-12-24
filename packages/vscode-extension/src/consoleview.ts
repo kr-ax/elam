@@ -9,7 +9,7 @@
 
 export const CONSOLE_CSS = String.raw`
   .con-wrap { margin: 12px 0 4px; max-width: 640px; min-width: 0; }
-  .con-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .con-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 4px; }
   .con-head h3 { margin: 0; font-size: 1em; font-weight: 600; flex: 1; }
   .con-head .con-info { opacity: .7; font-size: .85em; }
   .con { margin: 0; padding: 8px 10px; height: 170px; overflow: auto; white-space: pre-wrap; word-break: break-all;
@@ -36,7 +36,7 @@ export const CONSOLE_CSS = String.raw`
 export const CONSOLE_HTML = `
 <div class="con-wrap closed" id="con-wrap">
   <div class="con-head"><h3><button type="button" id="con-tog" aria-expanded="false" aria-controls="con-out" title="Konsole ein- oder ausklappen"><span class="tw" aria-hidden="true">▸</span>Konsole (Serial)</button></h3><span class="con-info" id="con-info"></span><button id="con-clear" type="button">Leeren</button></div>
-  <pre class="con" id="con-out" tabindex="0" aria-live="off" aria-label="Konsole: Textausgabe der Firmware" placeholder="Noch keine Ausgabe. Serial.print(...) der Firmware erscheint hier."></pre>
+  <pre class="con" id="con-out" tabindex="0" role="log" aria-live="off" aria-label="Konsole: Textausgabe der Firmware" placeholder="Noch keine Ausgabe. Serial.print(...) der Firmware erscheint hier."></pre>
   <div class="con-in off" id="con-in"><input id="con-text" type="text" maxlength="250" autocomplete="off" spellcheck="false" aria-label="Text an das Programm senden" disabled><select id="con-eol" aria-label="Zeilenende" title="Wird an den Text angehängt"><option value="10">Neue Zeile</option><option value="">Kein Zeilenende</option><option value="13">Wagenrücklauf (CR)</option><option value="13,10">CR und LF</option></select></div>
 </div>`;
 

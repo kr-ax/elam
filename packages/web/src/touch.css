@@ -36,10 +36,8 @@ button, select, summary, label, .pintag, #stage svg { touch-action: manipulation
   .xbar label { max-width: 100%; }
   .xbar input[type=range] { flex: 1 1 100px; width: auto; min-width: 80px; }
   .xbar label > span { white-space: nowrap; }
-  .hx .prog { position: static; } .hx { position: relative; }
-  .hx .prog .moremenu { left: 0; right: 0; min-width: 0; }
+  .hx { position: relative; }
   .hx .sv .moremenu { left: auto; right: 0; }
-  .hx .pgrp { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; }
 }
 /* Geteilte Ansicht untereinander: Safari machte das Diagramm sonst breiter als das Fenster */
 @media (max-width: 1000px) {

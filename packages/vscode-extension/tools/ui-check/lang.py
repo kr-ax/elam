@@ -287,6 +287,7 @@ def aufbau(b, theme, w):
     pg.select_option('#scenario', 'aufbau:datenlogger.elam'); state(AEL['snaps']['datenlogger'])
     pg.evaluate("() => { AE.pinned[AE.key].TS1 = AE.pinned[AE.key].RTC1 = true; AE.probes[AE.key] = []; const W = AUFBAU[AE.key].render.wires.filter(x => !x.hidden); for (const i of [0, 4, 8]) AE.probes[AE.key].push({ node: W[i].node, x: W[i].points[0][0], y: W[i].points[0][1] }); choose(curScenario); }"); state(now[0])
     ctx('part', 'IC1'); pg.wait_for_timeout(80); view('menue_lauf', False); pg.click('#ae-ctx .ae-ci >> nth=0'); state(now[0]); pg.wait_for_timeout(60); view('eeprom', False); pg.click('#ae-hex button')
+    pg.mouse.move(w - 3, 3); pg.wait_for_timeout(500)      # sonst liegt der Zeiger noch über einem Bauteil, und dessen Anzeige verschwindet mitten in der Prüfung
     pg.evaluate("() => { document.querySelector('[data-id=\"TS1\"].ae-part').dispatchEvent(new PointerEvent('pointerenter')); }"); pg.wait_for_timeout(400); view('werte', False)
     # Wertanzeige aller Bauteile
     pg.select_option('#scenario', 'aufbau:alle.elam'); state(AEL['snaps']['alle'])
