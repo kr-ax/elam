@@ -24,6 +24,8 @@ Both start in German. **The button with the globe at the bottom left switches to
 | Template for PlatformIO | [elam-template-blinkly.zip](https://github.com/kr-ax/elam/raw/main/download/elam-template-blinkly.zip) |
 | Template for the Arduino IDE | [elam-template-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/elam-template-arduino.zip) |
 | Circuit with Wi-Fi module (in German) | [elam-aufbau-wlan.zip](https://github.com/kr-ax/elam/raw/main/download/elam-aufbau-wlan.zip) |
+| Template: web page with two buttons (in German) | [elam-vorlage-webseite-buttons.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-webseite-buttons.zip) |
+| Template: room with its own web page (in German) | [elam-vorlage-webseite-raum.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-webseite-raum.zip) |
 | Wi-Fi library for the Arduino IDE | [elam-wlan-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/elam-wlan-arduino.zip) |
 | What's new? | [Changes](CHANGELOG.md) (in German) |
 

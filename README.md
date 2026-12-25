@@ -23,6 +23,8 @@ ELAM gibt es in **zwei Versionen**, beide auf Deutsch und Englisch:
 | Vorlage für die Arduino IDE | [elam-vorlage-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-arduino.zip) |
 | Versuchsaufbau mit LCD | [elam-aufbau-lcd.zip](https://github.com/kr-ax/elam/raw/main/download/elam-aufbau-lcd.zip) |
 | Versuchsaufbau mit WLAN-Modul | [elam-aufbau-wlan.zip](https://github.com/kr-ax/elam/raw/main/download/elam-aufbau-wlan.zip) |
+| Vorlage: Webseite mit zwei Buttons | [elam-vorlage-webseite-buttons.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-webseite-buttons.zip) |
+| Vorlage: Raum mit eigener Webseite | [elam-vorlage-webseite-raum.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-webseite-raum.zip) |
 | WLAN-Bibliothek für die Arduino IDE | [elam-wlan-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/elam-wlan-arduino.zip) |
 | Was ist neu? | [Änderungen](CHANGELOG.md) |
 
