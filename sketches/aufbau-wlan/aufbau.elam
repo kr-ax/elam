@@ -1,0 +1,27 @@
+{
+  "elam": 2,
+  "titel": "WLAN mit MQTT und Webserver",
+  "aufgabe": "Das WLAN-Modul ESP32-C3 verbindet den Controller mit einem MQTT-Broker. Der Sketch sendet alle 5 s die Temperatur. B1 schickt an oder aus, die LED schaltet, wenn die Nachricht vom Broker zur\u00fcckkommt.",
+  "bauteile": [
+    {"id": "WLAN1", "typ": "wlan", "x": 650, "y": 100},
+    {"id": "TMP1", "typ": "tmp36", "x": 1000, "y": 180, "eig": {"temperatur": 21.5}},
+    {"id": "R1", "typ": "widerstand", "x": 850, "y": 456, "eig": {"ohm": 220}},
+    {"id": "LED1", "typ": "led", "x": 930, "y": 358, "eig": {"farbe": "gruen"}},
+    {"id": "V1", "typ": "verteiler", "x": 44, "y": 688, "eig": {"laenge": 1026}}
+  ],
+  "draehte": [
+    ["Platine:CN10-20", "V1:-", "schwarz", [[612, 432]]],
+    ["Platine:CN7-16", "V1:+", "rot", [[90, 396]]],
+    ["WLAN1:5V", "Platine:5V", "violett", [[630, 126], [630, 405], [180, 405]]],
+    ["WLAN1:GND", "V1:-", "schwarz", [[648, 144]]],
+    ["WLAN1:7", "Platine:D0", "orange", [[786, 162], [786, 594]]],
+    ["WLAN1:6", "Platine:D1", "blau", [[804, 144], [804, 576]]],
+    ["Platine:D7", "R1:1", "gruen"],
+    ["R1:2", "LED1:A", "gruen"],
+    ["LED1:K", "V1:-", "schwarz"],
+    ["TMP1:+", "V1:+", "rot"],
+    ["TMP1:-", "V1:-", "schwarz"],
+    ["TMP1:U", "Platine:CN7-28", "gelb", [[1034, 648], [72, 648], [72, 504]]]
+  ],
+  "texte": []
+}

@@ -1,7 +1,7 @@
 /**
  * Wetterstation mit MQTT unter „Sketch → Lernsituation“ (seit 0.16.0):
  * links der Mast mit vier Sensoren (TMP36, Lichtsensor, Anemometer, Regenwippe) und ihren Pin-Panels, in der Mitte das
- * WLAN-Modul ESP-01S an USART1 (PB6/PB7) mit der letzten AT-Zeile, dann der Broker, rechts die zwei Clients
+ * WLAN-Modul ESP32-C3 an USART1 (PB6/PB7) mit der letzten AT-Zeile, dann der Broker, rechts die zwei Clients
  * „Anzeige im Haus“ und „App“. Bedienleiste: Temperatur, Helligkeit, Wind, Regen, „WLAN-Modul stromlos“ (Last Will),
  * App: Messintervall senden.
  * Darstellung NUR aus dem Snapshot (`scene.id === 'weather'`); keine Animation in Wandzeit; keine Auswertung.
@@ -108,9 +108,9 @@ export const WEATHER_JS = String.raw`
     tag(410, 76, 104, W.tx.pin, 'TX', C_BLUE);
     tag(530, 76, 104, W.rx.pin, 'RX', C_ORA);
     const MOX = 400, MOY = 170;
-    const modBody = el('rect', { x: MOX, y: MOY, width: 140, height: 86, rx: 4, fill: '#1e3a5f', stroke: '#4a6a95', 'stroke-width': 1.5 }, g);
+    const modBody = el('rect', { x: MOX, y: MOY, width: 140, height: 86, rx: 4, fill: '#17191d', stroke: '#4a505a', 'stroke-width': 1.5 }, g);
     el('rect', { x: MOX + 10, y: MOY + 14, width: 46, height: 46, rx: 2, fill: '#0b0e14' }, g);
-    text(g, MOX + 33, MOY + 41, 'ESP', 11, '#9aa7bd', 700);
+    text(g, MOX + 33, MOY + 35, 'ESP32', 10, '#c8ccd1', 700); text(g, MOX + 33, MOY + 49, 'C3', 11, '#c8ccd1', 700); el('rect', { x: MOX + 82, y: MOY + 54, width: 30, height: 20, rx: 4, fill: '#b9bfc7' }, g); el('rect', { x: MOX + 87, y: MOY + 62, width: 20, height: 4, rx: 2, fill: '#4a505a' }, g);
     el('path', { d: 'M' + (MOX + 74) + ' ' + (MOY + 14) + ' h52 v10 h-44 v10 h44 v10 h-44 v10 h44', stroke: '#d4b25c', 'stroke-width': 2, fill: 'none' }, g);
     const modLed = el('circle', { cx: MOX + 128, cy: MOY + 74, r: 4, fill: '#3a4a5e' }, g);
     xn(text(g, MOX + 70, MOY + 106, W.module, 10.5, C_DIM, 600));
@@ -248,7 +248,7 @@ export const WEATHER_JS = String.raw`
       lightV.textContent = v.light + ' % ≙ ' + fmt(3.3 * v.light / 100, 2) + ' V';
       sun.setAttribute('fill', mix('#5b6b82', '#fff6c8', L));
       // Modul
-      modBody.setAttribute('fill', v.power ? '#1e3a5f' : '#2a2f38');
+      modBody.setAttribute('fill', v.power ? '#17191d' : '#2a2f38');
       modLed.setAttribute('fill', !v.power ? '#3a4a5e' : v.connected ? C_GRN : v.wifi ? C_HOT : C_RED);
       waves.setAttribute('opacity', v.power && v.wifi ? 1 : 0.15);
       modState.textContent = !v.power ? TR('Modul stromlos') : v.connected ? TR('mit Broker verbunden') : v.wifi ? TR('WLAN verbunden') : TR('nicht verbunden');

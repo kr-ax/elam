@@ -104,7 +104,7 @@ export const CONSOLE_JS = String.raw`
         i++;
       }
       // Seit 0.16.0: In der Wetterstation spricht USART1 mit dem WLAN-Modul – diese Zeilen stehen unter MQTT → AT-Befehle.
-      if (u === 1 && current && current.parts.some((p) => p.type === 'weather')) continue;
+      if (u === 1 && current && (current.parts.some((p) => p.type === 'weather') || AE.wlanOf && Object.keys(AE.wlanOf).length && current.parts.some((p) => p.type === 'aufbau'))) continue;
       if (CON.last && CON.last !== u) add += '\n[USART' + u + '] ';
       CON.last = u;
       add += conDecoder(u).decode(new Uint8Array(bytes), { stream: true });

@@ -1,5 +1,5 @@
 # Bilder für das Handbuch (seit 0.18.0): helles Theme, 950 px breit, doppelte Auflösung, orange Nummern.
-# Vorher: node tools/ui-check/gen.ts D && node tools/ui-check/gen-{adc,timing,nav,timer,weather,aufbau,555,pk,uhr,hb,hbspi}.ts D
+# Vorher: node tools/ui-check/gen.ts D && node tools/ui-check/gen-{adc,timing,nav,timer,weather,aufbau,555,pk,uhr,hb,hbspi,wlan}.ts D
 # Aufruf: M0_UI=D python3 tools/ui-check/hb-shots.py ZIELORDNER [en]
 # Englisch (seit 0.25.0): alle gen-Skripte mit `node --import ./tools/ui-check/en.ts` in einen eigenen Ordner, dann mit „en“ aufrufen.
 import json, os, sys, tempfile
@@ -359,6 +359,14 @@ with sync_playwright() as P:
       l.querySelectorAll('.ae-tiles').forEach((t) => { t.style.gridTemplateColumns = 'repeat(8, minmax(0, 1fr))'; }); }"""); pg.wait_for_timeout(200)
     print('   Bauteile in der Bibliothek:', pg.locator('#ae-lib .ae-tile').count())
     l = bb(pg, '#ae-lib'); shot(pg, 'neu_bibliothek', [], clip={'x': l['x'] - 4, 'y': l['y'] - 4, 'width': l['width'] + 8, 'height': l['height'] + 8})
+
+    # WLAN-Modul (seit 0.35.0): Beispiel aufbau-wlan mit echtem Netz, Wertanzeige und Umschalter im Kontextmenü
+    WL = J('wlan.json'); WL['echt']['state'] = 'running'
+    pg = new(w=1250, h=850); pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib}, "*")', WL); pg.wait_for_timeout(100)
+    pg.select_option('#scenario', 'aufbau:wlan.elam'); pg.wait_for_timeout(300); state(pg, WL['echt'])
+    w1 = bb(pg, '#stage .ae-part[data-id="WLAN1"]'); pg.mouse.move(w1['x'] + w1['width'] / 2, w1['y'] + w1['height'] / 2); pg.wait_for_timeout(700)
+    pg.mouse.click(w1['x'] + w1['width'] - 5, w1['y'] + w1['height'] - 12, button='right'); pg.wait_for_timeout(200)
+    shot(pg, 'neu_wlan', [(bb(pg, '#stage .ae-part[data-id="WLAN1"]'), 1, 'l'), (bb(pg, '.ae-bub[data-b="WLAN1"]'), 2, 't'), (bb(pg, '#ae-ctx .ae-netecht'), 3, 'r')], clip=clipu(pg, '#ae-tb', '#stage-box'), move=False)
 
     # Werkzeugleiste am Bauteil + Eigenschaften
     pg = aufbau(AU, 'aufbau.elam', AU['snaps']['idle'], edit=True, w=1250)

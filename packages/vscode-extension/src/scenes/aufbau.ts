@@ -11,7 +11,7 @@
  * Bedienung über `param` (i = Index des Bauteils in der Datei):
  *   'b<i>' 1/0 Taster, 's<i>' 0/1 Schalter, 'p<i>' 0 … 100 Poti, 'l<i>' 0 … 100 Helligkeit am LDR,
  *   'k<i>' 2 · Taste + 1/0 Matrixtastatur, 'c<i>' 1 … 3 Karte vor dem RFID-Leser (0 = keine),
- *   't<i>' −40 … 125 Temperatur am TMP36 und am NTC, 'm<i>' 1/0 Magnet am Reedkontakt, 'B1' 1/0 Taster B1 der Platine (PC13).
+ *   'n<i>' 1/0 echtes Netz am WLAN-Modul (nur VS Code), 't<i>' −40 … 125 Temperatur am TMP36 und am NTC, 'm<i>' 1/0 Magnet am Reedkontakt, 'B1' 1/0 Taster B1 der Platine (PC13).
  * Ein Taster mit `eig.prellt` prellt beim Drücken und Loslassen (Muster wie Matrixtastatur).
  *
  * Bausteine (seit 0.17.4): 74HC595 aus den Pegeln an SHCP/STCP/DS/MR/OE (steigende Flanken), Ausgänge Q0 … Q7, Q7S
@@ -50,6 +50,9 @@ import { Lm75, Bh1750, lm75Grad, bhLux } from './i2c-sensors.ts';
 import { Hc165, Max7219, Mcp3008 } from './spi-chips.ts';
 import { HC_ROUT, HC_VMIN, LOGIK_TYPES, Logik, logikAus } from './logik.ts';
 import { RFID } from './rfid.ts';
+import { EspAt } from './esp-at.ts';
+import { RealNet, SimNet, type NetPort } from './esp-net.ts';
+import { MqttBroker } from './mqtt-broker.ts';
 import { Ds3231, Eeprom, AT24C02, AT24C32, dsGrad } from './i2c-chips.ts';
 const fmtV = (x: number): string => x.toFixed(2).replace('.', DEC);
 
@@ -78,7 +81,9 @@ export interface ChipView { shift?: number; out?: number; latch?: number; addr?:
   /** 74HC165: Pegel an D7 … D0; MCP3008: letzte Werte der gelesenen Kanäle (seit 0.24.0) */
   inp?: number; ad?: string;
   /** MAX7219: leuchtende LEDs je Zeile, Deckkraft 0 … 1, Betriebsart (seit 0.24.0) */
-  rows?: number[]; hell?: number; mode?: string }
+  rows?: number[]; hell?: number; mode?: string;
+  /** WLAN-Modul (seit 0.35.0): echtes Netz, WLAN, Broker, Adresse des eigenen Servers */
+  wlan?: { echt: boolean; kann: boolean; wifi: boolean; mqtt: boolean; url: string | null } }
 
 export interface AufbauView {
   id: 'aufbau';
@@ -271,11 +276,19 @@ export class AufbauScene implements SimScene {
   // Uhr und EEPROMs (seit 0.23.0); beim DS3231 sitzt ein AT24C32 mit auf dem Modul
   private rtc = new Map<string, Ds3231>();
   private eep = new Map<string, Eeprom>();
+  // WLAN-Module (seit 0.35.0): Modell, Netze, Netz am Empfangsanschluss 6; Leitungen ohne weitere Bauteile brauchen keine Neuberechnung
+  private wlan = new Map<string, { esp: EspAt; sim: () => SimNet; real: RealNet | null; rx: boolean; direkt: string | null }>();
+  /** Pins des Controllers, die nur mit dem Anschluss 6 eines WLAN-Moduls verbunden sind */
+  private readonly wlanTx = new Map<string, string>();
+  private readonly echt: Set<string>;
+  private broker = new MqttBroker();
   private lcd = new Map<string, { hd: Hd44780; latch: number; dev: I2cDevice; attached: boolean }>();
 
   constructor(opts: { clockHz: number; config: AufbauConfig; pins: PinConfigs; i2c?: () => Stm32C031I2cModel | null;
     /** Inhalt der EEPROMs, überdauert Reset, neues Programm und Bearbeiten des Aufbaus */
-    eeprom?: (id: string, size: number) => Uint8Array }) {
+    eeprom?: (id: string, size: number) => Uint8Array;
+    /** Zugang zum echten Netz (nur VS Code) und Module, die ihn benutzen; der Umschalter überdauert Reset, neues Programm und Bearbeiten */
+    netz?: NetPort | null; echt?: Set<string> }) {
     this.clockHz = opts.clockHz;
     this.hasCoil = opts.config.bauteile.some((p) => p.typ === 'spule');
     this.hasCaps = this.hasCoil || opts.config.bauteile.some((p) => p.typ === 'kondensator');
@@ -322,7 +335,56 @@ export class AufbauScene implements SimScene {
       }
       if (p.typ === 'at24c02') this.eep.set(p.id, new Eeprom(0x50, AT24C02, mem(p.id, AT24C02.size), sek));
     }
+    this.echt = opts.echt ?? new Set();
+    for (const p of this.cfg.bauteile) if (p.typ === 'wlan') this.addWlan(p, opts.netz ?? null);
     this.initParts();
+  }
+
+  /** WLAN-Modul mit simuliertem Netz (ein Broker für alle Module) und, wenn vorhanden, echtem Netz */
+  private addWlan(p: AufbauPart, netz: NetPort | null): void {
+    const now = (): number => this.now(), sek = (): number => now() / this.clockHz;
+    const sim = (): SimNet => new SimNet(this.broker, { id: p.id, name: p.id, role: 'NUCLEO', known: (_h, port) => port === 1883 });
+    const real = netz ? new RealNet(netz, sek) : null;
+    // Hängen an 7 nur Steckbrett und ein Pin des Controllers, geht die Flanke ohne Rechnung an den Pin
+    // (ebenso von einem Pin zum Anschluss 6). Sonst käme das Modul bei 115200 Baud nicht mit.
+    const allein = (q: string): string | null => {
+      const n = this.circuit.netOf.get(this.node(p, q)), an = [...this.circuit.netOf].filter(([k, x]) => x === n && k !== this.node(p, q)).map(([k]) => k), mcu = an.filter((k) => k.startsWith('MCU:'));
+      const rest = an.some((k) => !k.startsWith('MCU:') && !k.startsWith('Platine:') && !['steckbrett', 'verteiler'].includes(this.cfg.bauteile.find((b) => b.id === k.split(':')[0])?.typ ?? ''));
+      return mcu.length === 1 && !rest && !this.hasCaps ? mcu[0].slice(4) : null;
+    };
+    const n7 = this.circuit.netOf.get(this.node(p, '7')), tx = allein('6');
+    if (tx !== null) this.wlanTx.set(tx, p.id);
+    const st = { sim, real, rx: true, direkt: allein('7'), esp: null as unknown as EspAt };
+    const drive = (v: boolean): void => {
+      if (this.closed.get(p.id + ':T') === !v) return;
+      this.closed.set(p.id + ':T', !v);
+      if (this.busy) return;
+      const pin = st.direkt, r = this.last, i = pin === null ? -1 : this.circuit.mcuPins.indexOf(pin);
+      if (pin !== null && r && this.io && i >= 0 && !this.lastCfg[i]?.driven && r.external.has(pin)) {
+        const u = v ? VDD : 0;
+        r.v[n7!] = u; r.pinVoltage.set(pin, u); r.external.set(pin, v); this.record(now(), r.v);
+        if (this.driven.get(pin) !== v) { this.driven.set(pin, v); this.io.drive(pin, v); }
+      } else this.update();
+    };
+    st.esp = new EspAt({ clockHz: this.clockHz, now, drive, planned: () => this.setDue(), net: real && this.echt.has(p.id) ? real : sim() });
+    if (real) real.esp = st.esp;
+    this.wlan.set(p.id, st);
+  }
+  /** Versorgung des WLAN-Moduls: 5V ab 3,6 V (Regler auf dem Modul) oder 3V3 direkt */
+  private wlanOn(r: Pick<SolveResult, 'v'>, p: AufbauPart): '5V' | '3V3' | null {
+    const g = this.netV(r, this.node(p, 'GND')), a = this.netV(r, this.node(p, '5V')), b = this.netV(r, this.node(p, '3V3'));
+    if (g === null || Math.abs(g) > 0.5) return null;
+    return a !== null && a >= 3.6 ? '5V' : b !== null && b >= 3 ? '3V3' : null;
+  }
+  /** Versorgung und Pegel an 6 an die Module weitergeben */
+  private wlanLines(r: SolveResult, now: number): void {
+    for (const p of this.cfg.bauteile) {
+      const w = this.wlan.get(p.id);
+      if (!w) continue;
+      w.esp.setPower(this.wlanOn(r, p) !== null);
+      const u = this.netV(r, this.node(p, '6')), hi = u === null || u >= VDD / 2;   // offen: Pull-up im Modul
+      if (hi !== w.rx) { w.rx = hi; w.esp.edge(hi, this.edgeAt >= 0 ? this.edgeAt : now); }
+    }
   }
 
   /** Motoren bis `now` fortschreiben; der Strom gilt seit der letzten Rechnung */
@@ -422,6 +484,7 @@ export class AufbauScene implements SimScene {
       if (p.typ === 'dip8') for (let n = 1; n <= 8; n++) this.closed.set(`${p.id}:${n}`, dipStart(p, n));
       if (p.typ === 'tastatur') for (let n = 0; n < 16; n++) this.closed.set(`${p.id}:${n}`, false);
       if (p.typ === 'rfid') { this.closed.set(p.id + ':D', false); this.pos.set(p.id, 0); }
+      if (p.typ === 'wlan') this.closed.set(p.id + ':T', false);
       if (p.typ === 'endschalter') this.closed.set(p.id, !!p.eig.betaetigt);
       if (p.typ === 'gabel' || p.typ === 'pir') this.closed.set(p.id, false);
       if (p.typ === 'drehgeber') { this.pos.set(p.id, 0); for (const q of ['CLK', 'DT', 'SW']) this.closed.set(`${p.id}:${q}`, false); }
@@ -457,6 +520,7 @@ export class AufbauScene implements SimScene {
     for (const s of [...this.pcf.values(), ...this.lcd.values(), ...this.lm75.values(), ...this.bh.values(), ...this.rtc.values(), ...this.eep.values()]) { if (s.attached && bus) bus.detachDevice(s.dev); s.attached = false; }
     if (this.io) for (const pin of this.circuit.mcuPins) this.io.drive(pin, null);
     this.io = null;
+    for (const w of this.wlan.values()) w.esp.net.drop();
   }
   reset(): void {
     this.initParts();
@@ -468,6 +532,11 @@ export class AufbauScene implements SimScene {
     this.capH = CAP_STEP; this.capInp = null; this.capNet = []; this.ahead = [];
     this.trace = []; this.traceLast = []; this.traceEpoch++;
     this.queueDue = Infinity; this.motT = now; this.motDue = Infinity; this.stpDue = Infinity; this.last = null; this.setDue();
+    if (this.wlan.size) {
+      this.broker = new MqttBroker();
+      this.broker.onDeliver = (to, topic, payload, _q, _r, t) => { const w = this.wlan.get(to); w?.esp.later(t, () => w.esp.mqttIn(topic, payload)); };
+      for (const [id, w] of this.wlan) { w.rx = true; w.esp.net.drop(); w.esp.net = w.real && this.echt.has(id) ? w.real : w.sim(); w.esp.reset(); w.esp.edge(true, now); }
+    }
     this.update();
   }
 
@@ -543,6 +612,11 @@ export class AufbauScene implements SimScene {
           out.push({ node: this.node(p, 'D0'), V: low ? 0 : v, G: 1 / 100 }, { node: this.node(p, 'D1'), V: low ? v : 0, G: 1 / 100 },
             { node: this.node(p, 'TIR'), V: this.pos.get(p.id) ? v : 0, G: 1 / 3300 });
         }
+      }
+      if (p.typ === 'wlan') {
+        const an = this.wlanOn(r, p);
+        if (an) out.push({ node: this.node(p, '7'), V: this.closed.get(p.id + ':T') ? 0 : VDD, G: 1 / 50 });
+        if (an === '5V') out.push({ node: this.node(p, '3V3'), V: VDD, G: 1 });
       }
       const sv = this.sensorOn(r, p);
       if (sv !== null) {
@@ -868,6 +942,7 @@ export class AufbauScene implements SimScene {
       this.sensorPower(r);
       this.busDevices(r);
       this.trigger(r, now);
+      if (this.wlan.size) this.wlanLines(r, now);
       for (const p of pins) {
         const net = this.circuit.netOf.get('MCU:' + p)!;
         if (r.external.has(p) && r.state[net] === 'mid') { if (!this.midSince.has(p)) this.midSince.set(p, now); }
@@ -944,6 +1019,13 @@ export class AufbauScene implements SimScene {
     this.lv.set(pin, level);
     const ci = this.circuit.mcuPins.indexOf(pin), pc = ci >= 0 ? this.lastCfg[ci] : undefined;
     if (pc && pc.mode === 'af' && pc.od) { this.pwm.delete(pin); this.update(); return; } // I2C-Takt/Daten sind kein PWM (seit 0.18.2)
+    const wid = this.wlanTx.get(pin), r = this.last;
+    if (wid !== undefined && pc?.driven && pc.mode === 'af' && r) {   // UART zum WLAN-Modul
+      const w = this.wlan.get(wid)!, u = level ? VDD : 0;
+      r.v[this.circuit.netOf.get('MCU:' + pin)!] = u; r.pinVoltage.set(pin, u); this.record(cycle, r.v);
+      if (w.rx !== level) { w.rx = level; w.esp.edge(level, cycle); }
+      return;
+    }
     let t = this.pwm.get(pin);
     if (!t) { t = { lastRise: -1, lastFall: -1, period: 0, high: 0 }; this.pwm.set(pin, t); }
     if (level) { if (t.lastRise >= 0) t.period = cycle - t.lastRise; t.lastRise = cycle; }
@@ -971,11 +1053,15 @@ export class AufbauScene implements SimScene {
       for (const c of this.rtc.values()) if (c.poll()) changed = true;
       this.planSensors();
     }
+    for (const w of this.wlan.values()) if (now >= w.esp.due) w.esp.tick();
     this.setDue();
     if (changed) this.update();
   }
 
-  private setDue(): void { this.due = Math.min(this.queueDue, this.capDue, this.motDue, this.stpDue, this.sensDue); }
+  private setDue(): void {
+    this.due = Math.min(this.queueDue, this.capDue, this.motDue, this.stpDue, this.sensDue);
+    for (const w of this.wlan.values()) if (w.esp && w.esp.due < this.due) this.due = w.esp.due;
+  }
 
   nextEventCycles(): number { return this.due === Infinity ? Infinity : Math.max(0, this.due - this.now()); }
   command(_cmd: SceneCmd): boolean { return false; }
@@ -1064,6 +1150,13 @@ export class AufbauScene implements SimScene {
     if (k === 't' && (part.typ === 'tmp36' || part.typ === 'ntc')) { this.temp.set(part.id, Math.min(125, Math.max(-40, value))); this.update(); return true; }
     if (k === 't' && part.typ === 'lm75') { const s = this.lm75.get(part.id)!; s.advance(); s.temp = lm75Grad(value); this.temp.set(part.id, s.temp); this.update(); return true; }
     if (k === 'l' && part.typ === 'bh1750') { const s = this.bh.get(part.id)!; s.advance(); s.lux = bhLux(value); this.light.set(part.id, s.lux); return true; }
+    if (k === 'n' && part.typ === 'wlan') {   // 1 = echtes Netz (nur VS Code), 0 = simuliert; das Modul startet neu
+      const w = this.wlan.get(part.id)!, on = value !== 0;
+      if (!w.real || on === this.echt.has(part.id)) return true;
+      if (on) this.echt.add(part.id); else this.echt.delete(part.id);
+      w.esp.setNet(on ? w.real : w.sim());
+      return true;
+    }
     if (k === 'x' && part.typ === 'at24c02') { this.eep.get(part.id)!.clear(); return true; }   // Inhalt löschen
     return false;
   }
@@ -1194,6 +1287,11 @@ export class AufbauScene implements SimScene {
       if (p.typ === 'hc595') { const s = this.sr.get(p.id)!; chips[p.id] = { shift: s.shift, out: s.out, on: this.powered(r, p) !== null }; }
       if (p.typ === 'hc165') chips[p.id] = { on: this.powered(r, p) !== null, inp: this.h165.get(p.id)!.d };
       if (p.typ === 'rfid') chips[p.id] = { on: this.rfidOn(r, p) !== null };
+      if (p.typ === 'wlan') {
+        const w = this.wlan.get(p.id)!, e = w.esp, echt = this.echt.has(p.id) && !!w.real;
+        chips[p.id] = { on: e.power, wlan: { echt, kann: !!w.real, wifi: e.wifi, mqtt: e.connected, url: echt ? w.real!.url : null } };
+        if (e.framing > 2) live.push({ level: 'warnung', text: T('{0} versteht die Zeichen nicht – die Baudrate passt nicht.', p.id), part: p.id, fix: T('Serial1.begin(115200) verwenden.') });
+      }
       if (p.typ === 'mcp3008') chips[p.id] = { on: this.mcpOn(r, p) !== null, ad: this.mcp.get(p.id)!.text(now - 2 * this.clockHz) };
       if (p.typ === 'hct125') chips[p.id] = { on: this.hctOn(r, p) !== null };
       if (p.typ === 'max7219') {

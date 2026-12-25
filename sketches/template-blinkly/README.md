@@ -10,6 +10,7 @@ and on the real board.
 |---|---|
 | `platformio.ini` | Board, framework, pin assignment of the NUCLEO, baud rate 9600 |
 | `boards/nucleo_c031c6.json` | Board description – **do not delete** (otherwise “Unknown board ID”); based on PlatformIO (Apache 2.0), see `boards/README.md` |
+| `lib/ElamWlan` | library for the Wi-Fi module ESP32-C3, only used with `#include <ElamWlan.h>`, see `lib/ElamWlan/README.md` |
 | `src/main.cpp` | Blinkly: LED LD4 (PA5) blinks at 1 Hz, output on the console |
 | `aufbau.elam` | Circuit “Blinkly with LED at D13” (LED with 220 Ω at PA5) – **double-click, then “Open in ELAM window”** shows this circuit in ELAM |
 | `.vscode/extensions.json` | suggests PlatformIO and ELAM for installation |

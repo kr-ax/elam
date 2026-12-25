@@ -1316,6 +1316,34 @@ void loop() {
 }
 `,
   },
+  wlan: {
+    kurz: 'Mit dem WLAN-Modul ESP32-C3 kommt der Controller ins Netz: Webseiten abrufen, MQTT, TCP, UDP und ein eigener kleiner Webserver.',
+    pins: [['5V', 'Versorgung – an 5V'], ['GND', 'Masse – an GND'], ['7', 'Modul sendet (TX) – an PB7 (D0)'], ['6', 'Modul empfängt (RX) – an PB6 (D1)'], ['3V3', '3,3-V-Ausgang des Moduls – bleibt frei'], ['0 … 5, 8 … 10, 20, 21', 'ohne Funktion mit der AT-Firmware – bleiben frei']],
+    daten: ['Board ESP32-C3 SuperMini mit 4 MB Flash und USB-C', 'AT-Firmware von Espressif (ESP-AT für ESP32-C3-MINI-1)', 'UART mit 115200 Baud, 8 Datenbits, keine Parität, 1 Stoppbit', 'WLAN mit 2,4 GHz, beim Senden kurzzeitig über 300 mA'],
+    funktion: ['Der Controller schickt dem Modul Textzeilen (AT-Befehle), das Modul erledigt WLAN und Netzwerk und antwortet mit Text.', 'Die Bibliothek ElamWlan nimmt dir die AT-Befehle ab. Sie liegt in der Arbeitsvorlage unter lib/ElamWlan.', 'Abrufen: get, post. MQTT: mqtt, publish, subscribe, receive. Freie Verbindung: connect, connectUdp, send, read, close. Eigener Webserver: server, request, answer.'],
+    anschluss: ['5V an 5V, GND an GND, 7 an PB7 (D0) und 6 an PB6 (D1).', 'Der RFID-Leser braucht dieselbe UART. Beide zusammen gehen nicht.'],
+    elam: ['Simuliertes Netz (Vorgabe): Jedes WLAN klappt, und jede Broker-Adresse mit Port 1883 führt zu einem eingebauten Broker. Webseiten, TCP und UDP antworten nicht.', 'Echtes Netz (nur in VS Code): Rechtsklick auf das Modul → Echtes Netz. Das Modul benutzt dann die Netzverbindung des Rechners. ELAM vergisst die Einstellung beim Schließen.', 'Zeiger auf das Modul: Die Anzeige nennt den Zustand und bei einem eigenen Webserver die Adresse für den Browser.', 'Echtes Netz nur mit Tempo 1× benutzen. In der Pause antwortet das Programm nicht.'],
+    besonderheiten: ['Die AT-Firmware musst du einmal über USB auf das echte Modul spielen. Wie das geht, steht im Handbuch (Kapitel 5.13).', 'Das USB-Kabel am Modul abziehen, bevor 5V vom NUCLEO anliegt.', 'Grenzen: eine eigene Webseite etwa 2000 Zeichen, eine Antwort aus dem Web 1500, eine MQTT-Nachricht mit Topic 230. Alle Grenzen stehen im Handbuch (Kapitel 5.13).', 'Webserver mit Port 80: Ist der Port auf dem Rechner gesperrt oder belegt, nimmt ELAM 8080. Das echte Modul hat immer Port 80.', 'Das Modul prüft bei https keine Zertifikate. Auf öffentlichen Brokern kann jeder mitlesen, also nichts Persönliches senden.', 'Ein Befehl darf höchstens 256 Zeichen lang sein. Längere Nachrichten mit publish schlagen fehl.'],
+    code: `#include <ElamWlan.h>
+Uart Serial1(PB7, PB6);         // RX = PB7 an 7, TX = PB6 an 6
+ElamWlan wlan(Serial1);
+String topic, text;
+
+void setup() {
+  Serial.begin(9600);
+  wlan.begin("Schulnetz", "passwort");
+  if (wlan.mqtt("test.mosquitto.org", "klasse-4711-gruppe1")) Serial.println("Broker ok");
+  wlan.subscribe("klasse-4711/gruppe1/#");
+  wlan.publish("klasse-4711/gruppe1/temp", "21.5");
+}
+
+void loop() {
+  if (wlan.receive(topic, text)) {
+    Serial.println(topic + " = " + text);
+  }
+}
+`,
+  },
   ntc: {
     kurz: 'Der Widerstand eines NTC sinkt, wenn es wärmer wird. NTC heißt negativer Temperaturkoeffizient.',
     pins: [['1', 'Anschluss 1 – z. B. an 3V3'], ['2', 'Anschluss 2 – an den Analogeingang und über 10 kΩ an GND']],
@@ -1570,6 +1598,7 @@ export function partInfoSvg(typ: PartType): string {
       const ab = typ === 'rfid' ? 9 : 6, ty = below ? y + ab : y - ab;   // RFID: Stifte liegen innerhalb der Platine
       return dot + `<text x="${x + 3}" y="${ty}" font-size="8" font-weight="700" text-anchor="${below ? 'end' : 'start'}" fill="currentColor" transform="rotate(-90 ${x + 3} ${ty})">${esc(n)}</text>`;
     }
+    if (typ === 'wlan') return dot;   // Namen stehen auf der Platine
     if (typ === 'max7219') return dot + `<text x="${left ? x - 6 : x + 6}" y="${y + 3}" font-size="9" font-weight="700" text-anchor="${left ? 'end' : 'start'}" fill="currentColor">${esc(n.replace('2', ''))}</text>`;   // Stiftleisten rechts und links
     const tx = left ? x - 6 : x, ty = below ? y + 14 : y - 6;
     return dot + `<text x="${tx}" y="${ty}" font-size="9" font-weight="700" text-anchor="${left ? 'end' : 'middle'}" fill="currentColor">${esc(n)}</text>`;

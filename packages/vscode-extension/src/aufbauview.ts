@@ -170,7 +170,7 @@ export const AUFBAU_JS = String.raw`
   const AE = { edit: false, key: null, tool: 'select', sel: null, hist: {}, redo: {}, flow: false, raf: 0, wasRunning: false, zoom: 0, libOpen: true, dims: null, bgEls: [], scroll: [0, 0], ctx: null, autoFit: false, stageInit: false, b1Held: false, b1Up: null, probes: {}, pinned: {} };
   try { const st0 = vscode.getState() || {}; AE.flow = !!st0.aeFlow; if (st0.aeZoom2) AE.zoom = Math.max(0.2, Math.min(4, Number(st0.aeZoom2) || 0)); if (st0.aeLib === false) AE.libOpen = false; } catch (x) {}
   const AE_HI = '#f97316', AE_LO = '#3b82f6', AE_MID = '#a855f7', AE_OFF = '#6b7280', AE_SHORT = '#ef4444';
-  const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', hc165: 'IC', mcp3008: 'IC', hct125: 'IC', max7219: 'MX', spule: 'L', pcf8574: 'IC', tlc555: 'IC', kondensator: 'C', dip8: 'S', endschalter: 'ES', gabel: 'GL', pir: 'BM', drehgeber: 'DG', ultraschall: 'US', lcd1602: 'LCD', bc547: 'T', diode: 'D', motor: 'M', drv8833: 'IC', schrittmotor: 'SM', lm75: 'TS', bh1750: 'LS', ds3231: 'RTC', at24c02: 'IC', tastatur: 'KEY', rfid: 'RF', ntc: 'NTC', hc00: 'IC', hc08: 'IC', hc32: 'IC', hc86: 'IC', hc14: 'IC', hc74: 'IC' };
+  const AE_PREFIX = { widerstand: 'R', led: 'LED', 'rgb-led': 'RGB', taster: 'S', schalter: 'SW', poti: 'P', verteiler: 'V', steckbrett: 'BB', ldr: 'LDR', tmp36: 'TMP', reed: 'REED', summer: 'BZ', servo: 'M', relais: 'K', siebenseg: 'SEG', ledbalken: 'BAR', hc595: 'IC', hc165: 'IC', mcp3008: 'IC', hct125: 'IC', max7219: 'MX', spule: 'L', pcf8574: 'IC', tlc555: 'IC', wlan: 'WLAN', kondensator: 'C', dip8: 'S', endschalter: 'ES', gabel: 'GL', pir: 'BM', drehgeber: 'DG', ultraschall: 'US', lcd1602: 'LCD', bc547: 'T', diode: 'D', motor: 'M', drv8833: 'IC', schrittmotor: 'SM', lm75: 'TS', bh1750: 'LS', ds3231: 'RTC', at24c02: 'IC', tastatur: 'KEY', rfid: 'RF', ntc: 'NTC', hc00: 'IC', hc08: 'IC', hc32: 'IC', hc86: 'IC', hc14: 'IC', hc74: 'IC' };
   // Namen neuer Bauteile auf Englisch, wo die deutsche Abkürzung nicht passt (Verteiler: wie newAufbauText)
   const AE_PREFIX_EN = { verteiler: 'PR', endschalter: 'LSW', gabel: 'OPT', pir: 'PIR', drehgeber: 'ENC' };
   const AE_DEFAULT = { widerstand: { ohm: 220 }, led: { farbe: 'rot' }, poti: { ohm: 10000, start: 50 }, verteiler: { laenge: 600 }, ldr: { hell: 50 }, tmp36: { temperatur: 20 }, ntc: { temperatur: 20 }, siebenseg: { farbe: 'rot', gemeinsam: 'kathode' }, lcd1602: { adresse: '0x27' }, kondensator: { uf: 10 }, spule: { mh: 10 }, pir: { halte: 3 }, ultraschall: { abstand: 20 }, lm75: { temperatur: 20, adresse: '0x48' }, bh1750: { lux: 300 }, ds3231: { startzeit: 'pc' } };
@@ -1194,6 +1194,12 @@ export const AUFBAU_JS = String.raw`
           ctxItem(m, TR('Inhalt löschen'), '', () => { aeCloseCtx(); post('sceneParam', { name: 'x' + A.config.bauteile.findIndex((q) => q.id === p.id), value: 0 }); });
           ctxSep(m);
         }
+        if (p.typ === 'wlan' && AE.wlanOf && AE.wlanOf[p.id] && AE.wlanOf[p.id].kann) {
+          const w = AE.wlanOf[p.id], netz = (on) => () => { aeCloseCtx(); post('sceneParam', { name: 'n' + A.config.bauteile.findIndex((q) => q.id === p.id), value: on ? 1 : 0 }); };
+          ctxItem(m, TR('Simuliertes Netz'), w.echt ? '' : '✓', netz(false)).classList.add('ae-netsim');
+          ctxItem(m, TR('Echtes Netz'), w.echt ? '✓' : '', netz(true)).classList.add('ae-netecht');
+          ctxSep(m);
+        }
         if (editing()) {
           partProps(m, p);
           ctxSep(m);
@@ -1485,7 +1491,7 @@ export const AUFBAU_JS = String.raw`
       if (wasRun !== running) helpText();
       const live = !!sc && s && (s.state === 'running' || s.state === 'paused');
       liveNow = live; lastSc = sc;
-      if (sc) { AE.lastWireMa = sc.wireMa; AE.memOf = {}; Object.keys(sc.chips).forEach((id) => { if (sc.chips[id].mem) AE.memOf[id] = sc.chips[id]; }); hexShow(); }
+      if (sc) { AE.lastWireMa = sc.wireMa; AE.memOf = {}; AE.wlanOf = {}; Object.keys(sc.chips).forEach((id) => { if (sc.chips[id].mem) AE.memOf[id] = sc.chips[id]; if (sc.chips[id].wlan) AE.wlanOf[id] = sc.chips[id].wlan; }); hexShow(); }
       editBtn.disabled = false;
       wires.forEach((W) => {
         if (W.hidden) return;
@@ -1628,6 +1634,12 @@ export const AUFBAU_JS = String.raw`
             if (on) w += (w ? ' ' : '') + e.querySelector('text').textContent;
           });
           P.valT.textContent = w;
+        }
+        if (typ === 'wlan') {
+          const c = live && sc.chips[id], w = c && c.on ? c.wlan : null;
+          P.valT.textContent = !c ? '' : !c.on ? AE_NV : [w.echt ? TR('Echtes Netz') : '', w.url || (w.mqtt ? TR('mit Broker verbunden') : w.wifi ? TR('WLAN verbunden') : TR('kein WLAN'))].filter(Boolean).join(' · ');
+          P.g.querySelector('.ae-wled').setAttribute('fill', w && w.wifi ? '#6bb6ff' : '#28405c');
+          P.g.querySelector('.ae-wglow').setAttribute('opacity', w && w.wifi ? 0.35 : 0);
         }
         if (typ === 'rfid') {
           const c = live && sc.chips[id];

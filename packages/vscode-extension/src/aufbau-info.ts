@@ -35,6 +35,7 @@ const PIN_ROLE: Partial<Record<PartType, Record<string, ['in' | 'out', string]>>
   mcp3008: { CS: ['out', 'LOW = ausgewählt'], CLK: ['out', 'Takt|Leitung'], DIN: ['out', 'Kanalwahl'], DOUT: ['in', 'Messwert, 10 Bit'] },
   hct125: Object.fromEntries([1, 2, 3, 4].flatMap((k) => [[k + 'A', ['out', 'wird auf 5 V gewandelt']], [k + 'OE', ['out', 'LOW = Ausgang an']], [k + 'Y', ['in', '5-V-Ausgang']]])),
   rfid: { D0: ['in', 'Daten an die UART, 9600 Baud'], D1: ['in', 'Daten invertiert'], TIR: ['in', 'Karte vor dem Leser = HIGH'], RES: ['out', 'an VCC anschließen'], FORM: ['out', 'an GND anschließen'] },
+  wlan: { '6': ['out', 'Befehle an das Modul, 115200 Baud'], '7': ['in', 'Antworten des Moduls, 115200 Baud'] },
   hc74: Object.fromEntries([1, 2].flatMap((k) => [[k + 'D', ['out', 'Daten']], [k + 'CP', ['out', 'Takt, steigende Flanke übernimmt D']], [`/${k}RD`, ['out', 'LOW = Q auf LOW']], [`/${k}SD`, ['out', 'LOW = Q auf HIGH']], [k + 'Q', ['in', 'Ausgang des Flipflops']], [`/${k}Q`, ['in', 'Ausgang des Flipflops, invertiert']]])),
   max7219: { DIN: ['out', 'Daten'], CLK: ['out', 'Takt|Leitung'], CS: ['out', 'steigende Flanke = übernehmen'], DOUT: ['in', 'Daten zum Verketten'] },
   tlc555: { OUT: ['in', 'Ausgang des Timers'], TRIG: ['out', 'LOW-Puls = Start'], RESET: ['out', 'LOW = zurücksetzen'] },
@@ -171,8 +172,8 @@ export function pinBlock(cfg: AufbauConfig, file: string): string {
         if (behind) { cand = behind.id; break; }
         continue;
       }
-      const multi = LOGIK_TYPES.includes(p.typ) || ['tastatur', 'rfid', 'drv8833', 'schrittmotor', 'dip8', 'drehgeber', 'ultraschall', 'tlc555', 'hc595', 'hc165', 'mcp3008', 'hct125', 'max7219', 'pcf8574', 'lcd1602', 'lm75', 'bh1750', 'ds3231', 'at24c02', 'rgb-led', 'siebenseg', 'ledbalken', 'servo', 'tmp36', 'poti', 'relais'].includes(p.typ);
-      cand = multi ? `${id}_${pn.replace('/', 'N').replace('+', 'PLUS').replace('-', 'MINUS').replace('COM2', 'COM')}` : id;
+      const multi = LOGIK_TYPES.includes(p.typ) || ['tastatur', 'rfid', 'wlan', 'drv8833', 'schrittmotor', 'dip8', 'drehgeber', 'ultraschall', 'tlc555', 'hc595', 'hc165', 'mcp3008', 'hct125', 'max7219', 'pcf8574', 'lcd1602', 'lm75', 'bh1750', 'ds3231', 'at24c02', 'rgb-led', 'siebenseg', 'ledbalken', 'servo', 'tmp36', 'poti', 'relais'].includes(p.typ);
+      cand = p.typ === 'wlan' && (pn === '6' || pn === '7') ? `${id}_${pn === '7' ? 'RX' : 'TX'}` : multi ? `${id}_${pn.replace('/', 'N').replace('+', 'PLUS').replace('-', 'MINUS').replace('COM2', 'COM')}` : id;
       break;
     }
     let name = ('PIN_' + (cand || (pin === 'PC13' ? 'B1' : pin))).toUpperCase().replace(/[^A-Z0-9_]/g, '_');

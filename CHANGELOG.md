@@ -2,6 +2,23 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.35.0 – 2026-12-25
+
+- **Neues Bauteil: WLAN-Modul ESP32-C3 (UART).** Damit kommt ein Programm im Versuchsaufbau ins Netz: Webseiten und Web-Dienste (`http://` und
+  `https://`), MQTT, TCP, UDP und ein eigener kleiner Webserver.
+  - **Simuliertes Netz** ist die Vorgabe und braucht keine Verbindung. Ein eingebauter MQTT-Broker antwortet unter jeder Adresse mit Port 1883.
+  - **Echtes Netz** gibt es in VS Code: Rechtsklick auf das Modul → Echtes Netz. Das Modul benutzt dann die Netzverbindung des Rechners. Von
+    selbst schaltet ELAM es nie ein, auch nicht beim Öffnen einer `.elam`-Datei.
+  - Die Prüfung des Aufbaus meldet vertauschte Leitungen, falsche Pins, 5 V an 3V3 und den RFID-Leser an derselben UART.
+- **Bibliothek ElamWlan** in den Arbeitsvorlagen (`lib/ElamWlan`) und als `elam-wlan-arduino.zip` für die Arduino IDE: `begin`, `get`, `post`,
+  `mqtt`, `publish`, `subscribe`, `receive`, `connect`, `send`, `read`, `server`, `request`, `answer`. Sie braucht nur gut 2 KB Flash.
+- **Neues Beispiel `sketches/aufbau-wlan`:** Temperatur über MQTT senden, LED über MQTT und über eine eigene Webseite schalten.
+- **Wetterstation mit MQTT:** Das WLAN-Modul ist jetzt ebenfalls ein ESP32-C3 statt eines ESP-01S. Programme müssen nicht geändert werden. Ein
+  AT-Befehl über 256 Zeichen meldet ERROR, wie beim echten Modul. Nach `AT+RST` reagiert das Modul erst wieder nach `ready`.
+- **Handbücher:** neuer Abschnitt 5.13 mit Anleitung für das echte Modul und allen Grenzen (Web-Client, Webserver, MQTT, WLAN), Anhang E.51.
+- **Tests:** 8 neue. Einer lässt die Bibliothek als fertige Firmware gegen Webserver, TCP, UDP und MQTT-Broker auf dem Rechner laufen. Dazu eine
+  Prüfung der Oberfläche.
+
 ## 0.34.0 – 2026-12-25
 
 - **Neun neue Bauteile im Versuchsaufbau**, damit sind es 50:

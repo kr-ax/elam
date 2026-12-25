@@ -115,7 +115,8 @@ export type PartType =
   | 'bc547' | 'diode' | 'motor' | 'drv8833' | 'schrittmotor'                                 // 0.22.0
   | 'lm75' | 'bh1750' | 'ds3231' | 'at24c02'                                                 // 0.23.0
   | 'hc165' | 'mcp3008' | 'spule' | 'hct125' | 'max7219'                                      // 0.24.0
-  | 'tastatur' | 'rfid' | 'ntc' | 'hc00' | 'hc08' | 'hc32' | 'hc86' | 'hc14' | 'hc74';          // 0.34.0
+  | 'tastatur' | 'rfid' | 'ntc' | 'hc00' | 'hc08' | 'hc32' | 'hc86' | 'hc14' | 'hc74'           // 0.34.0
+  | 'wlan';                                                                                    // 0.35.0
 
 /** 74HC mit vier Gattern (DIP-14, Pin 1 … 14) */
 const G4 = ['1A', '1B', '1Y', '2A', '2B', '2Y', 'GND', '3Y', '3A', '3B', '4Y', '4A', '4B', 'VCC'];
@@ -152,6 +153,7 @@ export const PART_PINS: Readonly<Record<PartType, readonly string[]>> = {
   tastatur: ['R1', 'R2', 'R3', 'R4', 'C1', 'C2', 'C3', 'C4'],
   rfid: ['VCC', 'READ', 'D0', 'D1', 'FORM', 'TIR', 'GND', 'RES', 'ANT1', 'ANT2', 'CP'],   // ID-12LA auf Adapterplatine: Reihe unten, Reihe oben
   ntc: ['1', '2'],
+  wlan: ['5V', 'GND', '3V3', '4', '3', '2', '1', '0', '5', '6', '7', '8', '9', '10', '20', '21'],   // ESP32-C3 SuperMini: Reihe links, Reihe rechts (USB oben)
   hc00: G4, hc08: G4, hc32: G4, hc86: G4,
   hc14: ['1A', '1Y', '2A', '2Y', '3A', '3Y', 'GND', '4Y', '4A', '5Y', '5A', '6Y', '6A', 'VCC'],
   hc74: ['/1RD', '1D', '1CP', '/1SD', '1Q', '/1Q', 'GND', '/2Q', '2Q', '/2SD', '2CP', '2D', '/2RD', 'VCC'],   // / = wirkt bei LOW bzw. invertiert
@@ -169,7 +171,7 @@ export const PART_NAMES: Readonly<Record<PartType, string>> = {
   ds3231: 'Echtzeituhr DS3231 (I2C)', at24c02: 'EEPROM 24C02 (I2C)',
   hc165: 'Schieberegister 74HC165 (Eingänge)', mcp3008: 'A/D-Wandler MCP3008 (SPI)', spule: 'Spule',
   hct125: 'Pegelwandler 74HCT125', max7219: 'LED-Matrix 8×8 (MAX7219)',
-  tastatur: 'Matrixtastatur 4×4', rfid: 'RFID-Leser ID-12LA (UART)', ntc: 'Temperaturwiderstand NTC 10 kΩ',
+  tastatur: 'Matrixtastatur 4×4', rfid: 'RFID-Leser ID-12LA (UART)', ntc: 'Temperaturwiderstand NTC 10 kΩ', wlan: 'WLAN-Modul ESP32-C3 (UART)',
   hc00: '4 NAND-Gatter 74HC00', hc08: '4 UND-Gatter 74HC08', hc32: '4 ODER-Gatter 74HC32', hc86: '4 EXOR-Gatter 74HC86',
   hc14: '6 Inverter mit Schmitt-Trigger 74HC14', hc74: '2 D-Flipflops 74HC74',
 };
@@ -894,6 +896,8 @@ export const I2C_SCL = ['PA9', 'PB6', 'PB7', 'PB8'];
 
 /** Port-Pins mit USART1_RX (USART2 gehört der Konsole) */
 export const UART_RX = ['PA1', 'PA8', 'PA10', 'PB2', 'PB7'];
+/** Pins, an denen USART1 senden kann */
+export const UART_TX = ['PA0', 'PA9', 'PB6', 'PC14'];
 
 /** Prüfungen am Aufbau selbst: Kurzschluss der Versorgung, LED ohne Vorwiderstand, fehlende Pull-Widerstände … */
 export function checkAufbau(c: Circuit): Problem[] {
@@ -1009,6 +1013,24 @@ export function checkAufbau(c: Circuit): Problem[] {
       if (d1.length) out.push({ level: 'hinweis', text: T('{0}: D1 liefert die Daten invertiert, eine UART kann sie so nicht lesen.', p.id), part: p.id, fix: T('D0 statt D1 mit dem Controller verbinden.') });
       const o = ['D0', 'D1', 'TIR', 'READ'].flatMap((q) => mcuIn(net(p, q)));
       if (five && o.length) out.push({ level: 'warnung', text: T('{0} legt 5 V an {1} – besser 3,3 V verwenden.', p.id, o.join('/')), part: p.id, fix: T('VCC an 3V3 statt an 5V anschließen.') });
+    }
+    if (p.typ === 'wlan') {
+      const n5 = net(p, '5V'), n3 = net(p, '3V3'), tx = mcuIn(net(p, '7')), rx = mcuIn(net(p, '6'));
+      if (n5 !== v5 && n3 !== v33) needs(p, '5V', 'GND', T('das WLAN-Modul'), true);
+      else if (net(p, 'GND') !== gnd) out.push({ level: 'hinweis', text: T('{0}: {1} ist nicht mit GND verbunden – {2} arbeitet nicht.', p.id, 'GND', T('das WLAN-Modul')), part: p.id, fix: T('{0} mit GND verbinden (z. B. blaue Schiene des Verteilers).', 'GND') });
+      if (v5 !== null && n3 === v5) out.push({ level: 'fehler', text: T('{0}: 5 V an 3V3 – das Modul wird zerstört.', p.id), part: p.id, fix: T('5 V nur an den Anschluss 5V legen.') });
+      const vertauscht = tx.length > 0 && rx.length > 0 && !tx.some((x) => UART_RX.includes(x)) && !rx.some((x) => UART_TX.includes(x)) && tx.some((x) => UART_TX.includes(x)) && rx.some((x) => UART_RX.includes(x));
+      if (vertauscht) out.push({ level: 'warnung', text: T('{0}: 6 und 7 sind vertauscht – Senden muss an Empfangen.', p.id), part: p.id, fix: T('7 mit PB7 (D0) und 6 mit PB6 (D1) verbinden.') });
+      else {
+        if (!tx.length) out.push({ level: 'hinweis', text: T('{0}: 7 ist nicht mit dem Controller verbunden – er bekommt keine Antwort.', p.id), part: p.id, fix: T('7 mit PB7 (D0) verbinden.') });
+        else if (!tx.some((x) => UART_RX.includes(x))) out.push({ level: 'warnung', text: T('{0}: 7 hängt an {1} – dort kann keine UART empfangen.', p.id, tx.join('/')), part: p.id, fix: T('7 mit PB7 (D0) verbinden.') });
+        if (!rx.length) out.push({ level: 'hinweis', text: T('{0}: 6 ist nicht mit dem Controller verbunden – das Modul bekommt keine Befehle.', p.id), part: p.id, fix: T('6 mit PB6 (D1) verbinden.') });
+        else if (!rx.some((x) => UART_TX.includes(x))) out.push({ level: 'warnung', text: T('{0}: 6 hängt an {1} – dort kann keine UART senden.', p.id, rx.join('/')), part: p.id, fix: T('6 mit PB6 (D1) verbinden.') });
+      }
+      const mit = c.config.bauteile.find((q) => (q.typ === 'rfid' && net(q, 'D0') === net(p, '7')) || (q.typ === 'wlan' && q !== p && net(q, '7') === net(p, '7') && c.config.bauteile.indexOf(q) < c.config.bauteile.indexOf(p)));
+      if (mit) out.push({ level: 'fehler', text: T('{0} und {1} liegen an einer Leitung – die Ausgänge stören sich.', mit.typ === 'rfid' ? mit.id + ' D0' : mit.id + ' 7', p.id + ' 7'), part: p.id, fix: T('Nur ein Bauteil an die UART anschließen.') });
+      const falsch = ['4', '3', '2', '1', '0', '5', '8', '9', '10', '20', '21'].filter((q) => partsIn(net(p, q)).length > 1 || mcuIn(net(p, q)).length > 0);
+      if (falsch.length) out.push({ level: 'hinweis', text: T('{0}: {1} ohne Funktion – die AT-Firmware benutzt nur 6 und 7.', p.id, falsch.join(', ')), part: p.id });
     }
     if (p.typ === 'hc165') {
       needs(p, 'VCC', 'GND', T('der Baustein {0}', '74HC165'));

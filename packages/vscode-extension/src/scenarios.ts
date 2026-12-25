@@ -532,7 +532,7 @@ export function weatherInfo(): ScenarioInfo {
       { pin: W.rx.pin, arduino: W.rx.arduino, dir: 'in', meaning: T('RX vom TX des WLAN-Moduls ({0})', W.rx.fn), level: T('UART, {0} Baud, Ruhepegel HIGH', W.baud) },
     ],
     timing: [
-      { object: T('WLAN-Modul'), text: T('ESP-01S (ESP8266) mit ESP-AT-Firmware von Espressif. Der Controller schickt Textzeilen (AT-Befehle) mit CR LF am Ende, das Modul antwortet mit OK oder ERROR. Für MQTT: AT+MQTTUSERCFG (Client-ID), AT+MQTTCONNCFG (Keepalive, Last Will), AT+MQTTCONN (Broker), AT+MQTTPUB (Topic, Nachricht, QoS, Retain), AT+MQTTSUB (Topic abonnieren). Ankommende Nachrichten meldet es mit +MQTTSUBRECV.') },
+      { object: T('WLAN-Modul'), text: T('ESP32-C3 mit ESP-AT-Firmware von Espressif. Der Controller schickt Textzeilen (AT-Befehle) mit CR LF am Ende, das Modul antwortet mit OK oder ERROR. Für MQTT: AT+MQTTUSERCFG (Client-ID), AT+MQTTCONNCFG (Keepalive, Last Will), AT+MQTTCONN (Broker), AT+MQTTPUB (Topic, Nachricht, QoS, Retain), AT+MQTTSUB (Topic abonnieren). Ankommende Nachrichten meldet es mit +MQTTSUBRECV.') },
       { object: T('Broker'), text: T('Mosquitto auf {0}, Port {1} (MQTT 3.1.1, ohne Benutzer/Passwort). Er verteilt jede Nachricht an alle Clients, die das Topic abonniert haben, und speichert Nachrichten mit Retain.', W.broker.ip, W.broker.port) },
       { object: T('Anzeige im Haus'), text: T('Ein Client mit der ID „anzeige“. Abonniert wetter/# mit QoS 1 und zeigt die neuesten Werte. Bekommt sie unter wetter/status „offline“, zeigt sie „Wetterstation offline“.') },
       { object: T('App'), text: T('Ein Client mit der ID „app“. Abonniert wetter/# und sendet auf Knopfdruck das Messintervall unter wetter/intervall (QoS 2, Retain). Zeigt eine Warnung, wenn unter wetter/warnung etwas ankommt.') },
@@ -553,7 +553,7 @@ export function weatherInfo(): ScenarioInfo {
         ['wetter/intervall', T('Messintervall in s, z. B. 10'), T('App'), T('2 / ja')],
       ],
     },
-    notes: [T('Der Simulator ersetzt WLAN, Broker und Clients. Auf echter Hardware läuft derselbe Sketch mit einem ESP-01S und einem Broker im Schulnetz.')],
+    notes: [T('Der Simulator ersetzt WLAN, Broker und Clients. Auf echter Hardware läuft derselbe Sketch mit einem ESP32-C3 (AT-Firmware) und einem Broker im Schulnetz.')],
   };
 }
 

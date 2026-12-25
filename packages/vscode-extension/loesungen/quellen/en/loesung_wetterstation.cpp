@@ -6,7 +6,7 @@
 // =====================================================================================
 //
 // The weather station measures temperature, brightness, wind and rain and sends the values by MQTT to a
-// broker. To do so, the controller talks over UART (Serial1) to an ESP-01S Wi-Fi module (ESP-AT firmware):
+// broker. To do so, the controller talks over UART (Serial1) to an ESP32-C3 Wi-Fi module (ESP-AT firmware):
 // it sends lines of text (AT commands, ending with CR LF), the module replies with OK or ERROR.
 // A display hangs in the house (client “anzeige”), an app runs on the phone (client “app”).
 // Both have subscribed to “wetter/#”. The app can send a new measuring interval under “wetter/intervall”.

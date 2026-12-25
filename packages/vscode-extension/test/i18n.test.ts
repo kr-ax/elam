@@ -36,7 +36,7 @@ const IGNORE: Record<string, string[]> = { 'extension.ts': ['Documents'],
   'partinfo.ts': ['Trig', 'Echo', 'orange', '1 kHz', 'SDA = D14, SCL = D15', 'A2 = A1 = A0 = GND', 'ON = LOW', 'Bit 0 = IN1'],   // Anschlüsse und Kommentare, in beiden Sprachen gleich
   'scenes/aufbau-model.ts': ['Trig', 'Echo', 'Platine'],
   'scenes/aufbau.ts': ['Trig', 'Echo', 'Platine'],
-  'scenes/weather.ts': ['AT version:2.2.0.0 (ESP8266, Simulation in ELAM)'] };   // Antwort des Moduls auf der UART
+  'scenes/esp-at.ts': ['AT version:4.1.1.0 (ESP32-C3, Simulation in ELAM)', 'Recv', 'Content-Type'] };   // Antwort des Moduls auf der UART
 
 const WEB_SRC = ['aufbau.ts', 'dialog.ts', 'host.ts'].map((f) => '../../web/src/' + f);   // Web-Version, gleiches Wörterbuch
 const scans = new Map([...FILES, ...WEB_SRC].map((f) => [f, scan(read(f))]));

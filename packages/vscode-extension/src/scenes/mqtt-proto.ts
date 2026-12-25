@@ -7,7 +7,7 @@
  * 3.2 CONNACK, 3.3 PUBLISH, 3.4 PUBACK, 3.5 PUBREC, 3.6 PUBREL (Flags 0010), 3.7 PUBCOMP, 3.8 SUBSCRIBE (Flags 0010),
  * 3.9 SUBACK, 3.12 PINGREQ, 3.13 PINGRESP, 3.14 DISCONNECT.
  * 3.10 UNSUBSCRIBE (Flags 0010), 3.11 UNSUBACK.
- * NICHT: MQTT 5, Benutzername/Passwort (Flags vorhanden, Felder leer).
+ * Benutzername und Passwort seit 0.35.0 (echter Broker). NICHT: MQTT 5.
  */
 
 export const MQTT_TYPES = ['', 'CONNECT', 'CONNACK', 'PUBLISH', 'PUBACK', 'PUBREC', 'PUBREL', 'PUBCOMP', 'SUBSCRIBE', 'SUBACK',
@@ -27,11 +27,12 @@ const pack = (type: number, flags: number, body: number[]) => [(type << 4) | fla
 
 export interface Will { topic: string; msg: string; qos: number; retain: boolean }
 
-export function connect(clientId: string, keepalive: number, clean: boolean, will?: Will): number[] {
-  let flags = clean ? 2 : 0;
+export function connect(clientId: string, keepalive: number, clean: boolean, will?: Will, user = '', pass = ''): number[] {
+  let flags = (clean ? 2 : 0) | (user ? 128 | (pass ? 64 : 0) : 0);
   if (will) flags |= 4 | (will.qos << 3) | (will.retain ? 32 : 0);
   const body = [...str('MQTT'), 4, flags, ...u16(keepalive), ...str(clientId)];
   if (will) body.push(...str(will.topic), ...str(will.msg));
+  if (user) body.push(...str(user), ...(pass ? str(pass) : []));
   return pack(1, 0, body);
 }
 export const connack = (sessionPresent: boolean, code: number) => pack(2, 0, [sessionPresent ? 1 : 0, code]);

@@ -60,7 +60,7 @@ with sync_playwright() as p:
         n = len(posted()); pg.mouse.click(*mid('KEY1', '.ae-key[data-k="5"]')); pg.wait_for_timeout(60)
         check(len(posted()) == n, f'{thema} Taste beim Bearbeiten ohne Wirkung')
         g = pg.eval_on_selector_all('#ae-lib h4', 'e => e.map(x => x.textContent)')
-        check('LOGIK' in g and pg.locator('#ae-lib .ae-tile').count() == 50, f'{thema} Bibliothek: {g}')
+        check('LOGIK' in g and pg.locator('#ae-lib .ae-tile').count() == 51, f'{thema} Bibliothek: {g}')
         pg.locator('#ae-lib input').fill('74HC1'); pg.wait_for_timeout(100)
         check('74HC14' in pg.locator('#ae-lib').inner_text(), f'{thema} Suche findet 74HC14')
         pg.locator('#ae-lib input').fill(''); pg.wait_for_timeout(100)

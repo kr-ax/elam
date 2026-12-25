@@ -13,7 +13,7 @@
 import { DEC, T } from './i18n.ts';
 import { dipswitch, limitswitch, lightgate, pir, encoder, ultrasonic } from './aufbau-parts-ein.ts';
 import { lm75, bh1750, ds3231 } from './aufbau-parts-i2c.ts';
-import { keypad44, ntc, rfidReader } from './aufbau-parts-logik.ts';
+import { keypad44, ntc, rfidReader, wlanModul } from './aufbau-parts-logik.ts';
 import { LOGIK_NAME } from './scenes/logik.ts';
 import { transistor, diode, dcmotor, drv8833, stepper } from './aufbau-parts-akt.ts';
 import { num, usCm, normColor, capFarad, spule, PART_PINS, BB_COLS, type AufbauPart, type PartType } from './scenes/aufbau-model.ts';
@@ -351,6 +351,7 @@ export function artFor(p: AufbauPart): Art {
     case 'hct125': return dip('74HCT125', PART_PINS.hct125);
     case 'tastatur': return keypad44();
     case 'rfid': return rfidReader();
+    case 'wlan': return wlanModul();
     case 'ntc': return ntc();
     case 'hc00': case 'hc08': case 'hc32': case 'hc86': case 'hc14': case 'hc74': return dip(LOGIK_NAME[p.typ]!, PART_PINS[p.typ]);
     case 'max7219': return matrix();
@@ -415,6 +416,7 @@ export function partLabel(p: AufbauPart): string {
     case 'hct125': return `${p.id} 74HCT125`;
     case 'tastatur': return p.id + ' ' + T('Tastatur');
     case 'rfid': return `${p.id} ID-12LA`;
+    case 'wlan': return `${p.id} ESP32-C3`;
     case 'ntc': return `${p.id} NTC`;
     case 'hc00': case 'hc08': case 'hc32': case 'hc86': case 'hc14': case 'hc74': return `${p.id} ${LOGIK_NAME[p.typ]}`;
     case 'max7219': return `${p.id} MAX7219`;

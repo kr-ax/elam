@@ -206,4 +206,8 @@ export const AUFBAU = {
   'Logik': 'Logic',
   'Karte {0}': 'card {0}',
   'Karte {0}: klicken zum Vorhalten oder Wegnehmen': 'Card {0}: click to hold it in front or take it away',
+  'WLAN-Modul ESP32-C3 (UART)': 'Wi-Fi module ESP32-C3 (UART)',
+  'Simuliertes Netz': 'Simulated network',
+  'Echtes Netz': 'Real network',
+  'kein WLAN': 'no Wi-Fi',
 };

@@ -6,7 +6,7 @@
 // =====================================================================================
 //
 // Die Wetterstation misst Temperatur, Helligkeit, Wind und Regen und schickt die Werte per MQTT an einen
-// Broker. Der Controller spricht dazu über UART (Serial1) mit einem WLAN-Modul ESP-01S (ESP-AT-Firmware):
+// Broker. Der Controller spricht dazu über UART (Serial1) mit einem WLAN-Modul ESP32-C3 (ESP-AT-Firmware):
 // Er sendet Textzeilen (AT-Befehle, Ende mit CR LF), das Modul antwortet mit OK oder ERROR.
 // Im Haus hängt eine Anzeige (Client „anzeige“), auf dem Handy läuft eine App (Client „app“).
 // Beide haben „wetter/#“ abonniert. Die App kann unter „wetter/intervall“ ein neues Messintervall schicken.

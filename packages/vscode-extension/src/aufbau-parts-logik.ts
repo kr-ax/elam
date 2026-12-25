@@ -46,6 +46,24 @@ export function rfidReader(): Art {
   return { svg: s, w: 120, h: 120, pins, scale: 1.5 };
 }
 
+/** WLAN-Modul ESP32-C3 SuperMini (22,5 × 18 mm, USB-C oben), Reihen im Abstand 15,24 mm */
+export function wlanModul(): Art {
+  const L = ['5V', 'GND', '3V3', '4', '3', '2', '1', '0'], R = ['5', '6', '7', '8', '9', '10', '20', '21'];
+  const pins: Record<string, [number, number]> = {};
+  let s = '<rect x="0" y="6" width="84" height="106" rx="4" fill="#17191d" stroke="#30363f" stroke-width=".8"/><rect x="0" y="6" width="84" height="106" rx="4" fill="url(#ae-shade)" opacity=".3"/>';
+  s += '<rect x="26" y="0" width="32" height="24" rx="4" fill="#b9bfc7" stroke="#7d848d" stroke-width=".8"/><rect x="31" y="2" width="22" height="4" rx="2" fill="#4a505a"/>';
+  s += '<rect x="28" y="42" width="28" height="28" rx="1.5" fill="#2b2f36" stroke="#5a616c" stroke-width=".7"/>' + lab(42, 54, 'ESP32', 7, '#d5d9de') + lab(42, 63, 'C3', 8, '#d5d9de');
+  s += '<rect x="24" y="30" width="9" height="6" rx="1" fill="#d8dce1"/><rect x="51" y="30" width="9" height="6" rx="1" fill="#d8dce1"/>' + lab(28.5, 40, 'BOOT', 3.6, '#9aa7bd') + lab(55.5, 40, 'RST', 3.6, '#9aa7bd');
+  s += '<rect class="ae-wled" x="38" y="78" width="8" height="4" rx="1" fill="#28405c"/><circle class="ae-wglow" cx="42" cy="80" r="7" fill="#4aa3ff" opacity="0"/>';
+  s += '<rect x="26" y="96" width="32" height="11" rx="1" fill="#c94f4f"/><path d="M29,104 V99 H34 V104 H39 V99 H44 V104 H49 V99 H54" fill="none" stroke="#f3d9d9" stroke-width="1"/>';
+  const pad = (n: string, x: number, y: number, l: boolean): void => {
+    pins[n] = [x, y];
+    s += `<circle cx="${x}" cy="${y}" r="3.6" fill="#0f1522" stroke="#d4b25c" stroke-width="1.6"/><text x="${l ? x + 5.6 : x - 5.6}" y="${y + 2}" font-size="5.6" font-weight="700" fill="#f1f5f9" text-anchor="${l ? 'start' : 'end'}">${n}</text>`;
+  };
+  L.forEach((n, i) => pad(n, 6, 18 + i * 12, true)); R.forEach((n, i) => pad(n, 78, 18 + i * 12, false));
+  return { svg: s, w: 84, h: 112, pins, scale: 1.5 };
+}
+
 /** NTC 10 kΩ (Bauform NTCLE100E3103): grauer Lack, Farbringe braun, schwarz, orange */
 export function ntc(): Art {
   let s = leadv(14, 32, 64) + leadv(26, 32, 64);

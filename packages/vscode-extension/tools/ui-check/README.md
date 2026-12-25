@@ -28,6 +28,7 @@ node tools/ui-check/gen.ts /tmp/m0-ui && node tools/ui-check/gen-nav.ts /tmp/m0-
 
 I2C-Sensoren (seit 0.23.0): `gen-sensoren.ts`, dann `sensoren.py`.
 Uhr DS3231 und EEPROM 24C02 (seit 0.23.0): `gen-uhr.ts`, dann `uhr.py`.
+WLAN-Modul (seit 0.35.0): `gen-wlan.ts`, dann `wlan.py` (Wertanzeige, Umschalter im Kontextmenü, LED).
 SPI-Bausteine, LED-Matrix und Spule (seit 0.24.0): `gen-spi.ts`, dann `spi.py`.
 Kinosaal mit D/A-Wandler (seit 0.33.0): `gen-cinema.ts`, dann `cinema.py` (Taster, Dimmer, Film, D/A-Wandler bei 8 bis 32 Bit, „Signale“ mit U_a und Lücke in der PWM).
 Programm abgestürzt (seit 0.28.0): `gen-absturz.ts`, dann `absturz.py` (Kärtchen, Plakette, Stelle im Prozessor; deutsch und englisch, 900 bis 390 px).
@@ -49,7 +50,7 @@ Handbuch-Bilder (seit 0.18.0): `gen-hb.ts` erzeugt Läufe (Wassertank mit Konsol
 mit TIM3) sowie die Seiten der Bauteilbeschreibungen; `hb-shots.py` macht daraus die Bilder im hellen Theme mit orangen
 Nummern (doppelte Auflösung):
 ```
-node tools/ui-check/gen.ts D && for g in adc timing nav timer weather aufbau 555 pk uhr hb hbspi; do node tools/ui-check/gen-$g.ts D; done
+node tools/ui-check/gen.ts D && for g in adc timing nav timer weather aufbau 555 pk uhr hb hbspi wlan; do node tools/ui-check/gen-$g.ts D; done
 M0_UI=D python3 tools/ui-check/hb-shots.py ZIEL
 ```
 

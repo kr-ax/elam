@@ -77,6 +77,7 @@ import { ServoScene } from './scenes/servo.ts';
 import { ServomotorScene } from './scenes/servomotor.ts';
 import { StepperScene } from './scenes/stepper.ts';
 import { KeypadScene } from './scenes/keypad.ts';
+import type { NetPort } from './scenes/esp-net.ts';
 import { AufbauScene, type PinConfig } from './scenes/aufbau.ts';
 import type { AufbauConfig } from './scenes/aufbau-model.ts';
 import { RpmScene, type Tim3Info } from './scenes/rpm.ts';
@@ -327,6 +328,7 @@ export class Simulator {
     if (!m) this.eeproms.set(key, m = new Uint8Array(size).fill(0xff));
     return m;
   }
+  private echtOf(key: string): Set<string> { let s = this.echt.get(key); if (!s) this.echt.set(key, s = new Set()); return s; }
   /** Bis zu dieser Folgenummer hat die Szene das GPIO-Protokoll gelesen. */
   private sceneSeen = 0;
   /** SPI1 (seit 0.13.0) – für Busmonitor-Szenen */
@@ -339,8 +341,13 @@ export class Simulator {
 
   readonly clockHz: number;
 
-  constructor(clockHz = 48_000_000) {
+  /** Zugang zum echten Netz für WLAN-Module (seit 0.35.0; nur VS Code) und Module, die ihn benutzen (bis zum Schließen von ELAM) */
+  private readonly netz: NetPort | null;
+  private echt = new Map<string, Set<string>>();
+
+  constructor(clockHz = 48_000_000, netz: NetPort | null = null) {
     this.clockHz = clockHz;
+    this.netz = netz;
   }
 
   /** Lädt eine ELF-Datei und setzt die Simulation auf den Reset-Zustand. */
@@ -866,7 +873,7 @@ export class Simulator {
     }
     if (!valid) return;
     const sc: SimScene = id === 'aufbau'
-      ? new AufbauScene({ clockHz: this.clockHz, config: opts.aufbau!, pins: (pins) => this.pinConfigs(pins), i2c: () => this.i2c, eeprom: (part, size) => this.eepromOf(`${opts.key ?? ''}|${part}|${size}`, size) })
+      ? new AufbauScene({ clockHz: this.clockHz, config: opts.aufbau!, pins: (pins) => this.pinConfigs(pins), i2c: () => this.i2c, eeprom: (part, size) => this.eepromOf(`${opts.key ?? ''}|${part}|${size}`, size), netz: this.netz, echt: this.echtOf(opts.key ?? '') })
       : id === 'conveyor'
       ? new ConveyorScene({ clockHz: this.clockHz })
       : id === 'tank'

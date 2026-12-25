@@ -299,7 +299,7 @@ const GROUPS: Array<[string, PartType[]]> = [
   ['Aktoren', ['summer', 'servo', 'relais', 'motor', 'drv8833', 'schrittmotor']],
   ['Anzeigen', ['siebenseg', 'ledbalken', 'max7219']],
   ['Logik', ['hc00', 'hc08', 'hc32', 'hc86', 'hc14', 'hc74']],
-  ['Bausteine', ['tlc555', 'hc595', 'hc165', 'mcp3008', 'hct125', 'pcf8574', 'lcd1602', 'ds3231', 'at24c02']],
+  ['Bausteine', ['tlc555', 'hc595', 'hc165', 'mcp3008', 'hct125', 'pcf8574', 'lcd1602', 'ds3231', 'at24c02', 'wlan']],
 ];
 export function library(): LibEntry[] {
   const out: LibEntry[] = [];

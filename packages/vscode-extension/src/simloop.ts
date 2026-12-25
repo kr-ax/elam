@@ -3,6 +3,7 @@ import { Simulator, type SimSnapshot, type FunctionEntry, type SceneId, type Sce
 import { setLang, type Lang, type Msg } from './i18n.ts';
 import type { FunctionListing, HazardMode } from '@m0plus/core';
 import type { AufbauConfig } from './scenes/aufbau-model.ts';
+import type { NetPort } from './scenes/esp-net.ts';
 
 export type ToWorker =
   | { type: 'init'; clockHz: number }
@@ -35,9 +36,9 @@ export type FromWorker =
   | { type: 'listing'; listing: FunctionListing | null; address: number | null }
   | { type: 'functions'; functions: FunctionEntry[] };
 
-/** `send` schickt an die Oberfläche; `soon` ruft sofort nach den wartenden Nachrichten auf (ohne Mindestpause). Liefert den Empfänger für Nachrichten. */
-export function simLoop(send: (m: FromWorker) => void, soon: (f: () => void) => void): (m: ToWorker) => void {
-  let sim = new Simulator();
+/** `send` schickt an die Oberfläche; `soon` ruft sofort nach den wartenden Nachrichten auf (ohne Mindestpause); `netz` = Zugang zum echten Netz (nur VS Code). Liefert den Empfänger für Nachrichten. */
+export function simLoop(send: (m: FromWorker) => void, soon: (f: () => void) => void, netz: NetPort | null = null): (m: ToWorker) => void {
+  let sim = new Simulator(undefined, netz);
   let loopActive = false;
   let lastPost = 0;
 
@@ -63,7 +64,7 @@ export function simLoop(send: (m: FromWorker) => void, soon: (f: () => void) => 
 
   return (m) => {
     switch (m.type) {
-      case 'init': sim = new Simulator(m.clockHz); break;
+      case 'init': sim = new Simulator(m.clockHz, netz); break;
       case 'lang': setLang(m.lang); break;
       case 'load':
         sim.load(m.bytes);
