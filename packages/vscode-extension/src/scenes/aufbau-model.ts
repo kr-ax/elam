@@ -35,7 +35,8 @@
  *  - Strom je Draht (für die Stromfluss-Anzeige, seit 0.17.3): Ströme der Bauteile an ihren Anschlüssen, im Netz
  *    entlang eines Spannbaums der Drähte und Kontakte verteilt (bei Maschen nur ein Weg).
  */
-import { T } from '../i18n.ts';
+import { DEC, T } from '../i18n.ts';
+import { HC_VIH5, LOGIK_NAME, LOGIK_TYPES, logikAus, logikEin } from './logik.ts';
 import { BOARD_PINS, LOCKED, findBoardPin, isPortPin } from './nucleo-board.ts';
 
 export const VDD = 3.3;
@@ -113,8 +114,11 @@ export type PartType =
   | 'kondensator' | 'tlc555' | 'dip8' | 'endschalter' | 'gabel' | 'pir' | 'drehgeber' | 'ultraschall'
   | 'bc547' | 'diode' | 'motor' | 'drv8833' | 'schrittmotor'                                 // 0.22.0
   | 'lm75' | 'bh1750' | 'ds3231' | 'at24c02'                                                 // 0.23.0
-  | 'hc165' | 'mcp3008' | 'spule' | 'hct125' | 'max7219';                                     // 0.24.0
+  | 'hc165' | 'mcp3008' | 'spule' | 'hct125' | 'max7219'                                      // 0.24.0
+  | 'tastatur' | 'rfid' | 'ntc' | 'hc00' | 'hc08' | 'hc32' | 'hc86' | 'hc14' | 'hc74';          // 0.34.0
 
+/** 74HC mit vier Gattern (DIP-14, Pin 1 … 14) */
+const G4 = ['1A', '1B', '1Y', '2A', '2B', '2Y', 'GND', '3Y', '3A', '3B', '4Y', '4A', '4B', 'VCC'];
 const SEG = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'];
 const BAR = Array.from({ length: 10 }, (_, i) => i + 1);
 /** Anschlüsse je Bauteil (Steckbrett: nur Muster, siehe `validPin`) */
@@ -145,6 +149,12 @@ export const PART_PINS: Readonly<Record<PartType, readonly string[]>> = {
   hct125: ['1OE', '1A', '1Y', '2OE', '2A', '2Y', 'GND', '3Y', '3A', '3OE', '4Y', '4A', '4OE', 'VCC'],   // DIP-14, Pin 1 … 14
   // Modul FC-16: Eingang rechts, Ausgang links (…2 = am Ausgang, innen durchverbunden)
   max7219: ['CLK', 'CS', 'DIN', 'GND', 'VCC', 'CLK2', 'CS2', 'DOUT', 'GND2', 'VCC2'],
+  tastatur: ['R1', 'R2', 'R3', 'R4', 'C1', 'C2', 'C3', 'C4'],
+  rfid: ['VCC', 'READ', 'D0', 'D1', 'FORM', 'TIR', 'GND', 'RES', 'ANT1', 'ANT2', 'CP'],   // ID-12LA auf Adapterplatine: Reihe unten, Reihe oben
+  ntc: ['1', '2'],
+  hc00: G4, hc08: G4, hc32: G4, hc86: G4,
+  hc14: ['1A', '1Y', '2A', '2Y', '3A', '3Y', 'GND', '4Y', '4A', '5Y', '5A', '6Y', '6A', 'VCC'],
+  hc74: ['/1RD', '1D', '1CP', '/1SD', '1Q', '/1Q', 'GND', '/2Q', '2Q', '/2SD', '2CP', '2D', '/2RD', 'VCC'],   // / = wirkt bei LOW bzw. invertiert
 };
 export const PART_NAMES: Readonly<Record<PartType, string>> = {
   widerstand: 'Widerstand', led: 'LED', 'rgb-led': 'RGB-LED', taster: 'Taster', schalter: 'Schiebeschalter', poti: 'Poti', verteiler: 'Verteiler',
@@ -159,6 +169,9 @@ export const PART_NAMES: Readonly<Record<PartType, string>> = {
   ds3231: 'Echtzeituhr DS3231 (I2C)', at24c02: 'EEPROM 24C02 (I2C)',
   hc165: 'Schieberegister 74HC165 (Eingänge)', mcp3008: 'A/D-Wandler MCP3008 (SPI)', spule: 'Spule',
   hct125: 'Pegelwandler 74HCT125', max7219: 'LED-Matrix 8×8 (MAX7219)',
+  tastatur: 'Matrixtastatur 4×4', rfid: 'RFID-Leser ID-12LA (UART)', ntc: 'Temperaturwiderstand NTC 10 kΩ',
+  hc00: '4 NAND-Gatter 74HC00', hc08: '4 UND-Gatter 74HC08', hc32: '4 ODER-Gatter 74HC32', hc86: '4 EXOR-Gatter 74HC86',
+  hc14: '6 Inverter mit Schmitt-Trigger 74HC14', hc74: '2 D-Flipflops 74HC74',
 };
 /** alle Typen, die das Rechenmodell kennt (die Datei darf sie enthalten) */
 export const MODEL_TYPES = Object.keys(PART_PINS) as PartType[];
@@ -183,6 +196,7 @@ export const dipStart = (p: AufbauPart, n: number): boolean => ((num(p.eig.stell
 export function partContacts(p: AufbauPart): Array<{ a: string; b: string; key: string; inv?: boolean }> {
   if (p.typ === 'dip8') return Array.from({ length: 8 }, (_, i) => ({ a: String(i + 1), b: String(16 - i), key: `${p.id}:${i + 1}` }));
   if (p.typ === 'endschalter') return [{ a: 'COM', b: 'NO', key: p.id }, { a: 'COM', b: 'NC', key: p.id, inv: true }];
+  if (p.typ === 'tastatur') return Array.from({ length: 16 }, (_, k) => ({ a: 'R' + ((k >> 2) + 1), b: 'C' + ((k & 3) + 1), key: `${p.id}:${k}` }));
   if (p.typ === 'drehgeber') return ['CLK', 'DT', 'SW'].map((q) => ({ a: q, b: 'GND', key: `${p.id}:${q}` }));
   return [];
 }
@@ -493,6 +507,18 @@ function diodes(c: Circuit): Diode[] {
 /** LDR-Widerstand bei Helligkeit x (0 dunkel … 1 hell): 1 MΩ … 1 kΩ, logarithmisch */
 export const ldrOhm = (x: number): number => 1e6 * Math.pow(1e-3, Math.min(1, Math.max(0, x)));
 
+/** Beschriftung der Tasten 0 … 15 der Matrixtastatur, Zeile für Zeile */
+export const TASTEN = '123A456B789C*0#D';
+/**
+ * NTC 10 kΩ (Vishay NTCLE100E3103, B25/85 = 3977 K): Widerstand bei der Temperatur in °C nach der Formel im Datenblatt,
+ * R = R25 · exp(A + B/T + C/T² + D/T³) mit T in Kelvin.
+ */
+export const NTC_R25 = 10_000;
+export const ntcOhm = (grad: number): number => {
+  const T = Math.min(125, Math.max(-40, grad)) + 273.15;
+  return NTC_R25 * Math.exp(-14.6337 + 4791.842 / T - 115334 / (T * T) - 3.730535e6 / (T * T * T));
+};
+
 interface Elem { kind: 'cond'; a: string; b: string; G: number }
 
 export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): SolveResult & { ledOn: Set<string> } {
@@ -534,6 +560,7 @@ export function solve(c: Circuit, inp: SolveInput, ledOnHint?: Set<string>): Sol
       cond(n('1'), n('S'), R * x); cond(n('S'), n('2'), R * (1 - x));
     }
     if (p.typ === 'ldr') cond(n('1'), n('2'), ldrOhm(inp.light?.get(p.id) ?? num(p.eig.hell, 50) / 100));
+    if (p.typ === 'ntc') cond(n('1'), n('2'), ntcOhm(inp.temp?.get(p.id) ?? num(p.eig.temperatur, 20)));
     if (p.typ === 'drehgeber') { cond(n('CLK'), n('+'), R_MODUL); cond(n('DT'), n('+'), R_MODUL); }
     if (p.typ === 'relais') cond(n('S'), n('-'), 1000);
     if (p.typ === 'drv8833') { for (const i of [1, 2, 3, 4]) cond(n('IN' + i), n('GND'), DRV_RPD); cond(n('EEP'), n('VCC'), DRV_REEP); }
@@ -865,6 +892,9 @@ function linearSolve(
 export const I2C_SDA = ['PA10', 'PB7', 'PB9', 'PC14'];
 export const I2C_SCL = ['PA9', 'PB6', 'PB7', 'PB8'];
 
+/** Port-Pins mit USART1_RX (USART2 gehört der Konsole) */
+export const UART_RX = ['PA1', 'PA8', 'PA10', 'PB2', 'PB7'];
+
 /** Prüfungen am Aufbau selbst: Kurzschluss der Versorgung, LED ohne Vorwiderstand, fehlende Pull-Widerstände … */
 export function checkAufbau(c: Circuit): Problem[] {
   const out: Problem[] = [];
@@ -909,6 +939,7 @@ export function checkAufbau(c: Circuit): Problem[] {
   for (const p of c.config.bauteile) {
     const up = new Set<string>(), down = new Set<string>(), five = new Set<string>();
     for (const k of partContacts(p)) {
+      if (p.typ === 'tastatur') continue;   // Zeilen und Spalten hängen am Controller: offene Eingänge meldet der Lauf
       if (p.typ === 'drehgeber' && k.a !== 'SW') continue;   // CLK/DT haben Pull-ups auf dem Modul
       const na = net(p, k.a), nb = net(p, k.b);
       for (const [x, y] of [[na, nb], [nb, na]]) for (const m of mcuIn(x)) {
@@ -943,22 +974,47 @@ export function checkAufbau(c: Circuit): Problem[] {
     const free = (k: number, o: number): boolean => c.config.bauteile.some((d) => d.typ === 'diode' && net(d, 'A') === k && net(d, 'K') === o);
     for (const [k, o] of [[n1, n2], [n2, n1]]) if (k !== o && partsIn(k).some((x) => typeOf(x) === 'bc547' && x.endsWith(':C')) && !free(k, o)) out.push({ level: 'hinweis', text: p.typ === 'motor' ? T('{0}: Freilaufdiode fehlt – beim Abschalten entsteht in Wirklichkeit eine hohe Spannungsspitze am Transistor.', p.id) : T('{0}: Freilaufdiode fehlt – beim Abschalten entsteht eine hohe Spannungsspitze am Transistor.', p.id), part: p.id, fix: p.typ === 'motor' ? T('Eine Diode parallel zum Motor setzen: Kathode (Ring) an die Versorgung, Anode an den Kollektor.') : T('Eine Diode parallel zur Spule setzen: Kathode (Ring) an die Versorgung, Anode an den Kollektor.') });
   };
+  const KONTAKT = ['taster', 'reed', 'dip8', 'schalter', 'endschalter', 'tastatur'];
+  /** Eingänge eines Bausteins ohne Pull-Widerstände: offen oder nur über einen Kontakt angeschlossen */
+  const offenEin = (p: AufbauPart, D: string[], fix: string): void => {
+    const offen = D.filter((q) => { const n = net(p, q); return partsIn(n).length <= 1 && !isSource(n) && n !== gnd; });
+    if (offen.length) out.push({ level: 'warnung', text: offen.length > 1 ? T('{0}: Eingänge {1} sind nicht angeschlossen.', p.id, offen.join(', ')) : T('{0}: Eingang {1} ist nicht angeschlossen.', p.id, offen[0]), part: p.id, fix });
+    // nur Kontakte am Eingang: offener Kontakt = offener Eingang, der Baustein hat keine Pull-Widerstände
+    const lose = D.filter((q) => {
+      const n = net(p, q), rest = partsIn(n).filter((x) => !x.startsWith(p.id + ':'));
+      const um = rest.some((x) => (typeOf(x) === 'schalter' && x.endsWith(':2')) || (typeOf(x) === 'endschalter' && x.endsWith(':COM')));
+      return rest.length > 0 && !isSource(n) && n !== gnd && !um && rest.some((x) => KONTAKT.includes(typeOf(x)!)) && rest.every((x) => typeOf(x) === 'steckbrett' || KONTAKT.includes(typeOf(x)!));
+    });
+    if (lose.length) out.push({ level: 'warnung', text: T('{0}: {1} ohne Pull-Widerstand – bei offenem Kontakt ist der Pegel zufällig.', p.id, lose.join(', ')), part: p.id, fix: T('Je Eingang einen Widerstand (z. B. 10 kΩ) nach 3V3 setzen, den Kontakt nach GND.') });
+  };
+  // Ausgänge der Logikbausteine, die an einer Leitung liegen (seit 0.34.0)
+  const logAus = c.config.bauteile.filter((p) => LOGIK_TYPES.includes(p.typ)).flatMap((p) => logikAus(p.typ).map((q) => ({ p, q, n: net(p, q) })));
+  logAus.forEach((x, i) => { const y = logAus.slice(0, i).find((z) => z.n === x.n); if (y) out.push({ level: 'fehler', text: T('{0} und {1} liegen an einer Leitung – die Ausgänge stören sich.', `${y.p.id} ${y.q}`, `${x.p.id} ${x.q}`), part: x.p.id, fix: T('Jeden Ausgang an eine eigene Leitung legen oder mit einem ODER-Gatter zusammenfassen.') }); });
   for (const p of c.config.bauteile) {
     if (p.typ === 'spule') freilauf(p);
+    if (LOGIK_TYPES.includes(p.typ)) {
+      needs(p, 'VCC', 'GND', T('der Baustein {0}', LOGIK_NAME[p.typ]!));
+      const five = v5 !== null && net(p, 'VCC') === v5, E = logikEin(p.typ);
+      const o = [...new Set(logikAus(p.typ).flatMap((q) => mcuIn(net(p, q))))], low = E.filter((q) => mcuIn(net(p, q)).length > 0 || net(p, q) === v33);
+      if (five && o.length) out.push({ level: 'warnung', text: T('{0} legt 5 V an {1} – besser 3,3 V verwenden.', p.id, o.join('/')), part: p.id, fix: T('VCC an 3V3 statt an 5V anschließen.') });
+      else if (five && low.length) out.push({ level: 'warnung', text: low.length > 1 ? T('{0}: {1} bekommen 3,3 V. Bei VCC = 5 V gilt HIGH erst ab {2} V sicher.', p.id, low.join(', '), HC_VIH5.toFixed(1).replace('.', DEC)) : T('{0}: {1} bekommt 3,3 V. Bei VCC = 5 V gilt HIGH erst ab {2} V sicher.', p.id, low[0], HC_VIH5.toFixed(1).replace('.', DEC)), part: p.id, fix: T('VCC an 3V3 statt an 5V anschließen.') });
+      offenEin(p, E, T('Unbenutzte Eingänge mit GND oder VCC verbinden.'));
+    }
+    if (p.typ === 'rfid') {
+      needs(p, 'VCC', 'GND', T('der RFID-Leser'));
+      const vcc = net(p, 'VCC'), d0 = mcuIn(net(p, 'D0')), d1 = mcuIn(net(p, 'D1')), five = v5 !== null && vcc === v5;
+      if (net(p, 'RES') !== vcc) out.push({ level: 'warnung', text: T('{0}: RES ist nicht mit VCC verbunden – der Leser arbeitet nicht.', p.id), part: p.id, fix: T('RES mit VCC des Lesers verbinden.') });
+      if (net(p, 'FORM') !== gnd) out.push({ level: 'warnung', text: T('{0}: FORM ist nicht mit GND verbunden – nur dann sendet der Leser Text (ASCII).', p.id), part: p.id, fix: T('FORM mit GND verbinden.') });
+      if (d0.length && !d0.some((x) => UART_RX.includes(x))) out.push({ level: 'warnung', text: T('{0}: D0 hängt an {1} – dort kann keine UART empfangen.', p.id, d0.join('/')), part: p.id, fix: T('D0 des Lesers mit PB7 (D0) oder PA10 (D2) des NUCLEO verbinden.') });
+      if (d1.length) out.push({ level: 'hinweis', text: T('{0}: D1 liefert die Daten invertiert, eine UART kann sie so nicht lesen.', p.id), part: p.id, fix: T('D0 statt D1 mit dem Controller verbinden.') });
+      const o = ['D0', 'D1', 'TIR', 'READ'].flatMap((q) => mcuIn(net(p, q)));
+      if (five && o.length) out.push({ level: 'warnung', text: T('{0} legt 5 V an {1} – besser 3,3 V verwenden.', p.id, o.join('/')), part: p.id, fix: T('VCC an 3V3 statt an 5V anschließen.') });
+    }
     if (p.typ === 'hc165') {
       needs(p, 'VCC', 'GND', T('der Baustein {0}', '74HC165'));
       const o = [...mcuIn(net(p, 'Q7')), ...mcuIn(net(p, '/Q7'))];
       if (v5 !== null && net(p, 'VCC') === v5 && o.length) out.push({ level: 'warnung', text: T('{0} legt 5 V an {1} – besser 3,3 V verwenden.', p.id, o.join('/')), part: p.id, fix: T('VCC an 3V3 statt an 5V anschließen.') });
-      const D = Array.from({ length: 8 }, (_, i) => 'D' + i);
-      const offen = D.filter((q) => { const n = net(p, q); return partsIn(n).length <= 1 && !isSource(n) && n !== gnd; });
-      if (offen.length) out.push({ level: 'warnung', text: offen.length > 1 ? T('{0}: Eingänge {1} sind nicht angeschlossen.', p.id, offen.join(', ')) : T('{0}: Eingang {1} ist nicht angeschlossen.', p.id, offen[0]), part: p.id, fix: T('Unbenutzte Eingänge mit GND verbinden.') });
-      // nur Kontakte am Eingang: offener Kontakt = offener Eingang, der Baustein hat keine Pull-Widerstände
-      const lose = D.filter((q) => {
-        const n = net(p, q), rest = partsIn(n).filter((x) => !x.startsWith(p.id + ':'));
-        const um = rest.some((x) => (typeOf(x) === 'schalter' && x.endsWith(':2')) || (typeOf(x) === 'endschalter' && x.endsWith(':COM')));
-        return rest.length > 0 && !isSource(n) && n !== gnd && !um && rest.some((x) => ['taster', 'reed', 'dip8', 'schalter', 'endschalter'].includes(typeOf(x)!)) && rest.every((x) => ['taster', 'reed', 'dip8', 'schalter', 'endschalter', 'steckbrett'].includes(typeOf(x)!));
-      });
-      if (lose.length) out.push({ level: 'warnung', text: T('{0}: {1} ohne Pull-Widerstand – bei offenem Kontakt ist der Pegel zufällig.', p.id, lose.join(', ')), part: p.id, fix: T('Je Eingang einen Widerstand (z. B. 10 kΩ) nach 3V3 setzen, den Kontakt nach GND.') });
+      offenEin(p, Array.from({ length: 8 }, (_, i) => 'D' + i), T('Unbenutzte Eingänge mit GND verbinden.'));
       // Q7 hat keinen Tri-State-Ausgang
       for (const q of ['Q7', '/Q7']) {
         const x = partsIn(net(p, q)).filter((y) => y !== `${p.id}:${q}` && ((typeOf(y) === 'mcp3008' && y.endsWith(':DOUT')) || (typeOf(y) === 'hc165' && /:\/?Q7$/.test(y) && c.config.bauteile.findIndex((z) => z.id === y.split(':')[0]) >= c.config.bauteile.indexOf(p)) || (typeOf(y) === 'hc595' && /:Q/.test(y))));

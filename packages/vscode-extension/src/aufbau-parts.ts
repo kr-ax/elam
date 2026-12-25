@@ -13,6 +13,8 @@
 import { DEC, T } from './i18n.ts';
 import { dipswitch, limitswitch, lightgate, pir, encoder, ultrasonic } from './aufbau-parts-ein.ts';
 import { lm75, bh1750, ds3231 } from './aufbau-parts-i2c.ts';
+import { keypad44, ntc, rfidReader } from './aufbau-parts-logik.ts';
+import { LOGIK_NAME } from './scenes/logik.ts';
 import { transistor, diode, dcmotor, drv8833, stepper } from './aufbau-parts-akt.ts';
 import { num, usCm, normColor, capFarad, spule, PART_PINS, BB_COLS, type AufbauPart, type PartType } from './scenes/aufbau-model.ts';
 
@@ -227,7 +229,7 @@ function ledbar(): Art {
  * DIP-Gehäuse (Draufsicht, Kerbe links): Pin 1 unten links, unten nach rechts, oben zurück nach links.
  * `tall`: Pinnamen senkrecht (lange Namen beim TLC555)
  */
-function dip(name: string, pinNames: readonly string[], tall = false): Art {
+export function dip(name: string, pinNames: readonly string[], tall = false): Art {
   const n = pinNames.length / 2, w = 4 + (n - 1) * 12;
   let s = '';
   for (let i = 0; i < n; i++) {
@@ -347,6 +349,10 @@ export function artFor(p: AufbauPart): Art {
     case 'hc165': return dip('74HC165', PART_PINS.hc165);
     case 'mcp3008': return dip('MCP3008', PART_PINS.mcp3008, true);
     case 'hct125': return dip('74HCT125', PART_PINS.hct125);
+    case 'tastatur': return keypad44();
+    case 'rfid': return rfidReader();
+    case 'ntc': return ntc();
+    case 'hc00': case 'hc08': case 'hc32': case 'hc86': case 'hc14': case 'hc74': return dip(LOGIK_NAME[p.typ]!, PART_PINS[p.typ]);
     case 'max7219': return matrix();
     case 'spule': return coil(spule(p).mH);
   }
@@ -407,6 +413,10 @@ export function partLabel(p: AufbauPart): string {
     case 'hc165': return `${p.id} 74HC165`;
     case 'mcp3008': return `${p.id} MCP3008`;
     case 'hct125': return `${p.id} 74HCT125`;
+    case 'tastatur': return p.id + ' ' + T('Tastatur');
+    case 'rfid': return `${p.id} ID-12LA`;
+    case 'ntc': return `${p.id} NTC`;
+    case 'hc00': case 'hc08': case 'hc32': case 'hc86': case 'hc14': case 'hc74': return `${p.id} ${LOGIK_NAME[p.typ]}`;
     case 'max7219': return `${p.id} MAX7219`;
     case 'spule': return `${p.id} ${fmtMh(spule(p).mH)}`;
     default: return p.id;

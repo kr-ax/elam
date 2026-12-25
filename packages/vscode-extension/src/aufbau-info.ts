@@ -4,6 +4,7 @@
  */
 import { T, getLang } from './i18n.ts';
 import { partContacts, buildCircuit, checkAufbau, parseAufbau, pinLabel, partNode, NO_TITLE, PART_NAMES, PART_PINS, type AufbauConfig, type AufbauPart, type PartType, type Problem } from './scenes/aufbau-model.ts';
+import { LOGIK_TYPES } from './scenes/logik.ts';
 import { renderAufbau, partLabel, library, type AufbauRender, type LibEntry } from './aufbau-art.ts';
 export { library, type LibEntry };
 import type { InfoIo, ScenarioInfo } from './scenarios.ts';
@@ -33,6 +34,8 @@ const PIN_ROLE: Partial<Record<PartType, Record<string, ['in' | 'out', string]>>
   hc165: { PL: ['out', 'LOW = Eingänge laden'], CP: ['out', 'Schiebetakt, steigende Flanke'], CE: ['out', 'LOW = Takt frei'], DS: ['out', 'Daten zum Verketten'], Q7: ['in', 'Daten, D7 zuerst'], '/Q7': ['in', 'Daten invertiert, D7 zuerst'] },
   mcp3008: { CS: ['out', 'LOW = ausgewählt'], CLK: ['out', 'Takt|Leitung'], DIN: ['out', 'Kanalwahl'], DOUT: ['in', 'Messwert, 10 Bit'] },
   hct125: Object.fromEntries([1, 2, 3, 4].flatMap((k) => [[k + 'A', ['out', 'wird auf 5 V gewandelt']], [k + 'OE', ['out', 'LOW = Ausgang an']], [k + 'Y', ['in', '5-V-Ausgang']]])),
+  rfid: { D0: ['in', 'Daten an die UART, 9600 Baud'], D1: ['in', 'Daten invertiert'], TIR: ['in', 'Karte vor dem Leser = HIGH'], RES: ['out', 'an VCC anschließen'], FORM: ['out', 'an GND anschließen'] },
+  hc74: Object.fromEntries([1, 2].flatMap((k) => [[k + 'D', ['out', 'Daten']], [k + 'CP', ['out', 'Takt, steigende Flanke übernimmt D']], [`/${k}RD`, ['out', 'LOW = Q auf LOW']], [`/${k}SD`, ['out', 'LOW = Q auf HIGH']], [k + 'Q', ['in', 'Ausgang des Flipflops']], [`/${k}Q`, ['in', 'Ausgang des Flipflops, invertiert']]])),
   max7219: { DIN: ['out', 'Daten'], CLK: ['out', 'Takt|Leitung'], CS: ['out', 'steigende Flanke = übernehmen'], DOUT: ['in', 'Daten zum Verketten'] },
   tlc555: { OUT: ['in', 'Ausgang des Timers'], TRIG: ['out', 'LOW-Puls = Start'], RESET: ['out', 'LOW = zurücksetzen'] },
   kondensator: { '1': ['in', 'Kondensatorspannung (analogRead)'], '2': ['in', 'Kondensatorspannung (analogRead)'] },
@@ -74,6 +77,12 @@ export function aufbauInfo(cfg: AufbauConfig): ScenarioInfo {
       const p = partOf(n);
       if (!p || p.typ === 'verteiler' || p.typ === 'steckbrett') continue;
       const pinName = n.split(':')[1];
+      if (p.typ === 'ntc') {
+        const o = c.netOf.get(p.id + ':' + (pinName === '1' ? '2' : '1')), up = o === c.fixedNet.v33 || o === c.fixedNet.v5;
+        dir = 'in'; names.push(up ? T('NTC {0} nach 3,3 V', p.id) : o === c.fixedNet.gnd ? T('NTC {0} nach GND', p.id) : partLabel(p));
+        level = up ? T('wärmer = höhere Spannung (analogRead)') : o === c.fixedNet.gnd ? T('wärmer = niedrigere Spannung (analogRead)') : T('Spannungsteiler (analogRead)');
+        continue;
+      }
       if (p.typ === 'widerstand' || p.typ === 'ldr') {
         const other = c.netOf.get(p.id + ':' + (pinName === '1' ? '2' : '1'))!;
         if (other === c.fixedNet.v33 || other === c.fixedNet.v5) { names.push(p.typ === 'ldr' ? T('LDR {0} nach 3,3 V', p.id) : 'Pull-up ' + partLabel(p)); if (p.typ === 'ldr') { dir = 'in'; level = T('heller = höhere Spannung (analogRead)'); } continue; }
@@ -83,7 +92,7 @@ export function aufbauInfo(cfg: AufbauConfig): ScenarioInfo {
           names.push(T('{0} über {1}', partLabel(q!), partLabel(p)));
           if (q!.typ === 'led' || q!.typ === 'ledbalken' || q!.typ === 'siebenseg' || q!.typ === 'rgb-led') level = T('HIGH = an');
           if (q!.typ === 'bc547') level = T('HIGH = Transistor leitet');
-          if (q!.typ === 'ldr' || q!.typ === 'widerstand') { dir = 'in'; level = T('Spannungsteiler (analogRead)'); }
+          if (q!.typ === 'ldr' || q!.typ === 'ntc' || q!.typ === 'widerstand') { dir = 'in'; level = T('Spannungsteiler (analogRead)'); }
         }
         continue;
       }
@@ -110,6 +119,8 @@ export function aufbauInfo(cfg: AufbauConfig): ScenarioInfo {
       if (p.typ === 'ledbalken') { level = pinName.startsWith('A') ? T('HIGH = an') : T('LOW = an'); continue; }
       if (p.typ === 'pcf8574' && /^P\d$/.test(pinName)) { level = T('Portexpander-Ausgang'); continue; }
       if (p.typ === 'hc595' && /^Q/.test(pinName)) { dir = 'in'; level = T('Ausgang des Schieberegisters'); continue; }
+      if (p.typ === 'tastatur') { level = pinName[0] === 'R' ? T('Zeile {0}', pinName[1]) : T('Spalte {0}', pinName[1]); dir = pinName[0] === 'R' ? 'in' : 'out'; continue; }
+      if (LOGIK_TYPES.includes(p.typ) && p.typ !== 'hc74') { dir = pinName.endsWith('Y') ? 'in' : 'out'; level = dir === 'in' ? T('Ausgang des Gatters') : T('Eingang des Gatters'); continue; }
       const role = PIN_ROLE[p.typ]?.[pinName];
       if (role) { dir = role[0]; level = T(role[1]); }
     }
@@ -117,7 +128,7 @@ export function aufbauInfo(cfg: AufbauConfig): ScenarioInfo {
   }
   const timing = [
     { object: T('Schaltung'), text: T('ELAM rechnet die Schaltung vereinfacht: Drähte verbinden ohne Widerstand, LEDs leiten ab ihrer Flussspannung (rot etwa 1,9 V), ein Port-Pin hat etwa 40 Ω Innenwiderstand, Pull-up/-down im Controller etwa 40 kΩ.') },
-    { object: T('Bedienung'), text: T('Taster gedrückt halten, Schalter, Endschalter, Lichtschranke, Bewegungsmelder und Reedkontakt anklicken, Poti, Drehgeber, Ultraschallsensor, LDR, BH1750, TMP36 und LM75 mit dem Zeiger ansteuern und am Regler einstellen. B1 auf der Platine schaltet PC13 gegen GND, B2 setzt zurück. Im Lauf zeigen die Leitungen ihren Pegel und auf Wunsch den Stromfluss.') },
+    { object: T('Bedienung'), text: T('Taster und Tastatur gedrückt halten, Schalter, Endschalter, Lichtschranke, Bewegungsmelder, Reedkontakt und RFID-Karten anklicken, Poti, Drehgeber, Ultraschallsensor, LDR, BH1750, TMP36, NTC und LM75 mit dem Zeiger ansteuern und am Regler einstellen. B1 auf der Platine schaltet PC13 gegen GND, B2 setzt zurück. Im Lauf zeigen die Leitungen ihren Pegel und auf Wunsch den Stromfluss.') },
   ];
   const kinds = [...new Set(cfg.bauteile.map((p) => T(PART_NAMES[p.typ])))];
   return { io, timing, notes: kinds.length ? [T('Bauteile: {0}.', kinds.join(', '))] : [] };
@@ -160,8 +171,8 @@ export function pinBlock(cfg: AufbauConfig, file: string): string {
         if (behind) { cand = behind.id; break; }
         continue;
       }
-      const multi = ['drv8833', 'schrittmotor', 'dip8', 'drehgeber', 'ultraschall', 'tlc555', 'hc595', 'hc165', 'mcp3008', 'hct125', 'max7219', 'pcf8574', 'lcd1602', 'lm75', 'bh1750', 'ds3231', 'at24c02', 'rgb-led', 'siebenseg', 'ledbalken', 'servo', 'tmp36', 'poti', 'relais'].includes(p.typ);
-      cand = multi ? `${id}_${pn.replace('+', 'PLUS').replace('-', 'MINUS').replace('COM2', 'COM')}` : id;
+      const multi = LOGIK_TYPES.includes(p.typ) || ['tastatur', 'rfid', 'drv8833', 'schrittmotor', 'dip8', 'drehgeber', 'ultraschall', 'tlc555', 'hc595', 'hc165', 'mcp3008', 'hct125', 'max7219', 'pcf8574', 'lcd1602', 'lm75', 'bh1750', 'ds3231', 'at24c02', 'rgb-led', 'siebenseg', 'ledbalken', 'servo', 'tmp36', 'poti', 'relais'].includes(p.typ);
+      cand = multi ? `${id}_${pn.replace('/', 'N').replace('+', 'PLUS').replace('-', 'MINUS').replace('COM2', 'COM')}` : id;
       break;
     }
     let name = ('PIN_' + (cand || (pin === 'PC13' ? 'B1' : pin))).toUpperCase().replace(/[^A-Z0-9_]/g, '_');

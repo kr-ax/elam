@@ -14,13 +14,13 @@ const echoElf = new URL('../../core/test/fixtures/gpio-input-echo.elf', import.m
 const workerFile = new URL('../dist/worker.js', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
 /** Rechnet mit „max“, bis die Simulationszeit erreicht ist; gibt die Wandzeit in ms zurück. */
-function runTo(sim: Simulator, simS: number, maxWallMs = 120_000): number {
+function runTo(sim: Simulator, simS: number, maxWallMs = 120_000, tickMs = 200): number {
   sim.setSpeed(Infinity);
   if (sim.getState() !== 'running') sim.start();
   const t0 = performance.now();
   let now = Date.now();
   while (sim.snapshot().simSeconds < simS) {
-    now += 16; sim.tick(now, 200);
+    now += 16; sim.tick(now, tickMs);
     if (sim.getState() !== 'running') throw new Error(sim.snapshot().message);
     if (performance.now() - t0 > maxWallMs) throw new Error('zu langsam');
   }
@@ -111,7 +111,7 @@ test('Snapshot: scene nur bei aktiver Szene; Reset setzt Zug und Auswertung zur�
   sim.load(new Uint8Array(readFileSync(timerElf)));
   let v = (sim.snapshot().scene as CrossingView);
   assert.equal(v.id, 'crossing'); assert.equal(v.intervalS, 45); assert.equal(v.nextTrainS, 5);
-  runTo(sim, 5 + 29);
+  runTo(sim, 5 + 29, 120_000, 5);   // kurze Schritte: Ein schneller Rechner liefe sonst bis zum nächsten Zug (50 s) weiter
   v = (sim.snapshot().scene as CrossingView);
   assert.equal(v.results.length, 1);
   assert.equal(v.nextTrainS > 0 && v.nextTrainS < 45, true);

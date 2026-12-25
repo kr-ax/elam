@@ -840,6 +840,8 @@ export class Simulator {
 
   // ------------------------------------------------------------ Szenen (Bahnübergang, Förderband)
 
+  /** Schlüssel und Inhalt des eingesetzten Versuchsaufbaus */
+  private aufbauKey: string | null = null;
   /**
    * Schaltet eine Szene ein oder aus (`null`). Ist dieselbe Szene schon aktiv, wird nur die Einstellung
    * übernommen (Bahnübergang: Zugabstand). Eine neue Szene beginnt bei der aktuellen Simulationszeit
@@ -851,6 +853,11 @@ export class Simulator {
       if (opts.intervalS !== undefined) this.scene.setOption?.(opts.intervalS);
       return;
     }
+    // Start beendet das Bearbeiten, die Ansicht schickt den Aufbau dann noch einmal (bis 0.33.0 begann er dadurch kurz nach dem Start
+    // neu: Kondensatoren wieder leer, zusätzliche Flanke an den Eingängen). Unverändert und im Lauf bleibt er stehen.
+    const aufbauKey = id === 'aufbau' && valid ? JSON.stringify([opts.key, opts.aufbau]) : null;
+    if (this.scene && aufbauKey !== null && aufbauKey === this.aufbauKey && this.state === 'running') return;
+    this.aufbauKey = aufbauKey;
     if (this.scene) {
       const old = this.scene;
       old.detach();

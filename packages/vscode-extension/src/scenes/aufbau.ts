@@ -10,7 +10,8 @@
  *
  * Bedienung über `param` (i = Index des Bauteils in der Datei):
  *   'b<i>' 1/0 Taster, 's<i>' 0/1 Schalter, 'p<i>' 0 … 100 Poti, 'l<i>' 0 … 100 Helligkeit am LDR,
- *   't<i>' −40 … 125 Temperatur am TMP36, 'm<i>' 1/0 Magnet am Reedkontakt, 'B1' 1/0 Taster B1 der Platine (PC13).
+ *   'k<i>' 2 · Taste + 1/0 Matrixtastatur, 'c<i>' 1 … 3 Karte vor dem RFID-Leser (0 = keine),
+ *   't<i>' −40 … 125 Temperatur am TMP36 und am NTC, 'm<i>' 1/0 Magnet am Reedkontakt, 'B1' 1/0 Taster B1 der Platine (PC13).
  * Ein Taster mit `eig.prellt` prellt beim Drücken und Loslassen (Muster wie Matrixtastatur).
  *
  * Bausteine (seit 0.17.4): 74HC595 aus den Pegeln an SHCP/STCP/DS/MR/OE (steigende Flanken), Ausgänge Q0 … Q7, Q7S
@@ -21,6 +22,9 @@
  * Betriebsart ergibt sich nur aus der Verdrahtung. LCD: HD44780 im 4-Bit-Betrieb (P0 RS, P1 RW, P2 E, P3 Licht, P4 … P7 D4 … D7).
  *
  * SPI-Bausteine (seit 0.24.0): 74HC165 und MCP3008 (`spi-chips.ts`) werten die Pegel wie der 74HC595 aus.
+ *
+ * Logikbausteine 74HC (seit 0.34.0): `logik.ts`. RFID-Leser ID-12LA (seit 0.34.0): Telegramm aus `rfid.ts`; jede Flanke an D0 ist ein
+ * vorgemerkter Schaltvorgang (`closed` mit dem Schlüssel "<id>:D", true = LOW).
  *
  * Aktoren (seit 0.22.0): Kleinmotor = Wicklung mit Gegenspannung; die Drehzahl wird in Schritten bis 2 ms aus dem Strom
  * gerechnet. DRV8833: Schalter der H-Brücken als Zweige. Schrittmotor: Das Spulenmuster bestimmt die Stellung des Läufers;
@@ -44,6 +48,8 @@ import {
 } from './aufbau-model.ts';
 import { Lm75, Bh1750, lm75Grad, bhLux } from './i2c-sensors.ts';
 import { Hc165, Max7219, Mcp3008 } from './spi-chips.ts';
+import { HC_ROUT, HC_VMIN, LOGIK_TYPES, Logik, logikAus } from './logik.ts';
+import { RFID } from './rfid.ts';
 import { Ds3231, Eeprom, AT24C02, AT24C32, dsGrad } from './i2c-chips.ts';
 const fmtV = (x: number): string => x.toFixed(2).replace('.', DEC);
 
@@ -249,6 +255,8 @@ export class AufbauScene implements SimScene {
   private h165 = new Map<string, Hc165>();
   private mcp = new Map<string, Mcp3008>();
   private mx = new Map<string, Max7219>();
+  // Logikbausteine 74HC (seit 0.34.0): Baustein, Netz je Eingang und Ausgang
+  private readonly logik: Array<{ p: AufbauPart; l: Logik; net: Map<string, number> }> = [];
   /** Zyklus der Flanke, die gerade ausgewertet wird */
   private edgeAt = -1;
   // Spulen (seit 0.24.0): Fehlergrenze, Pins außerhalb der erlaubten Spannung und Spulen über I_DC: [Zeitpunkt, größter Wert]
@@ -280,6 +288,10 @@ export class AufbauScene implements SimScene {
     this.watchPins = [...this.circuit.mcuPins];
     for (const p of this.cfg.bauteile) {
       if (p.typ === 'hc595') this.sr.set(p.id, { shift: 0, out: 0, prevSh: false, prevSt: false });
+      if (LOGIK_TYPES.includes(p.typ)) {
+        const l = new Logik(p.typ);
+        this.logik.push({ p, l, net: new Map([...l.ein, ...logikAus(p.typ)].map((q) => [q, this.circuit.netOf.get(this.node(p, q))!])) });
+      }
       if (p.typ === 'hc165') this.h165.set(p.id, new Hc165());
       if (p.typ === 'mcp3008') this.mcp.set(p.id, new Mcp3008());
       if (p.typ === 'max7219') this.mx.set(p.id, new Max7219());
@@ -408,13 +420,15 @@ export class AufbauScene implements SimScene {
       if (p.typ === 'reed') this.closed.set(p.id, !!p.eig.magnet);
       if (p.typ === 'schalter') this.closed.set(p.id, Number(p.eig.stellung) === 1);
       if (p.typ === 'dip8') for (let n = 1; n <= 8; n++) this.closed.set(`${p.id}:${n}`, dipStart(p, n));
+      if (p.typ === 'tastatur') for (let n = 0; n < 16; n++) this.closed.set(`${p.id}:${n}`, false);
+      if (p.typ === 'rfid') { this.closed.set(p.id + ':D', false); this.pos.set(p.id, 0); }
       if (p.typ === 'endschalter') this.closed.set(p.id, !!p.eig.betaetigt);
       if (p.typ === 'gabel' || p.typ === 'pir') this.closed.set(p.id, false);
       if (p.typ === 'drehgeber') { this.pos.set(p.id, 0); for (const q of ['CLK', 'DT', 'SW']) this.closed.set(`${p.id}:${q}`, false); }
       if (p.typ === 'ultraschall') this.pos.set(p.id, usCm(p.eig.abstand));
       if (p.typ === 'poti') this.pos.set(p.id, Math.min(100, Math.max(0, num(p.eig.start, 50))) / 100);
       if (p.typ === 'ldr') this.light.set(p.id, Math.min(100, Math.max(0, num(p.eig.hell, 50))) / 100);
-      if (p.typ === 'tmp36') this.temp.set(p.id, Math.min(125, Math.max(-40, num(p.eig.temperatur, 20))));
+      if (p.typ === 'tmp36' || p.typ === 'ntc') this.temp.set(p.id, Math.min(125, Math.max(-40, num(p.eig.temperatur, 20))));
       if (p.typ === 'lm75') { const s = this.lm75.get(p.id)!; s.power(false); s.temp = lm75Grad(num(p.eig.temperatur, 20)); this.temp.set(p.id, s.temp); }
       if (p.typ === 'bh1750') { const s = this.bh.get(p.id)!; s.power(false); s.lux = bhLux(num(p.eig.lux, 300)); this.light.set(p.id, s.lux); }
     }
@@ -430,6 +444,7 @@ export class AufbauScene implements SimScene {
     this.closed.set('B1', false);
     for (const s of this.sr.values()) { s.shift = 0; s.out = 0; s.prevSh = false; s.prevSt = false; }
     for (const s of [...this.h165.values(), ...this.mcp.values(), ...this.mx.values()]) s.reset();
+    for (const { l } of this.logik) l.reset();
     this.over.clear();
     for (const s of this.t555.values()) { s.q = false; s.pwm = { lastRise: -1, lastFall: -1, period: 0, high: 0 }; }
     for (const s of this.pcf.values()) s.latch = 0xff;
@@ -521,6 +536,14 @@ export class AufbauScene implements SimScene {
         out.push({ node: this.node(p, 'OUT'), V: q ? vdd : 0, G: 1 / (q ? t555Roh(vdd) : T555_ROL) });
         if (!q) out.push({ node: this.node(p, 'DISCH'), V: 0, G: 1 / T555_RDIS });
       }
+      if (p.typ === 'rfid') {
+        const v = this.rfidOn(r, p);
+        if (v !== null) {
+          const low = !!this.closed.get(p.id + ':D');
+          out.push({ node: this.node(p, 'D0'), V: low ? 0 : v, G: 1 / 100 }, { node: this.node(p, 'D1'), V: low ? v : 0, G: 1 / 100 },
+            { node: this.node(p, 'TIR'), V: this.pos.get(p.id) ? v : 0, G: 1 / 3300 });
+        }
+      }
       const sv = this.sensorOn(r, p);
       if (sv !== null) {
         const on = !!this.closed.get(p.id);
@@ -538,8 +561,31 @@ export class AufbauScene implements SimScene {
         for (let i = 0; i < 8; i++) out.push((s.latch >> i) & 1 ? { node: this.node(p, 'P' + i), V: vcc, G: 1 / 33_000 } : { node: this.node(p, 'P' + i), V: 0, G: 1 / 20 });
       }
     }
+    for (const { p, l } of this.logik) if (l.vcc !== null) for (const [q, on] of l.out) out.push({ node: this.node(p, q), V: on ? l.vcc : 0, G: 1 / HC_ROUT });
     return out;
   }
+
+  /** Versorgung des RFID-Lesers: 2,8 … 5 V und RES an VCC, sonst null */
+  private rfidOn(r: Pick<SolveResult, 'v'>, p: AufbauPart): number | null {
+    const v = this.powered(r, p), res = this.netV(r, this.node(p, 'RES'));
+    return v !== null && v >= 2.8 && res !== null && res >= 0.7 * v ? v : null;
+  }
+  /** Logikbausteine einmal auswerten (`logik.ts`); true = noch nicht fertig, die Schaltung neu rechnen */
+  private flipLogik(v: Array<number | null>, t: number): boolean {
+    if (!this.logik.length) return false;
+    const neu = new Set<number>(), r = { v };
+    let chg = false;
+    for (const { p, l, net } of this.logik) {
+      const vcc = this.powered(r, p), an = l.vcc !== null, u = (q: string): number | null => v[net.get(q)!];
+      l.power(vcc !== null && vcc >= HC_VMIN ? vcc : null, u);
+      if ((l.vcc !== null) !== an) chg = true;
+    }
+    for (const { l, net } of this.logik) for (const q of l.flipflops((x) => v[net.get(x)!], t)) { neu.add(net.get(q)!); chg = true; }
+    for (const { l, net } of this.logik) if (l.gatter((x) => v[net.get(x)!], t, (x) => neu.has(net.get(x)!), (x) => neu.add(net.get(x)!))) chg = true;
+    return chg;
+  }
+  /** Bausteine mit eigenem Zustand nachführen; true = mindestens einer gekippt */
+  private flip(v: Array<number | null>, t: number): boolean { const a = this.flip555(v, t), b = this.flipLogik(v, t); return a || b; }
 
   private mcpOn(r: Pick<SolveResult, 'v'>, p: AufbauPart): number | null { const v = this.powered(r, p, 'VDD', 'DGND'); return v !== null && v >= MCP_VMIN ? v : null; }
   /** Eingang mit eigener Schaltschwelle in V */
@@ -611,6 +657,7 @@ export class AufbauScene implements SimScene {
       else if (!q) out.push(u.trig === null ? -1 : cont / 2 - u.trig);
       else out.push(u.thres === null || (u.trig !== null && u.trig < cont / 2) ? -1 : u.thres - cont);
     }
+    for (const { l, net } of this.logik) for (const q of l.ein) out.push(l.margin(q, v[net.get(q)!]));
     this.circuit.mcuPins.forEach((pin) => {
       const prev = this.driven.get(pin), x = v[this.circuit.netOf.get('MCU:' + pin)!];
       out.push(typeof prev !== 'boolean' || x === null ? -1 : prev ? V_SW_DN - x : x - V_SW_UP);
@@ -699,7 +746,7 @@ export class AufbauScene implements SimScene {
       this.record(t1, s.v);
       if (this.hasCoil) this.watch(t1, s.v, s.capV);
       this.capV = s.capV; this.capNet = s.v; this.ledOn = s.ledOn; t = t1; rest -= s.h;
-      if (rest > 1e-9) for (let i = 0; i < 4 && this.flip555(this.capNet, t); i++) {
+      if (rest > 1e-9) for (let i = 0; i < 4 + 4 * this.logik.length && this.flip(this.capNet, t); i++) {
         this.ahead = [];
         inp.extra = this.extras({ v: this.capNet });
         const q = solve(this.circuit, { ...inp, capV: this.capV, dt: 1e-9, lite: true }, this.ledOn);
@@ -803,15 +850,16 @@ export class AufbauScene implements SimScene {
       if (this.hasCaps) this.advance(now);
       if (this.mot.size) this.advanceMotors(now);
       const seen = this.hasCaps && this.capInp ? { v: this.capNet } : this.last;
-      if (seen) this.flip555(seen.v, now);
+      if (seen) this.flip(seen.v, now);
       const inp: SolveInput = {
         mcu, closed: new Map(this.closed), pos: new Map(this.pos), light: new Map(this.light), temp: new Map(this.temp),
         extra: this.extras(seen), branches: this.branches(seen), inPrev: this.driven,
       };
       if (this.hasCaps) { inp.capV = this.capV; inp.dt = 1e-9; }
       let r = solve(this.circuit, inp, this.ledOn);
-      for (let k = 0; k < 6; k++) {
-        const chg = this.clockChips(r), flip = this.flip555(r.v, now);
+      // jede Runde gibt ein Signal ein Gatter weiter
+      for (let k = 0; k < 6 + 8 * this.logik.length; k++) {
+        const chg = this.clockChips(r), flip = this.flip(r.v, now);
         const extra = this.extras(r), branches = this.branches(r);
         if (!chg && !flip && JSON.stringify([extra, branches]) === JSON.stringify([inp.extra, inp.branches])) break;
         inp.extra = extra; inp.branches = branches;
@@ -932,6 +980,16 @@ export class AufbauScene implements SimScene {
   nextEventCycles(): number { return this.due === Infinity ? Infinity : Math.max(0, this.due - this.now()); }
   command(_cmd: SceneCmd): boolean { return false; }
 
+  /** Kontakt eines Tasters schließen oder öffnen, auf Wunsch mit Prellen */
+  private kontakt(id: string, on: boolean, prellt: boolean, cycle: number): void {
+    this.queue = this.queue.filter((e) => e.id !== id);
+    if (!prellt) { this.closed.set(id, on); this.update(); return; }
+    const span = 0.005 * this.clockHz;
+    let st = !on;
+    this.plan((on ? BOUNCE_PRESS : BOUNCE_RELEASE).map((f) => { st = !st; return { at: cycle + Math.round(f * span), id, closed: st }; }));
+    this.tick();
+  }
+
   param(name: string, value: number, cycle: number): boolean {
     if (name === 'B1') { this.closed.set('B1', value !== 0); this.update(); return true; }
     const i = Number(name.slice(1));
@@ -942,22 +1000,38 @@ export class AufbauScene implements SimScene {
       const on = value !== 0;
       if (this.held.get(part.id) === on) return true;
       this.held.set(part.id, on);
-      this.queue = this.queue.filter((e) => e.id !== part.id);
-      if (part.eig.prellt) {
-        const pat = on ? BOUNCE_PRESS : BOUNCE_RELEASE;
-        const span = 0.005 * this.clockHz;
-        let st = !on;
-        for (const f of pat) { st = !st; this.queue.push({ at: cycle + Math.round(f * span), id: part.id, closed: st }); }
-        this.queue.sort((a, b) => a.at - b.at);
-        this.queueDue = this.queue[0].at; this.setDue();
-        this.tick();
-      } else { this.closed.set(part.id, on); this.update(); }
+      this.kontakt(part.id, on, !!part.eig.prellt, cycle);
       return true;
     }
     if (k === 'd' && part.typ === 'dip8') {   // Wert = 2 · Schalternummer + Stellung
       const n = value >> 1;
       if (n < 1 || n > 8) return false;
       this.closed.set(`${part.id}:${n}`, (value & 1) === 1); this.update(); return true;
+    }
+    if (k === 'k' && part.typ === 'tastatur') {   // Wert = 2 · Taste + 1/0
+      const n = value >> 1, on = (value & 1) === 1, id = `${part.id}:${n}`;
+      if (n < 0 || n > 15) return false;
+      if (!!this.held.get(id) === on) return true;
+      this.held.set(id, on);
+      this.kontakt(id, on, !!part.eig.prellt, cycle);
+      return true;
+    }
+    if (k === 'c' && part.typ === 'rfid') {   // Karte vor den Leser halten (1 … 3) oder wegnehmen (0): der Leser sendet einmal je Karte
+      const id = part.id + ':D';
+      if (value < 0 || value > RFID.cards.length) return false;
+      if (this.pos.get(part.id) === value || (value > 0 && this.queue.some((e) => e.id === id))) return true;
+      this.pos.set(part.id, value);
+      const f = this.last && this.netV(this.last, this.node(part, 'FORM')), an = this.last && this.rfidOn(this.last, part) !== null;
+      if (value > 0 && an && f !== null && f < 0.5) {
+        const ev: Array<{ at: number; id: string; closed: boolean }> = [], bit = this.clockHz / RFID.baud;
+        let n = 0, low = false;
+        for (const b of RFID.cards[value - 1].bytes) for (const x of [0, ...Array.from({ length: 8 }, (_, i) => (b >> i) & 1), 1]) {
+          if ((x === 0) !== low) { low = x === 0; ev.push({ at: Math.round(cycle + n * bit), id, closed: low }); }
+          n++;
+        }
+        this.plan(ev);
+      }
+      this.tick(); this.update(); return true;
     }
     if (k === 'm' && part.typ === 'gabel') { this.closed.set(part.id, value !== 0); this.update(); return true; }
     if (k === 'm' && part.typ === 'pir') {   // Bewegung: OUT bleibt für die Haltezeit HIGH, eine neue Bewegung verlängert
@@ -987,7 +1061,7 @@ export class AufbauScene implements SimScene {
     if (k === 'm' && part.typ === 'reed') { this.closed.set(part.id, value !== 0); this.update(); return true; }
     if (k === 'p' && part.typ === 'poti') { this.pos.set(part.id, Math.min(100, Math.max(0, value)) / 100); this.update(); return true; }
     if (k === 'l' && part.typ === 'ldr') { this.light.set(part.id, Math.min(100, Math.max(0, value)) / 100); this.update(); return true; }
-    if (k === 't' && part.typ === 'tmp36') { this.temp.set(part.id, Math.min(125, Math.max(-40, value))); this.update(); return true; }
+    if (k === 't' && (part.typ === 'tmp36' || part.typ === 'ntc')) { this.temp.set(part.id, Math.min(125, Math.max(-40, value))); this.update(); return true; }
     if (k === 't' && part.typ === 'lm75') { const s = this.lm75.get(part.id)!; s.advance(); s.temp = lm75Grad(value); this.temp.set(part.id, s.temp); this.update(); return true; }
     if (k === 'l' && part.typ === 'bh1750') { const s = this.bh.get(part.id)!; s.advance(); s.lux = bhLux(value); this.light.set(part.id, s.lux); return true; }
     if (k === 'x' && part.typ === 'at24c02') { this.eep.get(part.id)!.clear(); return true; }   // Inhalt löschen
@@ -1000,7 +1074,7 @@ export class AufbauScene implements SimScene {
     return this.last?.pinVoltage.get(pin) ?? null;
   }
 
-  /** PWM des Port-Pins oder Takt eines TLC555 in einem Netz (für Servo und Summer) */
+  /** PWM des Port-Pins, Takt eines TLC555 oder eines Logikbausteins in einem Netz (für Servo und Summer) */
   private pwmOf(node: string, now: number): { hz: number; duty: number } | null {
     const n = this.circuit.netOf.get(node);
     if (n === undefined) return null;
@@ -1012,6 +1086,9 @@ export class AufbauScene implements SimScene {
     for (const [id, s] of this.t555) {
       const t = s.pwm;
       if (this.circuit.netOf.get(id + ':OUT') === n && t.period > 0 && now - t.lastRise < 3 * t.period && t.period < 0.1 * this.clockHz) return { hz: this.clockHz / t.period, duty: Math.min(1, t.high / t.period) };
+    }
+    for (const { l, net } of this.logik) for (const [q, t] of l.takt) {
+      if (net.get(q) === n && t.period > 0 && now - t.lastRise < 3 * t.period && t.period < 0.1 * this.clockHz) return { hz: this.clockHz / t.period, duty: Math.min(1, t.high / t.period) };
     }
     return null;
   }
@@ -1116,6 +1193,7 @@ export class AufbauScene implements SimScene {
       }
       if (p.typ === 'hc595') { const s = this.sr.get(p.id)!; chips[p.id] = { shift: s.shift, out: s.out, on: this.powered(r, p) !== null }; }
       if (p.typ === 'hc165') chips[p.id] = { on: this.powered(r, p) !== null, inp: this.h165.get(p.id)!.d };
+      if (p.typ === 'rfid') chips[p.id] = { on: this.rfidOn(r, p) !== null };
       if (p.typ === 'mcp3008') chips[p.id] = { on: this.mcpOn(r, p) !== null, ad: this.mcp.get(p.id)!.text(now - 2 * this.clockHz) };
       if (p.typ === 'hct125') chips[p.id] = { on: this.hctOn(r, p) !== null };
       if (p.typ === 'max7219') {
@@ -1145,6 +1223,7 @@ export class AufbauScene implements SimScene {
         chips[p.id] = { lines: on ? s.hd.lines() : ['', ''], light: on && s.hd.light, display: on && s.hd.display, addr: s.dev.address, on: s.attached, cursor: s.hd.cursorOn ? [s.hd.addr >= 0x40 ? 1 : 0, s.hd.addr & 0x3f] : null };
       }
     }
+    for (const { p, l } of this.logik) chips[p.id] = { on: l.vcc !== null };
     for (const p of this.cfg.bauteile) {
       if (p.typ === 'relais' && r && !relay[p.id]) {
         const vs = this.netV(r, this.node(p, 'S')), vm = this.netV(r, this.node(p, '-')), vp = this.netV(r, this.node(p, '+'));

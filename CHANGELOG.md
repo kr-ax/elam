@@ -2,6 +2,21 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.34.0 – 2026-12-25
+
+- **Neun neue Bauteile im Versuchsaufbau**, damit sind es 50:
+  - **Matrixtastatur 4×4**, im Lauf mit Maus oder Finger bedienbar, auf Wunsch mit Prellen.
+  - **RFID-Leser ID-12LA (UART)** mit denselben Karten wie in der Lernsituation „Zutritt mit RFID-Karte“.
+  - **Temperaturwiderstand NTC 10 kΩ** mit der Kennlinie aus dem Datenblatt.
+  - **Logikbausteine 74HC00, 74HC08, 74HC32, 74HC86, 74HC14 und 74HC74** in der neuen Gruppe „Logik“. Ihre Beschreibung zeigt auch die
+    Innenschaltung.
+- Alle neun haben eine Beschreibung mit Beispielprogramm, deutsch und englisch. Die Prüfung des Aufbaus meldet typische Fehler, z. B. offene
+  Eingänge an den Logikbausteinen oder fehlendes FORM/RES am RFID-Leser.
+- **Fehler im Versuchsaufbau behoben:** Beim Starten aus dem Bearbeiten heraus begann die Schaltung kurz nach dem Start noch einmal von vorn.
+  Kondensatoren waren dann wieder leer, und das Programm sah manchmal eine Flanke zu viel.
+- **Handbücher:** Anhang E.42 bis E.50 und die Tabellen in 5.2.
+- **Tests:** 16 neue, dazu eine Prüfung der Oberfläche. Die Beispiele aus den Beschreibungen laufen als fertig gebaute Programme mit.
+
 ## 0.33.0 – 2026-12-25
 
 - **Neue Lernsituation „Kinosaal mit dimmbarem Licht (DAC)“:** „Film ab“ dimmt das Saallicht, „Licht an“ macht es wieder hell. Die Spannung für

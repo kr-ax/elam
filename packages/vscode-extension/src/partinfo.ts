@@ -7,6 +7,8 @@
  * (test/partinfo-code.test.ts, ELF-Dateien unter test/fixtures/partinfo/).
  */
 import { partThumb } from './aufbau-parts.ts';
+import { innen } from './aufbau-parts-logik.ts';
+import { LOGIK_TYPES } from './scenes/logik.ts';
 import { SCROLL_KEEP_JS, T, codeT, getLang } from './i18n.ts';
 import { PART_NAMES, PART_PINS, type PartType } from './scenes/aufbau-model.ts';
 
@@ -1245,6 +1247,308 @@ void loop() {
 }
 `,
   },
+  tastatur: {
+    kurz: 'Die Matrixtastatur hat 16 Tasten, braucht aber nur 8 Leitungen: 4 Zeilen und 4 Spalten.',
+    pins: [['R1 … R4', 'Zeilen von oben nach unten – an vier Eingänge'], ['C1 … C4', 'Spalten von links nach rechts – an vier weitere Pins']],
+    daten: ['Tasten 1 2 3 A, 4 5 6 B, 7 8 9 C, * 0 # D', '16 Schließer, keine Versorgung nötig'],
+    funktion: ['Jede Taste verbindet eine Zeile mit einer Spalte. Die 5 verbindet zum Beispiel R2 mit C2.', 'Der Controller legt immer nur eine Spalte auf LOW und liest dann die vier Zeilen. Ist eine Zeile LOW, ist die Taste an dieser Kreuzung gedrückt. Danach kommt die nächste Spalte dran.'],
+    anschluss: ['Zeilen an vier Pins mit INPUT_PULLUP, Spalten an vier weitere Pins. Widerstände sind dann nicht nötig.'],
+    elam: ['Im Lauf eine Taste drücken und halten; Loslassen öffnet sie wieder.', 'Eigenschaft „prellt“ im Kontextmenü beim Bearbeiten: Dann prellen alle Tasten etwa 5 ms lang.'],
+    besonderheiten: ['Ruhende Spalten nicht auf HIGH treiben: Zwei gedrückte Tasten in einer Zeile verbinden sonst HIGH und LOW, das ist ein Kurzschluss zwischen zwei Pins. Besser ist INPUT_PULLUP wie im Beispiel.', 'Bei drei oder mehr gedrückten Tasten kann eine weitere Taste gedrückt erscheinen, die niemand drückt.', 'Die Reihenfolge der Anschlüsse ist nicht bei jeder Tastatur gleich. Bei einer echten Tastatur mit dem Durchgangsprüfer nachmessen.'],
+    code: `const uint32_t ZEILE[4] = {D2, D3, D4, D5};     // R1 ... R4
+const uint32_t SPALTE[4] = {D6, D7, D8, D9};    // C1 ... C4
+const char TASTE[4][5] = {"123A", "456B", "789C", "*0#D"};
+char alt = 0;
+
+char lesen() {                                  // gedrückte Taste, 0 = keine
+  char taste = 0;
+  for (int s = 0; s < 4; s++) {
+    pinMode(SPALTE[s], OUTPUT);
+    digitalWrite(SPALTE[s], LOW);               // nur diese Spalte ist LOW
+    for (int z = 0; z < 4; z++) {
+      if (digitalRead(ZEILE[z]) == LOW) taste = TASTE[z][s];
+    }
+    pinMode(SPALTE[s], INPUT_PULLUP);
+  }
+  return taste;
+}
+
+void setup() {
+  Serial.begin(9600);
+  for (int i = 0; i < 4; i++) {
+    pinMode(ZEILE[i], INPUT_PULLUP);
+    pinMode(SPALTE[i], INPUT_PULLUP);
+  }
+}
+
+void loop() {
+  char taste = lesen();
+  if (taste != 0 && taste != alt) Serial.println(taste);
+  alt = taste;
+  delay(20);                                    // Prellen abwarten
+}
+`,
+  },
+  rfid: {
+    kurz: 'Der RFID-Leser ID-12LA liest die Nummer einer 125-kHz-Karte und schickt sie als Text über eine UART-Leitung.',
+    pins: [['VCC', 'Versorgung 2,8 … 5 V – an 3V3'], ['GND', 'Masse – an GND'], ['RES', 'Rücksetzen – fest mit VCC verbinden'], ['FORM', 'Datenformat – an GND für Text (ASCII)'], ['D0', 'Daten für die UART – an PB7 (D0)'], ['D1', 'Daten invertiert – bleibt frei'], ['TIR', 'HIGH, solange eine Karte vor dem Leser ist'], ['READ, CP, ANT1, ANT2', 'für Summer, andere Formate und Antenne – bleiben frei']],
+    daten: ['9600 Baud, 8 Datenbits, keine Parität, 1 Stoppbit', 'Karten nach EM4001 mit 125 kHz', 'Stromaufnahme etwa 35 mA'],
+    funktion: ['Kommt eine Karte in das Feld des Lesers, bekommt sie daraus ihre Energie und sendet ihre Nummer. Der Leser gibt sie einmal als Telegramm mit 16 Bytes aus.', 'Telegramm: STX (0x02), 10 Zeichen Kartennummer, 2 Zeichen Prüfsumme, CR, LF, ETX (0x03). Die Prüfsumme ist die XOR-Verknüpfung der fünf Datenbytes.'],
+    anschluss: ['VCC und RES an 3V3, GND und FORM an GND, D0 des Lesers an PB7 (D0 am NUCLEO).', 'PA2 und PA3 gehören der Konsole. Deshalb braucht der Leser eine zweite UART: Serial1 an PB7 (RX) und PB6 (TX).'],
+    elam: ['Im Lauf stehen drei Karten neben dem Leser. Ein Klick hält eine Karte davor, ein zweiter nimmt sie weg.', 'Es sind dieselben Karten wie in der Lernsituation „Zutritt mit RFID-Karte“.'],
+    besonderheiten: ['Der Leser hat 2 mm Stiftabstand und passt nicht ins Steckbrett. Gezeichnet ist er auf einer Adapterplatine mit 2,54 mm.', 'READ, CP und ANT haben in ELAM keine Funktion. Es gibt nur das Textformat (FORM an GND).', 'Lesereichweite und Lesefehler rechnet ELAM nicht.'],
+    code: `Uart Serial1(PB7, PB6);         // RX = PB7 an D0 des Lesers
+
+void setup() {
+  Serial.begin(9600);
+  Serial1.begin(9600);
+}
+
+void loop() {
+  if (Serial1.available() > 0) {
+    String zeile = Serial1.readStringUntil('\\n');   // bis zum Zeilenende LF
+    int start = zeile.indexOf((char)0x02);           // STX = Anfang
+    if (start >= 0) {
+      Serial.print("Karte: ");
+      Serial.println(zeile.substring(start + 1, start + 11));
+    }
+  }
+}
+`,
+  },
+  ntc: {
+    kurz: 'Der Widerstand eines NTC sinkt, wenn es wärmer wird. NTC heißt negativer Temperaturkoeffizient.',
+    pins: [['1', 'Anschluss 1 – z. B. an 3V3'], ['2', 'Anschluss 2 – an den Analogeingang und über 10 kΩ an GND']],
+    daten: ['10 kΩ bei 25 °C, B-Wert 3977 K (Vishay NTCLE100E3103)', '32,6 kΩ bei 0 °C, 3,6 kΩ bei 50 °C, 0,68 kΩ bei 100 °C', 'Messbereich −40 … +125 °C'],
+    funktion: ['Zusammen mit einem festen Widerstand bildet der NTC einen Spannungsteiler. Die Spannung in der Mitte hängt von der Temperatur ab.', 'Die Kennlinie ist gekrümmt. Näherung mit T in Kelvin: R = 10 kΩ · e^(B · (1/T − 1/298,15 K)). Umgestellt: 1/T = ln(R / 10 kΩ) / B + 1/298,15 K.'],
+    anschluss: ['3V3 → NTC → Analogeingang → 10 kΩ → GND. Dann gilt: wärmer = höhere Spannung.'],
+    elam: ['Im Lauf den Zeiger auf den NTC setzen und die Temperatur am Regler oder mit − und + einstellen.', 'Startwert beim Bearbeiten im Kontextmenü.'],
+    besonderheiten: ['ELAM rechnet mit der genauen Formel aus dem Datenblatt. Die Näherung mit dem B-Wert weicht zwischen 0 °C und 100 °C weniger als 1 °C davon ab.', 'In ELAM nimmt der NTC die Temperatur sofort an, in Wirklichkeit braucht er einige Sekunden. Die Erwärmung durch den Messstrom rechnet ELAM nicht.'],
+    code: `const uint32_t NTC = A1;        // Mitte des Spannungsteilers
+
+void setup() {
+  Serial.begin(9600);
+  analogReadResolution(12);     // 0 ... 4095
+}
+
+void loop() {
+  int x = analogRead(NTC);
+  if (x > 0) {
+    float r = 10000.0f * (4095 - x) / x;                            // Widerstand in Ohm
+    float t = 1 / (logf(r / 10000.0f) / 3977 + 1 / 298.15f) - 273.15f;
+    Serial.print("Temperatur: ");
+    Serial.println(t, 1);
+  }
+  delay(500);
+}
+`,
+  },
+  hc00: {
+    kurz: 'Im 74HC00 stecken vier NAND-Gatter. Der Ausgang ist nur dann LOW, wenn beide Eingänge HIGH sind.',
+    pins: [['1A, 1B … 4A, 4B', 'Eingänge der Gatter 1 … 4'], ['1Y … 4Y', 'Ausgänge der Gatter 1 … 4'], ['VCC, GND', 'Versorgung 2 … 6 V, GND']],
+    daten: ['Vier gleiche Gatter mit je zwei Eingängen', 'Versorgung 2 … 6 V, Ausgang höchstens 25 mA'],
+    funktion: ['Y = nicht (A und B). Für A B = 00, 01, 10 ist Y = 1, für 11 ist Y = 0.', 'Aus NAND-Gattern lässt sich jede andere Verknüpfung bauen. Beide Eingänge verbunden ergeben einen Inverter.', 'Speicher (RS-Flipflop): 1Y an 2A und 2Y an 1B. Ein LOW an 1A setzt 1Y auf HIGH, ein LOW an 2B setzt es zurück.'],
+    anschluss: ['VCC an 3V3, GND an GND. Eingänge an Pins des Controllers oder an Taster mit Pull-Widerstand.', 'Alle unbenutzten Eingänge an GND oder VCC legen.'],
+    elam: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
+    besonderheiten: ['Ein offener Eingang gilt in ELAM als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.', 'Laufzeiten im Baustein (etwa 10 ns) rechnet ELAM nicht. Eine Schaltung, die nur wegen der Laufzeit schwingt, schwingt in ELAM nicht.'],
+    code: `const uint32_t EIN_A = D5;      // an 1A
+const uint32_t EIN_B = D6;      // an 1B
+const uint32_t AUS_Y = D4;      // an 1Y
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(EIN_A, OUTPUT);
+  pinMode(EIN_B, OUTPUT);
+  pinMode(AUS_Y, INPUT);
+  Serial.println("A B | Y");    // Wahrheitstabelle
+  for (int i = 0; i < 4; i++) {
+    int a = bitRead(i, 1);
+    int b = bitRead(i, 0);
+    digitalWrite(EIN_A, a);
+    digitalWrite(EIN_B, b);
+    delay(1);
+    Serial.print(a);
+    Serial.print(" ");
+    Serial.print(b);
+    Serial.print(" | ");
+    Serial.println(digitalRead(AUS_Y));
+  }
+}
+
+void loop() {
+}
+`,
+  },
+  hc08: {
+    kurz: 'Im 74HC08 stecken vier UND-Gatter. Der Ausgang ist nur dann HIGH, wenn beide Eingänge HIGH sind.',
+    pins: [['1A, 1B … 4A, 4B', 'Eingänge der Gatter 1 … 4'], ['1Y … 4Y', 'Ausgänge der Gatter 1 … 4'], ['VCC, GND', 'Versorgung 2 … 6 V, GND']],
+    daten: ['Vier gleiche Gatter mit je zwei Eingängen', 'Versorgung 2 … 6 V, Ausgang höchstens 25 mA'],
+    funktion: ['Y = A und B. Für A B = 00, 01, 10 ist Y = 0, für 11 ist Y = 1.', 'Ein UND-Gatter sperrt oder öffnet ein Signal: Liegt B auf LOW, kommt der Takt an A nicht durch.'],
+    anschluss: ['VCC an 3V3, GND an GND. Eingänge an Pins des Controllers oder an Taster mit Pull-Widerstand.', 'Alle unbenutzten Eingänge an GND oder VCC legen.'],
+    elam: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
+    besonderheiten: ['Ein offener Eingang gilt in ELAM als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.', 'Laufzeiten im Baustein (etwa 10 ns) rechnet ELAM nicht. Eine Schaltung, die nur wegen der Laufzeit schwingt, schwingt in ELAM nicht.'],
+    code: `const uint32_t EIN_A = D5;      // an 1A
+const uint32_t EIN_B = D6;      // an 1B
+const uint32_t AUS_Y = D4;      // an 1Y
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(EIN_A, OUTPUT);
+  pinMode(EIN_B, OUTPUT);
+  pinMode(AUS_Y, INPUT);
+  Serial.println("A B | Y");    // Wahrheitstabelle
+  for (int i = 0; i < 4; i++) {
+    int a = bitRead(i, 1);
+    int b = bitRead(i, 0);
+    digitalWrite(EIN_A, a);
+    digitalWrite(EIN_B, b);
+    delay(1);
+    Serial.print(a);
+    Serial.print(" ");
+    Serial.print(b);
+    Serial.print(" | ");
+    Serial.println(digitalRead(AUS_Y));
+  }
+}
+
+void loop() {
+}
+`,
+  },
+  hc32: {
+    kurz: 'Im 74HC32 stecken vier ODER-Gatter. Der Ausgang ist HIGH, sobald mindestens ein Eingang HIGH ist.',
+    pins: [['1A, 1B … 4A, 4B', 'Eingänge der Gatter 1 … 4'], ['1Y … 4Y', 'Ausgänge der Gatter 1 … 4'], ['VCC, GND', 'Versorgung 2 … 6 V, GND']],
+    daten: ['Vier gleiche Gatter mit je zwei Eingängen', 'Versorgung 2 … 6 V, Ausgang höchstens 25 mA'],
+    funktion: ['Y = A oder B. Für A B = 00 ist Y = 0, für 01, 10 und 11 ist Y = 1.'],
+    anschluss: ['VCC an 3V3, GND an GND. Eingänge an Pins des Controllers oder an Taster mit Pull-Widerstand.', 'Alle unbenutzten Eingänge an GND oder VCC legen.'],
+    elam: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
+    besonderheiten: ['Ein offener Eingang gilt in ELAM als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.', 'Laufzeiten im Baustein (etwa 10 ns) rechnet ELAM nicht. Eine Schaltung, die nur wegen der Laufzeit schwingt, schwingt in ELAM nicht.'],
+    code: `const uint32_t EIN_A = D5;      // an 1A
+const uint32_t EIN_B = D6;      // an 1B
+const uint32_t AUS_Y = D4;      // an 1Y
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(EIN_A, OUTPUT);
+  pinMode(EIN_B, OUTPUT);
+  pinMode(AUS_Y, INPUT);
+  Serial.println("A B | Y");    // Wahrheitstabelle
+  for (int i = 0; i < 4; i++) {
+    int a = bitRead(i, 1);
+    int b = bitRead(i, 0);
+    digitalWrite(EIN_A, a);
+    digitalWrite(EIN_B, b);
+    delay(1);
+    Serial.print(a);
+    Serial.print(" ");
+    Serial.print(b);
+    Serial.print(" | ");
+    Serial.println(digitalRead(AUS_Y));
+  }
+}
+
+void loop() {
+}
+`,
+  },
+  hc86: {
+    kurz: 'Im 74HC86 stecken vier EXOR-Gatter. Der Ausgang ist HIGH, wenn die beiden Eingänge verschieden sind.',
+    pins: [['1A, 1B … 4A, 4B', 'Eingänge der Gatter 1 … 4'], ['1Y … 4Y', 'Ausgänge der Gatter 1 … 4'], ['VCC, GND', 'Versorgung 2 … 6 V, GND']],
+    daten: ['Vier gleiche Gatter mit je zwei Eingängen', 'Versorgung 2 … 6 V, Ausgang höchstens 25 mA'],
+    funktion: ['Y = A exklusiv-oder B. Für A B = 00 und 11 ist Y = 0, für 01 und 10 ist Y = 1.', 'Mit einem UND-Gatter zusammen entsteht ein Halbaddierer: EXOR liefert die Summe, UND den Übertrag.'],
+    anschluss: ['VCC an 3V3, GND an GND. Eingänge an Pins des Controllers oder an Taster mit Pull-Widerstand.', 'Alle unbenutzten Eingänge an GND oder VCC legen.'],
+    elam: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
+    besonderheiten: ['Ein offener Eingang gilt in ELAM als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.', 'Laufzeiten im Baustein (etwa 10 ns) rechnet ELAM nicht. Eine Schaltung, die nur wegen der Laufzeit schwingt, schwingt in ELAM nicht.'],
+    code: `const uint32_t EIN_A = D5;      // an 1A
+const uint32_t EIN_B = D6;      // an 1B
+const uint32_t AUS_Y = D4;      // an 1Y
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(EIN_A, OUTPUT);
+  pinMode(EIN_B, OUTPUT);
+  pinMode(AUS_Y, INPUT);
+  Serial.println("A B | Y");    // Wahrheitstabelle
+  for (int i = 0; i < 4; i++) {
+    int a = bitRead(i, 1);
+    int b = bitRead(i, 0);
+    digitalWrite(EIN_A, a);
+    digitalWrite(EIN_B, b);
+    delay(1);
+    Serial.print(a);
+    Serial.print(" ");
+    Serial.print(b);
+    Serial.print(" | ");
+    Serial.println(digitalRead(AUS_Y));
+  }
+}
+
+void loop() {
+}
+`,
+  },
+  hc14: {
+    kurz: 'Im 74HC14 stecken sechs Inverter mit Schmitt-Trigger. Sie machen aus langsamen oder verrauschten Signalen saubere Flanken.',
+    pins: [['1A … 6A', 'Eingänge der Inverter 1 … 6'], ['1Y … 6Y', 'Ausgänge der Inverter 1 … 6'], ['VCC, GND', 'Versorgung 2 … 6 V, GND']],
+    daten: ['Schaltschwellen bei 4,5 V typisch 2,38 V (steigend) und 1,40 V (fallend)', 'Versorgung 2 … 6 V, Ausgang höchstens 25 mA'],
+    funktion: ['Y = nicht A. Der Ausgang kippt beim Steigen erst an der oberen und beim Fallen erst an der unteren Schwelle. Dieser Abstand heißt Hysterese.', 'Entprellen: Ein RC-Glied glättet das Prellen, der Schmitt-Trigger macht daraus genau eine Flanke.', 'Taktgeber: Widerstand vom Ausgang zum Eingang, Kondensator vom Eingang nach GND. Der Kondensator pendelt zwischen den beiden Schwellen.'],
+    anschluss: ['Taster entprellen: 10 kΩ von 1A nach 3V3, 1 µF und Taster von 1A nach GND, 1Y an den Controller. Gedrückt ist 1Y HIGH.', 'Alle unbenutzten Eingänge an GND oder VCC legen.'],
+    elam: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
+    besonderheiten: ['Für 3,3 V nennt das Datenblatt keine Schwellen. ELAM rechnet mit Werten dazwischen: etwa 1,80 V und 0,98 V. Echte Bausteine weichen davon deutlich ab.', 'Ein offener Eingang gilt in ELAM als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.'],
+    code: `const uint32_t EIN = D2;        // an 1Y des 74HC14
+volatile int anzahl = 0;
+int alt = 0;
+
+void zaehlen() {                // eine Flanke je Tastendruck
+  anzahl++;
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(EIN, INPUT);
+  attachInterrupt(digitalPinToInterrupt(EIN), zaehlen, RISING);
+}
+
+void loop() {
+  if (anzahl != alt) {
+    alt = anzahl;
+    Serial.print("Anzahl: ");
+    Serial.println(alt);
+  }
+}
+`,
+  },
+  hc74: {
+    kurz: 'Im 74HC74 stecken zwei D-Flipflops. Jedes speichert ein Bit und übernimmt es mit der steigenden Taktflanke.',
+    pins: [['1D, 2D', 'Daten'], ['1CP, 2CP', 'Takt, steigende Flanke'], ['/1SD, /2SD', 'Setzen: LOW macht Q HIGH – sonst an VCC'], ['/1RD, /2RD', 'Rücksetzen: LOW macht Q LOW – sonst an VCC'], ['1Q, 2Q', 'Ausgänge'], ['/1Q, /2Q', 'Ausgänge invertiert'], ['VCC, GND', 'Versorgung 2 … 6 V, GND']],
+    daten: ['Zwei unabhängige Flipflops', 'Versorgung 2 … 6 V, Ausgang höchstens 25 mA'],
+    funktion: ['Bei jeder steigenden Flanke an CP wandert der Pegel von D an den Ausgang Q. Dazwischen bleibt Q unverändert, egal was D macht.', 'Takt halbieren: /1Q an 1D legen. Dann kippt Q bei jeder Taktflanke, die Frequenz an Q ist halb so groß. Zwei Stufen teilen durch 4.', 'Schieberegister: 1Q an 2D, beide Takte gemeinsam.'],
+    anschluss: ['VCC, /1RD und /1SD an 3V3, GND an GND. Im Beispiel liegt /1Q an 1D.', 'Das zweite Flipflop braucht auch feste Pegel: /2RD und /2SD an 3V3, 2D und 2CP an GND.'],
+    elam: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
+    besonderheiten: ['Nach dem Einschalten ist Q in ELAM LOW, in Wirklichkeit zufällig. Wer einen festen Anfang braucht, setzt mit /1RD zurück.', 'Ein prellender Taster am Takt liefert mehrere Flanken, das Flipflop kippt dann mehrmals. Vorher mit 74HC14 und RC-Glied entprellen.', 'Ein offener Eingang gilt in ELAM als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.'],
+    code: `const uint32_t TAKT = D5;       // an 1CP
+const uint32_t AUS_Q = D4;      // an 1Q; /1Q liegt an 1D
+int nummer = 0;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TAKT, OUTPUT);
+  pinMode(AUS_Q, INPUT);
+}
+
+void loop() {
+  digitalWrite(TAKT, HIGH);     // steigende Flanke: Q übernimmt D
+  nummer++;
+  Serial.print("Flanke ");
+  Serial.print(nummer);
+  Serial.print(": Q = ");
+  Serial.println(digitalRead(AUS_Q));
+  delay(250);
+  digitalWrite(TAKT, LOW);      // hier passiert nichts
+  delay(250);
+}
+`,
+  },
 };
 
 /** Beispielcode in der eingestellten Sprache; Variablennamen und Ablauf sind in beiden gleich */
@@ -1263,7 +1567,7 @@ export function partInfoSvg(typ: PartType): string {
     const below = y > a.h / 2, left = x <= 0;
     const dot = `<circle cx="${x}" cy="${y}" r="2.6" fill="#f2b705" stroke="#5c4300" stroke-width=".8"/>`;
     if (dense && !left) {
-      const ty = below ? y + 6 : y - 6;
+      const ab = typ === 'rfid' ? 9 : 6, ty = below ? y + ab : y - ab;   // RFID: Stifte liegen innerhalb der Platine
       return dot + `<text x="${x + 3}" y="${ty}" font-size="8" font-weight="700" text-anchor="${below ? 'end' : 'start'}" fill="currentColor" transform="rotate(-90 ${x + 3} ${ty})">${esc(n)}</text>`;
     }
     if (typ === 'max7219') return dot + `<text x="${left ? x - 6 : x + 6}" y="${y + 3}" font-size="9" font-weight="700" text-anchor="${left ? 'end' : 'start'}" fill="currentColor">${esc(n.replace('2', ''))}</text>`;   // Stiftleisten rechts und links
@@ -1273,7 +1577,8 @@ export function partInfoSvg(typ: PartType): string {
   const pad = dense ? (ent.some(([n]) => n.length > 4) ? 42 : typ === 'mcp3008' ? 36 : 30) : 22;
   // senkrechte Pinnamen der Zeichnung (TLC555, DIP-Schalter) stehen hier schon groß daneben
   let svg = a.svg.replace(/<text (?:transform="[^"]*rotate\(-90\)"|x="[^"]*" y="[^"]*") font-size="4\.8"[^>]*>[^<]*<\/text>/g, '');
-  if (['bc547', 'diode', 'motor', 'hc595', 'hc165', 'hct125', 'pcf8574', 'at24c02'].includes(typ)) svg = svg.replace(/<text [^>]*fill="#9aa7bd"[^>]*>[^<]*<\/text>/g, '');   // Pinnamen stehen schon groß daneben
+  if (typ === 'rfid') svg = svg.replace(/<text [^>]*font-size="3\.9"[^>]*>[^<]*<\/text>/g, '');
+  if (['bc547', 'diode', 'motor', 'hc595', 'hc165', 'hct125', 'pcf8574', 'at24c02', ...LOGIK_TYPES].includes(typ)) svg = svg.replace(/<text [^>]*fill="#9aa7bd"[^>]*>[^<]*<\/text>/g, '');   // Pinnamen stehen schon groß daneben
   const mx = typ === 'max7219' ? 42 : 30, x0 = Math.min(0, ...xs) - mx, y0 = Math.min(0, ...ys) - pad, x1 = Math.max(a.w, ...xs) + mx, y1 = Math.max(a.h, ...ys) + pad + 4;
   return `<svg class="pi-img" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="${esc(T('{0} mit Anschlüssen', T(PART_NAMES[typ])))}">${svg}${labels}</svg>`;
 }
@@ -1285,7 +1590,8 @@ export function partInfoBody(typ: PartType, pre = ''): string {
   const list = (xs: string[]): string => xs.map((x) => `<p>${esc(T(x))}</p>`).join('');
   const body = d ? `
   <p class="kurz">${esc(T(d.kurz))}</p>
-  <section><h2>${T('Anschlüsse')}</h2><div class="pins">${partInfoSvg(typ)}<table>${d.pins.map(([n, t]) => `<tr><th>${esc(T(n))}</th><td>${esc(T(t))}</td></tr>`).join('')}</table></div></section>
+  <section><h2>${T('Anschlüsse')}</h2><div class="pins">${partInfoSvg(typ)}<table>${d.pins.map(([n, t]) => `<tr><th>${esc(T(n))}</th><td>${esc(T(t))}</td></tr>`).join('')}</table></div></section>${LOGIK_TYPES.includes(typ) ? `
+  <section><h2>${T('Innenschaltung')}</h2><svg class="pi-img" viewBox="0 0 320 176" role="img" aria-label="${esc(T('Innenschaltung'))}">${innen(typ)}</svg></section>` : ''}
   <section><h2>${T('Daten|Überschrift')}</h2><ul>${d.daten.map((x) => `<li>${esc(T(x))}</li>`).join('')}</ul></section>
   <section><h2>${T('So funktioniert es')}</h2>${list(d.funktion)}</section>
   <section><h2>${T('Anschließen')}</h2>${list(d.anschluss)}</section>

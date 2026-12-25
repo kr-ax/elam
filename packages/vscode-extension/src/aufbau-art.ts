@@ -293,11 +293,12 @@ export function renderAufbau(cfg: AufbauConfig): AufbauRender {
 /** Bibliothek für den Editor: je Typ Zeichnung, Größe auf der Fläche und Anschlüsse */
 export interface LibEntry { typ: PartType; name: string; /** Name in der anderen Sprache (Suche) */ alt: string; group: string; svg: string; w: number; h: number; scale: number; pins: Record<string, [number, number]> }
 const GROUPS: Array<[string, PartType[]]> = [
-  ['Grundlagen', ['widerstand', 'led', 'rgb-led', 'taster', 'schalter', 'dip8', 'poti', 'drehgeber', 'kondensator', 'spule', 'diode', 'bc547']],
+  ['Grundlagen', ['widerstand', 'led', 'rgb-led', 'taster', 'schalter', 'dip8', 'poti', 'drehgeber', 'tastatur', 'kondensator', 'spule', 'diode', 'bc547']],
   ['Versorgung', ['verteiler', 'steckbrett']],
-  ['Sensoren', ['ldr', 'bh1750', 'tmp36', 'lm75', 'reed', 'endschalter', 'gabel', 'pir', 'ultraschall']],
+  ['Sensoren', ['ldr', 'bh1750', 'tmp36', 'ntc', 'lm75', 'reed', 'endschalter', 'gabel', 'pir', 'ultraschall', 'rfid']],
   ['Aktoren', ['summer', 'servo', 'relais', 'motor', 'drv8833', 'schrittmotor']],
   ['Anzeigen', ['siebenseg', 'ledbalken', 'max7219']],
+  ['Logik', ['hc00', 'hc08', 'hc32', 'hc86', 'hc14', 'hc74']],
   ['Bausteine', ['tlc555', 'hc595', 'hc165', 'mcp3008', 'hct125', 'pcf8574', 'lcd1602', 'ds3231', 'at24c02']],
 ];
 export function library(): LibEntry[] {

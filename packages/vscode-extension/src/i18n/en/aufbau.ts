@@ -193,4 +193,17 @@ export const AUFBAU = {
   'feste Zeit': 'fixed time',
   'nicht gestellt': 'not set',
   'Länge (px)': 'Length (px)',
+  // 0.34.0
+  'Matrixtastatur 4×4': 'Matrix keypad 4×4',
+  'RFID-Leser ID-12LA (UART)': 'RFID reader ID-12LA (UART)',
+  'Temperaturwiderstand NTC 10 kΩ': 'Thermistor NTC 10 kΩ',
+  '4 NAND-Gatter 74HC00': '4 NAND gates 74HC00',
+  '4 UND-Gatter 74HC08': '4 AND gates 74HC08',
+  '4 ODER-Gatter 74HC32': '4 OR gates 74HC32',
+  '4 EXOR-Gatter 74HC86': '4 XOR gates 74HC86',
+  '6 Inverter mit Schmitt-Trigger 74HC14': '6 inverters with Schmitt trigger 74HC14',
+  '2 D-Flipflops 74HC74': '2 D flip-flops 74HC74',
+  'Logik': 'Logic',
+  'Karte {0}': 'card {0}',
+  'Karte {0}: klicken zum Vorhalten oder Wegnehmen': 'Card {0}: click to hold it in front or take it away',
 };

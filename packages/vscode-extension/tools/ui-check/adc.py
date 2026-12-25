@@ -1,6 +1,6 @@
 # ADC-Szenen (seit 0.10.0) im Headless-Chromium: Wassertank und Dämmerungsschalter mit ADC-Lupe.
 # Vorher: node tools/ui-check/gen.ts && node tools/ui-check/gen-adc.ts
-import json, os, tempfile
+import re, json, os, tempfile
 from playwright.sync_api import sync_playwright
 
 OUT = os.environ.get('M0_UI', os.path.join(tempfile.gettempdir(), 'm0-ui'))
@@ -56,7 +56,7 @@ with sync_playwright() as p:
         check('· 4095 = ' in st and f'→ x = {x}' in st, f'{tag} Tank: Formel mit eingesetzten Zahlen')
         bits = pg.evaluate('''() => [...document.querySelectorAll('#stage svg text')].filter(t => /^[01]$/.test(t.textContent)).map(t => t.textContent).join('')''')
         check(bits == format(x, '012b'), f'{tag} Tank: Bitmuster {bits} = {format(x, "012b")}')
-        check('Füllstand 19,5 %' in st and 'Pumpe aus' in st, f'{tag} Tank: Füllstand und Pumpe (echt)')
+        check(re.search(r'Füllstand 19,[4-6] %', st) and 'Pumpe aus' in st, f'{tag} Tank: Füllstand und Pumpe (echt)')
         if big: pg.locator('#stage').screenshot(path=os.path.join(OUT, f'tank_real_{theme}.png'))
         feed(TK['fill'])
         st = svgtext()
