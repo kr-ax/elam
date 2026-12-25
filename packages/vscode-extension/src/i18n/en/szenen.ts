@@ -468,6 +468,7 @@ export const SZENEN = {
   'Client': 'Client',
   'Last Will von {0}': 'Last will of {0}',
   'Keepalive abgelaufen': 'Keepalive expired',
+  'Topic ungültig': 'Invalid topic',
   'Wetterstation im Garten': 'Weather station in the garden',
   'Regenwippe': 'Rain gauge',
   'Wetterhütte · TMP36': 'Shelter · TMP36',

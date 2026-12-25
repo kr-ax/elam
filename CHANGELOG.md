@@ -2,6 +2,41 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.35.1 – 2026-12-25
+
+Ergebnis einer ausführlichen Testrunde zum WLAN-Modul im echten Netz mit Chromium, Firefox, WebKit (der Kern von Safari) und dem MQTT-Broker
+Mosquitto.
+
+- **Eigener Webserver zuverlässig:**
+  - `answer()` trennte manchmal schon die nächste Verbindung des Browsers. Beim Neuladen blieb in Chromium etwa jede zwanzigste Seite leer, in
+    WebKit jede sechste. Holte eine Seite mehrere Dateien nacheinander, fehlten einzelne.
+  - Von mehr als vier Browsern gleichzeitig bekamen die übrigen keine Antwort. Jetzt bekommt auch eine ganze Klasse ihre Seiten, reihum.
+  - Browser warten auch, wenn das Programm mit `delay()` arbeitet. Bisher gingen Anfragen dabei verloren.
+  - Eine Seite darf etwa 2500 Zeichen lang sein, mit `reserve(5000)` davor etwa 5000. PUT, DELETE und HEAD bekommen die Antwort 405, bisher keine.
+- **MQTT:**
+  - Schweigt die Gegenstelle, z. B. wegen einer Firewall oder eines falschen Ports, hing das Modul bis zum Reset. Jetzt meldet `mqtt` nach 5 s
+    `false`, und das Programm läuft weiter.
+  - Fällt der Broker aus, verbindet sich das Modul nach etwa 10 s von selbst neu und abonniert wieder, wie das echte.
+  - `subscribe` liefert alle gespeicherten Nachrichten, bisher höchstens vier. 8 Nachrichten warten auf `receive`.
+  - Ein Abo auf `#` an einem vollen öffentlichen Broker füllte den Arbeitsspeicher des Rechners. Jetzt bremst ELAM den Broker.
+  - Der eingebaute Broker trennt bei `+` oder `#` im Topic von `publish`, so wie Mosquitto.
+- **Web-Client:** Bei einem Fehler wie 404 meldet `get` weiter `false`, liefert jetzt aber den Text der Antwort. Nach einer sehr langsamen Seite
+  gehörte jede weitere Antwort zum Aufruf davor, das ist behoben.
+- **Modul nicht angeschlossen oder `begin` vergessen:** Alle Aufrufe melden sofort `false`. Bisher stand das Programm bei jedem Aufruf 5 s und
+  länger.
+- **RX und TX im Programm vertauscht,** z. B. `Uart Serial1(PB6, PB7)`: Das lief in ELAM, auf der Platine aber nicht. Jetzt verhalten sich beide
+  gleich, und ELAM nennt den Grund.
+- **Adresse der eigenen Webseite:** ELAM nennt die Netzwerkkarte, über die der Rechner ins Netz geht, nicht mehr eine von VirtualBox, VMware, Docker
+  oder VPN. Ist auch Port 8080 belegt, z. B. von einem zweiten ELAM-Fenster, geht es mit 8081 bis 8084 weiter.
+- **Konsole:** Der Zähler nennt nur Zeichen, die auch zu sehen sind, und nicht mehr angezeigte Zeichen als verloren.
+- **Vorhandene Projekte** laufen weiter. Für die Verbesserungen den Ordner `lib/ElamWlan` durch den aus der neuen Arbeitsvorlage ersetzen, das
+  Programm bleibt gleich. Die Bibliothek braucht rund 800 Bytes Flash mehr.
+- **Zwei neue Vorlagen mit eigener Webseite:** `vorlage-webseite-buttons` (LED mit zwei Buttons) und `vorlage-webseite-raum` (Temperaturkurve, Licht,
+  Steckdose, Klappe), beide mit der neuen Bibliothek.
+- **Handbücher:** neue Grenzen in 5.13 und E.51, auch zu Verschlüsselung und Zertifikaten.
+- **Tests:** 22 neue, darunter die Bibliothek als fertige Firmware mit 12 Browsern gleichzeitig, 120 Abrufen direkt nacheinander, langsamen und
+  schweigenden Gegenstellen.
+
 ## 0.35.0 – 2026-12-25
 
 - **Neues Bauteil: WLAN-Modul ESP32-C3 (UART).** Damit kommt ein Programm im Versuchsaufbau ins Netz: Webseiten und Web-Dienste (`http://` und

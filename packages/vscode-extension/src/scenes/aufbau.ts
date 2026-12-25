@@ -343,7 +343,11 @@ export class AufbauScene implements SimScene {
   /** WLAN-Modul mit simuliertem Netz (ein Broker für alle Module) und, wenn vorhanden, echtem Netz */
   private addWlan(p: AufbauPart, netz: NetPort | null): void {
     const now = (): number => this.now(), sek = (): number => now() / this.clockHz;
-    const sim = (): SimNet => new SimNet(this.broker, { id: p.id, name: p.id, role: 'NUCLEO', known: (_h, port) => port === 1883 });
+    const sim = (): SimNet => {
+      const n = new SimNet(this.broker, { id: p.id, name: p.id, role: 'NUCLEO', known: (_h, port) => port === 1883 });
+      n.onLost = (t) => { st.esp.later(t, () => st.esp.mqttLost()); };
+      return n;
+    };
     const real = netz ? new RealNet(netz, sek) : null;
     // Hängen an 7 nur Steckbrett und ein Pin des Controllers, geht die Flanke ohne Rechnung an den Pin
     // (ebenso von einem Pin zum Anschluss 6). Sonst käme das Modul bei 115200 Baud nicht mit.
@@ -1291,6 +1295,8 @@ export class AufbauScene implements SimScene {
         const w = this.wlan.get(p.id)!, e = w.esp, echt = this.echt.has(p.id) && !!w.real;
         chips[p.id] = { on: e.power, wlan: { echt, kann: !!w.real, wifi: e.wifi, mqtt: e.connected, url: echt ? w.real!.url : null } };
         if (e.framing > 2) live.push({ level: 'warnung', text: T('{0} versteht die Zeichen nicht – die Baudrate passt nicht.', p.id), part: p.id, fix: T('Serial1.begin(115200) verwenden.') });
+        // Uart Serial1(PB6, PB7): Der Arduino-Kern tauscht dann TX und RX im Controller, zwei Ausgänge liegen an einer Leitung (seit 0.35.1)
+        if (e.power && w.direkt !== null && this.lastCfg[this.circuit.mcuPins.indexOf(w.direkt)]?.driven) live.push({ level: 'warnung', text: T('{0}: {1} ist im Programm ein Ausgang, dort sendet aber das Modul.', p.id, w.direkt), part: p.id, pin: w.direkt, fix: T('Im Programm zuerst RX, dann TX angeben, z. B. Uart Serial1(PB7, PB6).') });
       }
       if (p.typ === 'mcp3008') chips[p.id] = { on: this.mcpOn(r, p) !== null, ad: this.mcp.get(p.id)!.text(now - 2 * this.clockHz) };
       if (p.typ === 'hct125') chips[p.id] = { on: this.hctOn(r, p) !== null };

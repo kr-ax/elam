@@ -42,6 +42,8 @@ with sync_playwright() as p:
         pg.screenshot(path=os.path.join(OUT, f'wlan_{thema}.png'))
         check(pg.evaluate('() => document.querySelector("#nav-mqtt").hidden'), f'{thema} Bereich MQTT nur in der Wetterstation')
         con = pg.evaluate('() => document.body.innerText'); check('AT+' not in con, f'{thema} AT-Befehle nicht in der Konsole')
+        # seit 0.35.1: Der Zähler nennt nur, was auch in der Konsole steht. Zeilenenden sind CR LF, im Text zählt der Browser sie einzeln.
+        n = pg.evaluate('() => [document.querySelector("#con-info").textContent, new TextEncoder().encode(document.querySelector("#con-out").textContent).length]'); check(n[0] == f'{n[1]} Zeichen' and n[1] > 40, f'{thema} Zähler der Konsole: {n}')
         pg.close()
     for k in ('info', 'infoEn'):
         pg = b.new_page(viewport={'width': 900, 'height': 1500}); pg.set_content('<body style="font-family:sans-serif"><svg width="0" height="0" style="position:absolute"><defs>' + D['defs'] + '</defs></svg>' + D[k] + '</body>')

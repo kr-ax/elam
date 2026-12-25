@@ -110,6 +110,7 @@ export class WeatherScene implements SimScene {
     this.broker.onDeliver = (to, topic, payload, _qos, _retain, t) => this.later(t, () => this.delivered(to, topic, payload));
     const n = new SimNet(this.broker, { id: STA, name: 'Wetterstation', role: 'NUCLEO', known: (h, p) => h === WEATHER.broker.ip && p === WEATHER.broker.port });
     n.onPacket = (x) => { this.lastPkt = x; };
+    n.onLost = (t) => { this.esp.later(t, () => this.esp.mqttLost()); };
     return n;
   }
 

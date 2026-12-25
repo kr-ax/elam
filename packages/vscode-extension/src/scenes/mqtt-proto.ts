@@ -56,9 +56,13 @@ export const pingreq = () => pack(12, 0, []);
 export const pingresp = () => pack(13, 0, []);
 export const disconnect = () => pack(14, 0, []);
 
-/** Passt ein Topic auf einen Filter mit + und # (Abschnitt 4.7)? */
+/** Topic beim Senden: nicht leer, ohne + und # (4.7.1, 4.7.3). Filter beim Abonnieren: + allein in seiner Ebene, # allein und nur am Ende. */
+export const validTopic = (t: string): boolean => t.length > 0 && !/[+#\0]/.test(t);
+export const validFilter = (f: string): boolean => f.length > 0 && !f.includes('\0') && f.split('/').every((e, i, a) => (e === '#' ? i === a.length - 1 : e === '+' || !/[+#]/.test(e)));
+/** Passt ein Topic auf einen Filter mit + und # (Abschnitt 4.7)? Ein + oder # am Anfang passt nicht auf Topics mit $, z. B. $SYS (4.7.2). */
 export function topicMatch(filter: string, topic: string): boolean {
   const f = filter.split('/'), t = topic.split('/');
+  if (topic[0] === '$' && (f[0] === '#' || f[0] === '+')) return false;
   for (let i = 0; i < f.length; i++) {
     if (f[i] === '#') return true;
     if (i >= t.length) return false;

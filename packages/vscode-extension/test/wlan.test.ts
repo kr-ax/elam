@@ -2,42 +2,17 @@
 // echtes Netz über netport.ts gegen Dienste, die der Test selbst auf 127.0.0.1 öffnet.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as net from 'node:net';
 import * as dgram from 'node:dgram';
 import * as http from 'node:http';
-import { EspAt, atArgs } from '../src/scenes/esp-at.ts';
-import { SimNet } from '../src/scenes/esp-net.ts';
-import { MqttBroker } from '../src/scenes/mqtt-broker.ts';
+import { atArgs } from '../src/scenes/esp-at.ts';
 import * as P from '../src/scenes/mqtt-proto.ts';
 import { nodeNet } from '../src/netport.ts';
-import { Simulator } from '../src/simulator.ts';
 import { loadAufbauText } from '../src/aufbau-info.ts';
-import { buildCircuit, checkAufbau, type AufbauConfig } from '../src/scenes/aufbau-model.ts';
-
-const HZ = 48_000_000, FX = join(import.meta.dirname, 'fixtures');
-const elf = (...p: string[]): Uint8Array => new Uint8Array(readFileSync(join(FX, ...p)));
-
-/** Modul ohne Controller: Zeilen hineinschicken, Antworten lesen */
-function modul() {
-  let now = 0, level = true, start = -1, bits: Array<[number, boolean]> = [], out = '';
-  const bit = HZ / 115200;
-  const broker = new MqttBroker();
-  const net = new SimNet(broker, { id: 'M', name: 'M', role: '', known: (_h, p) => p === 1883 });
-  const e: EspAt = new EspAt({ clockHz: HZ, now: () => now, planned: () => {}, net, drive: (v) => { if (v !== level) { level = v; bits.push([now, v]); } } });
-  broker.onDeliver = (_to, t, p, _q, _r, at) => e.later(at, () => e.mqttIn(t, p));
-  e.reset(); e.edge(true, 0);
-  const lies = (): void => {   // Flanken → Bytes
-    const at = (c: number): boolean => { let l = true; for (const [t, v] of bits) if (t <= c) l = v; return l; };
-    const bytes: number[] = [];
-    for (let i = 0, ende = 0; i < bits.length; i++) if (!bits[i][1] && bits[i][0] >= ende) { start = bits[i][0]; let b = 0; for (let k = 0; k < 8; k++) if (at(start + (1.5 + k) * bit)) b |= 1 << k; bytes.push(b); ende = start + 9.4 * bit; }
-    out = Buffer.from(bytes).toString('utf8'); bits = bits.length ? [[bits[0][0] - 1, true], ...[]] : [];
-  };
-  const bis = (c: number): void => { while (e.due <= c) { now = Math.max(now, e.due); e.tick(); } now = c; };
-  const roh = (t: string, baud = 115200): void => { const bit = HZ / baud; for (const b of Buffer.from(t, 'utf8')) { let l = true; const f = (v: boolean, c: number): void => { if (v !== l) { l = v; bis(Math.round(c)); e.edge(v, now); } }; const s = now + bit; f(false, s); for (let k = 0; k < 8; k++) f(((b >> k) & 1) === 1, s + (k + 1) * bit); f(true, s + 9 * bit); bis(Math.round(s + 10 * bit)); } };
-  return { e, broker, roh, at(t: string, s = 0.1): string { bits = []; roh(t + '\r\n'); bis(now + Math.round(s * HZ)); lies(); return out; } };
-}
+import { buildCircuit, checkAufbau } from '../src/scenes/aufbau-model.ts';
+import { cfg, elf, GUT, lauf, modul } from './wlan-hilfe.ts';
 
 test('AT-Argumente: Escapes, ausgelassene Werte', () => {
   assert.deepEqual(atArgs('0,"a\\,b\\"c\\\\",1883,1'), [0, 'a,b"c\\', 1883, 1]);
@@ -64,12 +39,6 @@ test('MQTT-Paket CONNECT mit Benutzer und Passwort', () => {
   assert.deepEqual(P.connect('c', 60, true, undefined, 'u', 'p'), [16, 19, 0, 4, 77, 81, 84, 84, 4, 0xc2, 0, 60, 0, 1, 99, 0, 1, 117, 0, 1, 112]);
 });
 
-const cfg = (draehte: string[][], mehr: object[] = []): AufbauConfig => {
-  const e = loadAufbauText('w.elam', 'w.elam', JSON.stringify({ titel: 'W', bauteile: [{ id: 'WLAN1', typ: 'wlan', x: 700, y: 100 }, ...mehr], draehte }));
-  assert.deepEqual(e.errors, []); return e.config!;
-};
-const GUT = [['WLAN1:5V', 'Platine:5V'], ['WLAN1:GND', 'Platine:GND'], ['WLAN1:7', 'Platine:D0'], ['WLAN1:6', 'Platine:D1']];
-
 test('Prüfung: richtig verdrahtet, vertauscht, falscher Pin, 5 V an 3V3, ohne Versorgung, RFID-Leser an derselben Leitung', () => {
   const t = (d: string[][], m: object[] = []): string => checkAufbau(buildCircuit(cfg(d, m))).map((p) => `${p.level}: ${p.text}`).join('\n');
   assert.equal(t(GUT), '');
@@ -81,16 +50,6 @@ test('Prüfung: richtig verdrahtet, vertauscht, falscher Pin, 5 V an 3V3, ohne V
   assert.match(t([...GUT, ['WLAN1:20', 'Platine:D5']]), /20 ohne Funktion/);
   assert.match(t([...GUT, ['RF1:D0', 'Platine:D0']], [{ id: 'RF1', typ: 'rfid', x: 990, y: 60 }]), /RF1 D0 und WLAN1 7 liegen an einer Leitung/);
 });
-
-function lauf(file: Uint8Array, c: AufbauConfig, netz: ReturnType<typeof nodeNet> | null = null) {
-  const sim = new Simulator(HZ, netz); let now = Date.now(), con = '';
-  sim.load(file); sim.setSpeed(1); sim.setScene('aufbau', { aufbau: c, key: 'w' }); sim.setInputs({});
-  const lies = (): void => { const k = sim.snapshot().console as { items: number[][]; last: number } | null; if (k) { con += Buffer.from(k.items.filter((i) => i[1] === 2).map((i) => i[2])).toString('latin1'); sim.markConsoleSent(k.last); } };
-  const chip = () => (sim.snapshot().scene as unknown as { chips: Record<string, { on: boolean; wlan: { echt: boolean; kann: boolean; wifi: boolean; mqtt: boolean; url: string | null } }>; led: Record<string, number>; live: Array<{ text: string }> });
-  return { sim, chip, con: () => Buffer.from(con, 'latin1').toString('utf8'),
-    run(s: number): void { const z = sim.snapshot().simSeconds + s; while (sim.snapshot().simSeconds < z) { now += 10; sim.tick(now, 1000); lies(); } },
-    async echt(bis: () => boolean, max = 40): Promise<void> { const t0 = Date.now(); while (!bis() && Date.now() - t0 < max * 1000) { sim.tick(Date.now(), 10); lies(); await new Promise((r) => setTimeout(r, 1)); } } };
-}
 
 test('Beispiel sketches/aufbau-wlan im simulierten Netz: B1 schaltet die LED über den Broker', () => {
   const e = loadAufbauText('a', 'a', readFileSync(join(import.meta.dirname, '..', '..', '..', 'sketches', 'aufbau-wlan', 'aufbau.elam'), 'utf8'));
@@ -117,13 +76,14 @@ function mqttServer(port: number): Promise<{ close(): void; got: string[]; send(
   return new Promise((r) => srv.listen(port, '127.0.0.1', () => r({ got, send: (t, m) => socks.forEach((s) => s.write(Buffer.from(P.publish(t, m, 0, false)))), close: () => { socks.forEach((s) => s.destroy()); srv.close(); } })));
 }
 
-test('Bibliothek im echten Netz: Web, TCP, UDP, MQTT, eigener Webserver, Verbindungsabbruch', { timeout: 90_000 }, async () => {
+// Projekte aus der Zeit von 0.35.0 haben noch die alte Bibliothek, sie müssen weiter laufen
+for (const [was, datei] of [['Bibliothek', 'netz.elf'], ['Bibliothek von 0.35.0', 'netz-0.35.0.elf']]) test(was + ' im echten Netz: Web, TCP, UDP, MQTT, eigener Webserver, Verbindungsabbruch', { timeout: 90_000 }, async () => {
   const web = http.createServer((q, a) => { let d = ''; q.on('data', (x) => { d += x; }); q.on('end', () => { a.statusCode = q.url === '/weg' ? 404 : 200; a.end(q.method === 'POST' ? 'bekommen ' + d + ' ' + q.headers['content-type'] : q.url === '/gross' ? 'x'.repeat(5000) : 'Wert 21,4 °C\r\nPfad ' + q.url); }); });
   await new Promise<void>((r) => web.listen(18080, '127.0.0.1', r));
   const tcp = net.createServer((s) => { s.on('error', () => {}); s.on('data', (d) => s.write('Echo:' + d)); }); await new Promise<void>((r) => tcp.listen(15000, '127.0.0.1', r));
   const udp = dgram.createSocket('udp4'); udp.on('message', (d, r) => udp.send('Pong:' + d, r.port, r.address)); await new Promise<void>((r) => udp.bind(15001, '127.0.0.1', r));
   const mq = await mqttServer(18883);
-  const l = lauf(elf('wlan', 'netz.elf'), cfg(GUT), nodeNet());
+  const l = lauf(elf('wlan', datei), cfg(GUT), nodeNet());
   try {
     l.sim.sceneParam('n0', 1); assert.equal(l.chip().chips.WLAN1.wlan.echt, true);
     l.sim.start();
@@ -138,6 +98,12 @@ test('Bibliothek im echten Netz: Web, TCP, UDP, MQTT, eigener Webserver, Verbind
     await l.echt(() => /k\/licht = zwei/.test(l.con())); assert.match(l.con(), /k\/licht = an, "x" °/);
     let seite = ''; void fetch('http://127.0.0.1:18081/an').then((r) => r.text()).then((t) => { seite = t; });
     await l.echt(() => seite !== ''); assert.equal(seite, '<h1>Pfad /an</h1>');
+    // Eine Seite holt mehrere Dateien nacheinander (claude/BEFUND-ELAM-Webserver-0.35.0.md): Die alte Bibliothek trennte manchmal schon die nächste Verbindung
+    if (datei === 'netz.elf') {
+      let fertig = false; const falsch: string[] = [];
+      void (async () => { for (let i = 0; i < 30; i++) { const p = ['/', '/js', '/werte'][i % 3]; const t = await fetch('http://127.0.0.1:18081' + p, { headers: { Connection: 'close' } }).then((r) => r.text(), String); if (t !== `<h1>Pfad ${p}</h1>`) falsch.push(`${i} ${p}: ${t}`); } fertig = true; })();
+      await l.echt(() => fertig); assert.ok(fertig); assert.deepEqual(falsch, []);
+    }
     mq.close(); await l.echt(() => !l.chip().chips.WLAN1.wlan.mqtt); await l.echt(() => /pub FEHLER/.test(l.con())); assert.match(l.con(), /pub FEHLER/);
     // Zurück auf simuliert: Server zu, Adresse weg
     l.sim.sceneParam('n0', 0); assert.equal(l.chip().chips.WLAN1.wlan.url, null);
@@ -145,7 +111,10 @@ test('Bibliothek im echten Netz: Web, TCP, UDP, MQTT, eigener Webserver, Verbind
   } finally { l.sim.setScene(null); web.close(); web.closeAllConnections(); tcp.close(); udp.close(); mq.close(); }
 });
 
-test('Bibliothek ElamWlan: in Vorlagen und Beispiel derselbe Code, nur die Kommentare sind übersetzt', () => {
+test('Bibliothek ElamWlan: in allen Vorlagen und im Beispiel derselbe Code, nur die Kommentare sind übersetzt', () => {
   const S = join(import.meta.dirname, '..', '..', '..', 'sketches'), code = (d: string, f: string, roh = false): string => { const t = readFileSync(join(S, d, 'lib', 'ElamWlan', f), 'utf8'); return roh ? t : t.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ''); };
-  for (const f of ['ElamWlan.h', 'ElamWlan.cpp']) { assert.equal(code('template-blinkly', f), code('vorlage-blinkly', f)); assert.equal(code('aufbau-wlan', f, true), code('vorlage-blinkly', f, true)); assert.doesNotMatch(code('template-blinkly', f, true), /[äöüß]/); }
+  for (const f of ['ElamWlan.h', 'ElamWlan.cpp']) { assert.equal(code('template-blinkly', f), code('vorlage-blinkly', f)); assert.doesNotMatch(code('template-blinkly', f, true), /[äöüß]/); }
+  // Jede deutsche Kopie ist Zeichen für Zeichen gleich, auch die in Vorlagen, die später dazukommen
+  const kopien = readdirSync(S).filter((d) => d !== 'template-blinkly' && existsSync(join(S, d, 'lib', 'ElamWlan'))); assert.ok(kopien.length >= 4, kopien.join());
+  for (const d of kopien) for (const f of ['ElamWlan.h', 'ElamWlan.cpp', 'LIESMICH.md', 'library.properties']) assert.equal(code(d, f, true), code('vorlage-blinkly', f, true), d + '/' + f);
 });

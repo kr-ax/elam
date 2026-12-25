@@ -110,13 +110,22 @@ export class MqttBroker {
     const c = this.client(id); if (c) Object.assign(c, { online: false, since: t, reason: 'DISCONNECT' });
     return t;
   }
+  /** Paket mit ungültigem Topic: Der Broker beendet die Verbindung (4.8), der Will geht raus. */
+  reject(t: number, id: string, paket: number[]): number {
+    t = this.log(t, id, BROKER, paket);
+    const c = this.client(id);
+    return c?.online ? this.gone(c, t, 'Topic ungültig') : t;
+  }
+  private gone(c: MqttClientView, t: number, reason: string): number {
+    Object.assign(c, { online: false, since: t, reason });
+    if (c.will) { const w = c.will; this.note = M('Last Will von {0}', M(c.name)); t = this.route(t, c.id, w.topic, w.msg, w.qos, w.retain); this.note = ''; }
+    return t;
+  }
   /** Keepalive prüfen: nach 1,5 × Keepalive ohne Paket gilt der Client als getrennt, der Will geht raus. */
   check(t: number): number {
     for (const c of this.clients) {
       if (!c.online || c.keepalive === 0 || t - c.lastSeen < 1.5 * c.keepalive) continue;
-      const tl = c.lastSeen + 1.5 * c.keepalive;
-      Object.assign(c, { online: false, since: tl, reason: 'Keepalive abgelaufen' });
-      if (c.will) { const w = c.will; this.note = M('Last Will von {0}', M(c.name)); t = this.route(tl, c.id, w.topic, w.msg, w.qos, w.retain); this.note = ''; }
+      t = this.gone(c, c.lastSeen + 1.5 * c.keepalive, 'Keepalive abgelaufen');
     }
     return t;
   }

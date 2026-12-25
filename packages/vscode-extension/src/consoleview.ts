@@ -91,6 +91,9 @@ export const CONSOLE_JS = String.raw`
     }
     const c = s.console;
     if (!c) return;
+    // Seit 0.16.0: In der Wetterstation spricht USART1 mit dem WLAN-Modul – diese Zeilen stehen unter MQTT → AT-Befehle. Im Versuchsaufbau
+    // mit WLAN-Modul zeigt die Konsole USART1 auch nicht; seit 0.35.1 zählt sie diese Zeichen nicht mit.
+    const ohne1 = current && (current.parts.some((p) => p.type === 'weather') || AE.wlanOf && Object.keys(AE.wlanOf).length && current.parts.some((p) => p.type === 'aufbau'));
     let add = '';
     let i = 0;
     while (i < c.items.length) {
@@ -103,8 +106,7 @@ export const CONSOLE_JS = String.raw`
         if (c.items[i][0] > CON.seq) { bytes.push(c.items[i][2]); CON.seq = c.items[i][0]; }
         i++;
       }
-      // Seit 0.16.0: In der Wetterstation spricht USART1 mit dem WLAN-Modul – diese Zeilen stehen unter MQTT → AT-Befehle.
-      if (u === 1 && current && (current.parts.some((p) => p.type === 'weather') || AE.wlanOf && Object.keys(AE.wlanOf).length && current.parts.some((p) => p.type === 'aufbau'))) continue;
+      if (u === 1 && ohne1) continue;
       if (CON.last && CON.last !== u) add += '\n[USART' + u + '] ';
       CON.last = u;
       add += conDecoder(u).decode(new Uint8Array(bytes), { stream: true });
@@ -116,7 +118,7 @@ export const CONSOLE_JS = String.raw`
     if (CON.text.length > 60000) CON.text = CON.text.slice(CON.text.length - 40000);
     out.textContent = CON.text;
     if (atEnd) out.scrollTop = out.scrollHeight;
-    conInfo([c.dropped, c.last]);
+    conInfo([c.dropped, c.count[1] + (ohne1 ? 0 : c.count[0])]);
   }
   $('con-clear').onclick = () => { CON.text = ''; $('con-out').textContent = ''; conInfo(null); };
 `;

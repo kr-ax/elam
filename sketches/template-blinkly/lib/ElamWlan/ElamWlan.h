@@ -40,17 +40,29 @@ class ElamWlan {
   bool answer(const String& html);                           // answer to this browser
 
  private:
-  static const int EIGEN = 4, SRV = 4, MERK = 4;             // connection 4 = own, 0 … 3 = browser
+  static const int EIGEN = 4, SRV = 4, MERK = 8;             // connection 4 = own, 0 … 3 = browser
   HardwareSerial& s;
-  String z, tcp, http, topics[MERK], texte[MERK], pfade[SRV];
+  String z, topics[MERK], texte[MERK], pfade[SRV];
+  String* ziel = nullptr;                                    // data from the network goes there
+  uint32_t zeit[SRV] = {};                                   // connected or answered at …, 0 = nobody
+  bool fertig[SRV] = {};
+  uint8_t stumm = 2;                                         // 0 = module answers, 1 = last answer missing, 2 = begin() missing
+  int da[EIGEN + 1] = {}, gelesen = 0;                       // this many characters are waiting in the module
   uint8_t erste = 0, anzahl = 0;
-  int8_t fragt = -1;
+  int8_t fragt = -1, zuletzt = 0;                            // browser asking right now, and the last one
   int zeichen(uint32_t ms);
-  void daten(String* ziel, int n);
+  bool neues();
+  void lies();
+  void daten(String* wohin, int n);
   bool zeile(uint32_t ms);
   bool warte(uint32_t ms);
   bool bereit();
+  void befehl(const char* t);
   void feld(const char* t);
+  void nummer(int n);
+  bool hole(String& wohin);
   bool start(const char* art, const char* host, uint16_t port);
-  bool sende(int nr, const String& text);
+  bool sende(int nr, const String& kopf, const String& text);
+  void abholen(int nr, String* wohin, int n);
+  bool antworte(const char* status, const String& html);
 };

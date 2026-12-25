@@ -31,7 +31,7 @@ Der Browser lädt die Seite einmal. Danach fragt das Skript jede Sekunde nach de
 
 | Adresse | Wirkung |
 |---|---|
-| `/` und `/js` | Seite und Skript, getrennt wegen der Grenze von etwa 2000 Zeichen je Antwort |
+| `/` und `/js` | Seite und Skript, getrennt wegen der Grenze von etwa 2500 Zeichen je Antwort |
 | `/werte` | Temperatur;Licht;Relais;Klappe, z. B. `21.5;80;1;90` |
 | `/l?80` | Licht 0 … 100 % |
 | `/r?1` | Relais 0 oder 1 |
@@ -52,7 +52,7 @@ Beispiel „Heizung“ an D4 (im Aufbau ein zweites Relais-Modul oder eine LED m
    - in `loop()` unter die Zeile mit `/s?`: `if (pfad.startsWith("/h?")) digitalWrite(P_HEIZUNG, heizung = wert);`
    - am Ende von `werte()` hinter `servo`: `+ ";" + heizung`
 
-Das Programm belegt 84 % des Flash. `-flto` in `platformio.ini` muss bleiben, sonst passt es nicht hinein.
+Das Programm belegt 86 % des Flash. `-flto` in `platformio.ini` muss bleiben, sonst passt es nicht hinein.
 
 ## Mehrere Controller auf einem PC
 

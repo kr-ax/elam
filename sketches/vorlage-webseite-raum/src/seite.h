@@ -1,5 +1,5 @@
 #pragma once
-// Die Webseite liegt in zwei Teilen im Flash, weil eine Antwort nur etwa 2000 Zeichen lang sein darf.
+// Die Webseite liegt in zwei Teilen im Flash, weil eine Antwort nur etwa 2500 Zeichen lang sein darf.
 // Rechnen und Zeichnen (Kurve, Regler) erledigt der Browser, der Controller liefert nur Zahlen.
 
 const char SEITE[] = R"(<!DOCTYPE html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width">

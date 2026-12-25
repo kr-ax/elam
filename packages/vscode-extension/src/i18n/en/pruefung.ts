@@ -285,6 +285,8 @@ export const PRUEFUNG = {
   '{0}: {1} ohne Funktion – die AT-Firmware benutzt nur 6 und 7.': '{0}: {1} without function – the AT firmware only uses 6 and 7.',
   '{0} versteht die Zeichen nicht – die Baudrate passt nicht.': '{0} does not understand the characters – the baud rate does not match.',
   'Serial1.begin(115200) verwenden.': 'Use Serial1.begin(115200).',
+  '{0}: {1} ist im Programm ein Ausgang, dort sendet aber das Modul.': '{0}: {1} is an output in the program, but the module sends there.',
+  'Im Programm zuerst RX, dann TX angeben, z. B. Uart Serial1(PB7, PB6).': 'In the program, give RX first, then TX, e.g. Uart Serial1(PB7, PB6).',
   'Befehle an das Modul, 115200 Baud': 'commands to the module, 115200 baud',
   'Antworten des Moduls, 115200 Baud': 'answers from the module, 115200 baud',
 };

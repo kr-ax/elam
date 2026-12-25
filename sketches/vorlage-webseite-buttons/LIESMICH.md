@@ -35,7 +35,7 @@ Beispiel „Umschalten“:
 
 **Zum Weitermachen:** Schließe eine zweite LED an D8 an und schalte sie mit zwei weiteren Buttons.
 
-Eine Seite darf höchstens etwa 2000 Zeichen lang sein. Alle Funktionen und Grenzen: `lib/ElamWlan/LIESMICH.md`. Mit Reglern, Relais, Servo und
+Eine Seite darf höchstens etwa 2500 Zeichen lang sein. Alle Funktionen und Grenzen: `lib/ElamWlan/LIESMICH.md`. Mit Reglern, Relais, Servo und
 Temperaturkurve geht es in der Vorlage `vorlage-webseite-raum` weiter.
 
 ## Wenn etwas nicht klappt

@@ -115,7 +115,9 @@ export interface ConsoleView {
   epoch: number;
   items: ConsoleItem[];
   last: number;
-  /** Zeichen, die wegen des Ringpuffers verloren gingen */
+  /** so viele Zeichen hat das Programm über USART1 und USART2 gesendet (seit 0.35.1) */
+  count: [number, number];
+  /** Zeichen, die wegen des Ringpuffers verloren gingen, bevor sie jemand abgeholt hat */
   dropped: number;
 }
 
@@ -305,6 +307,7 @@ export class Simulator {
   private consoleSeq = 0;
   private consoleSent = 0;
   private consoleDropped = 0;
+  private consoleCount: [number, number] = [0, 0];
   private usarts: Stm32C031UsartModel[] = [];
   private timers: Stm32C031TimerModel[] = [];
   private adc: Stm32C031AdcModel | null = null;
@@ -429,12 +432,15 @@ export class Simulator {
     this.consoleSeq = 0;
     this.consoleSent = 0;
     this.consoleDropped = 0;
+    this.consoleCount = [0, 0];
     let usart1Pins: ReturnType<typeof attachUsartPins> | null = null;
     const tx = (n: 1 | 2) => (byte: number, cycle: number): void => {
       if (n === 1) usart1Pins?.txByte(byte, cycle);   // seit 0.13.0: Pinsignal an PB6 (USART1_TX)
       this.consoleSeq++;
+      this.consoleCount[n - 1]++;
       this.consoleLog.push([this.consoleSeq, n, byte]);
-      if (this.consoleLog.length > 16384) { this.consoleLog.shift(); this.consoleDropped++; }
+      // schon angezeigte Zeichen sind nicht verloren (bis 0.35.0 stand nach 16384 Zeichen „Zeichen verloren“ in der Konsole)
+      if (this.consoleLog.length > 16384 && this.consoleLog.shift()![0] > this.consoleSent) this.consoleDropped++;
     };
     this.usarts = [
       attachStm32c031Usart(bus, gpio, STM32C031_USART1, { now: core, raise: (n) => system.raise(n), onTx: tx(1), wake: usartWake }),
@@ -1008,7 +1014,7 @@ export class Simulator {
   private consoleView(): ConsoleView | null {
     if (this.consoleSeq === 0) return null;
     const items = this.consoleLog.filter((e) => e[0] > this.consoleSent);
-    return { epoch: this.epoch, items, last: this.consoleSeq, dropped: this.consoleDropped };
+    return { epoch: this.epoch, items, last: this.consoleSeq, count: [...this.consoleCount], dropped: this.consoleDropped };
   }
 
   private timingView(): TimingView {

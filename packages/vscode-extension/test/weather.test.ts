@@ -145,12 +145,12 @@ test('AT-Befehle: Abfragen, Fehlerfälle, doppeltes Abonnement, Abmelden, Neusta
   assert.deepEqual(m.at('AT+MQTTCONNCFG=0,7201,0,"","",0,0'), ['ERROR']); assert.deepEqual(m.at('AT+MQTTCONNCFG=0,30,0,"wetter/status","offline",1,1'), ['OK']);
   assert.match(m.at('AT+MQTTCONN?')[0], /^\+MQTTCONN:0,2,/);
   assert.deepEqual(m.at('AT+MQTTCONN=0,"192.168.1.99",1883,0', 4), ['ERROR'], 'dort läuft kein Broker');
-  assert.deepEqual(m.at('AT+MQTTCONN=0,"192.168.1.10",1883,0'), ['+MQTTCONNECTED:0,1,"192.168.1.10",1883,"",0', 'OK']);
+  assert.deepEqual(m.at('AT+MQTTCONN=0,"192.168.1.10",1883,0'), ['+MQTTCONNECTED:0,1,"192.168.1.10","1883","",0', 'OK']);
   assert.match(m.at('AT+MQTTCONN?')[0], /^\+MQTTCONN:0,4,/);
   // Abonnements: Abfrage nennt die QoS, die beim Abonnieren stand (bis 0.26.0 immer 1)
-  assert.deepEqual(m.at('AT+MQTTSUB=0,"a/b",2'), ['OK']); assert.deepEqual(m.at('AT+MQTTSUB=0,"c",0'), ['OK']); assert.deepEqual(m.at('AT+MQTTSUB=0,"c",0'), ['ALREADY SUBSCRIBE']);
+  assert.deepEqual(m.at('AT+MQTTSUB=0,"a/b",2'), ['OK']); assert.deepEqual(m.at('AT+MQTTSUB=0,"c",0'), ['OK']); assert.deepEqual(m.at('AT+MQTTSUB=0,"c",0'), ['OK'], 'abonniert einfach noch einmal');
   assert.deepEqual(m.at('AT+MQTTSUB?'), ['+MQTTSUB:0,6,"a/b",2', '+MQTTSUB:0,6,"c",0', 'OK']); assert.match(m.at('AT+MQTTCONN?')[0], /^\+MQTTCONN:0,6,/);
-  assert.deepEqual(m.at('AT+MQTTUNSUB=0,"c"'), ['OK']); assert.deepEqual(m.at('AT+MQTTUNSUB=0,"c"'), ['NO UNSUBSCRIBE']);
+  assert.deepEqual(m.at('AT+MQTTUNSUB=0,"c"'), ['OK']); assert.deepEqual(m.at('AT+MQTTUNSUB=0,"c"'), ['NO UNSUBSCRIBE', 'OK']);
   const alle = m.view().mqtt.packets.map((p) => MQTT_TYPES[p.bytes[0] >> 4]); assert.ok(alle.includes('UNSUBSCRIBE') && alle.includes('UNSUBACK'));
   // WLAN getrennt: Verbindung zum Broker weg
   assert.deepEqual(m.at('AT+CWQAP'), ['+MQTTDISCONNECTED:0', 'WIFI DISCONNECT', 'OK']); assert.deepEqual(m.at('AT+MQTTPUB=0,"a","b",0,0'), ['ERROR']);

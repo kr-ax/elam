@@ -59,3 +59,24 @@ test('TX: gesendetes Byte erscheint als Signal an PB6 (Start, 8 Bits LSB zuerst,
   const bits = Array.from({ length: 10 }, (_, k) => at(k));
   assert.deepEqual(bits, [false, true, false, false, false, false, false, true, false, true]);
 });
+
+test('SWAP (CR2 Bit 15): Senden an PB7, Empfangen an PB6 – so stellt es der Arduino-Kern bei Uart Serial1(PB6, PB7) ein', () => {
+  const r = rig();
+  r.gpio.setExternalLevel('B', 6, true);
+  r.bus.write32(U1 + 0x00, 0);                                      // UE aus: nur dann ist CR2 beschreibbar
+  r.bus.write32(U1 + 0x04, 1 << 15);
+  r.bus.write32(U1 + 0x00, 1 | 4 | 8);
+  r.step(100);
+  r.bus.write32(U1 + 0x28, 0x41);
+  const t0 = r.now(), tx: boolean[] = [];
+  for (let k = 0; k < 10; k++) { r.step(t0 + Math.round((k + 0.5) * 5000)); tx.push(r.gpio.pinLevel('B', 7)); }
+  assert.deepEqual(tx, [false, true, false, false, false, false, false, true, false, true]);
+  r.step(t0 + 60_000);
+  r.send(0x33, 5000);                                               // PB7 ist jetzt der Ausgang: Ein Byte dort kommt nicht an
+  assert.deepEqual(r.readAll(), []);
+  const lv = [false, true, true, false, false, true, true, false, false, true], t1 = r.now();
+  r.step(t1 + 1000);
+  lv.forEach((v, i) => { r.step(t1 + 1000 + i * 5000); r.gpio.setExternalLevel('B', 6, v); r.pins!.tick(); });
+  r.step(t1 + 70_000);
+  assert.deepEqual(r.readAll(), [0x33]);
+});

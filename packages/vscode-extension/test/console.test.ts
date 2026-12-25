@@ -104,3 +104,13 @@ test('Eingaben kommen Zeichen für Zeichen an (seit 0.28.0): zu frühes Lesen li
   k.sende('?B'); assert.equal(k.lauf(100), 'gleich=-1 spaeter=66\r\n', 'danach geht es normal weiter');
   assert.equal(k.sim.snapshot().state, 'running');
 });
+
+test('Zähler der Konsole (seit 0.35.1): Zeichen je USART, angezeigte Zeichen gelten nicht als verloren', () => {
+  const k = konsole(), t = k.lauf(400), c = k.sim.snapshot().console!;
+  assert.deepEqual(c.count, [0, Buffer.from(t, 'latin1').length]);
+  // Der Ringpuffer fasst 16384 Zeichen. Bis 0.35.0 zählte ab da jedes Zeichen als verloren, auch wenn es längst angezeigt war.
+  const s = k.sim as unknown as { consoleLog: Array<[number, 1 | 2, number]>; consoleSeq: number }, voll = (ab: number): void => { s.consoleLog = Array.from({ length: 16384 }, (_, i) => [ab + i, 2, 65]); s.consoleSeq = ab + 16383; };
+  voll(1); k.sim.markConsoleSent(16384); k.sende('?'); assert.match(k.lauf(300), /gleich=/); assert.equal(k.sim.snapshot().console!.dropped, 0);
+  voll(s.consoleSeq + 1); k.sende('?'); for (let i = 0, z = Date.now() + 10_000; i < 300; i++) k.sim.tick(z++, 5000);
+  assert.ok(k.sim.snapshot().console!.dropped > 0, 'nicht abgeholt und verdrängt');
+});

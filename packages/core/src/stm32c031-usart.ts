@@ -118,6 +118,8 @@ export interface Stm32C031UsartModel {
   readonly brr: number;
   /** Dauer eines Bits in CPU-Takten aus BRR, OVER8 und PRESC; 0 bei BRR = 0 (seit 0.28.0) */
   readonly bitCycles: number;
+  /** TX und RX an den Pins getauscht (CR2 Bit 15 SWAP, seit 0.35.1) */
+  readonly swap: boolean;
   /** Zeichen mit Folgenummer > `seq`. */
   bytesSince(seq: number): UsartTxByte[];
   readonly lastSeq: number;
@@ -359,6 +361,7 @@ export function attachStm32c031Usart(
     get cr3() { return cr3; },
     get brr() { return brr; },
     get bitCycles() { return bitCycles(); },
+    get swap() { return (cr2 & 0x8000) !== 0; },
     get lastSeq() { return seq; },
     get dropped() { return dropped; },
     get irqLine() { return irqLine(); },

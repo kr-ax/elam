@@ -16,8 +16,11 @@
  * Startbit in der Mitte HIGH, gilt es als Störung (verworfen). Das Byte geht nach dem Stoppbit an `receive()`.
  * Eine falsche Baudrate ergibt so wie in der Hardware falsche Zeichen. Die Abtastzeitpunkte sind Ereignisse.
  *
+ * SWAP (CR2 Bit 15, seit 0.35.1): Senden geht dann am RX-Pin hinaus, empfangen wird am TX-Pin. Der Arduino-Kern setzt das Bit von selbst,
+ * wenn die Pins in `Uart Serial1(…)` vertauscht sind.
+ *
  * NICHT modelliert: 7/9 Datenbits und Parität (das Signal zeigt 8N1, die Dauer des Rahmens stimmt), Rauschfilter (3 Abtastungen je Bit),
- * Fehlerflags FE/NE/PE (ein Byte mit falschem Stoppbit wird trotzdem übergeben), Invertierung (TXINV/RXINV/SWAP),
+ * Fehlerflags FE/NE/PE (ein Byte mit falschem Stoppbit wird trotzdem übergeben), Invertierung (TXINV/RXINV),
  * Halbduplex, Flusssteuerung, USART2-Pins (die Konsole läuft über das Registermodell, ohne Pinsignal).
  */
 import type { Stm32C031GpioModel, GpioPortName } from './stm32c031-gpio.ts';
@@ -86,9 +89,9 @@ export function attachUsartPins(gpio: Stm32C031GpioModel, usart: Stm32C031UsartM
   // IDR-Lesen für alle AF-Pins gefragt – muss billig sein)
   const prev = gpio.afOutput;
   const key = (port: string, pin: number, af: number): number => ((port.charCodeAt(0) - 65) * 16 + pin) * 16 + af;
-  const txKeys = new Set(txRoutes.map((r) => key(r.port, r.bit, r.af)));
+  const txKeys = new Set(txRoutes.map((r) => key(r.port, r.bit, r.af))), rxKeys = new Set(rxRoutes.map((r) => key(r.port, r.bit, r.af)));
   gpio.afOutput = (port, pin, af) => {
-    if (txKeys.has(key(port, pin, af))) return txLevelAt(now());
+    if ((usart.swap ? rxKeys : txKeys).has(key(port, pin, af))) return txLevelAt(now());
     return prev ? prev(port, pin, af) : null;
   };
 
@@ -113,7 +116,7 @@ export function attachUsartPins(gpio: Stm32C031GpioModel, usart: Stm32C031UsartM
     },
     pinChanged(port, pin, level) {
       if (level || rxStart >= 0) return;
-      const r = rxRoutes.find((x) => x.port === port && x.bit === pin);
+      const r = (usart.swap ? txRoutes : rxRoutes).find((x) => x.port === port && x.bit === pin);
       if (!r || !enabled(true)) return;
       if (!isAf(port, pin, r.af)) return;
       rxPin = { port, bit: pin };
