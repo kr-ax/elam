@@ -2,6 +2,22 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.36.0 – 2026-12-25
+
+- **Webseite des Controllers in ELAM:** Bietet das Programm über das WLAN-Modul eine Webseite an, öffnet ein Klick auf das Modul sie neben dem
+  Aufbau. Links, Knöpfe und Regler steuern die Aktoren. Das geht in der HTML-Version und in VS Code, ohne Netz und bei jedem Tempo, in VS Code
+  auch mit „Echtes Netz“.
+  - Jede Anfrage läuft über die UART zum Programm und ist unter „Signale“ zu sehen.
+  - In der Pause wartet die Seite, nach Reset oder neuem Programm lädt sie von selbst neu.
+  - Die Seite ist abgeschottet: Sie kann ELAM nicht verändern und nichts ins Internet schicken.
+  - Bilder vom Controller, Cookies und `alert()` gehen dort nicht.
+- **Webseiten-Vorlagen:** Anleitungen für beide Wege, zuerst ohne Netz, dann mit Netz. In den ZIPs liegt die fertige `firmware.elf` für die
+  HTML-Version. Beide gibt es jetzt auch auf Englisch: `template-webpage-buttons` und `template-webpage-room`.
+- **Konsole:** Im Versuchsaufbau zeigt sie nur noch Ausgaben, das Eingabefeld für `Serial.read()` gibt es dort nicht mehr. In den
+  Lernsituationen bleibt es.
+- **Handbücher:** neu in 5.13 der Betrieb ohne und mit Netz mit Vergleich und Anleitungen, warum ein Browser kein Server ist, und die Vorlagen.
+- Die Bibliothek ElamWlan ist unverändert, nur ihre Anleitung nennt den neuen Weg.
+
 ## 0.35.1 – 2026-12-25
 
 Ergebnis einer ausführlichen Testrunde zum WLAN-Modul im echten Netz mit Chromium, Firefox, WebKit (der Kern von Safari) und dem MQTT-Broker

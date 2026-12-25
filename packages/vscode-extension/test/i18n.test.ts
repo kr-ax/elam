@@ -28,6 +28,7 @@ const IGNORE: Record<string, string[]> = { 'extension.ts': ['Documents'],
   '../../web/src/host.ts': ['Files'],   // Kennung im Browser
   'chipview.ts': ['die', 'Cortex-M0+ · LQFP48'],
   'crash.ts': ['System memory', 'Option bytes'],   // Namen aus dem Referenzhandbuch, in beiden Sprachen gleich
+  'pageview.ts': ['Aborted', 'Failed to fetch', 'Timeout'],   // Meldungen, die der Browser den Skripten der Seite sonst selbst gibt
   'timerview.ts': ['resume() / pause()'],
   'aufbau-art.ts': ['{0} Pin {1}{2}'],
   'aufbau-info.ts': ['(nicht gespeichert)/{0}{1}.elam', '// ---------- Pins (von ELAM aus der Aufbau-Datei) ----------'],   // Markierung im Sketch, in beiden Sprachen erkannt

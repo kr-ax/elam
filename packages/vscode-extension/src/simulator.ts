@@ -77,7 +77,7 @@ import { ServoScene } from './scenes/servo.ts';
 import { ServomotorScene } from './scenes/servomotor.ts';
 import { StepperScene } from './scenes/stepper.ts';
 import { KeypadScene } from './scenes/keypad.ts';
-import type { NetPort } from './scenes/esp-net.ts';
+import type { NetPort, WebAnfrage, WebAntwort } from './scenes/esp-net.ts';
 import { AufbauScene, type PinConfig } from './scenes/aufbau.ts';
 import type { AufbauConfig } from './scenes/aufbau-model.ts';
 import { RpmScene, type Tim3Info } from './scenes/rpm.ts';
@@ -923,6 +923,13 @@ export class Simulator {
   sceneParam(name: string, value: number): boolean {
     if (!this.scene || !this.scene.param) return false;
     return this.scene.param(String(name), Number(value), this.cpu ? this.cpu.cycles : 0);
+  }
+
+  /** Feld „Webseite“ (seit 0.36.0): Anfrage an den Webserver des Programms; liefert eine Funktion zum Abbrechen */
+  web(teil: string, r: WebAnfrage, fertig: (a: WebAntwort) => void): () => void {
+    if (this.scene instanceof AufbauScene && this.cpu) return this.scene.web(teil, r, fertig);
+    fertig({ ok: false, status: 0, typ: '', text: '' });
+    return () => {};
   }
 
   /** Bedienung der Szene: „Nächster Zug jetzt“, „Auswertung zurücksetzen“. */

@@ -210,4 +210,5 @@ export const AUFBAU = {
   'Simuliertes Netz': 'Simulated network',
   'Echtes Netz': 'Real network',
   'kein WLAN': 'no Wi-Fi',
+  'Webseite bereit': 'Web page ready',
 };

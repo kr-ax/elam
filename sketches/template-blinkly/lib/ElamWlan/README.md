@@ -35,6 +35,9 @@ All functions returning `bool` deliver `true` if it worked. If `publish` returns
 `subscribe` again. Without this call the module reconnects by itself after about 10 s and subscribes again.
 If the module is not connected, `begin` returns `false` after 7 s and all other functions at once.
 
+**View your own web page:** in ELAM click the Wi-Fi module as soon as the web server is running. This works without a network. For phones and
+other computers switch on “Real network” at the module in VS Code (right-click).
+
 ## Limits
 
 | Area | Limit |

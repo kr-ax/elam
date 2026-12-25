@@ -5,6 +5,7 @@ import type { SimSnapshot } from './simulator.ts';
 import { EMPTY_CPU, pinOutputs } from './simulator.ts';
 import type { FunctionListing, HazardMode } from '@m0plus/core';
 import type { FromWorker, ToWorker } from './simloop.ts';
+import type { WebAnfrage, WebAntwort } from './scenes/esp-net.ts';
 
 const EMPTY: SimSnapshot = {
   state: 'empty', ledOn: false, outputs: pinOutputs([]), pins: [], cycles: 0, simSeconds: 0, pc: 0, realtimeFactor: null, speed: 1,
@@ -20,6 +21,7 @@ export class SimLink {
   onState: (s: SimSnapshot) => void = () => {};
   onListing: (l: FunctionListing | null, address: number | null) => void = () => {};
   onFunctions: (f: Array<{ name: string; address: number; size: number }>) => void = () => {};
+  onWeb: (nr: number, antwort: WebAntwort) => void = () => {};
   private readonly port: SimPort;
 
   constructor(port: SimPort, clockHz: number) {
@@ -30,6 +32,7 @@ export class SimLink {
         this.onState(m.snapshot);
       } else if (m.type === 'listing') this.onListing(m.listing, m.address);
       else if (m.type === 'functions') this.onFunctions(m.functions);
+      else if (m.type === 'web') this.onWeb(m.nr, m.antwort);
     });
     port.onError((message) => {
       this.snapshot = { ...this.snapshot, state: 'error', message: T('Simulator-Thread abgestürzt: {0}', message) };
@@ -65,6 +68,8 @@ export class SimLink {
   setInputs(levels: Record<string, boolean>): void { this.send({ type: 'inputs', levels }); }
   setBounce(pins: string[], ms: number): void { this.send({ type: 'bounce', pins, ms }); }
   consoleInput(usart: 1 | 2, bytes: number[]): void { this.send({ type: 'consolein', usart, bytes }); }
+  web(nr: number, teil: string, anfrage: WebAnfrage): void { this.send({ type: 'web', nr, teil, anfrage }); }
+  webStop(nr: number): void { this.send({ type: 'webStop', nr }); }
   fail(message: Msg): void { this.send({ type: 'fail', message }); }
   unload(message: Msg): void { this.send({ type: 'unload', message }); }
 }

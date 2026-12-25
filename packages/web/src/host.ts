@@ -68,6 +68,7 @@ function push(): void {
 }
 sim.onState = push;
 sim.onFunctions = (functions) => toPage({ type: 'functions', functions });
+sim.onWeb = (nr, antwort) => toPage({ type: 'web', nr, antwort });
 sim.onListing = (listing, address) => toPage({ type: 'listing', listing, address });
 
 // ---------- Programme ----------

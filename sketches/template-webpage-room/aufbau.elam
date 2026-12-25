@@ -1,0 +1,35 @@
+{
+  "elam": 2,
+  "titel": "Room with its own web page",
+  "aufgabe": "The controller offers a web page: view the temperature, dim the light, switch the socket, set the flap.",
+  "bauteile": [
+    {"id": "WLAN1", "typ": "wlan", "x": 650, "y": 100},
+    {"id": "TMP1", "typ": "tmp36", "x": 1000, "y": 180, "eig": {"temperatur": 21.5}},
+    {"id": "R1", "typ": "widerstand", "x": 850, "y": 456, "eig": {"ohm": 220}},
+    {"id": "LED1", "typ": "led", "x": 930, "y": 358, "eig": {"farbe": "gruen"}},
+    {"id": "PR1", "typ": "verteiler", "x": 44, "y": 688, "eig": {"laenge": 1314}},
+    {"id": "K1", "typ": "relais", "x": 1130, "y": 486},
+    {"id": "M1", "typ": "servo", "x": 1130, "y": 120}
+  ],
+  "draehte": [
+    ["Platine:CN10-20", "PR1:-", "schwarz", [[612, 432]]],
+    ["Platine:CN7-16", "PR1:+", "rot", [[90, 396]]],
+    ["WLAN1:5V", "Platine:5V", "violett", [[630, 126], [630, 405], [180, 405]]],
+    ["WLAN1:GND", "PR1:-", "schwarz", [[648, 144]]],
+    ["WLAN1:7", "Platine:D0", "orange", [[786, 162], [786, 594]]],
+    ["WLAN1:6", "Platine:D1", "blau", [[804, 144], [804, 576]]],
+    ["R1:2", "LED1:A", "gruen"],
+    ["LED1:K", "PR1:-", "schwarz"],
+    ["TMP1:+", "PR1:+", "rot"],
+    ["TMP1:-", "PR1:-", "schwarz"],
+    ["TMP1:U", "Platine:CN7-28", "gelb", [[1034, 648], [72, 648], [72, 504]]],
+    ["Platine:D3", "R1:1", "gruen"],
+    ["Platine:D8", "K1:S", "weiss"],
+    ["K1:+", "M1:V+", "rot"],
+    ["K1:-", "PR1:-", "schwarz"],
+    ["Platine:D9", "M1:PWM", "orange"],
+    ["M1:V+", "Platine:CN10-8", "rot"],
+    ["M1:GND", "PR1:-", "schwarz"]
+  ],
+  "texte": []
+}

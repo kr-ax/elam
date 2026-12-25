@@ -135,7 +135,7 @@ export const UI_JS = String.raw`
       box.insertBefore(h, box.firstChild); d.open = true;
     }
     if (on !== undefined) saveState({ infoOpen: on });
-    const open = has && !!(vscode.getState() || {}).infoOpen && (curArea === 'sketch' || SPLIT.on && !!areaName(curArea));
+    const open = has && !!(vscode.getState() || {}).infoOpen && (curArea === 'sketch' || splitOn() && !!areaName(curArea));
     box.classList.toggle('offen', open); document.body.classList.toggle('sheet-on', open); infoBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     stageFit();
   }
@@ -152,8 +152,12 @@ export const UI_JS = String.raw`
     const teil = !FOCUS.on && window.innerWidth <= 1000 && $('main').classList.contains('split') && !$('main').classList.contains('swap') ? .5 : 1;
     if (ae) {   // Fläche und Bibliothek reichen bis zur Fußzeile, gerechnet ab der echten Lage (Menüleiste und Bibliothek können darüber umbrechen)
       const t = st.getBoundingClientRect().top + window.scrollY;
-      if (box.offsetParent) document.documentElement.style.setProperty('--aeh', Math.max(240, Math.floor((window.innerHeight - t - FOOT.offsetHeight - (FOCUS.on ? 0 : 36)) * teil)) + 'px');
+      let h = Math.max(240, Math.floor((window.innerHeight - t - FOOT.offsetHeight - (FOCUS.on ? 0 : 36)) * teil));
+      // Webseite darunter: Der Aufbau nimmt nur so viel Höhe, wie er bei voller Breite braucht
+      if (curArea === 'web' && window.innerWidth <= 1000 && AE.dims) h = Math.min(h, Math.max(140, Math.ceil(st.clientWidth * AE.dims.h / AE.dims.w) + 6));
+      if (box.offsetParent) document.documentElement.style.setProperty('--aeh', h + 'px');
     }
+    pageFit();
     if (!svg || ae) { st.style.height = ''; return; }
     if (!box.offsetParent) return;
     const vb = svg.viewBox.baseVal, top = box.getBoundingClientRect().top + window.scrollY;

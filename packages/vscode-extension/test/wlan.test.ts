@@ -56,7 +56,7 @@ test('Beispiel sketches/aufbau-wlan im simulierten Netz: B1 schaltet die LED üb
   assert.deepEqual([e.errors, e.checks], [[], []]);
   const l = lauf(elf('aufbau', 'aufbau-wlan.elf'), e.config!); l.sim.start(); l.run(3);
   assert.match(l.con(), /WLAN: ok\s+Broker: ok\s+Abo: ok\s+Webserver: ok/);
-  assert.deepEqual(l.chip().chips.WLAN1.wlan, { echt: false, kann: false, wifi: true, mqtt: true, url: null });
+  assert.deepEqual(l.chip().chips.WLAN1.wlan, { echt: false, kann: false, wifi: true, mqtt: true, url: null, server: true });
   l.sim.sceneParam('n0', 1); l.run(0.1); assert.equal(l.chip().chips.WLAN1.wlan.echt, false, 'ohne Zugang zum Netz gibt es kein echtes Netz');
   const druck = (): void => { l.sim.sceneParam('B1', 1); l.run(0.15); l.sim.sceneParam('B1', 0); l.run(0.3); };
   assert.equal(l.chip().led.LED1, 0); druck(); l.run(0.1); assert.ok(l.chip().led.LED1 > 0.3); assert.match(l.con(), /licht = an/);
@@ -115,6 +115,7 @@ test('Bibliothek ElamWlan: in allen Vorlagen und im Beispiel derselbe Code, nur 
   const S = join(import.meta.dirname, '..', '..', '..', 'sketches'), code = (d: string, f: string, roh = false): string => { const t = readFileSync(join(S, d, 'lib', 'ElamWlan', f), 'utf8'); return roh ? t : t.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ''); };
   for (const f of ['ElamWlan.h', 'ElamWlan.cpp']) { assert.equal(code('template-blinkly', f), code('vorlage-blinkly', f)); assert.doesNotMatch(code('template-blinkly', f, true), /[äöüß]/); }
   // Jede deutsche Kopie ist Zeichen für Zeichen gleich, auch die in Vorlagen, die später dazukommen
-  const kopien = readdirSync(S).filter((d) => d !== 'template-blinkly' && existsSync(join(S, d, 'lib', 'ElamWlan'))); assert.ok(kopien.length >= 4, kopien.join());
+  const kopien = readdirSync(S).filter((d) => !d.startsWith('template-') && existsSync(join(S, d, 'lib', 'ElamWlan'))); assert.ok(kopien.length >= 4, kopien.join());
   for (const d of kopien) for (const f of ['ElamWlan.h', 'ElamWlan.cpp', 'LIESMICH.md', 'library.properties']) assert.equal(code(d, f, true), code('vorlage-blinkly', f, true), d + '/' + f);
+  for (const d of ['template-webpage-buttons', 'template-webpage-room']) for (const f of ['ElamWlan.h', 'ElamWlan.cpp', 'README.md', 'library.properties']) assert.equal(code(d, f, true), code('template-blinkly', f, true), d + '/' + f);
 });

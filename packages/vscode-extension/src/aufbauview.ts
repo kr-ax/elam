@@ -506,6 +506,8 @@ export const AUFBAU_JS = String.raw`
         pg.classList.add('ae-click');
         pg.addEventListener('click', () => { if (!editing()) post('sceneParam', { name: (p.typ === 'gabel' ? 'm' : 's') + p.idx, value: P.closed ? 0 : 1 }); });
       }
+      // Einziger Weg zur Webseite des Controllers (seit 0.36.0, pageview.ts)
+      if (p.typ === 'wlan') pg.addEventListener('click', () => { if (!editing() && P.web) AE.webOpen(p.id); });
       if (p.typ === 'pir') {
         pg.classList.add('ae-click');
         pg.addEventListener('click', () => { if (!editing()) post('sceneParam', { name: 'm' + p.idx, value: 1 }); });
@@ -1636,8 +1638,9 @@ export const AUFBAU_JS = String.raw`
           P.valT.textContent = w;
         }
         if (typ === 'wlan') {
+          P.web = !!(live && sc.chips[id] && sc.chips[id].on && sc.chips[id].wlan.server); P.g.classList.toggle('ae-click', P.web && !editing());
           const c = live && sc.chips[id], w = c && c.on ? c.wlan : null;
-          P.valT.textContent = !c ? '' : !c.on ? AE_NV : [w.echt ? TR('Echtes Netz') : '', w.url || (w.mqtt ? TR('mit Broker verbunden') : w.wifi ? TR('WLAN verbunden') : TR('kein WLAN'))].filter(Boolean).join(' · ');
+          P.valT.textContent = !c ? '' : !c.on ? AE_NV : [w.echt ? TR('Echtes Netz') : '', w.url || (w.server && !w.mqtt ? '' : w.mqtt ? TR('mit Broker verbunden') : w.wifi ? TR('WLAN verbunden') : TR('kein WLAN')), w.server && !w.url ? TR('Webseite bereit') : ''].filter(Boolean).join(' · ');
           P.g.querySelector('.ae-wled').setAttribute('fill', w && w.wifi ? '#6bb6ff' : '#28405c');
           P.g.querySelector('.ae-wglow').setAttribute('opacity', w && w.wifi ? 0.35 : 0);
         }

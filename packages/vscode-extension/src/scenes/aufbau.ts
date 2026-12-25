@@ -50,8 +50,8 @@ import { Lm75, Bh1750, lm75Grad, bhLux } from './i2c-sensors.ts';
 import { Hc165, Max7219, Mcp3008 } from './spi-chips.ts';
 import { HC_ROUT, HC_VMIN, LOGIK_TYPES, Logik, logikAus } from './logik.ts';
 import { RFID } from './rfid.ts';
-import { EspAt } from './esp-at.ts';
-import { RealNet, SimNet, type NetPort } from './esp-net.ts';
+import { EspAt, type EspNet } from './esp-at.ts';
+import { RealNet, SimNet, type NetPort, type WebAnfrage, type WebAntwort } from './esp-net.ts';
 import { MqttBroker } from './mqtt-broker.ts';
 import { Ds3231, Eeprom, AT24C02, AT24C32, dsGrad } from './i2c-chips.ts';
 const fmtV = (x: number): string => x.toFixed(2).replace('.', DEC);
@@ -83,7 +83,7 @@ export interface ChipView { shift?: number; out?: number; latch?: number; addr?:
   /** MAX7219: leuchtende LEDs je Zeile, Deckkraft 0 … 1, Betriebsart (seit 0.24.0) */
   rows?: number[]; hell?: number; mode?: string;
   /** WLAN-Modul (seit 0.35.0): echtes Netz, WLAN, Broker, Adresse des eigenen Servers */
-  wlan?: { echt: boolean; kann: boolean; wifi: boolean; mqtt: boolean; url: string | null } }
+  wlan?: { echt: boolean; kann: boolean; wifi: boolean; mqtt: boolean; url: string | null; /** Webserver läuft (seit 0.36.0) */ server: boolean } }
 
 export interface AufbauView {
   id: 'aufbau';
@@ -344,7 +344,8 @@ export class AufbauScene implements SimScene {
   private addWlan(p: AufbauPart, netz: NetPort | null): void {
     const now = (): number => this.now(), sek = (): number => now() / this.clockHz;
     const sim = (): SimNet => {
-      const n = new SimNet(this.broker, { id: p.id, name: p.id, role: 'NUCLEO', known: (_h, port) => port === 1883 });
+      const n = new SimNet(this.broker, { id: p.id, name: p.id, role: 'NUCLEO', known: (_h, port) => port === 1883, now: sek });
+      n.esp = st.esp;
       n.onLost = (t) => { st.esp.later(t, () => st.esp.mqttLost()); };
       return n;
     };
@@ -370,7 +371,8 @@ export class AufbauScene implements SimScene {
         if (this.driven.get(pin) !== v) { this.driven.set(pin, v); this.io.drive(pin, v); }
       } else this.update();
     };
-    st.esp = new EspAt({ clockHz: this.clockHz, now, drive, planned: () => this.setDue(), net: real && this.echt.has(p.id) ? real : sim() });
+    st.esp = new EspAt({ clockHz: this.clockHz, now, drive, planned: () => this.setDue(), net: null as unknown as EspNet });
+    st.esp.net = real && this.echt.has(p.id) ? real : sim();
     if (real) real.esp = st.esp;
     this.wlan.set(p.id, st);
   }
@@ -1165,6 +1167,13 @@ export class AufbauScene implements SimScene {
     return false;
   }
 
+  /** Feld „Webseite“ (seit 0.36.0): Anfrage an den Webserver am WLAN-Modul `teil`; liefert eine Funktion zum Abbrechen */
+  web(teil: string, r: WebAnfrage, fertig: (a: WebAntwort) => void): () => void {
+    const w = this.wlan.get(teil), net = w?.esp.net;
+    if (!w || w.esp.server === null || !(net instanceof SimNet || net instanceof RealNet)) { fertig({ ok: false, status: 0, typ: '', text: '' }); return () => {}; }
+    return net.web(r, fertig);
+  }
+
   analogVoltage(pin: string, _cycle: number): number | null {
     if (!this.circuit.mcuPins.includes(pin)) return null;
     this.update();
@@ -1293,7 +1302,7 @@ export class AufbauScene implements SimScene {
       if (p.typ === 'rfid') chips[p.id] = { on: this.rfidOn(r, p) !== null };
       if (p.typ === 'wlan') {
         const w = this.wlan.get(p.id)!, e = w.esp, echt = this.echt.has(p.id) && !!w.real;
-        chips[p.id] = { on: e.power, wlan: { echt, kann: !!w.real, wifi: e.wifi, mqtt: e.connected, url: echt ? w.real!.url : null } };
+        chips[p.id] = { on: e.power, wlan: { echt, kann: !!w.real, wifi: e.wifi, mqtt: e.connected, url: echt ? w.real!.url : null, server: e.server !== null } };
         if (e.framing > 2) live.push({ level: 'warnung', text: T('{0} versteht die Zeichen nicht – die Baudrate passt nicht.', p.id), part: p.id, fix: T('Serial1.begin(115200) verwenden.') });
         // Uart Serial1(PB6, PB7): Der Arduino-Kern tauscht dann TX und RX im Controller, zwei Ausgänge liegen an einer Leitung (seit 0.35.1)
         if (e.power && w.direkt !== null && this.lastCfg[this.circuit.mcuPins.indexOf(w.direkt)]?.driven) live.push({ level: 'warnung', text: T('{0}: {1} ist im Programm ein Ausgang, dort sendet aber das Modul.', p.id, w.direkt), part: p.id, pin: w.direkt, fix: T('Im Programm zuerst RX, dann TX angeben, z. B. Uart Serial1(PB7, PB6).') });

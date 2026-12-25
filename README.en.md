@@ -8,14 +8,14 @@ microcontroller and the connected hardware do with it.
 
 ELAM comes in **two versions**, both in English and German:
 
-- as an **extension for Visual Studio Code** (0.35.1) that finds and loads every newly built program by itself
-- as an **HTML file for the browser** (0.35.1), with no installation and no internet connection
+- as an **extension for Visual Studio Code** (0.36.0) that finds and loads every newly built program by itself
+- as an **HTML file for the browser** (0.36.0), with no installation and no internet connection
 
 Both start in German. **The button with the globe at the bottom left switches to English**; ELAM remembers your choice.
 
 <p align="center">
-  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-0.35.1.vsix"><img src="docs/bilder/en/knopf-vscode.svg" alt="Download for VS Code" width="250"></a>
-  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-html-0.35.1.zip"><img src="docs/bilder/en/knopf-browser.svg" alt="Download for the browser" width="250"></a>
+  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-0.36.0.vsix"><img src="docs/bilder/en/knopf-vscode.svg" alt="Download for VS Code" width="250"></a>
+  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-html-0.36.0.zip"><img src="docs/bilder/en/knopf-browser.svg" alt="Download for the browser" width="250"></a>
   <a href="docs/ELAM-Manual.pdf"><img src="docs/bilder/en/knopf-handbuch.svg" alt="Open the manual" width="250"></a>
 </p>
 
@@ -24,8 +24,8 @@ Both start in German. **The button with the globe at the bottom left switches to
 | Template for PlatformIO | [elam-template-blinkly.zip](https://github.com/kr-ax/elam/raw/main/download/elam-template-blinkly.zip) |
 | Template for the Arduino IDE | [elam-template-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/elam-template-arduino.zip) |
 | Circuit with Wi-Fi module (in German) | [elam-aufbau-wlan.zip](https://github.com/kr-ax/elam/raw/main/download/elam-aufbau-wlan.zip) |
-| Template: web page with two buttons (in German) | [elam-vorlage-webseite-buttons.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-webseite-buttons.zip) |
-| Template: room with its own web page (in German) | [elam-vorlage-webseite-raum.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-webseite-raum.zip) |
+| Template: web page with two buttons | [elam-template-webpage-buttons.zip](https://github.com/kr-ax/elam/raw/main/download/elam-template-webpage-buttons.zip) |
+| Template: room with its own web page | [elam-template-webpage-room.zip](https://github.com/kr-ax/elam/raw/main/download/elam-template-webpage-room.zip) |
 | Wi-Fi library for the Arduino IDE | [elam-wlan-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/elam-wlan-arduino.zip) |
 | What's new? | [Changes](CHANGELOG.md) (in German) |
 
@@ -38,7 +38,8 @@ Both start in German. **The button with the globe at the bottom left switches to
 - 📈 **Observe:** signals (timing diagram with decoded bus bytes), pins, timers, MQTT packets and, for advanced users,
   the processor (assembler, memory, stack, pipeline).
 - 🔌 **Circuits:** build your own circuits with 51 parts on the NUCLEO, with a circuit check, current flow and probes.
-  With the Wi-Fi module even in the real network (MQTT, web, TCP).
+  With the Wi-Fi module your program offers its own web page: a click on the module opens it in ELAM, even without a network.
+  VS Code can also use the real network (MQTT, web, TCP).
 
 ![Split view: I2C traffic light and its signals](docs/bilder/en/geteilte-ansicht.png)
 
@@ -60,7 +61,7 @@ Both start in German. **The button with the globe at the bottom left switches to
 
 ### In VS Code
 
-1. Download [elam-0.35.1.vsix](https://github.com/kr-ax/elam/raw/main/download/elam-0.35.1.vsix).
+1. Download [elam-0.36.0.vsix](https://github.com/kr-ax/elam/raw/main/download/elam-0.36.0.vsix).
 2. In VS Code choose **Extensions → ⋯ → Install from VSIX…**.
 3. Open the template, build the program, then double-click `aufbau.elam` and choose **Im ELAM-Fenster öffnen** (open in ELAM window).
    Switch to English with the globe button at the bottom left and press **▶**.
@@ -76,8 +77,8 @@ The source code of the sample solutions with English comments is in
 
 ### In the browser, without VS Code
 
-1. Download and unpack [elam-html-0.35.1.zip](https://github.com/kr-ax/elam/raw/main/download/elam-html-0.35.1.zip).
-2. Double-click `elam-0.35.1.html`. No installation and no internet connection needed.
+1. Download and unpack [elam-html-0.36.0.zip](https://github.com/kr-ax/elam/raw/main/download/elam-html-0.36.0.zip).
+2. Double-click `elam-0.36.0.html`. No installation and no internet connection needed.
 3. Build your program, drag `firmware.elf` (Arduino IDE: `.ino.elf`) into the window and press **▶**.
 
 Drag the file in again after each build. The browser remembers your circuits; save them as an `.elam` file with “Save as …”. Section 2.10 of the [manual](docs/ELAM-Manual.pdf) tells you more.

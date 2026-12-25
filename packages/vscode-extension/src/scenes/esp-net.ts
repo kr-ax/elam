@@ -1,6 +1,6 @@
 /**
  * Netz hinter dem WLAN-Modul (`esp-at.ts`, seit 0.35.0).
- * `SimNet`: simulierter Broker, sonst nichts – Webseiten, TCP und UDP antworten nicht.
+ * `SimNet`: simulierter Broker und das Feld „Webseite“ in ELAM (seit 0.36.0) – fremde Webseiten, TCP und UDP antworten nicht.
  * `RealNet`: echtes Netz über einen `NetPort`. Den gibt nur VS Code mit (`netport.ts`); im Browser fehlt er.
  */
 import { MqttBroker } from './mqtt-broker.ts';
@@ -17,58 +17,6 @@ const T_BROKER = 5, T_QUITTUNG = 4.5;
 const MAX_NACHRICHT = 65536;
 /** höchstens so viele Bytes bekommt das Modul auf einmal */
 const STUECK = 1460;
-
-export class SimNet implements EspNet {
-  readonly broker: MqttBroker;
-  private readonly id: string;
-  private readonly name: string;
-  private readonly role: string;
-  private readonly known: (host: string, port: number) => boolean;
-  private on = false;
-  onPacket: (text: string) => void = () => {};
-  /** Der Broker hat die Verbindung beendet */
-  onLost: (t: number) => void = () => {};
-  constructor(broker: MqttBroker, o: { id: string; name: string; role: string; known: (host: string, port: number) => boolean }) {
-    this.broker = broker; this.id = o.id; this.name = o.name; this.role = o.role; this.known = o.known;
-  }
-  ip(): string { return '192.168.1.50'; }
-  mqttConnect(s: number, host: string, port: number, cfg: EspMqttCfg, done: (t: number, ok: boolean) => void): void {
-    if (!this.known(host, port)) { done(s + STUMM, false); return; }   // kein Broker dort
-    const t = this.broker.connect(s + NET, this.id, this.name, this.role, cfg.ka, cfg.will);
-    this.on = true; this.onPacket('CONNECT'); done(t, true);
-  }
-  mqttPublish(s: number, topic: string, msg: string, qos: number, retain: boolean, done: (t: number, ok: boolean) => void): void {
-    this.onPacket('PUBLISH ' + topic);
-    if (!P.validTopic(topic)) { this.verstoss(s, P.publish(topic, msg, qos, retain, qos ? 1 : 0), qos === 0, done); return; }
-    const t = this.broker.publish(s + NET, this.id, topic, msg, qos, retain);
-    // OK, sobald die Veröffentlichung beim Broker abgeschlossen ist (QoS 0 sofort, sonst nach der Quittung)
-    done(Math.min(s + (qos === 0 ? 1 : qos === 1 ? 3 : 5) * NET, t), true);
-  }
-  mqttSubscribe(s: number, topic: string, qos: number, done: (t: number, ok: boolean) => void): void {
-    this.onPacket('SUBSCRIBE ' + topic);
-    if (!P.validFilter(topic)) { this.verstoss(s, P.subscribe(1, [[topic, qos]]), qos === 0, done); return; }
-    this.broker.subscribe(s + NET, this.id, [[topic, qos]]);
-    done(s + 3 * NET, true);
-  }
-  /** Topic mit + oder # beim Senden, Filter wie „a#“: Der Broker beendet die Verbindung, so wie Mosquitto (MQTT 3.1.1, 4.7 und 4.8) */
-  private verstoss(s: number, paket: number[], sofort: boolean, done: (t: number, ok: boolean) => void): void {
-    done(s + NET, sofort);
-    this.broker.reject(s + NET, this.id, paket); this.on = false;
-    this.onLost(s + 2 * NET);
-  }
-  mqttUnsubscribe(s: number, topic: string, done: (t: number, ok: boolean) => void): void { done(this.broker.unsubscribe(s + NET, this.id, topic), true); }
-  mqttClose(s: number): void { if (!this.on) return; this.broker.disconnect(s + NET, this.id); this.on = false; this.onPacket('DISCONNECT'); }
-  mqttPing(s: number): void { if (this.on) { this.broker.ping(s, this.id); this.onPacket('PINGREQ'); } }
-  mqttQos(topic: string): number { return this.broker.subs.find((b) => b.client === this.id && b.filter === topic)?.qos ?? 0; }
-  open(s: number, _id: number, _p: EspProto, _h: string, _port: number, _l: number | undefined, done: (t: number, ok: boolean) => void): void { done(s + STUMM, false); }
-  write(s: number, _id: number, _b: number[], done: (t: number, ok: boolean) => void): void { done(s, false); }
-  close(): void {}
-  listen(s: number, _port: number | null, done: (t: number, ok: boolean) => void): void { done(s + NET, true); }
-  http(s: number, _r: EspHttp, done: (t: number, body: Uint8Array | null, ok: boolean) => void): void { done(s + STUMM, null, false); }
-  resolve(s: number, _h: string, done: (t: number, ip: string | null) => void): void { done(s + STUMM, null); }
-  /** ohne DISCONNECT: Der Broker merkt es erst über den Keepalive */
-  drop(): void { this.on = false; }
-}
 
 /** Offene Verbindung im echten Netz; `halt(true)` = vorerst nichts mehr lesen (die Gegenstelle merkt es und wartet) */
 export interface NetSock { write(bytes: Uint8Array, done: (ok: boolean) => void): void; close(): void; halt?(an: boolean): void }
@@ -112,18 +60,172 @@ class Zulauf {
   }
 }
 
-export class RealNet implements EspNet {
-  private readonly p: NetPort;
-  private readonly now: () => number;
+/** Anfrage von ELAM selbst (Feld „Webseite“, seit 0.36.0) und ihr Ergebnis; `ok` = false: keine Antwort bekommen */
+export interface WebAnfrage { methode: 'GET' | 'POST' | 'PUT' | 'DELETE'; pfad: string; text: string }
+export interface WebAntwort { ok: boolean; status: number; typ: string; text: string }
+const KEINE: WebAntwort = { ok: false, status: 0, typ: '', text: '' };
+/** So lange wartet das Feld „Webseite“ auf das nächste Stück der Antwort (s, simulierte Zeit) und so groß darf sie sein (Bytes) */
+const T_WEB = 10, MAX_WEB = 262144;
+
+/** Browser am Server des Moduls, gemeinsam für beide Netze: echte Verbindungen und das Feld „Webseite“ in ELAM */
+abstract class Gastgeber {
   /** das Modul an diesem Netz (gibt es erst nach dem Netz) */
   esp!: EspAt;
-  private socks = new Map<number, NetSock>();
-  private srv: { close(): void } | null = null;
+  protected readonly now: () => number;
+  protected socks = new Map<number, NetSock>();
   /** Browser, für die gerade keine Verbindungsnummer frei ist (bis zu 50). Das echte Modul weist sie ab, hier warten sie. */
-  private schlange: Array<() => boolean> = [];
+  protected schlange: Array<() => boolean> = [];
+  protected gen = 0;
+  /** laufende Anfragen von ELAM; Aufruf = ohne Antwort beenden */
+  private anfragen = new Set<() => void>();
+  constructor(now: () => number) { this.now = now; }
+
+  /** Zulauf einer Verbindung `id`; `gilt` = sie gehört noch dem Programm */
+  protected zulauf(id: number, sock: () => NetSock | undefined, gilt: () => boolean, ende: () => void): Zulauf {
+    return new Zulauf({
+      nimm: (b) => { if (gilt()) this.esp.dataIn(id, b.subarray(0, STUECK)); return Math.min(b.length, STUECK); },
+      voll: () => gilt() && this.esp.voll(id), ende: () => { if (gilt()) ende(); },
+      halt: (an) => sock()?.halt?.(an), spaeter: (fn) => this.esp.later(this.now() + 0.05, fn),
+    });
+  }
+  /** Ein Browser hat sich verbunden */
+  protected besuch(sock: NetSock): NetEvents {
+    const g = this.gen;
+    let id: number | null = null, weg = false;
+    const vorher: Uint8Array[] = [];
+    const gilt = (): boolean => g === this.gen && id !== null && this.socks.get(id) === sock;
+    let z: Zulauf | null = null;
+    /** eine freie Nummer nehmen; true = aus der Schlange nehmen */
+    const rein = (): boolean => {
+      if (weg || g !== this.gen) return true;
+      id = this.esp.incoming();
+      if (id === null) return false;
+      const nr = id;
+      this.socks.set(nr, sock);
+      z = this.zulauf(nr, () => sock, gilt, () => { this.socks.delete(nr); this.esp.closed(nr); });
+      for (const b of vorher.splice(0)) z.data(b);
+      sock.halt?.(false);
+      return true;
+    };
+    if (this.schlange.length || !rein()) { if (this.schlange.length < 50) this.schlange.push(rein); else sock.close(); }
+    return {
+      data: (b) => { if (z) { if (gilt()) z.data(b); } else { vorher.push(b); sock.halt?.(true); } },
+      close: () => { weg = true; if (z && gilt()) z.close(); },
+    };
+  }
+  frei(): void { while (this.schlange.length && this.schlange[0]()) this.schlange.shift(); }
+  /** ELAM ruft eine Seite des Controllers ab, wie ein Browser im selben Netz: Die Anfrage geht über die UART zum Programm.
+   *  Alle Zeiten sind simuliert, in der Pause wartet die Anfrage also mit. Liefert eine Funktion, die sie abbricht. Ist die Anfrage
+   *  schon beim Programm, bleibt die Verbindung bis zu seiner Antwort offen: Sonst bekäme der nächste Browser die Nummer und die Antwort dazu. */
+  web(r: WebAnfrage, fertig: (a: WebAntwort) => void): () => void {
+    let da = new Uint8Array(0), aus = false, drin = false, egal = false, halt = (): void => {}, ev: NetEvents | null = null;
+    const ende = (a: WebAntwort): void => {
+      if (aus) return;
+      aus = true; halt(); this.anfragen.delete(abbruch);
+      ev?.close(); if (!egal) fertig(a);
+    };
+    const abbruch = (): void => ende(KEINE);
+    const warte = (): void => { halt(); halt = this.esp.later(this.now() + T_WEB, abbruch); };
+    const pruefe = (zu: boolean): void => {
+      const a = webAntwort(da, zu);
+      if (a) ende(a); else if (zu || da.length > MAX_WEB) abbruch();
+    };
+    this.anfragen.add(abbruch);
+    warte();
+    const sock: NetSock = {
+      halt: (an) => { if (!an) drin = true; },
+      // Auswerten erst nach der Laufzeit im Netz: Das Modul meldet zuerst SEND OK, dann CLOSED
+      write: (b, done) => { if (aus) { done(false); return; } da = plus(da, b) as Uint8Array<ArrayBuffer>; done(true); warte(); this.esp.later(this.now() + NET, () => pruefe(false)); },
+      close: () => { if (!aus) pruefe(true); },
+    };
+    const e = this.besuch(sock);
+    if (aus) return () => {};
+    ev = e;
+    const text = new TextEncoder().encode(r.text);
+    const kopf = r.methode + ' ' + r.pfad + ' HTTP/1.1\r\nHost: ' + this.ip() + '\r\n' + (r.methode === 'POST' || r.methode === 'PUT' ? 'Content-Type: application/x-www-form-urlencoded\r\nContent-Length: ' + text.length + '\r\n' : '') + 'Connection: close\r\n\r\n';
+    e.data(plus(new TextEncoder().encode(kopf), text));
+    return () => { if (aus || egal) return; if (!drin) { abbruch(); return; } egal = true; fertig(KEINE); };
+  }
+  /** Netz weg: alle Verbindungen fallen, Anfragen von ELAM enden ohne Antwort */
+  protected alleWeg(): void {
+    this.gen++;
+    for (const f of [...this.anfragen]) f();
+    for (const k of this.socks.values()) k.close();
+    this.socks.clear(); this.schlange = [];
+  }
+  abstract ip(): string;
+}
+/** Antwort eines Webservers auswerten; null = es fehlt noch etwas. Ohne Content-Length endet sie mit der Verbindung (`zu`). */
+export function webAntwort(b: Uint8Array, zu: boolean): WebAntwort | null {
+  let i = 0;
+  while (i + 3 < b.length && !(b[i] === 13 && b[i + 1] === 10 && b[i + 2] === 13 && b[i + 3] === 10)) i++;
+  if (i + 3 >= b.length) return null;
+  const kopf = utf.decode(b.subarray(0, i)).split('\r\n'), m = /^HTTP\/1\.\d (\d{3})/.exec(kopf[0]);
+  if (!m) return null;
+  const feld = (n: string): string => { const z = kopf.find((k) => k.toLowerCase().startsWith(n + ':')); return z ? z.slice(n.length + 1).trim() : ''; };
+  const l = feld('content-length'), n = /^\d+$/.test(l) ? Number(l) : null, rest = b.subarray(i + 4);
+  if (n === null ? !zu : rest.length < n) return null;
+  return { ok: true, status: Number(m[1]), typ: feld('content-type'), text: utf.decode(n === null ? rest : rest.subarray(0, n)) };
+}
+
+export class SimNet extends Gastgeber implements EspNet {
+  readonly broker: MqttBroker;
+  private readonly id: string;
+  private readonly name: string;
+  private readonly role: string;
+  private readonly known: (host: string, port: number) => boolean;
+  private on = false;
+  onPacket: (text: string) => void = () => {};
+  /** Der Broker hat die Verbindung beendet */
+  onLost: (t: number) => void = () => {};
+  constructor(broker: MqttBroker, o: { id: string; name: string; role: string; known: (host: string, port: number) => boolean; now?: () => number }) {
+    super(o.now ?? (() => 0));
+    this.broker = broker; this.id = o.id; this.name = o.name; this.role = o.role; this.known = o.known;
+  }
+  ip(): string { return '192.168.1.50'; }
+  mqttConnect(s: number, host: string, port: number, cfg: EspMqttCfg, done: (t: number, ok: boolean) => void): void {
+    if (!this.known(host, port)) { done(s + STUMM, false); return; }   // kein Broker dort
+    const t = this.broker.connect(s + NET, this.id, this.name, this.role, cfg.ka, cfg.will);
+    this.on = true; this.onPacket('CONNECT'); done(t, true);
+  }
+  mqttPublish(s: number, topic: string, msg: string, qos: number, retain: boolean, done: (t: number, ok: boolean) => void): void {
+    this.onPacket('PUBLISH ' + topic);
+    if (!P.validTopic(topic)) { this.verstoss(s, P.publish(topic, msg, qos, retain, qos ? 1 : 0), qos === 0, done); return; }
+    const t = this.broker.publish(s + NET, this.id, topic, msg, qos, retain);
+    // OK, sobald die Veröffentlichung beim Broker abgeschlossen ist (QoS 0 sofort, sonst nach der Quittung)
+    done(Math.min(s + (qos === 0 ? 1 : qos === 1 ? 3 : 5) * NET, t), true);
+  }
+  mqttSubscribe(s: number, topic: string, qos: number, done: (t: number, ok: boolean) => void): void {
+    this.onPacket('SUBSCRIBE ' + topic);
+    if (!P.validFilter(topic)) { this.verstoss(s, P.subscribe(1, [[topic, qos]]), qos === 0, done); return; }
+    this.broker.subscribe(s + NET, this.id, [[topic, qos]]);
+    done(s + 3 * NET, true);
+  }
+  /** Topic mit + oder # beim Senden, Filter wie „a#“: Der Broker beendet die Verbindung, so wie Mosquitto (MQTT 3.1.1, 4.7 und 4.8) */
+  private verstoss(s: number, paket: number[], sofort: boolean, done: (t: number, ok: boolean) => void): void {
+    done(s + NET, sofort);
+    this.broker.reject(s + NET, this.id, paket); this.on = false;
+    this.onLost(s + 2 * NET);
+  }
+  mqttUnsubscribe(s: number, topic: string, done: (t: number, ok: boolean) => void): void { done(this.broker.unsubscribe(s + NET, this.id, topic), true); }
+  mqttClose(s: number): void { if (!this.on) return; this.broker.disconnect(s + NET, this.id); this.on = false; this.onPacket('DISCONNECT'); }
+  mqttPing(s: number): void { if (this.on) { this.broker.ping(s, this.id); this.onPacket('PINGREQ'); } }
+  mqttQos(topic: string): number { return this.broker.subs.find((b) => b.client === this.id && b.filter === topic)?.qos ?? 0; }
+  open(s: number, _id: number, _p: EspProto, _h: string, _port: number, _l: number | undefined, done: (t: number, ok: boolean) => void): void { done(s + STUMM, false); }
+  write(s: number, id: number, b: number[], done: (t: number, ok: boolean) => void): void { const k = this.socks.get(id); if (k) k.write(Uint8Array.from(b), (ok) => done(s + NET, ok)); else done(s, false); }
+  close(id: number): void { const k = this.socks.get(id); this.socks.delete(id); k?.close(); }
+  listen(s: number, _port: number | null, done: (t: number, ok: boolean) => void): void { done(s + NET, true); }
+  http(s: number, _r: EspHttp, done: (t: number, body: Uint8Array | null, ok: boolean) => void): void { done(s + STUMM, null, false); }
+  resolve(s: number, _h: string, done: (t: number, ip: string | null) => void): void { done(s + STUMM, null); }
+  /** ohne DISCONNECT: Der Broker merkt es erst über den Keepalive */
+  drop(): void { this.on = false; this.alleWeg(); }
+}
+
+export class RealNet extends Gastgeber implements EspNet {
+  private readonly p: NetPort;
+  private srv: { close(): void } | null = null;
   /** Adresse, unter der man den Server im Browser erreicht */
   url: string | null = null;
-  private gen = 0;
   // MQTT
   private mq: NetSock | null = null;
   private pid = 0;
@@ -132,17 +234,8 @@ export class RealNet implements EspNet {
   private qos2 = new Set<number>();
   private pong = true;
 
-  constructor(p: NetPort, now: () => number) { this.p = p; this.now = now; }
+  constructor(p: NetPort, now: () => number) { super(now); this.p = p; }
   ip(): string { return this.p.ip(); }
-
-  /** Zulauf einer Verbindung `id`; `gilt` = sie gehört noch dem Programm */
-  private zulauf(id: number, sock: () => NetSock | undefined, gilt: () => boolean, ende: () => void): Zulauf {
-    return new Zulauf({
-      nimm: (b) => { if (gilt()) this.esp.dataIn(id, b.subarray(0, STUECK)); return Math.min(b.length, STUECK); },
-      voll: () => gilt() && this.esp.voll(id), ende: () => { if (gilt()) ende(); },
-      halt: (an) => sock()?.halt?.(an), spaeter: (fn) => this.esp.later(this.now() + 0.05, fn),
-    });
-  }
 
   open(_s: number, id: number, proto: EspProto, host: string, port: number, local: number | undefined, done: (t: number, ok: boolean) => void): void {
     const g = this.gen;
@@ -178,37 +271,12 @@ export class RealNet implements EspNet {
       if (g !== this.gen) return;
       if (real !== null) this.url = 'http://' + this.p.ip() + (real === 80 ? '' : ':' + real);
       done(this.now(), real !== null);
-    }, (sock) => {
-      let id: number | null = null, weg = false;
-      const vorher: Uint8Array[] = [];
-      const gilt = (): boolean => g === this.gen && id !== null && this.socks.get(id) === sock;
-      let z: Zulauf | null = null;
-      /** eine freie Nummer nehmen; true = aus der Schlange nehmen */
-      const rein = (): boolean => {
-        if (weg || g !== this.gen) return true;
-        id = this.esp.incoming();
-        if (id === null) return false;
-        const nr = id;
-        this.socks.set(nr, sock);
-        z = this.zulauf(nr, () => sock, gilt, () => { this.socks.delete(nr); this.esp.closed(nr); });
-        for (const b of vorher.splice(0)) z.data(b);
-        sock.halt?.(false);
-        return true;
-      };
-      if (this.schlange.length || !rein()) { if (this.schlange.length < 50) this.schlange.push(rein); else sock.close(); }
-      return {
-        data: (b) => { if (z) { if (gilt()) z.data(b); } else { vorher.push(b); sock.halt?.(true); } },
-        close: () => { weg = true; if (z && gilt()) z.close(); },
-      };
-    });
+    }, (sock) => this.besuch(sock));
   }
-  frei(): void { while (this.schlange.length && this.schlange[0]()) this.schlange.shift(); }
   http(_s: number, req: EspHttp, done: (t: number, body: Uint8Array | null, ok: boolean) => void): void { this.p.http(req, (b, ok) => done(this.now(), b, ok)); }
   resolve(_s: number, host: string, done: (t: number, ip: string | null) => void): void { this.p.resolve(host, (ip) => done(this.now(), ip)); }
   drop(): void {
-    this.gen++;
-    for (const k of this.socks.values()) k.close();
-    this.socks.clear(); this.srv?.close(); this.srv = null; this.url = null; this.schlange = [];
+    this.alleWeg(); this.srv?.close(); this.srv = null; this.url = null;
     const m = this.mq; this.mq = null; m?.close();
     this.wait.clear(); this.qos.clear(); this.qos2.clear();
   }

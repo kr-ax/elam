@@ -35,6 +35,9 @@ Alle Funktionen mit Ergebnis `bool` liefern `true`, wenn es geklappt hat. Meldet
 `subscribe` noch einmal aufrufen. Ohne diesen Aufruf verbindet sich das Modul nach etwa 10 s von selbst neu und abonniert wieder.
 Ist das Modul nicht angeschlossen, meldet `begin` nach 7 s `false`, alle anderen Funktionen sofort.
 
+**Eigene Webseite ansehen:** In ELAM auf das WLAN-Modul klicken, sobald der Webserver läuft. Das geht ohne Netz. Für Handy und andere Rechner
+in VS Code am Modul „Echtes Netz“ einschalten (Rechtsklick).
+
 ## Grenzen
 
 | Bereich | Grenze |

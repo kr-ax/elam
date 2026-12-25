@@ -42,6 +42,6 @@ button, select, summary, label, .pintag, #stage svg { touch-action: manipulation
 }
 /* Geteilte Ansicht untereinander: Safari machte das Diagramm sonst breiter als das Fenster */
 @media (max-width: 1000px) {
-  #main.split > #split-head, #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt { width: 100%; box-sizing: border-box; }
+  #main.split > #split-head, #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt, #main.split > #tab-web { width: 100%; box-sizing: border-box; }
 }
 @media (max-width: 1000px) { .hx .sv .moremenu { left: auto; right: 0; } }

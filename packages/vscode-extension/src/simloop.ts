@@ -3,7 +3,7 @@ import { Simulator, type SimSnapshot, type FunctionEntry, type SceneId, type Sce
 import { setLang, type Lang, type Msg } from './i18n.ts';
 import type { FunctionListing, HazardMode } from '@m0plus/core';
 import type { AufbauConfig } from './scenes/aufbau-model.ts';
-import type { NetPort } from './scenes/esp-net.ts';
+import type { NetPort, WebAnfrage, WebAntwort } from './scenes/esp-net.ts';
 
 export type ToWorker =
   | { type: 'init'; clockHz: number }
@@ -24,6 +24,8 @@ export type ToWorker =
   | { type: 'scene'; id: SceneId | null; intervalS?: number; aufbau?: AufbauConfig; key?: string }
   | { type: 'sceneCmd'; cmd: SceneCmd }
   | { type: 'sceneParam'; name: string; value: number }
+  | { type: 'web'; nr: number; teil: string; anfrage: WebAnfrage }
+  | { type: 'webStop'; nr: number }
   | { type: 'inputs'; levels: Record<string, boolean> }
   | { type: 'bounce'; pins: string[]; ms: number }
   | { type: 'consolein'; usart: 1 | 2; bytes: number[] }
@@ -34,13 +36,16 @@ export type ToWorker =
 export type FromWorker =
   | { type: 'state'; snapshot: SimSnapshot }
   | { type: 'listing'; listing: FunctionListing | null; address: number | null }
-  | { type: 'functions'; functions: FunctionEntry[] };
+  | { type: 'functions'; functions: FunctionEntry[] }
+  | { type: 'web'; nr: number; antwort: WebAntwort };
 
 /** `send` schickt an die Oberfläche; `soon` ruft sofort nach den wartenden Nachrichten auf (ohne Mindestpause); `netz` = Zugang zum echten Netz (nur VS Code). Liefert den Empfänger für Nachrichten. */
 export function simLoop(send: (m: FromWorker) => void, soon: (f: () => void) => void, netz: NetPort | null = null): (m: ToWorker) => void {
   let sim = new Simulator(undefined, netz);
   let loopActive = false;
   let lastPost = 0;
+  /** offene Anfragen aus dem Feld „Webseite“ und wie man sie abbricht */
+  const web = new Map<number, () => void>();
 
   function post(): void {
     lastPost = Date.now();
@@ -84,6 +89,15 @@ export function simLoop(send: (m: FromWorker) => void, soon: (f: () => void) => 
       case 'scene': sim.setScene(m.id, { intervalS: m.intervalS, aufbau: m.aufbau, key: m.key }); break;
       case 'sceneCmd': sim.sceneCmd(m.cmd); break;
       case 'sceneParam': sim.sceneParam(m.name, m.value); break;
+      case 'web': {
+        const nr = m.nr;
+        if (web.has(nr) || web.size >= 60) { send({ type: 'web', nr, antwort: { ok: false, status: 0, typ: '', text: '' } }); break; }
+        let zu = false;
+        const stopp = sim.web(m.teil, m.anfrage, (antwort) => { zu = true; web.delete(nr); send({ type: 'web', nr, antwort }); });
+        if (!zu) web.set(nr, stopp);
+        break;
+      }
+      case 'webStop': web.get(m.nr)?.(); break;
       case 'inputs': sim.setInputs(m.levels); break;
       case 'bounce': sim.setBounce(m.pins, m.ms); break;
       case 'consolein': sim.consoleInput(m.usart, m.bytes); break;

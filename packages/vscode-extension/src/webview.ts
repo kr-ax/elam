@@ -26,6 +26,7 @@ import { AWNING_JS } from './awningview.ts';
 import { WEATHER_JS } from './weatherview.ts';
 import { MQTT_CSS, MQTT_HTML, MQTT_JS } from './mqttview.ts';
 import { UI_CSS, UI_JS } from './uiview.ts';
+import { PAGE_CSS, PAGE_HTML, PAGE_JS, PAGE_SHIM } from './pageview.ts';
 import { WEATHER } from './scenes/weather.ts';
 import { RFID_JS } from './rfidview.ts';
 import { SHIFTREG_JS } from './shiftregview.ts';
@@ -58,7 +59,7 @@ const MQTT_ICON = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="
 export function getWebviewHtml(nonce: string, cspSource: string, version = '', lang: Lang = 'de', web?: WebPage): string {
   const ver = String(version).replace(/[^0-9A-Za-z.+-]/g, '');
   // '<' maskieren, damit die JSON-Daten das <script>-Element nie vorzeitig beenden können
-  const scenarioJson = JSON.stringify({ ...(web ? { web: true } : {}), en: web ? { ...WEB, ...WEBSEITE } : WEB, scenarios: web ? SCENARIOS.filter((s) => web.scenarios.includes(s.id)) : SCENARIOS, infoEn: scenarioInfos('en'), fallback: web ? web.scenarios[0] : DEFAULT_SCENARIO, chip: chipData(), crossing: CROSSING, conveyor: CONVEYOR, tank: TANK, dusk: DUSK, servomotor: SERVOMOTOR_DATA, keypad: KEYPAD, rpm: RPM, bottles: BOTTLES, dac: DAC, cinema: CINEMA, awning: AWNING, weather: WEATHER, rfid: RFID, shiftreg: SHIFTREG, pcf: PCF }).replace(/</g, '\\u003c');
+  const scenarioJson = JSON.stringify({ ...(web ? { web: true } : {}), en: web ? { ...WEB, ...WEBSEITE } : WEB, scenarios: web ? SCENARIOS.filter((s) => web.scenarios.includes(s.id)) : SCENARIOS, infoEn: scenarioInfos('en'), pageShim: PAGE_SHIM, fallback: web ? web.scenarios[0] : DEFAULT_SCENARIO, chip: chipData(), crossing: CROSSING, conveyor: CONVEYOR, tank: TANK, dusk: DUSK, servomotor: SERVOMOTOR_DATA, keypad: KEYPAD, rpm: RPM, bottles: BOTTLES, dac: DAC, cinema: CINEMA, awning: AWNING, weather: WEATHER, rfid: RFID, shiftreg: SHIFTREG, pcf: PCF }).replace(/</g, '\\u003c');
   return /* html */ `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
@@ -194,14 +195,14 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   /* Seiten getauscht (seit 0.18.2): die Lernsituation steht rechts */
   #main.split.swap #view-parts, #main.split.swap #con-wrap { grid-column: 3; }
   #main.split.swap > #split-head { grid-column: 1; }
-  #main.split.swap #view-timing, #main.split.swap > #tab-dbg, #main.split.swap > #tab-mqtt { grid-column: 1; }
-  #main.split.swapping #view-parts, #main.split.swapping #view-timing, #main.split.swapping > #tab-dbg, #main.split.swapping > #tab-mqtt { animation: swapin .22s ease-out; }
+  #main.split.swap #view-timing, #main.split.swap > #tab-dbg, #main.split.swap > #tab-mqtt, #main.split.swap > #tab-web { grid-column: 1; }
+  #main.split.swapping #view-parts, #main.split.swapping #view-timing, #main.split.swapping > #tab-dbg, #main.split.swapping > #tab-mqtt, #main.split.swapping > #tab-web { animation: swapin .22s ease-out; }
   @keyframes swapin { from { opacity: .25; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { #main.split.swapping * { animation: none !important; } }
-  #main.split { display: grid; grid-template-columns: minmax(0, var(--sl, 46%)) 12px minmax(0, 1fr); align-items: start; }
+  #main.split { display: grid; grid-template-columns: minmax(0, var(--slx, var(--sl, 46%))) 12px minmax(0, 1fr); align-items: start; }
   #main.split > #tab-hw { display: contents !important; }
   #main.split #view-parts, #main.split #con-wrap { grid-column: 1; min-width: 0; }
-  #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt { grid-column: 3; grid-row: 1 / span 40; min-width: 0; padding-top: 40px; }
+  #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt, #main.split > #tab-web { grid-column: 3; grid-row: 1 / span 40; min-width: 0; padding-top: 40px; }
   #main.split > #split-bar { display: block; grid-column: 2; grid-row: 1 / span 40; align-self: stretch; min-height: 300px; cursor: col-resize; position: relative; }
   #main.split > #split-bar::before { content: ''; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px; border-radius: 1px; background: var(--vscode-panel-border, #444); }
   #main.split > #split-bar:hover::before, #main.split > #split-bar:focus-visible::before { background: var(--vscode-focusBorder, #4aa3ff); width: 3px; }
@@ -214,9 +215,9 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   @media (max-width: 1000px) {
     /* seit 0.19.1: ⇄ tauscht im schmalen Fenster oben und unten; seit 0.20.0 steht die Leiste mit ✕ über der zweiten Ansicht */
     #main.split { display: flex; flex-direction: column; } #main.split > #split-bar { display: none; }
-    #main.split > #split-head { order: 1; margin-top: 10px; } #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt { order: 2; padding-top: 0; }
+    #main.split > #split-head { order: 1; margin-top: 10px; } #main.split #view-timing, #main.split > #tab-dbg, #main.split > #tab-mqtt, #main.split > #tab-web { order: 2; padding-top: 0; }
     #main.split > #sim-det { order: 3; }
-    #main.split.swap > #split-head { order: -2; margin-top: 0; } #main.split.swap #view-timing, #main.split.swap > #tab-dbg, #main.split.swap > #tab-mqtt { order: -1; }
+    #main.split.swap > #split-head { order: -2; margin-top: 0; } #main.split.swap #view-timing, #main.split.swap > #tab-dbg, #main.split.swap > #tab-mqtt, #main.split.swap > #tab-web { order: -1; }
     #main.split.swap #view-parts { border-top: 1px solid var(--vscode-panel-border, #444); padding-top: 10px; margin-top: 10px; }
   }
     background: transparent; border: 1px solid var(--vscode-panel-border, #555); }
@@ -468,7 +469,7 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   svg.dp .rfr.rd { fill: rgba(74,163,255,.32); } svg.dp .rfr.wr { fill: rgba(47,158,95,.38); }
   svg.dp .rfr.chg { stroke: #f5c000; stroke-width: 1.4; }
   svg.dp .rfr.pend { stroke: #d99a00; stroke-width: 1.4; stroke-dasharray: 4 2; }
-${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${CRASH_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}${ADC_CSS}${KEYPAD_CSS}${AUFBAU_CSS}${ELAM_CSS}${MQTT_CSS}${UI_CSS}</style>
+${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${CRASH_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}${ADC_CSS}${KEYPAD_CSS}${AUFBAU_CSS}${ELAM_CSS}${MQTT_CSS}${UI_CSS}${PAGE_CSS}</style>
 ${web ? web.head : ''}</head>
 <body>
 ${web ? web.start : ''}<!-- Kopfleiste seit 0.18.0: eine Zeile – Lernsituation, Start/Pause/Reset, Zustand, Weiteres unter „Mehr“ -->
@@ -688,6 +689,7 @@ ${CONSOLE_HTML}
 </section>
 </section>
 ${MQTT_HTML}
+${PAGE_HTML}
 </div>
 </div>
 <script nonce="${nonce}">
@@ -1379,6 +1381,7 @@ ${CONSOLE_JS}
   // Seit 0.18.0: Die Leiste trägt den Namen der offenen Lernsituation; MQTT nur, wenn die Lernsituation es benutzt.
   function navScenario(s) {
     const ae = isAe(s);
+    $('con-in').hidden = ae;   // seit 0.36.0: im Versuchsaufbau zeigt die Konsole nur Ausgaben
     $('grp-ls').textContent = ae ? TR('Versuchsaufbau') : TR('Lernsituation');
     const full = ae ? s.title : scTitle(s);
     $('nav-ls-name').textContent = ae ? TR('Versuchsaufbau') : TR('Lernsituation'); $('nav-sketch').title = full;
@@ -1468,10 +1471,12 @@ ${CONSOLE_JS}
   // Links die Bereiche Start | Sketch | Timing | Prozessor, oben die Unterpunkte des Bereichs.
   // Intern bleiben die Abschnitte tab-start, tab-hw (Sketch und Timing) und tab-dbg (Prozessor) mit ihren Unterreitern,
   // damit alle Ansichten wie bisher melden können, ob sie sichtbar sind (tview, pview, sview, mview, tmview).
-  const TABS = ['start', 'hw', 'dbg', 'mqtt'];
+  const TABS = ['start', 'hw', 'dbg', 'mqtt', 'web'];
   const SUBS = ['chip', 'code', 'pipe', 'mem', 'stack', 'timer'];
-  const AREAS = ['start', 'sketch', 'timing', 'pins', 'timer', 'mqtt', 'cpu'];
-  const areaName = (a) => ({ timing: TR('Signale'), pins: 'Pins', timer: 'Timer', mqtt: 'MQTT', cpu: TR('Prozessor') }[a]);
+  const AREAS = ['start', 'sketch', 'timing', 'pins', 'timer', 'mqtt', 'cpu', 'web'];   // web: Webseite des Controllers, nur über das WLAN-Modul erreichbar (pageview.ts)
+  const areaName = (a) => ({ timing: TR('Signale'), pins: 'Pins', timer: 'Timer', mqtt: 'MQTT', cpu: TR('Prozessor'), web: TR('Webseite') }[a]);
+  /** geteilt? Die Webseite steht immer neben dem Aufbau, auch wenn die geteilte Ansicht sonst aus ist */
+  const splitOn = () => SPLIT.on || curArea === 'web';
   const areaText = () => { const n = areaName(curArea); if (n) $('crumb-here').textContent = $('split-name').textContent = n; };
   const CPU_SUBS = ['code', 'mem', 'stack', 'pipe'];
   let cpuSub = 'code';
@@ -1500,7 +1505,7 @@ ${CONSOLE_JS}
     if (AREAS.indexOf(area) < 0) area = 'start';
     curArea = area;
     AREAS.forEach((a) => {
-      const b = $('nav-' + a);
+      const b = $('nav-' + a); if (!b) return;
       b.classList.toggle('active', a === area);
       if (a === area) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
@@ -1512,7 +1517,7 @@ ${CONSOLE_JS}
     const dsub = area === 'pins' ? 'chip' : area === 'timer' ? 'timer' : area === 'cpu' ? cpuSub : undefined;
     const dbgTab = $('tab-dbg');
     ['m-pins', 'm-timer', 'm-cpu'].forEach((c) => dbgTab.classList.toggle(c, c === 'm-' + area));
-    showTab(dsub ? 'dbg' : area === 'start' ? 'start' : area === 'mqtt' ? 'mqtt' : 'hw', dsub);
+    showTab(dsub ? 'dbg' : area === 'start' ? 'start' : area === 'mqtt' || area === 'web' ? area : 'hw', dsub);
     if (area === 'mqtt' && typeof mqShow === 'function') mqShow(MQ.sub);
     $('main').classList.toggle('on-start', area === 'start');   // seit 0.19.1: „Keine Firmware geladen.“ nicht auf der Startseite (steht in der Plakette)
     const cr = $('crumb');
@@ -1520,7 +1525,8 @@ ${CONSOLE_JS}
     areaText();
     // Geteilte Ansicht: zusätzlich die Lernsituation (sie läuft aus demselben Zustand weiter und bleibt bedienbar),
     // links oder – nach „⇄ Seiten tauschen“ – rechts
-    const split = SPLIT.on && !!areaName(area);
+    const split = splitOn() && !!areaName(area);
+    $('main').classList.toggle('web', area === 'web'); splitVar();
     $('main').classList.toggle('split', split);
     $('main').classList.toggle('swap', split && SPLIT.swap);
     $('swap-btn').hidden = !split;
@@ -1542,7 +1548,10 @@ ${CONSOLE_JS}
     if (uiReady) uiArea();
   }
   const SPLIT = { on: !!(vscode.getState() || {}).split, left: Number((vscode.getState() || {}).splitL) || 46, swap: !!(vscode.getState() || {}).splitSwap };
-  $('main').style.setProperty('--sl', SPLIT.left + '%');
+  // Die Webseite ist schmal wie auf dem Handy und merkt sich ihre Breite getrennt
+  SPLIT.webL = Number((vscode.getState() || {}).splitW) || 68;
+  function splitVar() { $('main').style.setProperty('--sl', SPLIT.left + '%'); if (curArea === 'web') $('main').style.setProperty('--slx', SPLIT.webL + '%'); else $('main').style.removeProperty('--slx'); }
+  splitVar();
   // Beenden behält die linke Hälfte (seit 0.18.2; vorher blieb immer die rechte): normal die Lernsituation, getauscht die andere Ansicht
   function splitSet(on) {
     const keepOther = !on && SPLIT.swap;
@@ -1566,13 +1575,13 @@ ${CONSOLE_JS}
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('split-menu').hidden) { splitMenu(false); $('split-btn').focus(); } });
   $('swap-btn').onclick = () => {
     SPLIT.swap = !SPLIT.swap; saveState({ splitSwap: SPLIT.swap });
-    SPLIT.left = 100 - SPLIT.left; $('main').style.setProperty('--sl', SPLIT.left + '%'); saveState({ splitL: SPLIT.left });
+    SPLIT.left = 100 - SPLIT.left; SPLIT.webL = 100 - SPLIT.webL; splitVar(); saveState({ splitL: SPLIT.left, splitW: SPLIT.webL });
     const m = $('main'); m.classList.remove('swapping'); void m.offsetWidth; m.classList.add('swapping'); setTimeout(() => m.classList.remove('swapping'), 300);
     showArea(curArea); window.dispatchEvent(new Event('resize'));
   };
   { // Trennleiste ziehen (30 … 70 %), Doppelklick = halbe-halbe, Pfeiltasten in 2-%-Schritten
     const bar = $('split-bar');
-    const setL = (v) => { SPLIT.left = Math.max(30, Math.min(70, Math.round(v))); $('main').style.setProperty('--sl', SPLIT.left + '%'); saveState({ splitL: SPLIT.left }); window.dispatchEvent(new Event('resize')); };
+    const setL = (v) => { v = Math.max(30, Math.min(70, Math.round(v))); if (curArea === 'web') { SPLIT.webL = v; saveState({ splitW: v }); } else { SPLIT.left = v; saveState({ splitL: v }); } splitVar(); window.dispatchEvent(new Event('resize')); };
     bar.addEventListener('pointerdown', (e) => {
       e.preventDefault(); const m = $('main').getBoundingClientRect();
       const mv = (ev) => setL((ev.clientX - m.left) / m.width * 100);
@@ -1580,7 +1589,7 @@ ${CONSOLE_JS}
       window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
     });
     bar.addEventListener('dblclick', () => setL(50));
-    bar.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') setL(SPLIT.left - 2); if (e.key === 'ArrowRight') setL(SPLIT.left + 2); });
+    bar.addEventListener('keydown', (e) => { const v = curArea === 'web' ? SPLIT.webL : SPLIT.left; if (e.key === 'ArrowLeft') setL(v - 2); if (e.key === 'ArrowRight') setL(v + 2); });
   }
   document.querySelectorAll('nav.side button[data-area]').forEach((b) => { b.onclick = () => showArea(b.dataset.area); });
   document.querySelectorAll('.tab[data-sub]').forEach((b) => { b.onclick = () => showArea(b.dataset.sub === 'chip' ? 'pins' : b.dataset.sub === 'timer' ? 'timer' : 'cpu', b.dataset.sub); });
@@ -1636,7 +1645,7 @@ ${CONSOLE_JS}
   function focusSet(on) {
     if (on === FOCUS.on) return;
     FOCUS.on = on;
-    if (on) { FOCUS.back = curArea; if (curArea !== 'sketch' && !(SPLIT.on && areaName(curArea))) showArea('sketch'); }
+    if (on) { FOCUS.back = curArea; if (curArea !== 'sketch' && !(splitOn() && areaName(curArea))) showArea('sketch'); }
     document.body.classList.toggle('focus', on);
     $('fbar').hidden = !on;
     if (on) { focusWake(); $('f-exit').focus(); }
@@ -2640,6 +2649,10 @@ ${SCROLL_KEEP_JS}  function psOpen(m) {
   let lastMsg = null, simRun = false;
   window.addEventListener('message', (ev) => {
     const m = ev.data;
+    // Eingebettete Seiten (Webseite des Controllers) haben hier nichts zu melden; sie sprechen nur über ihren MessagePort. Abgeschottete Seiten
+    // haben die Herkunft „null“. Mit window.parent zu vergleichen geht nicht: VS Code überschreibt es in seinen Fenstern.
+    if (ev.origin === 'null' && ev.source !== window) return;
+    if (m.type === 'web') { pgAntwort(m); return; }
     if (m.type === 'functions') { funcs = m.functions; fillFunctions(); return; }
     if (m.type === 'listing') { listing = m.listing; renderListing(); return; }
     if (m.type === 'partInfo') { psOpen(m); return; }
@@ -2658,6 +2671,7 @@ ${SCROLL_KEEP_JS}  function psOpen(m) {
     pinWarn(s);
     consoleUpdate(s);
     mqttUpdate(s);
+    pageUpdate(s);
     { const f = m.file || ''; const el = $('file'), sol = m.solution && DATA.scenarios.find((x) => x.id === m.solution); el.textContent = sol ? scTitle(sol) : f || TR('Keine Firmware geladen.');
       const src = sol ? ['sol', TR('Musterlösung')] : !f ? null : f.toLowerCase().endsWith('.ino.elf') ? ['ard', 'Arduino IDE'] : f.includes('.pio') ? ['pio', 'PlatformIO'] : ['own', TR('Eigene Datei')];
       if (src) { const b = document.createElement('span'); b.className = 'fwsrc ' + src[0]; b.textContent = src[1]; el.prepend(b); } }
@@ -2718,7 +2732,7 @@ ${SCROLL_KEEP_JS}  function psOpen(m) {
     showArea('start');
   }
   { const pm = (vscode.getState() || {}).pmode; if (pm) { $('p-mode').value = pm; post('pmode', pm); } }
-${UI_JS}  post('ready');
+${PAGE_JS}${UI_JS}  post('ready');
   sendInputs();
 </script>
 <div class="credit">Alexander Kramer${ver ? ' · v' + ver : ''}</div>

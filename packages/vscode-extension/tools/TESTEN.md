@@ -12,7 +12,7 @@ Dazu die Oberfläche: alle Skripte in `tools/ui-check` (siehe README dort) und i
 ```
 D=/tmp/m0-ui; node tools/ui-check/gen.ts $D; for g in tools/ui-check/gen-*.ts; do node $g $D; done
 for p in tools/ui-check/*.py; do case $p in *shot*|*readme*) ;; *) M0_UI=$D python3 $p;; esac; done
-cd ../web && node build.mjs && for t in konsole pruefen aufbau touch schmal kontrast; do python3 test/$t.py; done; python3 test/oberflaeche.py chromium firefox webkit
+cd ../web && node build.mjs && for t in konsole pruefen aufbau touch schmal kontrast; do python3 test/$t.py; done; python3 test/oberflaeche.py chromium firefox webkit; python3 test/webseite.py chromium firefox webkit
 ```
 Nicht nur auf den Rückgabewert achten: Jedes Skript endet mit „alles ok“, „OK“ oder „FEHLER: 0“, sonst stehen die Funde darüber.
 

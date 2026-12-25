@@ -186,6 +186,7 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
     functionsMsg = { type: 'functions', functions };
     void panel?.webview.postMessage(functionsMsg);
   };
+  sim.onWeb = (nr, antwort) => void panel?.webview.postMessage({ type: 'web', nr, antwort });
   sim.onListing = (listing, address) => void panel?.webview.postMessage({ type: 'listing', listing, address });
   panelReady = false;
   panel = vscode.window.createWebviewPanel('m0plusSim', 'ELAM', vscode.ViewColumn.Beside, {
