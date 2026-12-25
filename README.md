@@ -21,14 +21,7 @@ ELAM gibt es in **zwei Versionen**, beide auf Deutsch und Englisch:
 |---|---|
 | Handbuch als Webseite, deutsch und englisch | [elam-handbuch-html-0.36.0.zip](https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.0.zip), entpacken und `ELAM-Handbuch.html` doppelklicken |
 | Handbuch als PDF | [ELAM-Handbuch.pdf](docs/ELAM-Handbuch.pdf) |
-| Vorlage für PlatformIO | [elam-vorlage-blinkly.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-blinkly.zip) |
-| Vorlage für die Arduino IDE | [elam-vorlage-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-arduino.zip) |
-| Versuchsaufbau mit LCD | [elam-aufbau-lcd.zip](https://github.com/kr-ax/elam/raw/main/download/elam-aufbau-lcd.zip) |
-| Versuchsaufbau mit WLAN-Modul | [elam-aufbau-wlan.zip](https://github.com/kr-ax/elam/raw/main/download/elam-aufbau-wlan.zip) |
-| Vorlage: Webseite mit zwei Buttons | [elam-vorlage-webseite-buttons.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-webseite-buttons.zip) |
-| Vorlage: Raum mit eigener Webseite | [elam-vorlage-webseite-raum.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-webseite-raum.zip) |
-| WLAN-Bibliothek für die Arduino IDE | [elam-wlan-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/elam-wlan-arduino.zip) |
-| Was ist neu? | [Änderungen](CHANGELOG.md) |
+| Vorlagen und Beispiele, auch für WLAN und Webseiten | [Übersicht mit allen Downloads](download/README.md) |
 
 ## Was ELAM kann
 
@@ -70,7 +63,7 @@ ELAM gibt es in **zwei Versionen**, beide auf Deutsch und Englisch:
 
 | | PlatformIO | Arduino IDE 2 |
 |---|---|---|
-| Vorlage | [`sketches/vorlage-blinkly`](sketches/vorlage-blinkly) | [`sketches/vorlage-arduino`](sketches/vorlage-arduino) (Board **Nucleo-64 → Nucleo C031C6**) |
+| Vorlage | [elam-vorlage-blinkly.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-blinkly.zip) | [elam-vorlage-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-arduino.zip) (Board **Nucleo-64 → Nucleo C031C6**) |
 | Bauen | Häkchen ✓ | **Sketch → Kompilierte Binärdatei exportieren** |
 
 Einzelheiten stehen im [Handbuch](docs/ELAM-Handbuch.pdf).

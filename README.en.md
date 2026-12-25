@@ -23,13 +23,7 @@ Both start in German. **The button with the globe at the bottom left switches to
 |---|---|
 | Manual as a web page, English and German | [elam-handbuch-html-0.36.0.zip](https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.0.zip), unzip and double-click `ELAM-Manual.html` |
 | Manual as PDF | [ELAM-Manual.pdf](docs/ELAM-Manual.pdf) |
-| Template for PlatformIO | [elam-template-blinkly.zip](https://github.com/kr-ax/elam/raw/main/download/elam-template-blinkly.zip) |
-| Template for the Arduino IDE | [elam-template-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/elam-template-arduino.zip) |
-| Circuit with Wi-Fi module (in German) | [elam-aufbau-wlan.zip](https://github.com/kr-ax/elam/raw/main/download/elam-aufbau-wlan.zip) |
-| Template: web page with two buttons | [elam-template-webpage-buttons.zip](https://github.com/kr-ax/elam/raw/main/download/elam-template-webpage-buttons.zip) |
-| Template: room with its own web page | [elam-template-webpage-room.zip](https://github.com/kr-ax/elam/raw/main/download/elam-template-webpage-room.zip) |
-| Wi-Fi library for the Arduino IDE | [elam-wlan-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/elam-wlan-arduino.zip) |
-| What's new? | [Changes](CHANGELOG.md) (in German) |
+| Templates and examples, including Wi-Fi and web pages | [Overview with all downloads](download/README.en.md) |
 
 ## What ELAM can do
 
@@ -71,7 +65,7 @@ Both start in German. **The button with the globe at the bottom left switches to
 
 | | PlatformIO | Arduino IDE 2 |
 |---|---|---|
-| Template | [`sketches/template-blinkly`](sketches/template-blinkly) | [`sketches/template-arduino`](sketches/template-arduino) (board **Nucleo-64 → Nucleo C031C6**) |
+| Template | [elam-template-blinkly.zip](https://github.com/kr-ax/elam/raw/main/download/elam-template-blinkly.zip) | [elam-template-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/elam-template-arduino.zip) (board **Nucleo-64 → Nucleo C031C6**) |
 | Build | Check mark ✓ | **Sketch → Export Compiled Binary** |
 
 The source code of the sample solutions with English comments is in
