@@ -1,0 +1,8 @@
+{
+  "de": { "datei": "ELAM-Handbuch", "andere": "ELAM-Manual", "sprache": "English", "titel": "Handbuch zu den Lernsituationen", "kurz": "Handbuch", "ausgabe": "Ausgabe mit Musterlösungen",
+    "umfang": "21 Lernsituationen · Versuchsaufbau · Quelltexte aller Musterlösungen", "stand": "Dezember 2026", "inhalt": "Inhaltsverzeichnis", "seite": "Seite", "abb": "Abb.", "tab": "Tabelle",
+    "suche": "Suchen", "nichts": "Nichts gefunden", "aufSeite": "Auf dieser Seite", "zurueck": "Zurück", "weiter": "Weiter", "menue": "Inhalt", "hell": "Hell oder dunkel", "kopieren": "Kopieren", "kopiert": "Kopiert", "schliessen": "Schließen", "gross": "Bild vergrößern", "verweis": "Kapitel|Abschnitt|Anhang", "und": "und|bis|oder" },
+  "en": { "datei": "ELAM-Manual", "andere": "ELAM-Handbuch", "sprache": "Deutsch", "titel": "Manual for the scenarios", "kurz": "Manual", "ausgabe": "Edition with sample solutions",
+    "umfang": "21 scenarios · circuits · source code of all sample solutions", "stand": "December 2026", "inhalt": "Contents", "seite": "Page", "abb": "Fig.", "tab": "Table",
+    "suche": "Search", "nichts": "Nothing found", "aufSeite": "On this page", "zurueck": "Back", "weiter": "Next", "menue": "Contents", "hell": "Light or dark", "kopieren": "Copy", "kopiert": "Copied", "schliessen": "Close", "gross": "Enlarge picture", "verweis": "Chapters?|Sections?|Appendix|Appendices", "und": "and|to|or" }
+}

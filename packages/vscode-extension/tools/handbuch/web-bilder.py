@@ -1,6 +1,6 @@
 # Bilder für Abschnitt 2.10 (ELAM im Browser) und 3.2 (Programm abgestürzt) aus der fertigen HTML-Datei: hell, 1150 px breit, doppelte Auflösung,
 # orange Nummern wie hb-shots.py.
-#   web-bilder.py elam-<Version>.html ZIELORDNER [en]   →  web_start.png, web_ampel.png, web_absturz.png   (danach bilder.py ORDNER hb0xx ZIELORDNER)
+#   web-bilder.py elam-<Version>.html ZIELORDNER [en]   →  web_start.png, web_ampel.png, web_absturz.png   (danach docs/handbuch/bilder.py de|en ZIELORDNER)
 import os, re, sys
 from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw, ImageFont

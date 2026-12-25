@@ -1,6 +1,6 @@
 # Signalbilder für Kapitel 4 des Handbuchs (seit 0.29.0): das Diagramm aus „Signale“, hell, 950 px breit, doppelte Auflösung.
 # Vorher: node tools/ui-check/gen.ts D && node tools/ui-check/gen-sig.ts D   (Englisch: beide mit --import ./tools/ui-check/en.ts)
-# Aufruf: M0_UI=D python3 tools/ui-check/sig-shots.py ZIEL [en]     →  sig01.png … sig20.png   (danach tools/handbuch/bilder.py)
+# Aufruf: M0_UI=D python3 tools/ui-check/sig-shots.py ZIEL [en]     →  sig01.png … sig20.png   (danach docs/handbuch/bilder.py de|en ZIEL)
 import json, os, sys, tempfile
 from playwright.sync_api import sync_playwright
 

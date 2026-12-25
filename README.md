@@ -14,11 +14,13 @@ ELAM gibt es in **zwei Versionen**, beide auf Deutsch und Englisch:
 <p align="center">
   <a href="https://github.com/kr-ax/elam/raw/main/download/elam-0.36.0.vsix"><img src="docs/bilder/knopf-vscode.svg" alt="Download für VS Code" width="250"></a>
   <a href="https://github.com/kr-ax/elam/raw/main/download/elam-html-0.36.0.zip"><img src="docs/bilder/knopf-browser.svg" alt="Download für den Browser" width="250"></a>
-  <a href="docs/ELAM-Handbuch.pdf"><img src="docs/bilder/knopf-handbuch.svg" alt="Handbuch öffnen" width="250"></a>
+  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.0.zip"><img src="docs/bilder/knopf-handbuch.svg" alt="Handbuch herunterladen" width="250"></a>
 </p>
 
 | Außerdem | |
 |---|---|
+| Handbuch als Webseite, deutsch und englisch | [elam-handbuch-html-0.36.0.zip](https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.0.zip), entpacken und `ELAM-Handbuch.html` doppelklicken |
+| Handbuch als PDF | [ELAM-Handbuch.pdf](docs/ELAM-Handbuch.pdf) |
 | Vorlage für PlatformIO | [elam-vorlage-blinkly.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-blinkly.zip) |
 | Vorlage für die Arduino IDE | [elam-vorlage-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-arduino.zip) |
 | Versuchsaufbau mit LCD | [elam-aufbau-lcd.zip](https://github.com/kr-ax/elam/raw/main/download/elam-aufbau-lcd.zip) |
@@ -101,6 +103,7 @@ npm test                             # Tests (Kern: cd packages/core && npm test
 | [`packages/core`](packages/core) | Simulator-Kern |
 | [`packages/vscode-extension`](packages/vscode-extension) | Erweiterung für VS Code |
 | [`packages/web`](packages/web) | HTML-Datei für den Browser |
+| [`docs/handbuch`](docs/handbuch) | Texte und Bilder des Handbuchs; `bauen.py` macht daraus Webseite und PDF |
 | [`sketches`](sketches) | Sketche und Vorlagen |
 
 </details>

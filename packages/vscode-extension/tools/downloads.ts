@@ -27,5 +27,9 @@ for (const [zip, darin, hier] of vergleich) {
   if (da?.equals(readFileSync(hier))) continue;
   fehler++; console.log(`  FEHLER ${zip}: ${darin} ${da ? 'passt nicht zum Quelltext' : 'fehlt'}`);
 }
+// Das Handbuch gibt es nur als eigenen Download, nicht in der Erweiterung und nicht in der HTML-Version (seit 0.36.0)
+for (const zip of [`elam-${version}.vsix`, `${paket}.zip`]) for (const f of execFileSync('unzip', ['-Z1', LADEN + zip], { encoding: 'utf8' }).split('\n')) {
+  if (/handbuch|manual|\.(pdf|odt)$/i.test(f)) { fehler++; console.log(`  FEHLER ${zip}: ${f} gehört nicht hinein`); }
+}
 console.log(fehler ? `${fehler} von ${vergleich.length} Dateien passen nicht, Downloads neu bauen` : `alles ok (${vergleich.length} Dateien in den Downloads ${version})`);
 process.exit(fehler ? 1 : 0);

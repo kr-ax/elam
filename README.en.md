@@ -16,11 +16,13 @@ Both start in German. **The button with the globe at the bottom left switches to
 <p align="center">
   <a href="https://github.com/kr-ax/elam/raw/main/download/elam-0.36.0.vsix"><img src="docs/bilder/en/knopf-vscode.svg" alt="Download for VS Code" width="250"></a>
   <a href="https://github.com/kr-ax/elam/raw/main/download/elam-html-0.36.0.zip"><img src="docs/bilder/en/knopf-browser.svg" alt="Download for the browser" width="250"></a>
-  <a href="docs/ELAM-Manual.pdf"><img src="docs/bilder/en/knopf-handbuch.svg" alt="Open the manual" width="250"></a>
+  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.0.zip"><img src="docs/bilder/en/knopf-handbuch.svg" alt="Download the manual" width="250"></a>
 </p>
 
 | Also available | |
 |---|---|
+| Manual as a web page, English and German | [elam-handbuch-html-0.36.0.zip](https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.0.zip), unzip and double-click `ELAM-Manual.html` |
+| Manual as PDF | [ELAM-Manual.pdf](docs/ELAM-Manual.pdf) |
 | Template for PlatformIO | [elam-template-blinkly.zip](https://github.com/kr-ax/elam/raw/main/download/elam-template-blinkly.zip) |
 | Template for the Arduino IDE | [elam-template-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/elam-template-arduino.zip) |
 | Circuit with Wi-Fi module (in German) | [elam-aufbau-wlan.zip](https://github.com/kr-ax/elam/raw/main/download/elam-aufbau-wlan.zip) |
@@ -102,6 +104,7 @@ npm test                             # tests (core: cd packages/core && npm test
 | [`packages/core`](packages/core) | simulator core |
 | [`packages/vscode-extension`](packages/vscode-extension) | extension for VS Code |
 | [`packages/web`](packages/web) | HTML file for the browser |
+| [`docs/handbuch`](docs/handbuch) | text and pictures of the manual; `bauen.py` turns them into web page and PDF |
 | [`sketches`](sketches) | sketches and templates |
 
 </details>

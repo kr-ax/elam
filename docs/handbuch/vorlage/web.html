@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Alexander Kramer">
+<meta name="color-scheme" content="light dark">
+<title>{{titel}}</title>
+<style>{{css}}</style>
+</head>
+<body>
+<header>
+  <button id="menue" type="button" aria-label="{{menue}}" aria-expanded="false" aria-controls="leiste"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="marke" href="#start"><b>ELAM</b> {{kurz}}</a>
+  <div class="suche" role="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    <input id="q" type="search" placeholder="{{suche}}" aria-label="{{suche}}" autocomplete="off" spellcheck="false" aria-controls="treffer"><kbd>/</kbd>
+    <div id="treffer" hidden></div>
+  </div>
+  <a class="knopf ext" href="{{pdf}}">PDF</a>
+  <a class="knopf" id="sprache" href="{{andere}}.html">{{sprache}}</a>
+  <button id="hell" type="button" aria-label="{{hell}}" title="{{hell}}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+</header>
+<nav id="leiste" aria-label="{{menue}}"><ul>{{nav}}</ul></nav>
+<div id="decke"></div>
+<main id="inhalt" tabindex="-1">
+{{inhalt}}
+<nav id="blaettern"></nav>
+</main>
+<aside id="hier"></aside>
+<dialog id="lupe" aria-label="{{schliessen}}"><img alt=""></dialog>
+<script>const T = {{texte}};
+{{js}}</script>
+</body>
+</html>

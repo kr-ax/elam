@@ -17,6 +17,9 @@ Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-
   Lernsituationen bleibt es.
 - **Handbücher:** neu in 5.13 der Betrieb ohne und mit Netz mit Vergleich und Anleitungen, warum ein Browser kein Server ist, und die Vorlagen.
 - Die Bibliothek ElamWlan ist unverändert, nur ihre Anleitung nennt den neuen Weg.
+- **Handbuch als Webseite** (nachgereicht): eine HTML-Datei je Sprache mit Suche, Links zwischen den Abschnitten und Kopierknopf am Quelltext,
+  ohne Internet nutzbar, auch auf dem Handy. Das PDF entsteht aus derselben Quelle (`docs/handbuch`), die ODT-Dateien entfallen. Erweiterung und
+  HTML-Version sind unverändert.
 
 ## 0.35.1 – 2026-12-25
 

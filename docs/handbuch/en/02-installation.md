@@ -1,0 +1,209 @@
+# 2 Installation and setup
+
+Here are the most important things in brief. All files are available free of charge in the repository **github.com/kr-ax/elam**.
+
+## 2.1 What you need
+
+- a PC with **Visual Studio Code** (VS Code for short) – Windows, macOS or Linux
+- an internet connection – PlatformIO downloads some files the first time
+- about 2 GB of free disk space
+- the extension **elam-{{version}}.vsix** (on GitHub in the folder **download**)
+- the template: the folder `sketches/template-blinkly` from the repository (via **Code → Download ZIP**)
+
+Do you prefer the **Arduino IDE**? Then you do not need PlatformIO. Section 2.8 explains how it works.
+
+ELAM itself also runs **without VS Code** in the browser, with no installation. Section 2.10 shows how.
+
+## 2.2 Installing PlatformIO
+
+1. Open VS Code and click **Extensions** on the left.
+2. Type `platformio` at the top and select **PlatformIO IDE** (the icon is an orange ant).
+3. Click **Install** and wait. This takes a few minutes the first time. Do not close VS Code in the meantime.
+4. It is finished when the ant appears on the left. Restart VS Code if it asks you to.
+
+## 2.3 Opening the template
+
+1. Copy the folder **template-blinkly**, for example, to the folder **Documents**.
+2. In VS Code: choose **File → Open Folder…** and select the folder **template-blinkly**.
+3. If VS Code asks whether you trust the folder, click **Trust** or **Yes**. Otherwise PlatformIO cannot build.
+4. Wait briefly until PlatformIO has set up the project.
+
+For every new program, copy the template folder and give it a name of its own.
+
+Table: Contents of the template
+
+| File | Meaning |
+|---|---|
+| `src/main.cpp` | Your program goes here. |
+| `lib/` | Libraries of the template, here ElamWlan for the Wi-Fi module (Chapter 5.13). |
+| `aufbau.elam` | Circuit “Blinkly with LED at D13”. Double-click it to open ELAM. |
+| `platformio.ini` | Settings: board, framework, libraries. Normally do not change them. |
+| `boards/` | Description of the board. **Do not delete**, otherwise nothing can be built. |
+| `.pio/` | Created when building. It contains the finished `firmware.elf`. |
+
+## 2.4 Building the program
+
+1. Save the program with **Ctrl + S**. A dot in the tab means: not saved yet.
+2. Click the **check mark ✓** at the top right (Build).
+3. At the end, the terminal shows **[SUCCESS]**. The very first time takes longer.
+
+The result is the file `.pio/build/nucleo_c031c6/firmware.elf`. It contains your program in the language of the microcontroller.
+
+## 2.5 Installing and starting ELAM
+
+This section is about VS Code. Section 2.10 covers ELAM in the browser.
+
+1. Click **Extensions** on the left again, then the three dots **⋯** at the top, and choose **Install from VSIX…**.
+2. Select the file **elam-{{version}}.vsix**.
+3. In the Explorer on the left, **double-click aufbau.elam**, then choose **Open in ELAM window** (in German: Im ELAM-Fenster öffnen). ELAM opens with the circuit from the template. Without a circuit, use the Command Palette: **Ctrl + Shift + P**, type elam and choose **ELAM: Open simulator**.
+4. **Press ► Start**: the LED at D13 blinks together with LD4. Choose a scenario at the top.
+
+ELAM finds your firmware.elf by itself and reloads it automatically after every build. It only starts with **► Start** – this way you also see the beginning of your program. So all you have to do is change, save, build and press Start. ELAM starts in German: the globe at the bottom of the sidebar switches to English.
+
+## 2.6 Layout of the interface
+
+| Part | What for? |
+|---|---|
+| **Top bar** | In three groups: on the left, the selection of the scenario or circuit; in the middle, ► Start (❚❚ Pause while running), ⟲ Reset and the speed, next to it ◫ ▾ for the split view; on the right, the status badge (running, paused or crashed, with the simulated time), the button My program ▾ (which also contains the sample solution) and ⤢ for the focus. A click on the status badge shows cycles, PC, speed and the program file. |
+| **Sidebar** | Start and your scenario; under “Observe” Signals, Pins and Timer (with the weather station also MQTT); under “Advanced” the Processor; at the bottom the globe for switching between English and German |
+| **Middle** | shows the selected area; for the scenario, this is the drawing. It fills the window, and its controls are below it. From Signals, Pins and Timer, “Scenario” in the sidebar takes you back. |
+| **Console** | shows everything your program prints with Serial.print. It is collapsed below the drawing; a click opens it. |
+
+## 2.7 If something does not work
+
+| Problem | Solution |
+|---|---|
+| **Red message when building** | Read the **first** error message. It names the file and line. Often a semicolon is missing in the line before. |
+| **“Unknown board ID”** | The folder `boards` is missing. Copy the template again. |
+| **No check mark ✓ to be seen** | No PlatformIO folder is open. Open the folder **template-blinkly** itself, not the folder above it. |
+| **ELAM shows the old program** | Saved? Built? Did you see [SUCCESS]? If the badge says “Reloaded”, press ► Start. Otherwise use **My program ▾ → Load another program …**. |
+| **ELAM runs very slowly** | Add a `delay(10)` at the end of `loop()`. Chapter 2.9 tells you more. |
+| **The console stays empty** | Is `Serial.begin(9600);` in `setup()`? |
+| **“Crashed” in the status badge** | Your program has an error it cannot get past. The card below names the function and the reason. More about this in chapter 3.2. |
+| **Nothing moves** | Is the right scenario selected? Does the button say “Sample solution ▾”? Then choose **My program** in the menu. |
+| **ELAM does not find the .ino.elf** | Open the sketch folder in VS Code (or the folder that contains the sketch folders) and use “Export Compiled Binary” in the Arduino IDE once more. Otherwise **My program ▾ → Load another program …**. |
+
+## 2.8 Using the Arduino IDE instead of PlatformIO
+
+ELAM runs in VS Code or in the browser (Section 2.10). You can also write and compile your program in the **Arduino IDE**. Both ways use the same STM32 core and produce the same program.
+
+### Set up once
+
+1. In the Arduino IDE, open **File → Preferences** and enter under “Additional boards manager URLs”: `https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json`
+2. In the **Boards Manager**, search for `STM32` and install **STM32 MCU based boards** (STMicroelectronics).
+3. **Choose Tools → Board → Nucleo-64**, then **Tools → Board part number → Nucleo C031C6**.
+
+### Building a program and loading it into ELAM
+
+1. Open the template **Blinkly** from `sketches/template-arduino` or create your own sketch. The folder and the `.ino` file have the same name, e.g. `TrafficLight/TrafficLight.ino`.
+2. **Sketch → Export Compiled Binary** (**Ctrl + Alt + S**). The sketch folder then contains `build/STMicroelectronics.stm32.Nucleo_64/TrafficLight.ino.elf`.
+3. In VS Code, choose **File → Open Folder…** and open the sketch folder, then **double-click aufbau.elam** in the Explorer and choose **Open in ELAM window** (or Command Palette → **ELAM: Open simulator**).
+4. The start page also shows you the steps: choose **Arduino IDE** and press **Let’s go**.
+
+ELAM finds the .ino.elf by itself and reloads it automatically after every new export; start it with **► Start**.
+
+To load the program onto the real board, use **Upload** in the Arduino IDE as usual.
+
+## 2.9 Tips for the simulator
+
+With these tips, your program runs smoothly in ELAM.
+
+### A short pause at the end of loop()
+
+The simulator skips pauses. If a program measures or calculates without a pause, it runs slower than real time. If it only polls push buttons, it needs no pause.
+
+```cpp
+void loop() {
+  // poll buttons, measure, switch ...
+  delay(10);   // sampling time 10 ms
+}
+```
+
+Exception: if you want to observe the bouncing of a push button, poll it without a pause.
+
+### Wait with delay() or millis(), not with counting loops
+
+The simulator has to calculate a counting loop instruction by instruction. This takes over 100 times longer than `delay`. Without `volatile`, the compiler even deletes the loop completely, and then it does not wait at all.
+
+```cpp
+delay(500);                             // good
+for (long i = 0; i < 100000; i++) { }   // bad
+```
+
+### analogRead() takes time
+
+Each call takes about 0.3 ms because the A/D converter is set up again every time. Add a sampling time here too.
+
+```cpp
+int x = analogRead(A0);
+delay(20);
+```
+
+### Console with 9600 baud
+
+Write `Serial.begin(9600);` in `setup()`. Sending one character takes about 1 ms, in ELAM just as on the board. So do not print something in every pass: if the transmit buffer is full (64 characters), `Serial.print()` waits, and `loop()` stands still for that time.
+
+### Only use the pins of the scenario
+
+PA2 and PA3 (console) as well as PA13 and PA14 (programming interface) are reserved. `analogWrite` generates PWM only on timer pins, preferably D3, D5, D6, D9, D10 and D11.
+
+### Control servos with 50 Hz
+
+At the usual 1 kHz, the servo does not recognize any pulses. Use the `Servo.h` library or set the frequency:
+
+```cpp
+analogWriteFrequency(50);
+```
+
+### Build again, then press Start
+
+ELAM finds the program file by itself and reloads it after every build: `firmware.elf` with PlatformIO, `build/…/Sketch.ino.elf` with the Arduino IDE. Otherwise **My program ▾ → Load another program …** helps.
+
+## 2.10 ELAM in the browser (without VS Code)
+
+ELAM is also available as a single **HTML file**. It runs in the browser, with no installation and no internet connection. Scenarios, sample solutions and circuits are the same as in VS Code.
+
+### Opening ELAM
+
+1. Download the file **elam-html-{{version}}.zip** (on GitHub in the folder **download**) and **unzip** it.
+2. **Double-click elam-{{version}}.html**. ELAM opens in the browser. It starts in German; the globe at the bottom of the sidebar switches to English.
+
+### Starting a sample solution
+
+1. Choose a scenario at the top. The board on the start page (Fig. 1) also takes you to the traffic light.
+2. In the program menu **▤**, click **Sample solution**.
+3. **► Start**: press this button.
+
+![ELAM in the browser: (1) board for the traffic light, (2) step for loading your program, (3) program menu](../bilder/en/2.10-1.webp){w=78}
+
+![The sample solution of the traffic light is running: (1) scenario, (2) program menu, (3) start](../bilder/en/2.10-2.webp){w=78}
+
+### Loading your own program
+
+1. Build your program with PlatformIO (Section 2.4) or the Arduino IDE (Section 2.8). ELAM itself cannot build programs.
+2. Drag the program file into the ELAM window: **firmware.elf** from `.pio/build/nucleo_c031c6` or, with the Arduino IDE, the **.ino.elf** from `build/…`. Or, in the program menu **▤**, click **Load another program …**.
+3. Choose the matching scenario and press **► Start**.
+
+**After every build**, load the file again. The browser cannot do this automatically. Your program is also gone when you reload or close the page. The browser remembers the language and your circuits.
+
+### Differences from VS Code
+
+|  | In VS Code | In the browser |
+|---|---|---|
+| **Loading a program** | ELAM finds it by itself | drag it in or load it with ▤ |
+| **After building** | reloads automatically | load the file again |
+| **Saving a circuit** | as a file in the project | in the browser or as a file (Chapter 5.5) |
+| **Copying pins to the sketch** | writes to the sketch | copies to the clipboard (Chapter 5.7) |
+| **Wi-Fi module in the real network** | yes | no, only in the simulated network (Chapter 5.13) |
+| **Web page of the controller** | in ELAM and in every browser in the same network | in ELAM (Chapter 5.13) |
+| **Light or dark** | like VS Code | like your device |
+
+### Using your finger
+
+On a touchscreen, you operate ELAM with your finger. In a circuit, tapping a part in the library puts it on the canvas; drag it into place with your finger.
+
+::: tipp ELAM on a tablet
+
+Tablets often cannot open local HTML files. ELAM has not been tested on real tablets yet.
+
+:::
