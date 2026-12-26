@@ -115,6 +115,11 @@ npm test                             # tests (core: cd packages/core && npm test
 - [DS13867 datasheet](https://www.st.com/resource/en/datasheet/stm32c031c6.pdf)
 - [RM0490 reference manual](https://www.st.com/resource/en/reference_manual/rm0490-stm32c0-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
 
+## Questions, bugs, ideas?
+
+Open an [issue](https://github.com/kr-ax/elam/issues). You need a free GitHub account for this.
+Please do not include personal data, issues are public.
+
 ## License
 
 [MIT](LICENSE), Copyright (c) 2026 Alexander Kramer. The sample solutions contain code from STM32duino and other
