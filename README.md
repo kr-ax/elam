@@ -19,6 +19,7 @@ ELAM gibt es in **zwei Versionen**, beide auf Deutsch und Englisch:
 
 | Außerdem | |
 |---|---|
+| **Video-Tutorials** für den Einstieg | [Drei kurze Videos](docs/videos/README.md): Browser, PlatformIO, Arduino IDE |
 | Handbuch als Webseite, deutsch und englisch | [elam-handbuch-html-0.36.0.zip](https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.0.zip), entpacken und `ELAM-Handbuch.html` doppelklicken |
 | Handbuch als PDF | [ELAM-Handbuch.pdf](docs/ELAM-Handbuch.pdf) |
 | Vorlagen und Beispiele, auch für WLAN und Webseiten | [Übersicht mit allen Downloads](download/README.md) |

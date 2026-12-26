@@ -21,6 +21,7 @@ Both start in German. **The button with the globe at the bottom left switches to
 
 | Also available | |
 |---|---|
+| **Video tutorials** for beginners | [Three short videos in German](docs/videos/README.md): browser, PlatformIO, Arduino IDE |
 | Manual as a web page, English and German | [elam-handbuch-html-0.36.0.zip](https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.0.zip), unzip and double-click `ELAM-Manual.html` |
 | Manual as PDF | [ELAM-Manual.pdf](docs/ELAM-Manual.pdf) |
 | Templates and examples, including Wi-Fi and web pages | [Overview with all downloads](download/README.en.md) |

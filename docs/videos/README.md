@@ -1,0 +1,14 @@
+# Video-Tutorials
+
+[Zurück zur Startseite](../../README.md)
+
+Drei kurze Videos auf Deutsch, ohne Stimme, mit Text im Bild. Jedes steht für sich. Zu sehen ist ELAM 0.36.0.
+Ein Klick auf das Bild öffnet das Video. Spielt es nicht ab, hilft **Herunterladen**.
+
+| Video | Inhalt |
+|---|---|
+| [<img src="ELAM-Tutorial-1-Browser.webp" alt="Video 1 ansehen: ELAM im Browser" width="380">](ELAM-Tutorial-1-Browser.mp4) | **1. ELAM im Browser** (1:28)<br>Ohne Installation: Musterlösung der Ampel mit Kontaktschleife starten und bedienen.<br>[Herunterladen](https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-1-Browser.mp4) (4 MB) |
+| [<img src="ELAM-Tutorial-2-PlatformIO.webp" alt="Video 2 ansehen: Dein erstes PlatformIO-Projekt" width="380">](ELAM-Tutorial-2-PlatformIO.mp4) | **2. Dein erstes PlatformIO-Projekt** (3:22)<br>PlatformIO und ELAM installieren, Vorlage öffnen, bauen, starten und die Blinkzeit ändern.<br>[Herunterladen](https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-2-PlatformIO.mp4) (11 MB) |
+| [<img src="ELAM-Tutorial-3-Arduino-IDE.webp" alt="Video 3 ansehen: ELAM mit der Arduino IDE" width="380">](ELAM-Tutorial-3-Arduino-IDE.mp4) | **3. ELAM mit der Arduino IDE** (3:42)<br>Arduino IDE 2 einrichten, Vorlage exportieren, in ELAM starten und die Blinkzeit ändern.<br>[Herunterladen](https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-3-Arduino-IDE.mp4) (14 MB) |
+
+Dateien zu den Videos: [Vorlagen und Beispiele](../../download/README.md)
