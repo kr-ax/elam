@@ -2,6 +2,11 @@
 
 <p align="center"><b>🌐 <a href="README.md">Diese Seite auf Deutsch lesen</a></b></p>
 
+<p align="center">
+  <a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Trailer.mp4"><img src="docs/videos/trailer.jpg" alt="Download the ELAM trailer" width="640"></a><br>
+  <b><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Trailer.mp4">🎬 Download and watch the trailer</a></b> (in German, 4:16 min, 30 MB)
+</p>
+
 ELAM simulates the **NUCLEO-C031C6** board (STM32C031C6, Arm Cortex-M0+) without any real hardware. You write the sketch
 with the Arduino framework (STM32duino) in **PlatformIO** or the **Arduino IDE**, build it, and see in ELAM what the
 microcontroller and the connected hardware do with it.
