@@ -13,7 +13,6 @@
 <p align="center"><img src="docs/bilder/en/elam-in-aktion.webp" alt="ELAM in action: the barrier closes and a train passes the level crossing, then the lights go down in the cinema and the film starts" width="100%"></p>
 
 <p align="center">
-  🎬 <b><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Trailer.mp4">Trailer</a></b> (30 MB) &nbsp;·&nbsp;
   📦 <b><a href="download/README.en.md">Templates</a></b> &nbsp;·&nbsp;
   📄 <b><a href="docs/ELAM-Manual.pdf">Manual as PDF</a></b>
 </p>
@@ -28,6 +27,21 @@
 <tr>
 <td width="50%" valign="top"><img src="docs/bilder/en/kachel-versuchsaufbau.webp" alt="Build your own circuits" width="100%"><br><b>Build your own circuits</b><br>51 parts on the NUCLEO, with circuit check, current flow and probes.</td>
 <td width="50%" valign="top"><img src="docs/bilder/en/kachel-wlan.webp" alt="Web page from the microcontroller" width="100%"><br><b>Web page from the microcontroller</b><br>With the Wi-Fi module you operate your circuit from a web page. VS Code can also use the real network.</td>
+</tr>
+</table>
+
+## Videos (in German)
+
+Click a picture to download the video.
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Trailer.mp4"><img src="docs/videos/ELAM-Trailer.webp" alt="Trailer: ELAM in 4 minutes" width="100%"></a><br><b>Trailer: ELAM in 4 minutes</b><br>4:16 min, 30 MB</td>
+<td width="50%" valign="top"><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-1-Browser.mp4"><img src="docs/videos/ELAM-Tutorial-1-Browser.webp" alt="Tutorial: ELAM in the browser" width="100%"></a><br><b>Tutorial: ELAM in the browser</b><br>1:28 min, 4 MB</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-2-PlatformIO.mp4"><img src="docs/videos/ELAM-Tutorial-2-PlatformIO.webp" alt="Tutorial: project with PlatformIO" width="100%"></a><br><b>Tutorial: project with PlatformIO</b><br>3:22 min, 11 MB</td>
+<td width="50%" valign="top"><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-3-Arduino-IDE.mp4"><img src="docs/videos/ELAM-Tutorial-3-Arduino-IDE.webp" alt="Tutorial: ELAM with the Arduino IDE" width="100%"></a><br><b>Tutorial: ELAM with the Arduino IDE</b><br>3:42 min, 14 MB</td>
 </tr>
 </table>
 
@@ -62,18 +76,6 @@ Each scenario has illustrated hardware, inputs you can operate and a built-in sa
 | SPI / I2C | Indicator lights with 74HC595, traffic light via PCF8574 |
 
 </details>
-
-## Video tutorials (in German)
-
-No voice, with German text on screen. Click a picture to download the video.
-
-<table>
-<tr>
-<td width="33%" valign="top"><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-1-Browser.mp4"><img src="docs/videos/ELAM-Tutorial-1-Browser.webp" alt="ELAM in the browser" width="100%"></a><br><b>ELAM in the browser</b><br>1:28 min, 4 MB</td>
-<td width="33%" valign="top"><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-2-PlatformIO.mp4"><img src="docs/videos/ELAM-Tutorial-2-PlatformIO.webp" alt="Project with PlatformIO" width="100%"></a><br><b>Project with PlatformIO</b><br>3:22 min, 11 MB</td>
-<td width="33%" valign="top"><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-3-Arduino-IDE.mp4"><img src="docs/videos/ELAM-Tutorial-3-Arduino-IDE.webp" alt="ELAM with the Arduino IDE" width="100%"></a><br><b>ELAM with the Arduino IDE</b><br>3:42 min, 14 MB</td>
-</tr>
-</table>
 
 ## Installation
 
