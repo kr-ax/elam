@@ -14,7 +14,6 @@
 
 <p align="center">
   🎬 <b><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Trailer.mp4">Trailer</a></b> (30 MB) &nbsp;·&nbsp;
-  🎓 <b><a href="docs/videos/README.md">Video tutorials</a></b> (in German) &nbsp;·&nbsp;
   📦 <b><a href="download/README.en.md">Templates</a></b> &nbsp;·&nbsp;
   📄 <b><a href="docs/ELAM-Manual.pdf">Manual as PDF</a></b>
 </p>
@@ -39,12 +38,12 @@ Each scenario has illustrated hardware, inputs you can operate and a built-in sa
 <table>
 <tr>
 <td width="33%" valign="top"><img src="docs/bilder/en/ls-ampel.webp" alt="Traffic light" width="100%"><br><b>Traffic light</b></td>
-<td width="33%" valign="top"><img src="docs/bilder/en/ls-bahnuebergang.webp" alt="Level crossing" width="100%"><br><b>Level crossing</b></td>
 <td width="33%" valign="top"><img src="docs/bilder/en/ls-foerderband.webp" alt="Conveyor" width="100%"><br><b>Conveyor</b></td>
+<td width="33%" valign="top"><img src="docs/bilder/en/ls-markise.webp" alt="Awning" width="100%"><br><b>Awning</b></td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/bilder/en/ls-wassertank.webp" alt="Water tank" width="100%"><br><b>Water tank</b></td>
-<td width="33%" valign="top"><img src="docs/bilder/en/ls-kinosaal.webp" alt="Cinema" width="100%"><br><b>Cinema</b></td>
+<td width="33%" valign="top"><img src="docs/bilder/en/ls-schrittmotor.webp" alt="Stepper motor" width="100%"><br><b>Stepper motor</b></td>
 <td width="33%" valign="top"><img src="docs/bilder/en/ls-wetterstation.webp" alt="Weather station" width="100%"><br><b>Weather station</b></td>
 </tr>
 </table>
@@ -63,6 +62,18 @@ Each scenario has illustrated hardware, inputs you can operate and a built-in sa
 | SPI / I2C | Indicator lights with 74HC595, traffic light via PCF8574 |
 
 </details>
+
+## Video tutorials (in German)
+
+No voice, with German text on screen. Click a picture to download the video.
+
+<table>
+<tr>
+<td width="33%" valign="top"><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-1-Browser.mp4"><img src="docs/videos/ELAM-Tutorial-1-Browser.webp" alt="ELAM in the browser" width="100%"></a><br><b>ELAM in the browser</b><br>1:28 min, 4 MB</td>
+<td width="33%" valign="top"><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-2-PlatformIO.mp4"><img src="docs/videos/ELAM-Tutorial-2-PlatformIO.webp" alt="Project with PlatformIO" width="100%"></a><br><b>Project with PlatformIO</b><br>3:22 min, 11 MB</td>
+<td width="33%" valign="top"><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-3-Arduino-IDE.mp4"><img src="docs/videos/ELAM-Tutorial-3-Arduino-IDE.webp" alt="ELAM with the Arduino IDE" width="100%"></a><br><b>ELAM with the Arduino IDE</b><br>3:42 min, 14 MB</td>
+</tr>
+</table>
 
 ## Installation
 
@@ -90,8 +101,8 @@ The source code of the sample solutions with English comments is in
 
 1. Download the version for the **browser** above and unpack it.
 2. Double-click `elam-0.36.0.html`. No installation and no internet connection needed.
-3. Choose a scenario and start the sample solution. Or build your own program, drag `firmware.elf`
-   (Arduino IDE: `.ino.elf`) into the window and press **▶**.
+3. Build your program, drag `firmware.elf` (Arduino IDE: `.ino.elf`) into the window and press **▶**.
+   Every scenario also has a built-in sample solution.
 
 Drag the file in again after each build. The browser remembers your circuits; save them as an `.elam` file with “Save as …”.
 

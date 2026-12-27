@@ -14,7 +14,6 @@
 
 <p align="center">
   🎬 <b><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Trailer.mp4">Trailer</a></b> (30 MB) &nbsp;·&nbsp;
-  🎓 <b><a href="docs/videos/README.md">Video-Tutorials</a></b> &nbsp;·&nbsp;
   📦 <b><a href="download/README.md">Vorlagen und Beispiele</a></b> &nbsp;·&nbsp;
   📄 <b><a href="docs/ELAM-Handbuch.pdf">Handbuch als PDF</a></b>
 </p>
@@ -39,12 +38,12 @@ Jede Lernsituation hat anschauliche Hardware, bedienbare Eingänge und eine eing
 <table>
 <tr>
 <td width="33%" valign="top"><img src="docs/bilder/ls-ampel.webp" alt="Ampel" width="100%"><br><b>Ampel</b></td>
-<td width="33%" valign="top"><img src="docs/bilder/ls-bahnuebergang.webp" alt="Bahnübergang" width="100%"><br><b>Bahnübergang</b></td>
 <td width="33%" valign="top"><img src="docs/bilder/ls-foerderband.webp" alt="Förderband" width="100%"><br><b>Förderband</b></td>
+<td width="33%" valign="top"><img src="docs/bilder/ls-markise.webp" alt="Markise" width="100%"><br><b>Markise</b></td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/bilder/ls-wassertank.webp" alt="Wassertank" width="100%"><br><b>Wassertank</b></td>
-<td width="33%" valign="top"><img src="docs/bilder/ls-kinosaal.webp" alt="Kinosaal" width="100%"><br><b>Kinosaal</b></td>
+<td width="33%" valign="top"><img src="docs/bilder/ls-schrittmotor.webp" alt="Schrittmotor" width="100%"><br><b>Schrittmotor</b></td>
 <td width="33%" valign="top"><img src="docs/bilder/ls-wetterstation.webp" alt="Wetterstation" width="100%"><br><b>Wetterstation</b></td>
 </tr>
 </table>
@@ -63,6 +62,18 @@ Jede Lernsituation hat anschauliche Hardware, bedienbare Eingänge und eine eing
 | SPI / I2C | Meldeleuchten mit 74HC595, Ampel über PCF8574 |
 
 </details>
+
+## Video-Tutorials
+
+Ohne Stimme, mit Text im Bild. Ein Klick auf das Bild lädt das Video herunter ([Übersicht](docs/videos/README.md)).
+
+<table>
+<tr>
+<td width="33%" valign="top"><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-1-Browser.mp4"><img src="docs/videos/ELAM-Tutorial-1-Browser.webp" alt="ELAM im Browser" width="100%"></a><br><b>ELAM im Browser</b><br>1:28 min, 4 MB</td>
+<td width="33%" valign="top"><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-2-PlatformIO.mp4"><img src="docs/videos/ELAM-Tutorial-2-PlatformIO.webp" alt="Projekt mit PlatformIO" width="100%"></a><br><b>Projekt mit PlatformIO</b><br>3:22 min, 11 MB</td>
+<td width="33%" valign="top"><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-3-Arduino-IDE.mp4"><img src="docs/videos/ELAM-Tutorial-3-Arduino-IDE.webp" alt="ELAM mit der Arduino IDE" width="100%"></a><br><b>ELAM mit der Arduino IDE</b><br>3:42 min, 14 MB</td>
+</tr>
+</table>
 
 ## Installation
 
@@ -86,8 +97,8 @@ Jede Lernsituation hat anschauliche Hardware, bedienbare Eingänge und eine eing
 
 1. Oben **Für den Browser** herunterladen und entpacken.
 2. `elam-0.36.0.html` doppelklicken. Es braucht keine Installation und kein Internet.
-3. Lernsituation wählen und die Musterlösung starten. Oder das eigene Programm bauen, die `firmware.elf`
-   (Arduino IDE: `.ino.elf`) ins Fenster ziehen und **▶** drücken.
+3. Programm bauen, die `firmware.elf` (Arduino IDE: `.ino.elf`) ins Fenster ziehen und **▶** drücken.
+   Jede Lernsituation hat auch eine eingebaute Musterlösung.
 
 Nach jedem Bauen die Datei neu hineinziehen. Versuchsaufbauten merkt sich der Browser, als `.elam`-Datei sichert man sie mit
 „Speichern unter …“.
