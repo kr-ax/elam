@@ -2,21 +2,7 @@
 
 <p align="center"><b>🌐 <a href="README.md">Diese Seite auf Deutsch lesen</a></b></p>
 
-<p align="center">
-  <a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Trailer.mp4"><img src="docs/videos/trailer.jpg" alt="Download the ELAM trailer" width="640"></a><br>
-  <b><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Trailer.mp4">🎬 Download and watch the trailer</a></b> (in German, 4:16 min, 30 MB)
-</p>
-
-ELAM simulates the **NUCLEO-C031C6** board (STM32C031C6, Arm Cortex-M0+) without any real hardware. You write the sketch
-with the Arduino framework (STM32duino) in **PlatformIO** or the **Arduino IDE**, build it, and see in ELAM what the
-microcontroller and the connected hardware do with it.
-
-ELAM comes in **two versions**, both in English and German:
-
-- as an **extension for Visual Studio Code** (0.36.0) that finds and loads every newly built program by itself
-- as an **HTML file for the browser** (0.36.0), with no installation and no internet connection
-
-Both start in German. **The button with the globe at the bottom left switches to English**; ELAM remembers your choice.
+<p align="center">Write a sketch in <b>PlatformIO</b> or the <b>Arduino IDE</b>, build it and try it out in ELAM.<br>ELAM simulates the <b>NUCLEO-C031C6</b> board and the connected hardware, in English and German.</p>
 
 <p align="center">
   <a href="https://github.com/kr-ax/elam/raw/main/download/elam-0.36.0.vsix"><img src="docs/bilder/en/knopf-vscode.svg" alt="Download for VS Code" width="250"></a>
@@ -24,28 +10,47 @@ Both start in German. **The button with the globe at the bottom left switches to
   <a href="https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.0.zip"><img src="docs/bilder/en/knopf-handbuch.svg" alt="Download the manual" width="250"></a>
 </p>
 
-| Also available | |
-|---|---|
-| **Video tutorials** for beginners | [Three short videos in German](docs/videos/README.md): browser, PlatformIO, Arduino IDE |
-| Manual as a web page, English and German | [elam-handbuch-html-0.36.0.zip](https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.0.zip), unzip and double-click `ELAM-Manual.html` |
-| Manual as PDF | [ELAM-Manual.pdf](docs/ELAM-Manual.pdf) |
-| Templates and examples, including Wi-Fi and web pages | [Overview with all downloads](download/README.en.md) |
+<p align="center"><img src="docs/bilder/en/elam-in-aktion.webp" alt="ELAM in action: the barrier closes and a train passes the level crossing, then the lights go down in the cinema and the film starts" width="100%"></p>
+
+<p align="center">
+  🎬 <b><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Trailer.mp4">Trailer</a></b> (30 MB) &nbsp;·&nbsp;
+  🎓 <b><a href="docs/videos/README.md">Video tutorials</a></b> (in German) &nbsp;·&nbsp;
+  📦 <b><a href="download/README.en.md">Templates</a></b> &nbsp;·&nbsp;
+  📄 <b><a href="docs/ELAM-Manual.pdf">Manual as PDF</a></b>
+</p>
 
 ## What ELAM can do
 
-- ⚙️ **Real processor:** ELAM runs the finished `.elf` instruction by instruction on a simulated Cortex-M0+.
-  GPIO, timers, PWM, ADC, interrupts, USART, SPI and I2C are modeled after the reference manual of the STM32C031.
-  If a program crashes or gets stuck, ELAM names the function and the reason.
-- 🚦 **Scenarios** with illustrated hardware, inputs you can operate and a built-in sample solution.
-- 📈 **Observe:** signals (timing diagram with decoded bus bytes), pins, timers, MQTT packets and, for advanced users,
-  the processor (assembler, memory, stack, pipeline).
-- 🔌 **Circuits:** build your own circuits with 51 parts on the NUCLEO, with a circuit check, current flow and probes.
-  With the Wi-Fi module your program offers its own web page: a click on the module opens it in ELAM, even without a network.
-  VS Code can also use the real network (MQTT, web, TCP).
-
-![Split view: I2C traffic light and its signals](docs/bilder/en/geteilte-ansicht.png)
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/bilder/en/kachel-prozessor.webp" alt="Real processor" width="100%"><br><b>Real processor</b><br>Your program runs instruction by instruction on a simulated Cortex-M0+.</td>
+<td width="50%" valign="top"><img src="docs/bilder/en/kachel-signale.webp" alt="Make signals visible" width="100%"><br><b>Make signals visible</b><br>The timing diagram shows every edge and decodes I2C, SPI and UART.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/bilder/en/kachel-versuchsaufbau.webp" alt="Build your own circuits" width="100%"><br><b>Build your own circuits</b><br>51 parts on the NUCLEO, with circuit check, current flow and probes.</td>
+<td width="50%" valign="top"><img src="docs/bilder/en/kachel-wlan.webp" alt="Web page from the microcontroller" width="100%"><br><b>Web page from the microcontroller</b><br>With the Wi-Fi module you operate your circuit from a web page. VS Code can also use the real network.</td>
+</tr>
+</table>
 
 ## Scenarios
+
+Each scenario has illustrated hardware, inputs you can operate and a built-in sample solution.
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/bilder/en/ls-ampel.webp" alt="Traffic light" width="100%"><br><b>Traffic light</b></td>
+<td width="33%" valign="top"><img src="docs/bilder/en/ls-bahnuebergang.webp" alt="Level crossing" width="100%"><br><b>Level crossing</b></td>
+<td width="33%" valign="top"><img src="docs/bilder/en/ls-foerderband.webp" alt="Conveyor" width="100%"><br><b>Conveyor</b></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/bilder/en/ls-wassertank.webp" alt="Water tank" width="100%"><br><b>Water tank</b></td>
+<td width="33%" valign="top"><img src="docs/bilder/en/ls-kinosaal.webp" alt="Cinema" width="100%"><br><b>Cinema</b></td>
+<td width="33%" valign="top"><img src="docs/bilder/en/ls-wetterstation.webp" alt="Weather station" width="100%"><br><b>Weather station</b></td>
+</tr>
+</table>
+
+<details>
+<summary><b>Show all scenarios</b></summary>
 
 | Group | Scenarios |
 |---|---|
@@ -57,13 +62,14 @@ Both start in German. **The button with the globe at the bottom left switches to
 | UART / MQTT | Access with RFID card, weather station with Wi-Fi module |
 | SPI / I2C | Indicator lights with 74HC595, traffic light via PCF8574 |
 
-![Circuit with LCD 1602](docs/bilder/en/versuchsaufbau.png)
+</details>
 
 ## Installation
 
-### In VS Code
+<details>
+<summary><b>In VS Code</b></summary>
 
-1. Download [elam-0.36.0.vsix](https://github.com/kr-ax/elam/raw/main/download/elam-0.36.0.vsix).
+1. Download the version for **VS Code** above.
 2. In VS Code choose **Extensions → ⋯ → Install from VSIX…**.
 3. Open the template, build the program, then double-click `aufbau.elam` and choose **Im ELAM-Fenster öffnen** (open in ELAM window).
    Switch to English with the globe button at the bottom left and press **▶**.
@@ -77,15 +83,30 @@ Both start in German. **The button with the globe at the bottom left switches to
 The source code of the sample solutions with English comments is in
 [`packages/vscode-extension/loesungen/quellen/en`](packages/vscode-extension/loesungen/quellen/en).
 
-### In the browser, without VS Code
+</details>
 
-1. Download and unpack [elam-html-0.36.0.zip](https://github.com/kr-ax/elam/raw/main/download/elam-html-0.36.0.zip).
+<details>
+<summary><b>In the browser, without VS Code</b></summary>
+
+1. Download the version for the **browser** above and unpack it.
 2. Double-click `elam-0.36.0.html`. No installation and no internet connection needed.
-3. Build your program, drag `firmware.elf` (Arduino IDE: `.ino.elf`) into the window and press **▶**.
+3. Choose a scenario and start the sample solution. Or build your own program, drag `firmware.elf`
+   (Arduino IDE: `.ino.elf`) into the window and press **▶**.
 
-Drag the file in again after each build. The browser remembers your circuits; save them as an `.elam` file with “Save as …”. Section 2.10 of the [manual](docs/ELAM-Manual.pdf) tells you more.
+Drag the file in again after each build. The browser remembers your circuits; save them as an `.elam` file with “Save as …”.
 
-## For developers
+</details>
+
+## Reference
+
+<details>
+<summary><b>Documents by ST about the board and the microcontroller</b></summary>
+
+- [UM2953 board manual](https://www.st.com/resource/en/user_manual/um2953-stm32-nucleo64-board-mb1717-stmicroelectronics.pdf)
+- [DS13867 datasheet](https://www.st.com/resource/en/datasheet/stm32c031c6.pdf)
+- [RM0490 reference manual](https://www.st.com/resource/en/reference_manual/rm0490-stm32c0-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
+
+</details>
 
 <details>
 <summary><b>Building ELAM yourself</b></summary>
@@ -108,12 +129,6 @@ npm test                             # tests (core: cd packages/core && npm test
 | [`sketches`](sketches) | sketches and templates |
 
 </details>
-
-## Documents by ST
-
-- [UM2953 board manual](https://www.st.com/resource/en/user_manual/um2953-stm32-nucleo64-board-mb1717-stmicroelectronics.pdf)
-- [DS13867 datasheet](https://www.st.com/resource/en/datasheet/stm32c031c6.pdf)
-- [RM0490 reference manual](https://www.st.com/resource/en/reference_manual/rm0490-stm32c0-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
 
 ## Questions, bugs, ideas?
 

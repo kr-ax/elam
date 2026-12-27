@@ -2,19 +2,7 @@
 
 <p align="center"><b>🌐 <a href="README.en.md">Read this page in English</a></b></p>
 
-<p align="center">
-  <a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Trailer.mp4"><img src="docs/videos/trailer.jpg" alt="ELAM-Trailer herunterladen" width="640"></a><br>
-  <b><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Trailer.mp4">🎬 Trailer herunterladen und ansehen</a></b> (4:16 min, 30 MB)
-</p>
-
-ELAM simuliert das Board **NUCLEO-C031C6** (STM32C031C6, Arm Cortex-M0+), ganz ohne echte Platine. Den Sketch schreibt man
-mit dem Arduino-Framework (STM32duino) in **PlatformIO** oder in der **Arduino IDE**, baut ihn und sieht in ELAM, was der
-Mikrocontroller und die angeschlossene Hardware damit tun.
-
-ELAM gibt es in **zwei Versionen**, beide auf Deutsch und Englisch:
-
-- als **Erweiterung für Visual Studio Code** (0.36.0), die jedes neu gebaute Programm selbst findet und lädt
-- als **HTML-Datei für den Browser** (0.36.0), ohne Installation und ohne Internet
+<p align="center">Sketch in <b>PlatformIO</b> oder der <b>Arduino IDE</b> schreiben, bauen und in ELAM ausprobieren.<br>ELAM simuliert das Board <b>NUCLEO-C031C6</b> samt angeschlossener Hardware, auf Deutsch und Englisch.</p>
 
 <p align="center">
   <a href="https://github.com/kr-ax/elam/raw/main/download/elam-0.36.0.vsix"><img src="docs/bilder/knopf-vscode.svg" alt="Download für VS Code" width="250"></a>
@@ -22,29 +10,47 @@ ELAM gibt es in **zwei Versionen**, beide auf Deutsch und Englisch:
   <a href="https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.0.zip"><img src="docs/bilder/knopf-handbuch.svg" alt="Handbuch herunterladen" width="250"></a>
 </p>
 
-| Außerdem | |
-|---|---|
-| **Video-Tutorials** für den Einstieg | [Drei kurze Videos](docs/videos/README.md): Browser, PlatformIO, Arduino IDE |
-| Handbuch als Webseite, deutsch und englisch | [elam-handbuch-html-0.36.0.zip](https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.0.zip), entpacken und `ELAM-Handbuch.html` doppelklicken |
-| Handbuch als PDF | [ELAM-Handbuch.pdf](docs/ELAM-Handbuch.pdf) |
-| Vorlagen und Beispiele, auch für WLAN und Webseiten | [Übersicht mit allen Downloads](download/README.md) |
+<p align="center"><img src="docs/bilder/elam-in-aktion.webp" alt="ELAM in Aktion: Am Bahnübergang schließt die Schranke und ein Zug fährt durch, danach geht im Kinosaal das Licht aus und der Film beginnt" width="100%"></p>
+
+<p align="center">
+  🎬 <b><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Trailer.mp4">Trailer</a></b> (30 MB) &nbsp;·&nbsp;
+  🎓 <b><a href="docs/videos/README.md">Video-Tutorials</a></b> &nbsp;·&nbsp;
+  📦 <b><a href="download/README.md">Vorlagen und Beispiele</a></b> &nbsp;·&nbsp;
+  📄 <b><a href="docs/ELAM-Handbuch.pdf">Handbuch als PDF</a></b>
+</p>
 
 ## Was ELAM kann
 
-- ⚙️ **Echter Prozessor:** ELAM führt die fertige `.elf` Befehl für Befehl auf einem nachgebildeten Cortex-M0+ aus.
-  GPIO, Timer, PWM, ADC, Interrupts, USART, SPI und I2C sind nach dem Referenzhandbuch des STM32C031 modelliert.
-  Stürzt ein Programm ab oder hängt es, nennt ELAM die Funktion und den Grund.
-- 🚦 **Lernsituationen** mit anschaulicher Hardware, bedienbaren Eingängen und eingebauter Musterlösung.
-- 📈 **Beobachten:** Signale (Timing-Diagramm mit entschlüsselten Bus-Bytes), Pins, Timer, MQTT-Pakete und für
-  Fortgeschrittene der Prozessor (Assembler, Speicher, Stack, Pipeline).
-- 🔌 **Versuchsaufbau:** eigene Schaltungen mit 51 Bauteilen am NUCLEO zusammenstecken, mit Prüfung,
-  Stromfluss und Messspitzen. Mit dem WLAN-Modul bietet dein Programm eine
-  eigene Webseite an: ein Klick auf das Modul öffnet sie in ELAM, auch ohne Netz. In VS Code geht es zusätzlich ins echte Netz
-  (MQTT, Web, TCP).
-
-![Geteilte Ansicht: I2C-Ampel und ihre Signale](docs/bilder/geteilte-ansicht.png)
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/bilder/kachel-prozessor.webp" alt="Echter Prozessor" width="100%"><br><b>Echter Prozessor</b><br>Dein Programm läuft Befehl für Befehl auf einem nachgebildeten Cortex-M0+.</td>
+<td width="50%" valign="top"><img src="docs/bilder/kachel-signale.webp" alt="Signale sichtbar machen" width="100%"><br><b>Signale sichtbar machen</b><br>Das Timing-Diagramm zeigt jede Flanke und entschlüsselt I2C, SPI und UART.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/bilder/kachel-versuchsaufbau.webp" alt="Eigene Schaltungen stecken" width="100%"><br><b>Eigene Schaltungen stecken</b><br>51 Bauteile am NUCLEO, mit Prüfung, Stromfluss und Messspitzen.</td>
+<td width="50%" valign="top"><img src="docs/bilder/kachel-wlan.webp" alt="Webseite vom Mikrocontroller" width="100%"><br><b>Webseite vom Mikrocontroller</b><br>Mit dem WLAN-Modul bedienst du deine Schaltung im Browser. In VS Code geht es auch ins echte Netz.</td>
+</tr>
+</table>
 
 ## Lernsituationen
+
+Jede Lernsituation hat anschauliche Hardware, bedienbare Eingänge und eine eingebaute Musterlösung.
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/bilder/ls-ampel.webp" alt="Ampel" width="100%"><br><b>Ampel</b></td>
+<td width="33%" valign="top"><img src="docs/bilder/ls-bahnuebergang.webp" alt="Bahnübergang" width="100%"><br><b>Bahnübergang</b></td>
+<td width="33%" valign="top"><img src="docs/bilder/ls-foerderband.webp" alt="Förderband" width="100%"><br><b>Förderband</b></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/bilder/ls-wassertank.webp" alt="Wassertank" width="100%"><br><b>Wassertank</b></td>
+<td width="33%" valign="top"><img src="docs/bilder/ls-kinosaal.webp" alt="Kinosaal" width="100%"><br><b>Kinosaal</b></td>
+<td width="33%" valign="top"><img src="docs/bilder/ls-wetterstation.webp" alt="Wetterstation" width="100%"><br><b>Wetterstation</b></td>
+</tr>
+</table>
+
+<details>
+<summary><b>Alle Lernsituationen anzeigen</b></summary>
 
 | Gruppe | Lernsituationen |
 |---|---|
@@ -56,13 +62,14 @@ ELAM gibt es in **zwei Versionen**, beide auf Deutsch und Englisch:
 | UART / MQTT | Zutritt mit RFID-Karte, Wetterstation mit WLAN-Modul |
 | SPI / I2C | Meldeleuchten mit 74HC595, Ampel über PCF8574 |
 
-![Versuchsaufbau mit LCD 1602](docs/bilder/versuchsaufbau.png)
+</details>
 
 ## Installation
 
-### In VS Code
+<details>
+<summary><b>In VS Code</b></summary>
 
-1. [elam-0.36.0.vsix](https://github.com/kr-ax/elam/raw/main/download/elam-0.36.0.vsix) herunterladen.
+1. Oben **Für VS Code** herunterladen.
 2. In VS Code **Erweiterungen → ⋯ → Aus VSIX installieren …** wählen.
 3. Vorlage öffnen, Programm bauen, dann `aufbau.elam` doppelklicken (oder **ELAM: Simulator öffnen**) und **▶** drücken.
    ELAM findet die Firmware selbst und lädt sie nach jedem Bauen neu.
@@ -72,18 +79,31 @@ ELAM gibt es in **zwei Versionen**, beide auf Deutsch und Englisch:
 | Vorlage | [elam-vorlage-blinkly.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-blinkly.zip) | [elam-vorlage-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-arduino.zip) (Board **Nucleo-64 → Nucleo C031C6**) |
 | Bauen | Häkchen ✓ | **Sketch → Kompilierte Binärdatei exportieren** |
 
-Einzelheiten stehen im [Handbuch](docs/ELAM-Handbuch.pdf).
+</details>
 
-### Im Browser, ohne VS Code
+<details>
+<summary><b>Im Browser, ohne VS Code</b></summary>
 
-1. [elam-html-0.36.0.zip](https://github.com/kr-ax/elam/raw/main/download/elam-html-0.36.0.zip) herunterladen und entpacken.
+1. Oben **Für den Browser** herunterladen und entpacken.
 2. `elam-0.36.0.html` doppelklicken. Es braucht keine Installation und kein Internet.
-3. Programm bauen, die `firmware.elf` (Arduino IDE: `.ino.elf`) ins Fenster ziehen und **▶** drücken.
+3. Lernsituation wählen und die Musterlösung starten. Oder das eigene Programm bauen, die `firmware.elf`
+   (Arduino IDE: `.ino.elf`) ins Fenster ziehen und **▶** drücken.
 
 Nach jedem Bauen die Datei neu hineinziehen. Versuchsaufbauten merkt sich der Browser, als `.elam`-Datei sichert man sie mit
-„Speichern unter …“. Mehr dazu steht im [Handbuch](docs/ELAM-Handbuch.pdf), Abschnitt 2.10.
+„Speichern unter …“.
 
-## Für Entwickler
+</details>
+
+## Zum Nachschlagen
+
+<details>
+<summary><b>Unterlagen von ST zum Board und zum Mikrocontroller</b></summary>
+
+- [UM2953 Board-Handbuch](https://www.st.com/resource/en/user_manual/um2953-stm32-nucleo64-board-mb1717-stmicroelectronics.pdf)
+- [DS13867 Datenblatt](https://www.st.com/resource/en/datasheet/stm32c031c6.pdf)
+- [RM0490 Referenzhandbuch](https://www.st.com/resource/en/reference_manual/rm0490-stm32c0-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
+
+</details>
 
 <details>
 <summary><b>ELAM selbst bauen</b></summary>
@@ -106,12 +126,6 @@ npm test                             # Tests (Kern: cd packages/core && npm test
 | [`sketches`](sketches) | Sketche und Vorlagen |
 
 </details>
-
-## Unterlagen von ST
-
-- [UM2953 Board-Handbuch](https://www.st.com/resource/en/user_manual/um2953-stm32-nucleo64-board-mb1717-stmicroelectronics.pdf)
-- [DS13867 Datenblatt](https://www.st.com/resource/en/datasheet/stm32c031c6.pdf)
-- [RM0490 Referenzhandbuch](https://www.st.com/resource/en/reference_manual/rm0490-stm32c0-series-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
 
 ## Fragen, Fehler, Ideen?
 
