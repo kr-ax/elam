@@ -18,5 +18,5 @@ zwischen 1,1 V (⅓ VDD) und 2,2 V (⅔ VDD). Andere Werte für R2 und C1 wähle
 
 ## Lizenz
 
-Beispiel und Sketch: MIT-Lizenz, Copyright (c) 2026 Alexander Kramer. Die Board-Datei steht unter der Apache License 2.0
+Beispiel und Sketch: GNU GPL Version 3 oder später (siehe `LICENSE` im Hauptordner), Copyright (c) 2026 Alexander Kramer. Die Board-Datei steht unter der Apache License 2.0
 (siehe `boards/LIESMICH.md`).

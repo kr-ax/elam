@@ -57,4 +57,4 @@ Nötig ist die AT-Firmware ab Version 3.3, verglichen ist die Bibliothek mit der
 **Arduino IDE:** `elam-wlan-arduino.zip` aus dem Ordner `download` über **Sketch → Bibliothek einbinden → .ZIP-Bibliothek hinzufügen …** laden.
 Kommen lange Nachrichten nur halb an, neben den Sketch eine Datei `build_opt.h` mit der Zeile `-DSERIAL_RX_BUFFER_SIZE=256` legen.
 
-MIT-Lizenz, Copyright (c) 2026 Alexander Kramer
+GNU GPL Version 3 oder später (siehe `LICENSE`), Copyright (c) 2026 Alexander Kramer

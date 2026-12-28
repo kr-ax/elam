@@ -1,7 +1,7 @@
 # Musterlösungen
 
 Je Lernsituation eine eingebaute ELF `<Szenario-ID>.elf` (ID wie in `src/scenarios.ts`), geladen über
-**Eigenes Programm ▾ → Musterlösung**. Die Quelltexte liegen in `quellen/` (MIT), gebaut mit PlatformIO und
+**Eigenes Programm ▾ → Musterlösung**. Die Quelltexte liegen in `quellen/` (GNU GPL 3 oder später), gebaut mit PlatformIO und
 STM32duino 3.1.0 (framework-arduinoststm32 4.30100.0). Fremdcode und Lizenzen: `../THIRD-PARTY-NOTICES.md`.
 
 Neu bauen: `sketches/musterloesungen/erzeuge.py` legt je Lösung ein PlatformIO-Projekt und ein Sammelprojekt an.

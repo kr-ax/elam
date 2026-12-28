@@ -2,6 +2,13 @@
 
 Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
 
+## 0.36.1 – 2026-12-28
+
+- **Neue Lizenz:** ELAM steht jetzt unter der GNU GPL Version 3 oder später, mit Handbuch, Vorlagen, Beispielen, Musterlösungen und der
+  Bibliothek ElamWlan. Bis 0.36.0 galt die MIT-Lizenz. Die Board-Dateien (Apache License 2.0) und die Bibliotheken in den Musterlösungen
+  behalten ihre Lizenzen. Der Lizenztext liegt in jedem Download.
+- Sonst ist nichts geändert.
+
 ## 0.36.0 – 2026-12-25
 
 - **Webseite des Controllers in ELAM:** Bietet das Programm über das WLAN-Modul eine Webseite an, öffnet ein Klick auf das Modul sie neben dem

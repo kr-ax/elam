@@ -25,5 +25,5 @@ Auf einem öffentlichen Broker kann jeder mitlesen und auch senden. Schickt nich
 
 ## Lizenz
 
-Beispiel, Sketch und Bibliothek ElamWlan: MIT-Lizenz, Copyright (c) 2026 Alexander Kramer. Die Board-Datei steht unter der
+Beispiel, Sketch und Bibliothek ElamWlan: GNU GPL Version 3 oder später (siehe `LICENSE`), Copyright (c) 2026 Alexander Kramer. Die Board-Datei steht unter der
 Apache License 2.0 (siehe `boards/LIESMICH.md`).

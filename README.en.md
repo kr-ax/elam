@@ -5,9 +5,9 @@
 <p align="center">Write a sketch in <b>PlatformIO</b> or the <b>Arduino IDE</b>, build it and try it out in ELAM.<br>ELAM simulates the <b>NUCLEO-C031C6</b> board and the connected hardware, in English and German.</p>
 
 <p align="center">
-  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-0.36.0.vsix"><img src="docs/bilder/en/knopf-vscode.svg" alt="Download for VS Code" width="250"></a>
-  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-html-0.36.0.zip"><img src="docs/bilder/en/knopf-browser.svg" alt="Download for the browser" width="250"></a>
-  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.0.zip"><img src="docs/bilder/en/knopf-handbuch.svg" alt="Download the manual" width="250"></a>
+  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-0.36.1.vsix"><img src="docs/bilder/en/knopf-vscode.svg" alt="Download for VS Code" width="250"></a>
+  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-html-0.36.1.zip"><img src="docs/bilder/en/knopf-browser.svg" alt="Download for the browser" width="250"></a>
+  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.1.zip"><img src="docs/bilder/en/knopf-handbuch.svg" alt="Download the manual" width="250"></a>
 </p>
 
 <p align="center"><img src="docs/bilder/en/elam-in-aktion.webp" alt="ELAM in action: the barrier closes and a train passes the level crossing, then the lights go down in the cinema and the film starts" width="100%"></p>
@@ -102,7 +102,7 @@ The source code of the sample solutions with English comments is in
 <summary><b>In the browser, without VS Code</b></summary>
 
 1. Download the version for the **browser** above and unpack it.
-2. Double-click `elam-0.36.0.html`. No installation and no internet connection needed.
+2. Double-click `elam-0.36.1.html`. No installation and no internet connection needed.
 3. Build your program, drag `firmware.elf` (Arduino IDE: `.ino.elf`) into the window and press **▶**.
    Every scenario also has a built-in sample solution.
 
@@ -150,7 +150,8 @@ Please do not include personal data, issues are public.
 
 ## License
 
-[MIT](LICENSE), Copyright (c) 2026 Alexander Kramer. The sample solutions contain code from STM32duino and other
+Copyright (c) 2026 Alexander Kramer. ELAM, its manual, templates, examples and sample solutions are licensed under the
+[GNU GPL version 3 or later](LICENSE). Up to version 0.36.0 the MIT License applied. The sample solutions contain code from STM32duino and other
 libraries (including LGPL 2.1), see [THIRD-PARTY-NOTICES](packages/vscode-extension/THIRD-PARTY-NOTICES.md).
 STM32, STM32duino and NUCLEO are trademarks of STMicroelectronics, Arm and Cortex are trademarks of Arm Limited;
 ELAM is an independent project with no connection to ST or Arm. Developed with the support of AI (Claude, Anthropic).

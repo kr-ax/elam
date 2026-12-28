@@ -32,4 +32,4 @@ Node.js ab 22.18. `npm test` (ca. 1 Minute), `npm run typecheck`.
 Die Maschinencodes der Assembler-Tests liegen in `test/encodings.json`; neu erzeugen mit `npm run gen:encodings`
 (braucht Python mit `keystone-engine`). `tools/decode_check.ts` prüft den Dekoder gegen Capstone.
 
-MIT-Lizenz. Geschrieben nach dem ARMv6-M Architecture Reference Manual, nicht aus fremdem Code übernommen.
+GNU GPL Version 3 oder später (siehe `LICENSE` im Hauptordner). Geschrieben nach dem ARMv6-M Architecture Reference Manual, nicht aus fremdem Code übernommen.

@@ -19,5 +19,5 @@ Rechnung im Sketch: `U = roh · 3300 mV / 4095`, `ϑ = (U − 500 mV) / 10 mV/°
 
 ## Lizenz
 
-Beispiel und Sketch: MIT-Lizenz, Copyright (c) 2026 Alexander Kramer. Die Board-Datei steht unter der Apache License 2.0
+Beispiel und Sketch: GNU GPL Version 3 oder später (siehe `LICENSE`), Copyright (c) 2026 Alexander Kramer. Die Board-Datei steht unter der Apache License 2.0
 (siehe `boards/LIESMICH.md`). Die Bibliothek LiquidCrystal_I2C lädt PlatformIO beim Bauen selbst herunter.

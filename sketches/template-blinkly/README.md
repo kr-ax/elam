@@ -36,5 +36,5 @@ terminal with *PlatformIO: New Terminal*.
 
 ## License
 
-Template and sketch: MIT License, Copyright (c) 2026 Alexander Kramer. The board file is licensed under the Apache License 2.0
+Template and sketch: GNU GPL version 3 or later (see `LICENSE`), Copyright (c) 2026 Alexander Kramer. The board file is licensed under the Apache License 2.0
 (see `boards/README.md`). PlatformIO downloads the Keypad library when building; it is not part of the template.

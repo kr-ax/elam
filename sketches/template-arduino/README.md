@@ -35,3 +35,7 @@ With the STM32 core 3.x, `Keypad.h` (version 3.1.1) replaces the function `pinMo
 outputs are HIGH at first after `pinMode(…, OUTPUT)` (which is why the sketches then switch them off explicitly),
 and `INPUT_PULLUP` does not switch on a pull-up resistor. The same applies to PlatformIO. The code lock in ELAM therefore
 has external pull-up resistors (10 kΩ to 3.3 V) on the four rows – it must be built this way on the real board as well.
+
+## License
+
+Template and sketch: GNU GPL version 3 or later (see `LICENSE`), Copyright (c) 2026 Alexander Kramer.

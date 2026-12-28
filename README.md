@@ -5,9 +5,9 @@
 <p align="center">Sketch in <b>PlatformIO</b> oder der <b>Arduino IDE</b> schreiben, bauen und in ELAM ausprobieren.<br>ELAM simuliert das Board <b>NUCLEO-C031C6</b> samt angeschlossener Hardware, auf Deutsch und Englisch.</p>
 
 <p align="center">
-  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-0.36.0.vsix"><img src="docs/bilder/knopf-vscode.svg" alt="Download für VS Code" width="250"></a>
-  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-html-0.36.0.zip"><img src="docs/bilder/knopf-browser.svg" alt="Download für den Browser" width="250"></a>
-  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.0.zip"><img src="docs/bilder/knopf-handbuch.svg" alt="Handbuch herunterladen" width="250"></a>
+  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-0.36.1.vsix"><img src="docs/bilder/knopf-vscode.svg" alt="Download für VS Code" width="250"></a>
+  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-html-0.36.1.zip"><img src="docs/bilder/knopf-browser.svg" alt="Download für den Browser" width="250"></a>
+  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.1.zip"><img src="docs/bilder/knopf-handbuch.svg" alt="Handbuch herunterladen" width="250"></a>
 </p>
 
 <p align="center"><img src="docs/bilder/elam-in-aktion.webp" alt="ELAM in Aktion: Am Bahnübergang schließt die Schranke und ein Zug fährt durch, danach geht im Kinosaal das Licht aus und der Film beginnt" width="100%"></p>
@@ -98,7 +98,7 @@ Jede Lernsituation hat anschauliche Hardware, bedienbare Eingänge und eine eing
 <summary><b>Im Browser, ohne VS Code</b></summary>
 
 1. Oben **Für den Browser** herunterladen und entpacken.
-2. `elam-0.36.0.html` doppelklicken. Es braucht keine Installation und kein Internet.
+2. `elam-0.36.1.html` doppelklicken. Es braucht keine Installation und kein Internet.
 3. Programm bauen, die `firmware.elf` (Arduino IDE: `.ino.elf`) ins Fenster ziehen und **▶** drücken.
    Jede Lernsituation hat auch eine eingebaute Musterlösung.
 
@@ -147,7 +147,8 @@ Bitte keine persönlichen Daten angeben, Issues sind öffentlich.
 
 ## Lizenz
 
-[MIT](LICENSE), Copyright (c) 2026 Alexander Kramer. Die Musterlösungen enthalten Code aus STM32duino und weiteren
+Copyright (c) 2026 Alexander Kramer. ELAM steht mit Handbuch, Vorlagen, Beispielen und Musterlösungen unter der
+[GNU GPL Version 3 oder später](LICENSE). Bis Version 0.36.0 galt die MIT-Lizenz. Die Musterlösungen enthalten Code aus STM32duino und weiteren
 Bibliotheken (u. a. LGPL 2.1), siehe [THIRD-PARTY-NOTICES](packages/vscode-extension/THIRD-PARTY-NOTICES.md).
 STM32, STM32duino und NUCLEO sind Marken von STMicroelectronics, Arm und Cortex Marken von Arm Limited;
 ELAM ist ein unabhängiges Projekt ohne Verbindung zu ST oder Arm. Entwickelt mit Unterstützung durch KI (Claude, Anthropic).

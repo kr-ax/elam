@@ -33,5 +33,5 @@ erkennt HIGH erst ab 3,5 V, deshalb hebt der 74HCT125 seine drei Signale von 3,3
 
 ## Lizenz
 
-Beispiel und Sketch: MIT-Lizenz, Copyright (c) 2026 Alexander Kramer. Die Board-Datei steht unter der Apache License 2.0
+Beispiel und Sketch: GNU GPL Version 3 oder später (siehe `LICENSE` im Hauptordner), Copyright (c) 2026 Alexander Kramer. Die Board-Datei steht unter der Apache License 2.0
 (siehe `boards/LIESMICH.md`).

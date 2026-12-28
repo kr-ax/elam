@@ -156,7 +156,7 @@ def web(h):
         nav += f'<li><a href="#{nr}">{name}</a>' + ('<ul>' + ''.join(f'<li><a href="#{a}"><span class="nr">{a}</span><span>{esc(b)}</span></a></li>' for a, b, _, _ in u) + '</ul>' if u else '') + '</li>'
     kacheln = ''.join(f'<a href="#{nr}"><span class="nr">{nr}</span><span>{esc(titel)}</span></a>' for nr, titel, _, _ in kapitel)
     teile.append(f'<section id="start" class="seite s0"><img class="elam" src="{daten(HIER + "/bilder/de/elam.webp")}" alt="Elam" width="624" height="593"><h1>ELAM</h1><p class="lang">Educational Lab for Automation and Microcontrollers</p>'
-                 f'<p class="unter">{esc(t["titel"])}</p><nav class="kacheln">{kacheln}</nav><p class="impr">ELAM {VERSION} · NUCLEO-C031C6 · {t["stand"]}<br>© 2026 Alexander Kramer · <a class="ext" href="https://github.com/kr-ax/elam">github.com/kr-ax/elam</a></p></section>')
+                 f'<p class="unter">{esc(t["titel"])}</p><nav class="kacheln">{kacheln}</nav><p class="impr">ELAM {VERSION} · NUCLEO-C031C6 · {t["stand"]}<br>© 2026 Alexander Kramer · <a class="ext" href="https://github.com/kr-ax/elam">github.com/kr-ax/elam</a><br>{esc(t["lizenz"])}</p></section>')
     for nr, titel, stufe, s in h.seiten:
         s = LH.fromstring(aussen(s))
         for img in s.iter('img'):
@@ -194,7 +194,7 @@ def pdf(h, ziel):
     koerper = re.sub(r'<details class="kasten loesung"[^>]*>', '<div class="kasten loesung">', ''.join(aussen(s) for *_, s in h.seiten)).replace('</details>', '</div>').replace('<summary>', '<p class="kt">').replace('</summary>', '</p>')
     seite = f'''<!doctype html><html lang="{h.sp}"><head><meta charset="utf-8"><title>ELAM – {esc(t["titel"])}</title><meta name="author" content="Alexander Kramer"><style>{lies("vorlage/druck.css").replace("{{seite}}", t["seite"])}</style></head><body>
 <div class="deckblatt"><h1>ELAM</h1><p class="lang">Educational Lab for Automation and Microcontrollers</p><img src="{HIER}/bilder/de/elam.webp" alt=""><p class="titel">{esc(t["titel"])}</p><p class="ausgabe">{esc(t["ausgabe"])}</p><p class="umfang">{esc(t["umfang"])}</p>
-<p class="klein">ELAM {VERSION} · NUCLEO-C031C6 · {t["stand"]}<br>© 2026 Alexander Kramer · github.com/kr-ax/elam</p></div>
+<p class="klein">ELAM {VERSION} · NUCLEO-C031C6 · {t["stand"]}<br>© 2026 Alexander Kramer · github.com/kr-ax/elam<br>{esc(t["lizenz"])}</p></div>
 <div class="fl">© 2026 Alexander Kramer · ELAM {VERSION}</div><div class="kl">ELAM – {esc(t["titel"])}</div>
 <nav class="toc"><h1>{t["inhalt"]}</h1>{toc}</nav>{koerper}</body></html>'''
     HTML(string=seite, base_url=HIER).write_pdf(ziel); shutil.rmtree(tmp)
@@ -219,5 +219,6 @@ if __name__ == '__main__':
     name = f'elam-handbuch-html-{VERSION}'
     with zipfile.ZipFile(f'{REPO}/download/{name}.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for f, x in seiten.items(): i = zipfile.ZipInfo(f'{name}/{f}', time.localtime()[:6]); i.external_attr = 0o644 << 16; i.compress_type = zipfile.ZIP_DEFLATED; z.writestr(i, x)
+        z.write(f'{REPO}/LICENSE', f'{name}/LICENSE.txt')
     for h in H.values(): pdf(h, f'{REPO}/docs/{h.t["datei"]}.pdf')
     print('fertig')

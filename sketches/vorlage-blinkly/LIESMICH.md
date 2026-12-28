@@ -33,5 +33,5 @@ Hinweis: Im normalen PowerShell-Terminal ist der Befehl `pio` unbekannt – Häk
 
 ## Lizenz
 
-Vorlage und Sketch: MIT-Lizenz, Copyright (c) 2026 Alexander Kramer. Die Board-Datei steht unter der Apache License 2.0
+Vorlage und Sketch: GNU GPL Version 3 oder später (siehe `LICENSE`), Copyright (c) 2026 Alexander Kramer. Die Board-Datei steht unter der Apache License 2.0
 (siehe `boards/LIESMICH.md`). Die Bibliothek Keypad wird von PlatformIO beim Bauen heruntergeladen und ist nicht Teil der Vorlage.

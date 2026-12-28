@@ -1,9 +1,9 @@
 {
   "name": "@m0plus/web",
-  "version": "0.36.0",
+  "version": "0.36.1",
   "description": "ELAM im Browser: statische Seite aus dem gemeinsamen Quelltext von packages/core und packages/vscode-extension",
   "type": "module",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "private": true,
   "scripts": {
     "build": "node build.mjs",

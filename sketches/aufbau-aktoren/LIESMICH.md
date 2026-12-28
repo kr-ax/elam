@@ -16,5 +16,5 @@ Echter Aufbau: Motor und Schrittmotor aus einer eigenen 5-V-Versorgung speisen u
 
 ## Lizenz
 
-Beispiel und Sketch: MIT-Lizenz, Copyright (c) 2026 Alexander Kramer. Die Board-Datei steht unter der Apache License 2.0
+Beispiel und Sketch: GNU GPL Version 3 oder später (siehe `LICENSE` im Hauptordner), Copyright (c) 2026 Alexander Kramer. Die Board-Datei steht unter der Apache License 2.0
 (siehe `boards/LIESMICH.md`).

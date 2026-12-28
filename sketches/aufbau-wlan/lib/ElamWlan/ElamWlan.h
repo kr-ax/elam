@@ -2,7 +2,7 @@
 #include <Arduino.h>
 /*
  * ElamWlan – WLAN-Modul ESP32-C3 mit AT-Firmware (ESP-AT) an einer UART einfach benutzen.
- * Copyright (c) 2026 Alexander Kramer, MIT-Lizenz
+ * Copyright (c) 2026 Alexander Kramer, GNU GPL Version 3 oder später (GPL-3.0-or-later)
  *
  *   Uart Serial1(PB7, PB6);        // RX = PB7 an 7, TX = PB6 an 6 des Moduls
  *   ElamWlan wlan(Serial1);

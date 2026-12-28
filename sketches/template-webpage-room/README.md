@@ -96,5 +96,5 @@ Copy the folder, change `NAME` and `PORT` in `src/main.cpp` (8081, 8082, …), b
 
 ## License
 
-Template, sketch and library ElamWlan: MIT License, Copyright (c) 2026 Alexander Kramer. The board file is licensed under the
+Template, sketch and library ElamWlan: GNU GPL version 3 or later (see `LICENSE`), Copyright (c) 2026 Alexander Kramer. The board file is licensed under the
 Apache License 2.0 (see `boards/README.md`).

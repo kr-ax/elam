@@ -13,4 +13,4 @@ English. More: https://github.com/kr-ax/elam/blob/main/README.en.md
 
 Handbuch (deutsch und englisch), Vorlagen und Quelltext: https://github.com/kr-ax/elam
 
-MIT-Lizenz, Copyright (c) 2026 Alexander Kramer (siehe `LICENSE.md`). Fremdcode in den Musterlösungen: `THIRD-PARTY-NOTICES.md`.
+GNU GPL Version 3 oder später, Copyright (c) 2026 Alexander Kramer (siehe `LICENSE.txt`), Quelltext: https://github.com/kr-ax/elam. Fremdcode in den Musterlösungen: `THIRD-PARTY-NOTICES.md`.

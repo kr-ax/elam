@@ -33,3 +33,7 @@ Mit dem STM32-Core 3.x ersetzt `Keypad.h` (Version 3.1.1) die Funktion `pinMode(
 Ausgänge stehen nach `pinMode(…, OUTPUT)` zunächst auf HIGH (deshalb schalten die Sketche sie danach ausdrücklich aus),
 und `INPUT_PULLUP` schaltet keinen Pull-up-Widerstand ein. Das gilt genauso für PlatformIO. Deshalb hat das Codeschloss
 in ELAM externe Pull-up-Widerstände (10 kΩ nach 3,3 V) an den vier Zeilen – so muss es auch auf der echten Platine aufgebaut werden.
+
+## Lizenz
+
+Vorlage und Sketch: GNU GPL Version 3 oder später (siehe `LICENSE`), Copyright (c) 2026 Alexander Kramer.

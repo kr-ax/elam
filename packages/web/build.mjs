@@ -37,6 +37,7 @@ const paket = `elam-html-${version}`, tmp = out + paket + '/';
 mkdirSync(tmp);
 cpSync(out + 'elam.html', `${tmp}elam-${version}.html`);
 cpSync(here('../../LICENSE'), tmp + 'LICENSE.txt');
+cpSync(here('../vscode-extension/lizenzen'), tmp + 'lizenzen', { recursive: true });
 cpSync(here('../vscode-extension/THIRD-PARTY-NOTICES.md'), tmp + 'THIRD-PARTY-NOTICES.md');
 execFileSync('zip', ['-q', '-9', '-r', `${paket}.zip`, paket], { cwd: out });
 rmSync(tmp, { recursive: true });

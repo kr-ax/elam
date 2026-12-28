@@ -1,12 +1,20 @@
 # Lizenzhinweise / Drittanbieter-Komponenten
 
-**ELAM – Educational Lab for Automation and Microcontrollers** (Simulator-Kern und VS-Code-Erweiterung, früher „m0plus“): MIT-Lizenz, Copyright (c) 2026 Alexander Kramer – siehe `LICENSE.md`. Erstellt mit Unterstützung durch KI (Claude, Anthropic).
+**ELAM – Educational Lab for Automation and Microcontrollers** (Simulator-Kern und VS-Code-Erweiterung, früher „m0plus“): Copyright (c) 2026 Alexander Kramer. Erstellt mit Unterstützung durch KI (Claude, Anthropic).
+
+ELAM ist freie Software: Du darfst es unter den Bedingungen der GNU General Public License, wie von der Free Software Foundation
+veröffentlicht, weitergeben und verändern, entweder nach Version 3 der Lizenz oder (nach deiner Wahl) nach jeder späteren Version.
+ELAM wird ohne jede Gewähr weitergegeben. Lizenztext: `LICENSE.txt`, Quelltext: https://github.com/kr-ax/elam
+
+ELAM is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 or
+(at your option) any later version. It comes without any warranty. License text: `LICENSE.txt`, source code: https://github.com/kr-ax/elam
+
 Der Simulator selbst enthält keine fremden Laufzeit-Bibliotheken (nur eigener Code, gebündelt mit esbuild).
 
 ## Musterlösungen (`loesungen/*.elf`)
 
 Die ELF-Dateien sind mit PlatformIO für das NUCLEO-C031C6 übersetzte Programme. Sie enthalten außer dem eigenen
-Sketch-Code (MIT, Quellen in `loesungen/quellen/`) statisch eingebundenen Code dieser Projekte:
+Sketch-Code (GNU GPL 3 oder später, Quellen in `loesungen/quellen/`) statisch eingebundenen Code dieser Projekte:
 
 | Komponente | Lizenz | Quelle |
 |---|---|---|
@@ -22,7 +30,7 @@ frei unter den oben genannten Adressen erhältlich. Damit lassen sich alle ELFs 
 `framework = arduino`, `board_build.mcu = stm32c031c6tx`, `board_build.variant = STM32C0xx/C031C(4-6)(T-U)`,
 `board_build.arduino.variant_h = variant_NUCLEO_C031C6.h`, `build_flags = -DSTM32C031xx`, für das Codeschloss
 zusätzlich `lib_deps = chris--a/Keypad@^3.1.1`.
-Die vollständigen Lizenztexte liegen bei: `lizenzen/lgpl-2.1.txt` und `lizenzen/gpl-3.0.txt`
+Die vollständigen Lizenztexte liegen bei: `lizenzen/lgpl-2.1.txt` und `LICENSE.txt` (GPL 3)
 (auch unter https://www.gnu.org/licenses/).
 
 ## Datenblätter und Marken
@@ -32,5 +40,5 @@ Szenarien wird nur auf die Bauteile verwiesen. Produkt- und Firmennamen sind Mar
 
 ## Haftung
 
-Die Software dient dem Unterricht und wird ohne jede Gewähr bereitgestellt (siehe `LICENSE.md`). Der Simulator
+Die Software dient dem Unterricht und wird ohne jede Gewähr bereitgestellt (siehe `LICENSE.txt`). Der Simulator
 bildet den STM32C031C6 nur teilweise nach; Ergebnisse können vom echten Board abweichen.

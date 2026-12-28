@@ -74,5 +74,5 @@ A page may have at most about 2500 characters. All functions and limits: `lib/El
 
 ## License
 
-Template, sketch and library ElamWlan: MIT License, Copyright (c) 2026 Alexander Kramer. The board file is licensed under the
+Template, sketch and library ElamWlan: GNU GPL version 3 or later (see `LICENSE`), Copyright (c) 2026 Alexander Kramer. The board file is licensed under the
 Apache License 2.0 (see `boards/README.md`).

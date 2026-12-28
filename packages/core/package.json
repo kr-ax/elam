@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Cortex-M0+ (ARMv6-M) Emulator-Kern für STM32C031C6",
   "type": "module",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "main": "src/index.ts",
   "scripts": {
     "test": "node --test \"test/*.test.ts\"",

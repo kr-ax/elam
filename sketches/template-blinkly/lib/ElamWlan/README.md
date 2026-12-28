@@ -57,4 +57,4 @@ The AT firmware must be version 3.3 or newer; the library was compared with the 
 **Arduino IDE:** load `elam-wlan-arduino.zip` from the `download` folder via **Sketch → Include Library → Add .ZIP Library…**.
 If long messages arrive only in part, put a file `build_opt.h` with the line `-DSERIAL_RX_BUFFER_SIZE=256` next to the sketch.
 
-MIT License, Copyright (c) 2026 Alexander Kramer
+GNU GPL version 3 or later (see `LICENSE`), Copyright (c) 2026 Alexander Kramer
