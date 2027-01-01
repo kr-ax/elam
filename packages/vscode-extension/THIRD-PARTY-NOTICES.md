@@ -4,10 +4,10 @@
 
 Machinula ist freie Software: Du darfst es unter den Bedingungen der GNU General Public License, wie von der Free Software Foundation
 veröffentlicht, weitergeben und verändern, entweder nach Version 3 der Lizenz oder (nach deiner Wahl) nach jeder späteren Version.
-Machinula wird ohne jede Gewähr weitergegeben. Lizenztext: `LICENSE.txt`, Quelltext: https://github.com/kr-ax/elam
+Machinula wird ohne jede Gewähr weitergegeben. Lizenztext: `LICENSE.txt`, Quelltext: https://github.com/kr-ax/machinula
 
 Machinula is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3 or
-(at your option) any later version. It comes without any warranty. License text: `LICENSE.txt`, source code: https://github.com/kr-ax/elam
+(at your option) any later version. It comes without any warranty. License text: `LICENSE.txt`, source code: https://github.com/kr-ax/machinula
 
 Der Simulator selbst enthält keine fremden Laufzeit-Bibliotheken (nur eigener Code, gebündelt mit esbuild).
 

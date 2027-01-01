@@ -5,9 +5,9 @@
 <p align="center">Sketch in <b>PlatformIO</b> oder der <b>Arduino IDE</b> schreiben, bauen und in Machinula ausprobieren.<br>Machinula simuliert das Board <b>NUCLEO-C031C6</b> samt angeschlossener Hardware, auf Deutsch und Englisch.</p>
 
 <p align="center">
-  <a href="https://github.com/kr-ax/elam/raw/main/download/machinula-0.37.1.vsix"><img src="docs/bilder/knopf-vscode.svg" alt="Download für VS Code" width="250"></a>
-  <a href="https://github.com/kr-ax/elam/raw/main/download/machinula-html-0.37.1.zip"><img src="docs/bilder/knopf-browser.svg" alt="Download für den Browser" width="250"></a>
-  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.1.zip"><img src="docs/bilder/knopf-handbuch.svg" alt="Handbuch herunterladen" width="250"></a>
+  <a href="https://github.com/kr-ax/machinula/raw/main/download/machinula-0.37.1.vsix"><img src="docs/bilder/knopf-vscode.svg" alt="Download für VS Code" width="250"></a>
+  <a href="https://github.com/kr-ax/machinula/raw/main/download/machinula-html-0.37.1.zip"><img src="docs/bilder/knopf-browser.svg" alt="Download für den Browser" width="250"></a>
+  <a href="https://github.com/kr-ax/machinula/raw/main/download/elam-handbuch-html-0.36.1.zip"><img src="docs/bilder/knopf-handbuch.svg" alt="Handbuch herunterladen" width="250"></a>
 </p>
 
 <p align="center"><img src="docs/bilder/machinula-in-aktion.webp" alt="Machinula in Aktion: Am Bahnübergang schließt die Schranke und ein Zug fährt durch, danach geht im Kinosaal das Licht aus und der Film beginnt" width="100%"></p>
@@ -76,7 +76,7 @@ Jede Lernsituation hat anschauliche Hardware, bedienbare Eingänge und eine eing
 
 | | PlatformIO | Arduino IDE 2 |
 |---|---|---|
-| Vorlage | [machinula-vorlage-blinkly.zip](https://github.com/kr-ax/elam/raw/main/download/machinula-vorlage-blinkly.zip) | [machinula-vorlage-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/machinula-vorlage-arduino.zip) (Board **Nucleo-64 → Nucleo C031C6**) |
+| Vorlage | [machinula-vorlage-blinkly.zip](https://github.com/kr-ax/machinula/raw/main/download/machinula-vorlage-blinkly.zip) | [machinula-vorlage-arduino.zip](https://github.com/kr-ax/machinula/raw/main/download/machinula-vorlage-arduino.zip) (Board **Nucleo-64 → Nucleo C031C6**) |
 | Bauen | Häkchen ✓ | **Sketch → Kompilierte Binärdatei exportieren** |
 
 </details>
@@ -129,7 +129,7 @@ npm test                             # Tests (Kern: cd packages/core && npm test
 
 ## Fragen, Fehler, Ideen?
 
-Schreib ein [Issue](https://github.com/kr-ax/elam/issues). Dafür brauchst du ein kostenloses GitHub-Konto.
+Schreib ein [Issue](https://github.com/kr-ax/machinula/issues). Dafür brauchst du ein kostenloses GitHub-Konto.
 Bitte keine persönlichen Daten angeben, Issues sind öffentlich.
 
 ## Lizenz
