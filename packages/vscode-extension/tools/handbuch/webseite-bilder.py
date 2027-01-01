@@ -7,9 +7,9 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     for ordner, bild, sprache in [('vorlage-webseite-buttons', 'vorschau', 'DE'), ('template-webpage-buttons', 'preview', 'EN'), ('vorlage-webseite-raum', 'vorschau', 'DE'), ('template-webpage-room', 'preview', 'EN')]:
         raum = 'buttons' not in ordner
-        g = b.new_page(viewport={'width': 1240, 'height': 700}, device_scale_factor=1.5, color_scheme='light'); g.goto('file://' + os.path.join(R, 'packages/web/dist/elam.html')); g.wait_for_timeout(300)
+        g = b.new_page(viewport={'width': 1240, 'height': 700}, device_scale_factor=1.5, color_scheme='light'); g.goto('file://' + os.path.join(R, 'packages/web/dist/machinula.html')); g.wait_for_timeout(300)
         if sprache == 'EN': g.evaluate("document.getElementById('nav-lang').click()")
-        for d in ('aufbau.elam', 'firmware.elf'):
+        for d in ('aufbau.machinula', 'firmware.elf'):
             with g.expect_file_chooser() as fc: g.evaluate("document.getElementById('load').click()")
             fc.value.set_files(os.path.join(R, 'sketches', ordner, d)); g.wait_for_timeout(500)
         g.evaluate("document.getElementById('nav-fold').click(); document.getElementById('start').click()")

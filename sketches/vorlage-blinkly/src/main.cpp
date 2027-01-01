@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Blinkly – Arbeitsvorlage für ELAM
+// Blinkly – Arbeitsvorlage für Machinula
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //
@@ -14,9 +14,9 @@
 //
 //   PA5  (D13)  Ausgang  LED LD4      HIGH = an
 //
-// So testest du im Simulator ELAM:
+// So testest du im Simulator Machinula:
 //   1. Bauen: oben rechts auf das Häkchen ✓ klicken (PlatformIO: Build).
-//   2. ELAM öffnen (Befehlspalette: „ELAM: Simulator öffnen“) – die firmware.elf wird automatisch gefunden.
+//   2. Machinula öffnen (Befehlspalette: „Machinula: Simulator öffnen“) – die firmware.elf wird automatisch gefunden.
 //   3. Lernsituation „Blinkly“ wählen und ▶ Start drücken.
 
 // ---------- Pins ----------

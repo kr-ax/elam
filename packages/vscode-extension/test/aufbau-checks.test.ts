@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { buildCircuit, checkAufbau, parseAufbau } from '../src/scenes/aufbau-model.ts';
 
 const cfg = parseAufbau(JSON.stringify({
-  elam: 1, titel: 't', aufgabe: '',
+  machinula: 1, titel: 't', aufgabe: '',
   bauteile: [
     { id: 'LED1', typ: 'led', x: 760, y: 300 }, { id: 'S1', typ: 'taster', x: 760, y: 520 }, { id: 'T1', typ: 'tmp36', x: 900, y: 420 },
     { id: 'IC1', typ: 'hc595', x: 600, y: 200 }, { id: 'LCD1', typ: 'lcd1602', x: 300, y: 800 }, { id: 'M1', typ: 'servo', x: 900, y: 600 },

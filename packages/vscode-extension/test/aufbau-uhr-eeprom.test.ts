@@ -113,7 +113,7 @@ const FIX = join(import.meta.dirname, 'fixtures');
 const P = (id: string, typ: string, eig: object = {}) => ({ id, typ, x: 700, y: 400, eig });
 const bus = (id: string, v = '3V3'): string[][] => [[`${id}:VCC`, 'Platine:' + v], [`${id}:GND`, 'Platine:GND'], [`${id}:SDA`, 'Platine:D14'], [`${id}:SCL`, 'Platine:D15']];
 const ee = (id: string, a = 0): string[][] => [...bus(id), [`${id}:WP`, 'Platine:GND'], ...[0, 1, 2].map((k) => [`${id}:A${k}`, (a >> k) & 1 ? 'Platine:3V3' : 'Platine:GND'])];
-const cfg = (bauteile: object[], draehte: string[][]) => { const r = parseAufbau(JSON.stringify({ elam: 2, titel: 't', bauteile, draehte })); assert.deepEqual(r.errors, []); return r.config!; };
+const cfg = (bauteile: object[], draehte: string[][]) => { const r = parseAufbau(JSON.stringify({ machinula: 2, titel: 't', bauteile, draehte })); assert.deepEqual(r.errors, []); return r.config!; };
 const pruef = (b: object[], d: string[][]): string[] => checkAufbau(buildCircuit(cfg(b, d))).map((p) => p.text);
 
 test('Prüfung: Adressen, Pull-ups, offene Eingänge, 5 V, 32K', () => {
@@ -128,7 +128,7 @@ test('Prüfung: Adressen, Pull-ups, offene Eingänge, 5 V, 32K', () => {
   assert.deepEqual(pruef([U, E, P('IC2', 'at24c02')], [...bus('RTC1'), ...ee('IC1'), ...ee('IC2')]), ['IC1 und IC2 haben dieselbe I2C-Adresse 0x50.']);
   assert.equal(pruef([U, E], [...bus('RTC1'), ...bus('IC1')]).filter((t) => t.endsWith('ist nicht angeschlossen.')).length, 4, 'A0 … A2, WP offen');
   assert.match(pruef([U], [...bus('RTC1', '5V'), ['RTC1:SQW', 'Platine:D2']]).join(), /RTC1 legt 5 V an/);
-  assert.deepEqual(pruef([U], [...bus('RTC1'), ['RTC1:32K', 'Platine:D2']]), ['RTC1: Der Ausgang 32K liefert in ELAM keinen Takt.']);
+  assert.deepEqual(pruef([U], [...bus('RTC1'), ['RTC1:32K', 'Platine:D2']]), ['RTC1: Der Ausgang 32K liefert in Machinula keinen Takt.']);
 });
 
 test('SQW erreicht den Port-Pin: 1 Hz, 1,024 kHz und Alarm', () => {
@@ -146,12 +146,12 @@ test('SQW erreicht den Port-Pin: 1 Hz, 1,024 kHz und Alarm', () => {
 });
 
 test('Beispiel sketches/aufbau-datenlogger: Messungen im EEPROM, LCD, Ausgabe mit B1, Inhalt bleibt nach Reset', () => {
-  const c = parseAufbau(readFileSync(join(import.meta.dirname, '..', '..', '..', 'sketches', 'aufbau-datenlogger', 'aufbau.elam'), 'utf8')).config!;
+  const c = parseAufbau(readFileSync(join(import.meta.dirname, '..', '..', '..', 'sketches', 'aufbau-datenlogger', 'aufbau.machinula'), 'utf8')).config!;
   assert.deepEqual(checkAufbau(buildCircuit(c)), []);
   c.bauteile.find((p) => p.typ === 'ds3231')!.eig.startzeit = '2026-12-22T09:59:55';
   const sim = new Simulator();
   sim.load(new Uint8Array(readFileSync(join(FIX, 'aufbau', 'aufbau-datenlogger.elf'))));
-  sim.setSpeed(1); sim.setScene('aufbau', { aufbau: c, key: 'a.elam' }); sim.setInputs({}); sim.start();
+  sim.setSpeed(1); sim.setScene('aufbau', { aufbau: c, key: 'a.machinula' }); sim.setInputs({}); sim.start();
   let now = Date.now() + 1;
   const run = (ms: number): void => { for (let t = 0; t < ms; t += 10) { now += 10; sim.tick(now, 5000); } };
   const v = (): AufbauView => sim.snapshot().scene as AufbauView, mem = (n: number): string => v().chips.IC1.mem!.slice(0, 2 * n);
@@ -167,7 +167,7 @@ test('Beispiel sketches/aufbau-datenlogger: Messungen im EEPROM, LCD, Ausgabe mi
   const txt = sim.snapshot().console!.items.map((x) => String.fromCharCode(x[2])).join('').trim().split(/\r?\n/);
   assert.deepEqual(txt, ['10:00:00  22,5', '10:00:10  -3,5']);
   // Aufbau bearbeitet: gleiche Datei behält den Inhalt, eine andere hat ein eigenes EEPROM
-  sim.setScene('aufbau', { aufbau: c, key: 'a.elam' }); assert.equal(mem(1), '02');
-  sim.setScene('aufbau', { aufbau: c, key: 'b.elam' }); assert.equal(mem(1), 'FF');
-  sim.setScene('aufbau', { aufbau: c, key: 'a.elam' }); sim.sceneParam('x' + c.bauteile.findIndex((p) => p.id === 'IC1'), 0); assert.equal(mem(9), 'FF'.repeat(9));
+  sim.setScene('aufbau', { aufbau: c, key: 'a.machinula' }); assert.equal(mem(1), '02');
+  sim.setScene('aufbau', { aufbau: c, key: 'b.machinula' }); assert.equal(mem(1), 'FF');
+  sim.setScene('aufbau', { aufbau: c, key: 'a.machinula' }); sim.sceneParam('x' + c.bauteile.findIndex((p) => p.id === 'IC1'), 0); assert.equal(mem(9), 'FF'.repeat(9));
 });

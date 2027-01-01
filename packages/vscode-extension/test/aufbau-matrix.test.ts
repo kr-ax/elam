@@ -124,7 +124,7 @@ test('Warnung: mehr als 500 mA aus dem 5-V-Anschluss', () => {
 });
 
 test('Beispiel sketches/aufbau-matrix: vier Ansichten, Helligkeit, keine Befunde', () => {
-  const c = parseAufbau(readFileSync(join(import.meta.dirname, '..', '..', '..', 'sketches', 'aufbau-matrix', 'aufbau.elam'), 'utf8')).config!;
+  const c = parseAufbau(readFileSync(join(import.meta.dirname, '..', '..', '..', 'sketches', 'aufbau-matrix', 'aufbau.machinula'), 'utf8')).config!;
   assert.deepEqual(checkAufbau(buildCircuit(c)), []);
   const s = lauf('aufbau/aufbau-matrix.elf', c), idx = (id: string): number => c.bauteile.findIndex((p) => p.id === id);
   const dip = (n: number, on: boolean): void => { s.sim.sceneParam('d' + idx('SW1'), 2 * n + (on ? 1 : 0)); };

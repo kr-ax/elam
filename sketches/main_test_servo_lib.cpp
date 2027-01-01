@@ -2,11 +2,11 @@
 #include <Servo.h>
 
 // =====================================================================================
-// Test-ELF: Servo-Bibliothek (Servo.h) im Szenario „Servomotor (PWM)“ in ELAM
+// Test-ELF: Servo-Bibliothek (Servo.h) im Szenario „Servomotor (PWM)“ in Machinula
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //
-// Prüft, ob ELAM die Servo-Bibliothek von STM32duino richtig simuliert.
+// Prüft, ob Machinula die Servo-Bibliothek von STM32duino richtig simuliert.
 // Die Bibliothek erzeugt die Pulse NICHT mit analogWrite, sondern per Timer-Interrupt
 // und digitalWrite (Software-Pulse). Der Servo hängt wie im Szenario an PC7 (D9).
 //

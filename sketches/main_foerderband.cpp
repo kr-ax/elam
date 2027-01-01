@@ -1,11 +1,11 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Flaschen-Förderband (Szenario „Flaschen-Förderband (PWM)“ in ELAM)
+// Flaschen-Förderband (Szenario „Flaschen-Förderband (PWM)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //
-// Hinweis zum Simulator (ELAM): Er rechnet jeden Befehl nach und schafft etwa 1/5 der echten Geschwindigkeit;
+// Hinweis zum Simulator (Machinula): Er rechnet jeden Befehl nach und schafft etwa 1/5 der echten Geschwindigkeit;
 // Wartezeiten (delay) und Schleifen, die nur Taster abfragen, überspringt er. Misst oder rechnet loop() ohne Pause,
 // läuft die Simulation langsamer als Echtzeit. Abhilfe: eine kurze Pause (Abtastzeit), z. B. delay(10).
 //

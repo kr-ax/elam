@@ -14,7 +14,7 @@ import type { AufbauConfig } from '../src/scenes/aufbau-model.ts';
 export const HZ = 48_000_000, FX = join(import.meta.dirname, 'fixtures');
 export const elf = (...p: string[]): Uint8Array => new Uint8Array(readFileSync(join(FX, ...p)));
 export const cfg = (draehte: string[][], mehr: object[] = []): AufbauConfig => {
-  const e = loadAufbauText('w.elam', 'w.elam', JSON.stringify({ titel: 'W', bauteile: [{ id: 'WLAN1', typ: 'wlan', x: 700, y: 100 }, ...mehr], draehte }));
+  const e = loadAufbauText('w.machinula', 'w.machinula', JSON.stringify({ titel: 'W', bauteile: [{ id: 'WLAN1', typ: 'wlan', x: 700, y: 100 }, ...mehr], draehte }));
   assert.deepEqual(e.errors, []); return e.config!;
 };
 export const GUT = [['WLAN1:5V', 'Platine:5V'], ['WLAN1:GND', 'Platine:GND'], ['WLAN1:7', 'Platine:D0'], ['WLAN1:6', 'Platine:D1']];

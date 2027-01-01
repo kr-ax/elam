@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Test Wassertank (Szenario „Wassertank mit Füllstandssensor (ADC)“ in ELAM)
+// Test Wassertank (Szenario „Wassertank mit Füllstandssensor (ADC)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //

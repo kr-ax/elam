@@ -23,7 +23,7 @@ export const ESP = {
   baud: 115200,
   /** Antwortzeit auf einen einfachen Befehl; WLAN: Zeit bis WIFI CONNECTED und bis WIFI GOT IP (s) */
   cmdS: 0.002, wifiS: 1.2, ipS: 0.4,
-  gmr: 'AT version:4.1.1.0 (ESP32-C3, Simulation in ELAM)',
+  gmr: 'AT version:4.1.1.0 (ESP32-C3, Simulation in Machinula)',
   maxLine: 256, links: 5,
   /** größtes Datenpaket in einer Meldung +IPD, +HTTPCLIENT … */
   chunk: 1460,

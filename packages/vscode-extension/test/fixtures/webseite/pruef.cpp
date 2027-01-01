@@ -1,9 +1,9 @@
 // Quelle von pruef.elf: Webseiten, die im Feld „Webseite“ alles Übliche benutzen, und zwei, die ausbrechen wollen (packages/web/test/webseite.py).
 // Bauen: im Projekt sketches/vorlage-webseite-buttons statt src/main.cpp.
 #include <Arduino.h>
-#include <ElamWlan.h>
+#include <PinWlan.h>
 Uart Serial1(PB7, PB6);
-ElamWlan wlan(Serial1);
+PinWlan wlan(Serial1);
 String pfad;
 const char START[] = R"~(<!DOCTYPE html><html><head><link rel="stylesheet" href="/css"><link rel="icon" href="https://example.org/i.png"></head><body style="margin-left:33px">
 <button id="k" onclick="location.href='/an'" style="color:rgb(1, 2, 3)">an</button><button id="d" onclick="this.textContent='geklickt'">x</button>
@@ -15,7 +15,7 @@ let x=new XMLHttpRequest();x.onload=function(){$('xhr').textContent=x.status+x.r
 localStorage.setItem('a',5);$('sp').textContent=localStorage.getItem('a')
 $('neu').innerHTML='<i id="n1" style="color:rgb(4, 5, 6)" onclick="this.id=\'n2\'">neu</i>'
 $('orte').textContent=location.pathname)~";
-// Zugriff auf ELAM und ins Internet auf allen Wegen; jeder gelungene Versuch steht als Wort in #e
+// Zugriff auf Machinula und ins Internet auf allen Wegen; jeder gelungene Versuch steht als Wort in #e
 const char BOESE[] = R"~(<!DOCTYPE html><html><body><p id="e">-</p><script>
 let e=document.getElementById('e'),L='loc'+'ation',U='https://example.org/?geheim'
 let v=(n,f)=>{try{if(f()!==false)e.textContent+=n+' '}catch(x){}}

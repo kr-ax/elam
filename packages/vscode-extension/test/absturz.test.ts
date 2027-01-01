@@ -30,7 +30,7 @@ const FAELLE: Array<[string, string, string, string[], ((a: number) => boolean) 
   ['9', 'memory', 'pointer', ['kopieren', 'memcpy'], (a) => a === 0x6000_0000],
   ['a', 'memory', 'pointer', ['anhaengen', '…', 'String::concat'], (a) => a >= 0x6000_0000 && a < 0x6000_0020],
   ['b', 'opcode', 'pointer', ['ohneZiel'], null],
-  ['c', 'missing', 'elam', ['uebertragung'], (a) => a >= 0x4002_0000 && a < 0x4002_0400],
+  ['c', 'missing', 'machinula', ['uebertragung'], (a) => a >= 0x4002_0000 && a < 0x4002_0400],
   ['d', 'jump', 'callback', ['imRam'], (a) => a >= 0x2000_0000 && a < 0x2000_3000],
   ['e', 'memory', 'index', ['eintragen'], null],   // in einer Interrupt-Funktion
 ];
@@ -96,7 +96,7 @@ test('Programm für ein anderes Board: Das Kärtchen sagt das und nicht „Der S
     assert.deepEqual([c.kind, c.cause, c.chain, s.sim.getState()], ['memory', 'board', ['__libc_init_array'], 'running']);   // erster PUSH nach dem Reset
     assert.ok(c.address > 0x2000_3000 && c.address < ende, c.address.toString(16));
   }
-  // Weniger RAM (z. B. G031): Es läuft los, bis es einen Teil benutzt, den ELAM nicht nachbildet
+  // Weniger RAM (z. B. G031): Es läuft los, bis es einen Teil benutzt, den Machinula nicht nachbildet
   const s = start(andererController(0x2000_2000)), c = s.waehle('c')!;
   assert.deepEqual([c.kind, c.cause, c.part], ['missing', 'board', 'DMA1']);
   // Übrige Arten; Befehle eines größeren Kerns gibt es in Programmen für den Cortex-M0+ nicht
@@ -111,7 +111,7 @@ test('Programm für ein anderes Board: Das Kärtchen sagt das und nicht „Der S
   assert.equal(ursache(0x2000_3000, 'undefined', 0xb100 /* CBZ, ab Cortex-M3 */), 'opcode/board');
 });
 
-test('Teile des Controllers, die ELAM nicht nachbildet (RM0490 Tabelle 3, PM0223): mit Namen statt „kein Speicher“; Lücken daneben bleiben Fehler', () => {
+test('Teile des Controllers, die Machinula nicht nachbildet (RM0490 Tabelle 3, PM0223): mit Namen statt „kein Speicher“; Lücken daneben bleiben Fehler', () => {
   const bus = createStm32c031Bus(), cpu = new CortexM0Plus(bus);
   bus.load(0x0800_0000, [0x00, 0x2f, 0x00, 0x20, 0x01, 0x01, 0x00, 0x08]); cpu.reset();   // SP = 0x20002F00
   const art = (kind: CpuFault['kind'], address: number): string => {

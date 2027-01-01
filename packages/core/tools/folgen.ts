@@ -1,4 +1,4 @@
-// Zufällige Programme aus tools/gen_folgen.py gegen den ELAM-Kern: Register, Flags, PC und RAM nach dem ganzen Programm (seit 0.31.1).
+// Zufällige Programme aus tools/gen_folgen.py gegen den Machinula-Kern: Register, Flags, PC und RAM nach dem ganzen Programm (seit 0.31.1).
 // Jedes Programm läuft dreimal: Schritt für Schritt, mit run() und mit Überspringen. Alle drei müssen gleich sein, auch in den Takten.
 // Aufruf: siehe gen_folgen.py
 import { readFileSync } from 'node:fs';

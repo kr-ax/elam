@@ -1,4 +1,4 @@
-// Feld „Webseite“ am WLAN-Modul (seit 0.36.0): ELAM fragt den Webserver des Programms, simuliert und im „echten“ Netz, mit der fertigen Firmware der Vorlagen.
+// Feld „Webseite“ am WLAN-Modul (seit 0.36.0): Machinula fragt den Webserver des Programms, simuliert und im „echten“ Netz, mit der fertigen Firmware der Vorlagen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { simLoop, type FromWorker } from '../src/simloop.ts';
 
 const R = join(import.meta.dirname, '..', '..', '..');
 const ordner = (n: string) => (n.startsWith('en-') ? 'template-webpage-' + n.slice(3) : 'vorlage-webseite-' + n);
-const aufbau = (n: string) => loadAufbauText('a.elam', 'a.elam', readFileSync(join(R, 'sketches', ordner(n), 'aufbau.elam'), 'utf8')).config!;
+const aufbau = (n: string) => loadAufbauText('a.machinula', 'a.machinula', readFileSync(join(R, 'sketches', ordner(n), 'aufbau.machinula'), 'utf8')).config!;
 const elf = (n: string) => new Uint8Array(readFileSync(join(R, 'sketches', ordner(n), 'firmware.elf')));
 function lauf(n: string, netz: unknown = null) {
   const sim = new Simulator(48e6, netz as never);

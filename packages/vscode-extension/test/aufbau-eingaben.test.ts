@@ -36,7 +36,7 @@ test('DIP-Schalter: Schalter n verbindet Pin n mit 17 − n, unabhängig; Starts
   assert.equal(l.param('d0', 19), false, 'Schalter 9 gibt es nicht');
   assert.match(texte(c), /X1 an PA10, PA15 schaltet gegen GND .*INPUT_PULLUP/);
   assert.equal(aufbauInfo(c).io.find((r) => r.pin === 'PA10')!.level, 'ON = LOW');
-  assert.match(pinBlock(c, 'a.elam'), /PIN_X1_1 = PA10;[\s\S]*PIN_X1_8 = PA15;/);
+  assert.match(pinBlock(c, 'a.machinula'), /PIN_X1_1 = PA10;[\s\S]*PIN_X1_8 = PA15;/);
 });
 
 test('Endschalter: Umschalter COM–NC / COM–NO', () => {

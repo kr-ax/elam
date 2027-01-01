@@ -2,7 +2,7 @@
 #include <HardwareTimer.h>
 
 // =====================================================================================
-// Bahnübergang mit Zug (Szenario „Bahnübergang mit Zug (Timer + GPIO)“ in ELAM)
+// Bahnübergang mit Zug (Szenario „Bahnübergang mit Zug (Timer + GPIO)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //

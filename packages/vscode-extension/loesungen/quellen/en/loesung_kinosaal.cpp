@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Cinema with dimmable light (scenario “Cinema with dimmable light (DAC)” in ELAM)
+// Cinema with dimmable light (scenario “Cinema with dimmable light (DAC)” in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino framework (STM32duino)
 // =====================================================================================
 // SAMPLE SOLUTION Cinema – corresponds to stage 3 (STUFE 3, ★) in main_kinosaal.cpp.

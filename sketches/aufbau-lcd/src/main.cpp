@@ -1,4 +1,4 @@
-// Beispiel für „Eigener Aufbau“ (ELAM 0.17.4): Temperatur des TMP36 auf dem LCD 1602 (I2C),
+// Beispiel für „Eigener Aufbau“ (Version 0.17.4): Temperatur des TMP36 auf dem LCD 1602 (I2C),
 // B1 auf dem NUCLEO schaltet die Hintergrundbeleuchtung um.
 #include <Arduino.h>
 #include <Wire.h>

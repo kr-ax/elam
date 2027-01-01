@@ -542,7 +542,7 @@ export const SZENEN = {
   'Film ab': 'Start film',
   'Film': 'Film',
   'Licht an': 'Lights on',
-  'Elam auf dem Mond': 'Elam on the Moon',
+  'Machinula auf dem Mond': 'Machinula on the Moon',
   'Der Film beginnt gleich': 'The film is about to start',
   'Dimmer': 'Dimmer',
   '0 … 3,3 V': '0 … 3.3 V',

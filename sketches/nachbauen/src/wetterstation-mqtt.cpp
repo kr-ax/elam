@@ -2,7 +2,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Wetterstation mit MQTT – Musterlösung = Stufe 5 (Szenario „Wetterstation mit MQTT (UART + WLAN-Modul)“ in ELAM)
+// Wetterstation mit MQTT – Musterlösung = Stufe 5 (Szenario „Wetterstation mit MQTT (UART + WLAN-Modul)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino, neuer Kern 3.x)
 // =====================================================================================
 //

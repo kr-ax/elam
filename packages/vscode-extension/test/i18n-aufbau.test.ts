@@ -15,7 +15,7 @@ const DE = /[äöüßÄÖÜ„]|\d,\d|\b(und|oder|nicht|der|die|das|ist|mit|an|a
 const en = <T>(f: () => T): T => { setLang('en'); try { return f(); } finally { setLang('de'); } };
 const texts = (o: unknown): string[] => (typeof o === 'string' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(texts) : []);
 const SKETCHES = join(import.meta.dirname, '..', '..', '..', 'sketches');
-const sketch = (n: string): string => readFileSync(join(SKETCHES, n, 'aufbau.elam'), 'utf8');
+const sketch = (n: string): string => readFileSync(join(SKETCHES, n, 'aufbau.machinula'), 'utf8');
 const file = (c: AufbauConfig): string => aufbauFileText({ ...c, draehte: c.draehte.map((w) => [w.from, w.to, w.farbe, w.punkte]) });
 
 /** zufällig verdrahtete Aufbauten (immer dieselben) */
@@ -25,7 +25,7 @@ function zufall(n: number): string[] {
   return Array.from({ length: n }, () => {
     const b = Array.from({ length: 1 + r(5) }, (_, i) => ({ id: 'X' + i, typ: PART_TYPES[r(PART_TYPES.length)], x: 100 * i, y: 200, eig: { farbe: ['rot', 'gruen', 'weiss'][r(3)], prellt: !!r(2), gemeinsam: r(2) ? 'anode' : 'kathode', ohm: [220, 4700][r(2)], uf: 4.7, mh: 2.2 } }));
     const pin = (): string => { const p = b[r(b.length)], P = PART_PINS[p.typ]; return p.id + ':' + (P.length ? P[r(P.length)] : 'a' + (1 + r(5))); };
-    return JSON.stringify({ elam: 2, titel: 'T', bauteile: b, draehte: Array.from({ length: 2 + r(14) }, () => [pin(), r(3) ? 'Platine:' + board[r(board.length)] : pin()]) });
+    return JSON.stringify({ machinula: 2, titel: 'T', bauteile: b, draehte: Array.from({ length: 2 + r(14) }, () => [pin(), r(3) ? 'Platine:' + board[r(board.length)] : pin()]) });
   });
 }
 
@@ -57,13 +57,13 @@ test('Datei mit Fehlern: Meldungen englisch, ohne Titel: nur die Anzeige ist üb
 
 test('Bibliothek: Name in beiden Sprachen (Suche), Pins im Sketch und neue Datei', () => {
   for (const [a, b] of library().map((l, i) => [l, en(library)[i]])) { assert.deepEqual([a.name, a.alt], [PART_NAMES[a.typ], b.name]); assert.equal(b.alt, a.name); assert.ok(!DE.test(b.name + b.group), b.name); }
-  const c = parseAufbau(sketch('aufbau-beispiel')).config!, block = en(() => pinBlock(c, 'a.elam'));
-  assert.match(block, /^\/\/ -+ Pins \(by ELAM/); assert.deepEqual(block.replace(/“[^”]*”/, '').split('\n').filter((l) => DE.test(l)), []);
-  const de = applyPinBlock('#include <Arduino.h>\nvoid loop() {}\n', pinBlock(c, 'a.elam')), e = en(() => applyPinBlock(de, block));
+  const c = parseAufbau(sketch('aufbau-beispiel')).config!, block = en(() => pinBlock(c, 'a.machinula'));
+  assert.match(block, /^\/\/ -+ Pins \(by Machinula/); assert.deepEqual(block.replace(/“[^”]*”/, '').split('\n').filter((l) => DE.test(l)), []);
+  const de = applyPinBlock('#include <Arduino.h>\nvoid loop() {}\n', pinBlock(c, 'a.machinula')), e = en(() => applyPinBlock(de, block));
   assert.equal(e.match(/const uint32_t PIN_LED1\b/g)!.length, 1, 'Block nach dem Umschalten ersetzt, nicht doppelt');
-  assert.equal(applyPinBlock(e, pinBlock(c, 'a.elam')), de);
+  assert.equal(applyPinBlock(e, pinBlock(c, 'a.machinula')), de);
   const n = JSON.parse(en(() => newAufbauText('Door opener')));
-  assert.deepEqual([Object.keys(n), n.titel, n.bauteile[0].id, n.bauteile[0].typ, n.draehte[0][2]], [['elam', 'titel', 'aufgabe', 'bauteile', 'draehte', 'texte'], 'Door opener', 'PR1', 'verteiler', 'schwarz']);
+  assert.deepEqual([Object.keys(n), n.titel, n.bauteile[0].id, n.bauteile[0].typ, n.draehte[0][2]], [['machinula', 'titel', 'aufgabe', 'bauteile', 'draehte', 'texte'], 'Door opener', 'PR1', 'verteiler', 'schwarz']);
   assert.equal(JSON.parse(newAufbauText('Tür')).bauteile[0].id, 'V1');
   assert.deepEqual(loadAufbauText('k', 'f', JSON.stringify(n)).checks, []);
   assert.deepEqual(['My circuit', 'Door', '', 'Aufbau 1'].map((t) => en(() => aufbauFileBase(t))), ['my-circuit', 'circuit-door', 'circuit', 'aufbau-1']);

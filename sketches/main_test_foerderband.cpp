@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Beispiel Flaschen-Förderband (Szenario „Flaschen-Förderband (PWM)“ in ELAM)
+// Beispiel Flaschen-Förderband (Szenario „Flaschen-Förderband (PWM)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //

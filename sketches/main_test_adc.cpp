@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Test A/D-Wandler (für die Prüfung des Simulators ELAM, Szenarien der Gruppe „ADC“)
+// Test A/D-Wandler (für die Prüfung des Simulators Machinula, Szenarien der Gruppe „ADC“)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //

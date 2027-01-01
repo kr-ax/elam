@@ -2,7 +2,7 @@
 import { I18N_JS, SCROLL_KEEP_JS, type Lang } from './i18n.ts';
 import { WEB, WEBSEITE } from './i18n/en/index.ts';
 import { SCENARIOS, DEFAULT_SCENARIO, scenarioInfos } from './scenarios.ts';
-import { ELAM_CSS, ELAM_ICON, LOAD_TITLE, LOAD_TITLE_WEB, START_HTML, START_WEB_HTML } from './elamview.ts';
+import { MACHINULA_CSS, MACHINULA_ICON, LOAD_TITLE, LOAD_TITLE_WEB, START_HTML, START_WEB_HTML } from './machinulaview.ts';
 import { CHIP_CSS, CHIP_HTML, CHIP_JS, chipData } from './chipview.ts';
 import { TIMING_CSS, TIMING_HTML, TIMING_JS } from './timingview.ts';
 import { CONSOLE_CSS, CONSOLE_HTML, CONSOLE_JS } from './consoleview.ts';
@@ -66,7 +66,7 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src ${cspSource} data:;${web ? " worker-src 'self' blob:; connect-src 'self';" : ''}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ELAM</title>
+<title>Machinula</title>
 <style nonce="${nonce}">
   :root { --card: #1b2230; --card2: #232c3d; --ink: #e8edf5; --muted: #8b97ab; --accent: #4aa3ff; --t-rot: #ff7b80; --t-gelb: #ffae1f; --t-gruen: #4cc38a; --t-blau: #6aa9ff; --t-braun: #d9a441; }
   /* Farbige Hinweise als Text (seit 0.32.0): hell dunkler. Auch graue Texte haben mindestens 4,5 : 1, packages/web/test/kontrast.py misst nach */
@@ -469,13 +469,13 @@ export function getWebviewHtml(nonce: string, cspSource: string, version = '', l
   svg.dp .rfr.rd { fill: rgba(74,163,255,.32); } svg.dp .rfr.wr { fill: rgba(47,158,95,.38); }
   svg.dp .rfr.chg { stroke: #f5c000; stroke-width: 1.4; }
   svg.dp .rfr.pend { stroke: #d99a00; stroke-width: 1.4; stroke-dasharray: 4 2; }
-${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${CRASH_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}${ADC_CSS}${KEYPAD_CSS}${AUFBAU_CSS}${ELAM_CSS}${MQTT_CSS}${UI_CSS}${PAGE_CSS}</style>
+${CHIP_CSS}${TIMING_CSS}${CONSOLE_CSS}${CRASH_CSS}${TIMER_CSS}${CROSSING_CSS}${CONVEYOR_CSS}${ADC_CSS}${KEYPAD_CSS}${AUFBAU_CSS}${MACHINULA_CSS}${MQTT_CSS}${UI_CSS}${PAGE_CSS}</style>
 ${web ? web.head : ''}</head>
 <body>
 ${web ? web.start : ''}<!-- Kopfleiste seit 0.18.0: eine Zeile – Lernsituation, Start/Pause/Reset, Zustand, Weiteres unter „Mehr“ -->
 <header class="hx" id="hx">
   <div class="hleft">
-  <div class="brand" title="ELAM – Educational Lab for Automation and Microcontrollers">${ELAM_ICON}<h2>ELAM</h2></div>
+  <div class="brand" title="Machinula – Die Mikrocontroller-Werkstatt">${MACHINULA_ICON}<h2>Machinula</h2></div>
   <div class="pick">
     <select id="scenario" aria-label="Lernsituation oder Versuchsaufbau" title="Lernsituation oder Versuchsaufbau wählen"></select>
   </div>
@@ -534,7 +534,7 @@ ${web ? web.start : ''}<!-- Kopfleiste seit 0.18.0: eine Zeile – Lernsituation
 </header>
 <div id="fbar" role="toolbar" aria-label="Fokus" hidden><button type="button" id="f-start" title="Start" aria-label="Start">▶</button><button type="button" class="secondary hicon" id="f-pause" title="Pause" aria-label="Pause">❚❚</button><span id="f-state"></span><button type="button" class="secondary" id="f-exit" title="Fokus beenden (Esc)">✕ Fokus beenden</button></div>
 <div id="msg"></div>
-<!-- Bauteil-Beschreibung als Blatt im ELAM-Fenster (seit 0.18.2; vorher eigenes VS-Code-Fenster daneben) -->
+<!-- Bauteil-Beschreibung als Blatt im Machinula-Fenster (seit 0.18.2; vorher eigenes VS-Code-Fenster daneben) -->
 <aside id="psheet" class="psheet" role="dialog" aria-modal="false" aria-labelledby="ps-title" hidden>
   <header><b id="ps-title"></b><button type="button" class="secondary" id="ps-win"${web ? ' hidden' : ''} title="Beschreibung in einem eigenen VS-Code-Fenster öffnen">↗ In eigenem Fenster</button><button type="button" class="secondary" id="ps-close" title="Schließen (Esc)" aria-label="Schließen">✕</button></header>
   <div class="ps-body" id="ps-body"></div>
@@ -1306,7 +1306,7 @@ ${CONSOLE_JS}
   const stTool = (t) => $('st-page').classList.toggle('ard', t === 'ard');
   if ((vscode.getState() || {}).tool === 'ard') { $('st-tool-ard').checked = true; stTool('ard'); }
   for (const id of ['st-tool-pio', 'st-tool-ard']) $(id).addEventListener('change', () => { const t = id === 'st-tool-ard' ? 'ard' : 'pio'; stTool(t); saveState({ tool: t }); });
-  // Seit 0.24.0: „Los geht’s“ öffnet Elams Sprechblase mit den drei Schritten; die Tafeln öffnen die Ampel
+  // Seit 0.24.0: „Los geht’s“ öffnet Machinulas Sprechblase mit den drei Schritten; die Tafeln öffnen die Ampel
   // bzw. den Versuchsaufbau. Versuchsaufbau = zuletzt benutzter, sonst der erste, sonst ein neuer.
   function stBub(on) { $('st-bub').hidden = !on; $('st-go').setAttribute('aria-expanded', on ? 'true' : 'false'); }
   $('st-go').onclick = () => stBub($('st-bub').hidden);

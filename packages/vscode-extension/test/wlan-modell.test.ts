@@ -99,7 +99,7 @@ test('Adresse dieses Rechners: die Karte, über die es ins Netz geht, sonst kein
   assert.equal(lanIp(lin, null), '10.0.0.5'); assert.equal(lanIp(lin, '10.16.4.80'), '10.16.4.80'); assert.equal(lanIp({ eth0: [k('169.254.1.2')] }, null), '127.0.0.1'); assert.equal(lanIp({ docker0: [k('172.17.0.1')] }, null), '172.17.0.1', 'besser als nichts');
 });
 
-test('Webserver mit Port 80: Sind 80 und 8080 belegt, z. B. von einem zweiten Fenster, nimmt ELAM den nächsten Port', async (t) => {
+test('Webserver mit Port 80: Sind 80 und 8080 belegt, z. B. von einem zweiten Fenster, nimmt Machinula den nächsten Port', async (t) => {
   const belegt = await Promise.all([80, 8080].map((p) => new Promise<net.Server | null>((r) => { const s = net.createServer(); s.on('error', () => r(null)); s.listen(p, () => r(s)); })));
   try {
     const frei = await new Promise<number | null>((r) => { const s = nodeNet().listen(80, (p) => { r(p); s.close(); }, () => ({ data: () => {}, close: () => {} })); });

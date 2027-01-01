@@ -10,7 +10,7 @@ python tools/ui-check/interact.py     # Auswahl per Maus/Tastatur, Live-Update, 
 ```
 Nur für die Entwicklung; im VSIX nicht enthalten (siehe .vscodeignore).
 
-Seit 0.13.3 öffnet die Webview mit der **Startseite** (Elam). `gen.ts` schaltet in `page_dark/light.html` nach dem Laden
+Seit 0.13.3 öffnet die Webview mit der **Startseite** (Machinula). `gen.ts` schaltet in `page_dark/light.html` nach dem Laden
 auf „Hardwareaufbau“ um (die übrigen Skripte erwarten das) und schreibt zusätzlich `page_start_dark/light.html`:
 ```
 node tools/ui-check/gen.ts /tmp/m0-ui && node tools/ui-check/gen-aufbau.ts /tmp/m0-ui && M0_UI=/tmp/m0-ui python3 tools/ui-check/start.py   # Startseite, Kopfzeile, Urheberhinweis

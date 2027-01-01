@@ -1,4 +1,4 @@
-// Bibliothek ElamWlan (seit 0.35.1) als echte Firmware (fixtures/wlan/pruef.elf) an einem Netz, das der Test spielt, siehe wlan-hilfe.ts.
+// Bibliothek PinWlan (seit 0.35.1) als echte Firmware (fixtures/wlan/pruef.elf) an einem Netz, das der Test spielt, siehe wlan-hilfe.ts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { broker, GUT, Netz, pruef } from './wlan-hilfe.ts';

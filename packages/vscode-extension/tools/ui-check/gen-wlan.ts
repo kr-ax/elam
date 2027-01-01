@@ -10,7 +10,7 @@ import { partInfoBody } from '../../src/partinfo.ts';
 import { setLang } from '../../src/i18n.ts';
 
 const OUT = process.argv[2] ?? join(tmpdir(), 'm0-ui'), R = join(import.meta.dirname, '..', '..', '..', '..');
-const e = loadAufbauText('wlan.elam', 'wlan.elam', readFileSync(join(R, 'sketches', 'aufbau-wlan', 'aufbau.elam'), 'utf8'));
+const e = loadAufbauText('wlan.machinula', 'wlan.machinula', readFileSync(join(R, 'sketches', 'aufbau-wlan', 'aufbau.machinula'), 'utf8'));
 if (e.errors.length) throw new Error(e.errors.join());
 const kopie = (sim: Simulator) => JSON.parse(JSON.stringify(sim.snapshot()));
 function lauf(netz: unknown) {

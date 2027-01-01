@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Speed measurement with capture/compare (scenario “Speed measurement with capture/compare (timer)” in ELAM)
+// Speed measurement with capture/compare (scenario “Speed measurement with capture/compare (timer)” in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino framework (STM32duino)
 // =====================================================================================
 //

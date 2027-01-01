@@ -17,7 +17,7 @@ const V = { titel: 'Logik', bauteile: [P('KEY1', 'tastatur', 740, 60, { prellt: 
 draehte: [['RF1:VCC', 'Platine:3V3'], ['RF1:RES', 'Platine:3V3'], ['RF1:GND', 'Platine:GND'], ['RF1:FORM', 'Platine:GND'], ['RF1:D0', 'Platine:D0'], ['NTC1:1', 'Platine:3V3'], ['NTC1:2', 'Platine:A1'],
   ...['R1', 'R2', 'R3', 'R4', 'C1', 'C2', 'C3', 'C4'].map((q, i) => ['KEY1:' + q, 'Platine:D' + (i + 2)]),
   ...['IC1', 'IC2', 'IC3'].flatMap((q) => [[q + ':VCC', 'Platine:3V3'], [q + ':GND', 'Platine:GND']])].map((w) => [...w, 'keine']) };
-const e = loadAufbauText('logik.elam', 'logik.elam', JSON.stringify(V));
+const e = loadAufbauText('logik.machinula', 'logik.machinula', JSON.stringify(V));
 if (e.errors.length) throw new Error(e.errors.join());
 const sim = new Simulator();
 sim.load(new Uint8Array(readFileSync(join(import.meta.dirname, '..', '..', 'test', 'fixtures', 'partinfo', 'rfid.elf'))));

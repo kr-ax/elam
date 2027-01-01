@@ -2,7 +2,7 @@
 #include <HardwareTimer.h>
 
 // =====================================================================================
-// Level crossing with train (scenario “Level crossing with train (timer + GPIO)” in ELAM)
+// Level crossing with train (scenario “Level crossing with train (timer + GPIO)” in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino framework (STM32duino)
 // =====================================================================================
 // SAMPLE SOLUTION Level crossing – corresponds to stage 6 (STUFE 6) in main_bahnuebergang.cpp.

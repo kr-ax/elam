@@ -1,4 +1,4 @@
-// WLAN-Modul ESP32-C3 im Versuchsaufbau (seit 0.35.0): AT-Befehle, Prüfungen, Bibliothek ElamWlan als echte Firmware, simuliertes Netz und
+// WLAN-Modul ESP32-C3 im Versuchsaufbau (seit 0.35.0): AT-Befehle, Prüfungen, Bibliothek PinWlan als echte Firmware, simuliertes Netz und
 // echtes Netz über netport.ts gegen Dienste, die der Test selbst auf 127.0.0.1 öffnet.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -52,7 +52,7 @@ test('Prüfung: richtig verdrahtet, vertauscht, falscher Pin, 5 V an 3V3, ohne V
 });
 
 test('Beispiel sketches/aufbau-wlan im simulierten Netz: B1 schaltet die LED über den Broker', () => {
-  const e = loadAufbauText('a', 'a', readFileSync(join(import.meta.dirname, '..', '..', '..', 'sketches', 'aufbau-wlan', 'aufbau.elam'), 'utf8'));
+  const e = loadAufbauText('a', 'a', readFileSync(join(import.meta.dirname, '..', '..', '..', 'sketches', 'aufbau-wlan', 'aufbau.machinula'), 'utf8'));
   assert.deepEqual([e.errors, e.checks], [[], []]);
   const l = lauf(elf('aufbau', 'aufbau-wlan.elf'), e.config!); l.sim.start(); l.run(3);
   assert.match(l.con(), /WLAN: ok\s+Broker: ok\s+Abo: ok\s+Webserver: ok/);
@@ -76,8 +76,9 @@ function mqttServer(port: number): Promise<{ close(): void; got: string[]; send(
   return new Promise((r) => srv.listen(port, '127.0.0.1', () => r({ got, send: (t, m) => socks.forEach((s) => s.write(Buffer.from(P.publish(t, m, 0, false)))), close: () => { socks.forEach((s) => s.destroy()); srv.close(); } })));
 }
 
-// Projekte aus der Zeit von 0.35.0 haben noch die alte Bibliothek, sie müssen weiter laufen
-for (const [was, datei] of [['Bibliothek', 'netz.elf'], ['Bibliothek von 0.35.0', 'netz-0.35.0.elf']]) test(was + ' im echten Netz: Web, TCP, UDP, MQTT, eigener Webserver, Verbindungsabbruch', { timeout: 90_000 }, async () => {
+// Projekte aus der Zeit von 0.35.0 haben noch die alte Bibliothek, sie müssen weiter laufen. netz-elamwlan.cpp ist das Programm aus 0.36.1,
+// unverändert mit dem alten Namen ElamWlan, gebaut mit lib/PinWlan (ElamWlan.h leitet weiter, seit 0.37.0)
+for (const [was, datei] of [['Bibliothek', 'netz.elf'], ['Bibliothek von 0.35.0', 'netz-0.35.0.elf'], ['Altes Programm mit ElamWlan', 'netz-elamwlan.elf']]) test(was + ' im echten Netz: Web, TCP, UDP, MQTT, eigener Webserver, Verbindungsabbruch', { timeout: 90_000 }, async () => {
   const web = http.createServer((q, a) => { let d = ''; q.on('data', (x) => { d += x; }); q.on('end', () => { a.statusCode = q.url === '/weg' ? 404 : 200; a.end(q.method === 'POST' ? 'bekommen ' + d + ' ' + q.headers['content-type'] : q.url === '/gross' ? 'x'.repeat(5000) : 'Wert 21,4 °C\r\nPfad ' + q.url); }); });
   await new Promise<void>((r) => web.listen(18080, '127.0.0.1', r));
   const tcp = net.createServer((s) => { s.on('error', () => {}); s.on('data', (d) => s.write('Echo:' + d)); }); await new Promise<void>((r) => tcp.listen(15000, '127.0.0.1', r));
@@ -99,7 +100,7 @@ for (const [was, datei] of [['Bibliothek', 'netz.elf'], ['Bibliothek von 0.35.0'
     let seite = ''; void fetch('http://127.0.0.1:18081/an').then((r) => r.text()).then((t) => { seite = t; });
     await l.echt(() => seite !== ''); assert.equal(seite, '<h1>Pfad /an</h1>');
     // Eine Seite holt mehrere Dateien nacheinander (claude/BEFUND-ELAM-Webserver-0.35.0.md): Die alte Bibliothek trennte manchmal schon die nächste Verbindung
-    if (datei === 'netz.elf') {
+    if (datei !== 'netz-0.35.0.elf') {
       let fertig = false; const falsch: string[] = [];
       void (async () => { for (let i = 0; i < 30; i++) { const p = ['/', '/js', '/werte'][i % 3]; const t = await fetch('http://127.0.0.1:18081' + p, { headers: { Connection: 'close' } }).then((r) => r.text(), String); if (t !== `<h1>Pfad ${p}</h1>`) falsch.push(`${i} ${p}: ${t}`); } fertig = true; })();
       await l.echt(() => fertig); assert.ok(fertig); assert.deepEqual(falsch, []);
@@ -111,11 +112,11 @@ for (const [was, datei] of [['Bibliothek', 'netz.elf'], ['Bibliothek von 0.35.0'
   } finally { l.sim.setScene(null); web.close(); web.closeAllConnections(); tcp.close(); udp.close(); mq.close(); }
 });
 
-test('Bibliothek ElamWlan: in allen Vorlagen und im Beispiel derselbe Code, nur die Kommentare sind übersetzt', () => {
-  const S = join(import.meta.dirname, '..', '..', '..', 'sketches'), code = (d: string, f: string, roh = false): string => { const t = readFileSync(join(S, d, 'lib', 'ElamWlan', f), 'utf8'); return roh ? t : t.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ''); };
-  for (const f of ['ElamWlan.h', 'ElamWlan.cpp']) { assert.equal(code('template-blinkly', f), code('vorlage-blinkly', f)); assert.doesNotMatch(code('template-blinkly', f, true), /[äöüß]/); }
+test('Bibliothek PinWlan: in allen Vorlagen und im Beispiel derselbe Code, nur die Kommentare sind übersetzt', () => {
+  const S = join(import.meta.dirname, '..', '..', '..', 'sketches'), code = (d: string, f: string, roh = false): string => { const t = readFileSync(join(S, d, 'lib', 'PinWlan', f), 'utf8'); return roh ? t : t.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ''); };
+  for (const f of ['PinWlan.h', 'PinWlan.cpp', 'ElamWlan.h']) { assert.equal(code('template-blinkly', f), code('vorlage-blinkly', f)); assert.doesNotMatch(code('template-blinkly', f, true), /[äöüß]/); }
   // Jede deutsche Kopie ist Zeichen für Zeichen gleich, auch die in Vorlagen, die später dazukommen
-  const kopien = readdirSync(S).filter((d) => !d.startsWith('template-') && existsSync(join(S, d, 'lib', 'ElamWlan'))); assert.ok(kopien.length >= 4, kopien.join());
-  for (const d of kopien) for (const f of ['ElamWlan.h', 'ElamWlan.cpp', 'LIESMICH.md', 'library.properties']) assert.equal(code(d, f, true), code('vorlage-blinkly', f, true), d + '/' + f);
-  for (const d of ['template-webpage-buttons', 'template-webpage-room']) for (const f of ['ElamWlan.h', 'ElamWlan.cpp', 'README.md', 'library.properties']) assert.equal(code(d, f, true), code('template-blinkly', f, true), d + '/' + f);
+  const kopien = readdirSync(S).filter((d) => !d.startsWith('template-') && existsSync(join(S, d, 'lib', 'PinWlan'))); assert.ok(kopien.length >= 4, kopien.join());
+  for (const d of kopien) for (const f of ['PinWlan.h', 'PinWlan.cpp', 'ElamWlan.h', 'LIESMICH.md', 'library.properties']) assert.equal(code(d, f, true), code('vorlage-blinkly', f, true), d + '/' + f);
+  for (const d of ['template-webpage-buttons', 'template-webpage-room']) for (const f of ['PinWlan.h', 'PinWlan.cpp', 'ElamWlan.h', 'README.md', 'library.properties']) assert.equal(code(d, f, true), code('template-blinkly', f, true), d + '/' + f);
 });

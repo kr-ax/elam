@@ -187,7 +187,7 @@ export const AUFBAU_JS = String.raw`
   function aeClone(o) { return JSON.parse(JSON.stringify(o)); }
   /** Konfiguration im Dateiformat */
   function aeFileCfg(cfg) {
-    return { elam: 2, titel: cfg.titel, aufgabe: cfg.aufgabe, bauteile: cfg.bauteile.map((p) => { const o = { id: p.id, typ: p.typ, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }; if (p.drehung) o.drehung = p.drehung; if (p.eig && Object.keys(p.eig).length) o.eig = p.eig; if (p.bez) o.bez = [Math.round(p.bez[0]), Math.round(p.bez[1])]; return o; }), draehte: cfg.draehte.map((w) => { const a = [w.from, w.to, w.farbe || '']; if (w.punkte && w.punkte.length) a.push(w.punkte.map((q) => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10])); return a; }), texte: cfg.texte };
+    return { machinula: 2, titel: cfg.titel, aufgabe: cfg.aufgabe, bauteile: cfg.bauteile.map((p) => { const o = { id: p.id, typ: p.typ, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }; if (p.drehung) o.drehung = p.drehung; if (p.eig && Object.keys(p.eig).length) o.eig = p.eig; if (p.bez) o.bez = [Math.round(p.bez[0]), Math.round(p.bez[1])]; return o; }), draehte: cfg.draehte.map((w) => { const a = [w.from, w.to, w.farbe || '']; if (w.punkte && w.punkte.length) a.push(w.punkte.map((q) => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10])); return a; }), texte: cfg.texte };
   }
   function aeSave(key, cfg, keepHist) {
     const A = AUFBAU[key];

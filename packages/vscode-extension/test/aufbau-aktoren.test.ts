@@ -92,7 +92,7 @@ test('DRV8833: Schlafmodus, zu wenig Spannung, zweite Brücke', () => {
   const ohne = lauf(cfg(MOTOR, MDRAHT.slice(1)), { [D(9)]: true, [D(10)]: false });
   ohne.warte(0.5); assert.equal(rpm(ohne), 0); assert.equal(ohne.sc.view().chips.IC1.on, false);
   assert.match(texte(cfg(MOTOR, MDRAHT.slice(1))), /IC1: VCC ist nicht mit 3V3\/5V verbunden/);
-  assert.match(pinBlock(c, 'a.elam'), /PIN_IC1_IN1 = /);
+  assert.match(pinBlock(c, 'a.machinula'), /PIN_IC1_IN1 = /);
 });
 
 test('Motor am BC547: dreht mit Warnung, Hinweis bei fehlender Freilaufdiode, Fehler direkt am Pin', () => {

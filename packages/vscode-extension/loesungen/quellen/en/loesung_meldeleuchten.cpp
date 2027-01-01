@@ -2,7 +2,7 @@
 #include <SPI.h>
 
 // =====================================================================================
-// Indicator lights with shift register (scenario “Indicator lights with shift register (SPI)” in ELAM)
+// Indicator lights with shift register (scenario “Indicator lights with shift register (SPI)” in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino framework (STM32duino)
 // =====================================================================================
 //

@@ -110,7 +110,7 @@ export const PRUEFUNG = {
   'Den Verbraucher zwischen Versorgung und C anschließen.': 'Connect the load between the supply and C.',
   '{0} hängt direkt an {1} – der Pin liefert höchstens {2} mA, der Motor braucht viel mehr.': '{0} is connected directly to {1} – the pin supplies at most {2} mA, the motor needs much more.',
   'Den Motor über einen Motortreiber DRV8833 anschließen.': 'Connect the motor through a motor driver DRV8833.',
-  '{0}: Der Ausgang 32K liefert in ELAM keinen Takt.': '{0}: the output 32K does not supply a clock in ELAM.',
+  '{0}: Der Ausgang 32K liefert in Machinula keinen Takt.': '{0}: the output 32K does not supply a clock in Machinula.',
   'Den Ausgang SQW verwenden (1 Hz bis 8,192 kHz).': 'Use the output SQW (1 Hz to 8.192 kHz).',
   '{0} mit einem Pin des Controllers, mit GND oder mit 3V3 verbinden.': 'Connect {0} to a pin of the controller, to GND or to 3V3.',
   '{0}: SDA hängt an {1} – dort gibt es kein I2C (SDA geht an PB9/D14, PB7, PA10).': '{0}: SDA is connected to {1} – there is no I2C there (SDA works at PB9/D14, PB7, PA10).',
@@ -235,7 +235,7 @@ export const PRUEFUNG = {
   'Alarm = LOW oder Rechteck': 'alarm = LOW or square wave',
   'HIGH = Schreibschutz': 'HIGH = write protection',
   'Schaltung': 'Circuit',
-  'ELAM rechnet die Schaltung vereinfacht: Drähte verbinden ohne Widerstand, LEDs leiten ab ihrer Flussspannung (rot etwa 1,9 V), ein Port-Pin hat etwa 40 Ω Innenwiderstand, Pull-up/-down im Controller etwa 40 kΩ.': 'ELAM calculates the circuit in simplified form: wires connect without resistance, LEDs conduct from their forward voltage (red about 1.9 V), a port pin has about 40 Ω internal resistance, pull-up/-down in the controller about 40 kΩ.',
+  'Machinula rechnet die Schaltung vereinfacht: Drähte verbinden ohne Widerstand, LEDs leiten ab ihrer Flussspannung (rot etwa 1,9 V), ein Port-Pin hat etwa 40 Ω Innenwiderstand, Pull-up/-down im Controller etwa 40 kΩ.': 'Machinula calculates the circuit in simplified form: wires connect without resistance, LEDs conduct from their forward voltage (red about 1.9 V), a port pin has about 40 Ω internal resistance, pull-up/-down in the controller about 40 kΩ.',
   'Taster und Tastatur gedrückt halten, Schalter, Endschalter, Lichtschranke, Bewegungsmelder, Reedkontakt und RFID-Karten anklicken, Poti, Drehgeber, Ultraschallsensor, LDR, BH1750, TMP36, NTC und LM75 mit dem Zeiger ansteuern und am Regler einstellen. B1 auf der Platine schaltet PC13 gegen GND, B2 setzt zurück. Im Lauf zeigen die Leitungen ihren Pegel und auf Wunsch den Stromfluss.': 'Hold push buttons and keypad keys down; click switches, limit switch, optocoupler, motion sensor, reed switch and RFID cards; point at the potentiometer, rotary encoder, ultrasonic sensor, LDR, BH1750, TMP36, NTC and LM75 and set them with the slider. B1 on the board switches PC13 to GND, B2 resets. While running, the wires show their level and, if you like, the current flow.',
   // 0.34.0
   '{0} und {1} liegen an einer Leitung – die Ausgänge stören sich.': '{0} and {1} are on the same wire – the outputs interfere with each other.',

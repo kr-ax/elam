@@ -6,10 +6,10 @@
  * holt nichts selbst, und nichts geht ins Internet.
  *
  * Abschottung:
- * - <iframe sandbox="allow-scripts allow-forms"> ohne allow-same-origin: eigene, undurchsichtige Herkunft, kein Zugriff auf ELAM.
- * - srcdoc erbt die Content-Security-Policy von ELAM; eine zweite in der Seite verbietet zusätzlich jede Verbindung. Auch ein Wechsel auf
+ * - <iframe sandbox="allow-scripts allow-forms"> ohne allow-same-origin: eigene, undurchsichtige Herkunft, kein Zugriff auf Machinula.
+ * - srcdoc erbt die Content-Security-Policy von Machinula; eine zweite in der Seite verbietet zusätzlich jede Verbindung. Auch ein Wechsel auf
  *   eine andere Adresse scheitert daran (frame-src fällt auf default-src 'none' zurück).
- * - Die Regeln für ELAM bleiben unverändert. onclick="…" und style="…" wären mit ihnen gesperrt. Statt 'unsafe-inline' für alles zu erlauben,
+ * - Die Regeln für Machinula bleiben unverändert. onclick="…" und style="…" wären mit ihnen gesperrt. Statt 'unsafe-inline' für alles zu erlauben,
  *   werden sie beim Einsetzen umbenannt und von PAGE_SHIM als Skript mit nonce bzw. über el.style gesetzt.
  * - Von der Seite kommen nur Pfade auf dem Controller an (hier und in simcommand.ts geprüft).
  */
@@ -114,7 +114,7 @@ export const PAGE_SHIM = String.raw`(function (o) {
   });
   var hier = new URL(BASIS), ort = { assign: function (u) { geh(u); }, replace: function (u) { geh(u); }, reload: function () { geh(BASIS); }, toString: function () { return hier.href; } };
   ['href', 'pathname', 'search', 'hash', 'host', 'hostname', 'origin', 'protocol', 'port'].forEach(function (n) { Object.defineProperty(ort, n, { get: function () { return hier[n]; }, set: function (v) { if (n === 'href') geh(v); else { var x = new URL(hier); x[n] = v; geh(x.href); } } }); });
-  Object.defineProperty(W, '__elamOrt', { get: function () { return ort; }, set: function (v) { geh(v); } });
+  Object.defineProperty(W, '__machinulaOrt', { get: function () { return ort; }, set: function (v) { geh(v); } });
   // Direktverbindungen kennt die Content-Security-Policy nicht überall
   ['RTCPeerConnection', 'webkitRTCPeerConnection', 'WebTransport'].forEach(function (n) { setze(W, n, { value: undefined }); });
 
@@ -140,24 +140,24 @@ export const PAGE_SHIM = String.raw`(function (o) {
 
   // onclick="…" und style="…" (beim Einsetzen umbenannt; später eingefügte Teile ebenso)
   var ortWort = new RegExp(o.ort[0], 'g'), fz = 0;
-  W.__elamF = {};
+  W.__machinulaF = {};
   var mach = function (el, n, code) {
     var k = 'f' + ++fz, s = D.createElement('script');
-    s.nonce = o.nonce; s.textContent = 'window.__elamF.' + k + '=function(event){' + code.replace(ortWort, o.ort[1]) + '\n}';
+    s.nonce = o.nonce; s.textContent = 'window.__machinulaF.' + k + '=function(event){' + code.replace(ortWort, o.ort[1]) + '\n}';
     (D.head || D.documentElement).appendChild(s); s.remove();
-    var f = W.__elamF[k]; delete W.__elamF[k];
+    var f = W.__machinulaF[k]; delete W.__machinulaF[k];
     if (f) el[n] = f;
   };
   var pruefe = function (el) {
     if (el.nodeType !== 1) return;
     Array.from(el.attributes).forEach(function (a) {
-      var n = a.name.toLowerCase(), v = a.value, p = n.indexOf('data-elam-') === 0 ? n.slice(10) : n;
+      var n = a.name.toLowerCase(), v = a.value, p = n.indexOf('data-machinula-') === 0 ? n.slice(15) : n;
       if (p === 'style') { el.removeAttribute(n); el.style.cssText = v; }
       else if (/^on[a-z]+$/.test(p)) { el.removeAttribute(n); mach(el, p, v); }
     });
   };
   // Firefox verwirft gesperrtes style="…" ganz, deshalb schon vor dem Einsetzen umbenennen
-  var um = function (h) { return String(h).replace(/<[a-z][^>]*>/gi, function (t) { return t.replace(/([\s"'])style(\s*=)/gi, '$1data-elam-style$2'); }); };
+  var um = function (h) { return String(h).replace(/<[a-z][^>]*>/gi, function (t) { return t.replace(/([\s"'])style(\s*=)/gi, '$1data-machinula-style$2'); }); };
   [['innerHTML', Element], ['outerHTML', Element]].forEach(function (x) { var p = Object.getOwnPropertyDescriptor(x[1].prototype, x[0]); setze(x[1].prototype, x[0], { configurable: true, enumerable: true, get: p.get, set: function (h) { p.set.call(this, um(h)); } }); });
   var einf = Element.prototype.insertAdjacentHTML, attr = Element.prototype.setAttribute;
   Element.prototype.insertAdjacentHTML = function (o, h) { einf.call(this, o, um(h)); };
@@ -171,8 +171,8 @@ export const PAGE_JS = String.raw`
   // ---------- Webseite des Controllers (seit 0.36.0) ----------
   const PG = { id: null, frame: null, port: null, seq: 0, lauf: 0, wait: new Map(), path: '/', pfad: null, server: false, t: 0, laedt: false, fehler: false, host: '', nonce: document.currentScript.nonce };
   const PG_OK = (p) => p.length <= 900 && /^\/(?!\/)[\x21-\x7e]*$/.test(p);
-  // „location“ in Skripten: Die Seite darf ihre Adresse nicht selbst ändern, deshalb übernimmt ELAM es. Nur die üblichen Schreibweisen.
-  const PG_ORT = ['(^|[^\\w$.\'"-])(?:(?:window|document|self)\\.)?location(?=\\s*(?:=(?!=)|\\.(?:href|assign|replace|reload|pathname|search|hash|host|hostname|origin)\\b))', '$1__elamOrt'];
+  // „location“ in Skripten: Die Seite darf ihre Adresse nicht selbst ändern, deshalb übernimmt Machinula es. Nur die üblichen Schreibweisen.
+  const PG_ORT = ['(^|[^\\w$.\'"-])(?:(?:window|document|self)\\.)?location(?=\\s*(?:=(?!=)|\\.(?:href|assign|replace|reload|pathname|search|hash|host|hostname|origin)\\b))', '$1__machinulaOrt'];
   const pgOrt = (s) => s.replace(new RegExp(PG_ORT[0], 'g'), PG_ORT[1]);
   /** eine Anfrage an das Programm; fertig(antwort) kommt genau einmal */
   function pgFrage(methode, pfad, text, fertig) {
@@ -229,11 +229,11 @@ export const PAGE_JS = String.raw`
       if (e.localName === 'script') e.textContent = pgOrt(e.textContent).replace(/<(?=\/script)/gi, '\\x3c').replace(/<!-{2}/g, '\\x3c!--');
       else e.textContent = e.textContent.replace(/<(?=\/style)/gi, '');
     });
-    d.querySelectorAll('*').forEach((e) => { [].slice.call(e.attributes).forEach((x) => { if (x.name === 'style' || /^on[a-z]+$/.test(x.name)) { e.setAttribute('data-elam-' + x.name, x.value); e.removeAttribute(x.name); } else if (x.name === 'ping') e.removeAttribute(x.name); }); });
+    d.querySelectorAll('*').forEach((e) => { [].slice.call(e.attributes).forEach((x) => { if (x.name === 'style' || /^on[a-z]+$/.test(x.name)) { e.setAttribute('data-machinula-' + x.name, x.value); e.removeAttribute(x.name); } else if (x.name === 'ping') e.removeAttribute(x.name); }); });
     const o = { host: PG.host, hosts: hosts, pfad: pfad, nonce: PG.nonce, ort: PG_ORT, neu: neu }, n = PG.nonce;
     const kopf = '<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'nonce-' + n + '\'; style-src \'nonce-' + n + '\'; img-src data:; form-action \'none\'; base-uri \'none\'"><script nonce="' + n + '">' + DATA.pageShim + '(' + JSON.stringify(o).replace(/</g, '\\u003c') + ')<\/script>';
-    d.head.insertAdjacentHTML('afterbegin', '<meta name="elam-kopf">');
-    return (d.doctype ? '<!DOCTYPE html>' : '') + d.documentElement.outerHTML.replace('<meta name="elam-kopf">', () => kopf);
+    d.head.insertAdjacentHTML('afterbegin', '<meta name="machinula-kopf">');
+    return (d.doctype ? '<!DOCTYPE html>' : '') + d.documentElement.outerHTML.replace('<meta name="machinula-kopf">', () => kopf);
   }
   function pgZeige(html) {
     const alt = PG.frame, f = document.createElement('iframe'), lauf = PG.lauf;
@@ -253,7 +253,7 @@ export const PAGE_JS = String.raw`
         eigen.set(m.nr, pgFrage(art, m.pfad, text, ab));
       };
       c.port1.postMessage({ t: 'zeit', s: PG.t });
-      f.contentWindow.postMessage('elam', '*', [c.port2]);
+      f.contentWindow.postMessage('machinula', '*', [c.port2]);
     }, { once: true });
     f.srcdoc = html;
     PG.frame = f; $('pg-view').insertBefore(f, $('pg-view').firstChild); if (alt) alt.remove();

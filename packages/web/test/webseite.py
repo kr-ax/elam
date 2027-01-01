@@ -32,7 +32,7 @@ def lade(g, *dateien):
 with sync_playwright() as p:
     for name in NAMEN:
         b = getattr(p, name).launch(proxy={'server': f'http://127.0.0.1:{prx.server_port}', 'bypass': '127.0.0.1'})
-        for art, vp, finger, ziel, thema in [('Desktop', (1400, 850), False, 'file://' + os.path.realpath(os.path.join(DIST, 'elam.html')), 'light'), ('Handy', (390, 844), True, f'http://127.0.0.1:{srv.server_port}/', 'dark')]:
+        for art, vp, finger, ziel, thema in [('Desktop', (1400, 850), False, 'file://' + os.path.realpath(os.path.join(DIST, 'machinula.html')), 'light'), ('Handy', (390, 844), True, f'http://127.0.0.1:{srv.server_port}/', 'dark')]:
             c = b.new_context(viewport={'width': vp[0], 'height': vp[1]}, has_touch=finger, color_scheme=thema, **({'is_mobile': True} if finger and name != 'firefox' else {}))
             g = c.new_page(); errs = []; g.on('pageerror', lambda e: errs.append(str(e)))
             raus.clear()
@@ -45,11 +45,11 @@ with sync_playwright() as p:
                 r = g.locator(modul).bounding_box(); x, y = r['x'] + r['width'] / 2, r['y'] + r['height'] * .8
                 g.touchscreen.tap(x, y) if finger else g.mouse.click(x, y)
             def start(n, elf):
-                lade(g, os.path.join(SK, n, 'aufbau.elam'), os.path.join(FX, elf)); g.evaluate("document.getElementById('start').click()")
+                lade(g, os.path.join(SK, n, 'aufbau.machinula'), os.path.join(FX, elf)); g.evaluate("document.getElementById('start').click()")
                 return warte(g, lambda: g.evaluate(f"document.querySelector('{modul}').classList.contains('ae-click')"), 15)
             text = lambda q: F().locator(q).inner_text(timeout=1000)
             # --- Vorlage Buttons
-            lade(g, os.path.join(SK, 'vorlage-webseite-buttons', 'aufbau.elam')); oeffne(); g.wait_for_timeout(200); ok('ohne Server öffnet der Klick nichts', not g.is_visible('#tab-web'))
+            lade(g, os.path.join(SK, 'vorlage-webseite-buttons', 'aufbau.machinula')); oeffne(); g.wait_for_timeout(200); ok('ohne Server öffnet der Klick nichts', not g.is_visible('#tab-web'))
             ok('Server läuft, Modul ist anklickbar', start('vorlage-webseite-buttons', os.path.join(SK, 'vorlage-webseite-buttons', 'firmware.elf'))); oeffne()
             ok('Seite erscheint neben dem Aufbau', warte(g, lambda: 'aus' in text('p')) and g.is_visible('#stage')); bild('buttons')
             led = lambda: float(g.evaluate("getComputedStyle(document.querySelector('#stage .ae-part[data-id=LED1] .ae-glow')).opacity + ''") or 0)
@@ -86,7 +86,7 @@ with sync_playwright() as p:
             geh('/a/b'); warte(g, lambda: text('#p') == '/a/b'); klick(F().locator('#rel')); ok('relativer Link', warte(g, lambda: text('#p') == '/a/c'))
             geh('/neu'); warte(g, lambda: F().locator('#z').count()); z = int(text('#z')); ok('meta refresh', warte(g, lambda: int(text('#z')) >= z + 2)); geh('/leer'); ok('404 ist zu sehen', warte(g, lambda: 'HTTP 404' in text('pre')))
             # --- Ausbruch
-            geh('/boese'); ok('Ausbruch gelingt nicht', warte(g, lambda: 'fertig' in text('#e')) and text('#e') == '-fertig', text('#e')); ok('ELAM unverändert', g.inner_text('#st-word') == 'Läuft' and g.is_visible('#stage') and 'BOESE' not in g.inner_text('body'))
+            geh('/boese'); ok('Ausbruch gelingt nicht', warte(g, lambda: 'fertig' in text('#e')) and text('#e') == '-fertig', text('#e')); ok('Machinula unverändert', g.inner_text('#st-word') == 'Läuft' and g.is_visible('#stage') and 'BOESE' not in g.inner_text('body'))
             geh('/weg'); g.wait_for_timeout(1200); ok('Wechsel ins Internet gesperrt', not any('example.org' in f.url and f.url.startswith('http') for f in g.frames), [f.url for f in g.frames]); geh('/an'); ok('danach geht es weiter', warte(g, lambda: text('#p') == '/an'))
             ok('nichts ging ins Internet', not [r for r in raus if 'example' in r], raus); q = c.new_page()
             try: q.goto('http://example.org/probe', timeout=3000)
@@ -95,6 +95,6 @@ with sync_playwright() as p:
             geh('/stumm'); ok('keine Antwort wird gemeldet', warte(g, lambda: g.inner_text('#pg-text') == 'Keine Antwort vom Programm.', 25), g.inner_text('#pg-text')); bild('stumm')
             g.evaluate("document.getElementById('nav-lang').click()"); g.wait_for_timeout(200); ok('Englisch', g.inner_text('#pg-text') == 'No answer from the program.' and g.get_attribute('#pg-x', 'title') == 'Close', g.inner_text('#pg-text'))
             g.evaluate("document.getElementById('nav-timing').click()"); ok('anderer Bereich schließt das Feld', not g.is_visible('#tab-web') and not g.locator('#pg-view iframe').count())
-            errs = [e for e in errs if 'allow-top-navigation' not in e]; ok('keine Fehler in ELAM', not errs, errs); c.close()
+            errs = [e for e in errs if 'allow-top-navigation' not in e]; ok('keine Fehler in Machinula', not errs, errs); c.close()
         b.close()
 print('alles ok' if not bad else f'FEHLER: {bad}'); sys.exit(1 if bad else 0)

@@ -1,9 +1,9 @@
-# Prüft die Startseite mit Elam und den Bezeichner/Urheberhinweis (seit 0.13.3).
+# Prüft die Startseite mit Machinula und den Bezeichner/Urheberhinweis (seit 0.13.3).
 # Seit 0.17.8: Umschalter PlatformIO | Arduino IDE unter „So geht’s“ und Herkunfts-Etikett in der Firmware-Zeile.
 # Seit 0.15.2: aufklappbarer Kasten „So läuft dein Sketch gut im Simulator“ (st-tips); seit 0.18.0 Strukturkarte (.stmap) statt „Was du hier findest“.
 # Seit 0.19.1: Startseite entlastet – keine Strukturkarte, keine Gruppen-Chips, kein „Los geht’s“, je drei Schritte, Tipps
 # „Tipps für den Simulator“, keine Firmware-Zeile auf der Startseite.
-# Seit 0.24.0: Elam in der Werkstatt – „Los geht’s“ öffnet die Sprechblase mit den drei Schritten; die Tafeln
+# Seit 0.24.0: Machinula in der Werkstatt – „Los geht’s“ öffnet die Sprechblase mit den drei Schritten; die Tafeln
 # (Ampel, LED-Matrix) öffnen die Ampel bzw. den zuletzt benutzten Versuchsaufbau. Tipps stehen im Handbuch.
 # Aufruf: node tools/ui-check/gen.ts /tmp/m0-ui && node tools/ui-check/gen-aufbau.ts /tmp/m0-ui && M0_UI=/tmp/m0-ui python3 tools/ui-check/start.py
 import os, json, tempfile
@@ -30,30 +30,30 @@ with sync_playwright() as p:
             check(pg.is_visible('#tab-start'), f'{theme}/{w}: Startseite nicht sichtbar')
             check(not pg.is_visible('#tab-hw'), f'{theme}/{w}: Sketch sichtbar')
             check('active' in pg.get_attribute('#nav-start', 'class'), 'Bereich Start nicht aktiv')
-            check(pg.inner_text('.brand h2') == 'ELAM', 'Kopfzeile ohne ELAM')
-            check('Educational Lab for Automation and Microcontrollers' in (pg.get_attribute('.brand', 'title') or ''), 'Langname fehlt (seit 0.18.0 als Hinweis an der Marke)')
-            check(pg.title() == 'ELAM', 'Titel nicht ELAM')
+            check(pg.inner_text('.brand h2') == 'Machinula', 'Kopfzeile ohne Machinula')
+            check('Die Mikrocontroller-Werkstatt' in (pg.get_attribute('.brand', 'title') or ''), 'Langname fehlt (seit 0.18.0 als Hinweis an der Marke)')
+            check(pg.title() == 'Machinula', 'Titel nicht Machinula')
             cr = pg.inner_text('.credit')
             check(cr == 'Alexander Kramer · v' + VER, 'Urheberhinweis: ' + cr)
             check('Schule' not in pg.content(), 'Schulangabe im HTML')
             # unten rechts: letztes sichtbares Element, rechtsbündig, nichts darunter
             box = pg.eval_on_selector('.credit', 'e => { const r = e.getBoundingClientRect(); const t = e.getBoundingClientRect(); const rng = document.createRange(); rng.selectNodeContents(e); const x = rng.getBoundingClientRect(); return [x.right, r.right, r.bottom + scrollY, document.documentElement.scrollHeight]; }')
             check(box[1] - box[0] < 2 and 0 <= box[3] - box[2] < 16, 'Urheberhinweis nicht unten rechts: %r' % box)
-            # Elam: Figur ohne Schrift, zwei Steckerhände, keine Status-LED
-            check(pg.locator('#tab-start svg.elam').count() == 1, 'Elam fehlt')
-            check(pg.locator('#tab-start svg.elam text').count() == 0, 'Elam darf keine Schrift tragen')
-            check(pg.locator('#tab-start .elam-hand').count() == 2, 'Steckerhände fehlen')
-            check(pg.locator('#tab-start svg.elam .ep').count() == 48, 'nicht 48 Pins')
-            ew = pg.eval_on_selector('#tab-start svg.elam', 'e => e.getBoundingClientRect().width')
-            check(ew > 150, 'Elam zu klein: %r' % ew)
+            # Machinula: Figur ohne Schrift, zwei Steckerhände, keine Status-LED
+            check(pg.locator('#tab-start svg.machinula').count() == 1, 'Machinula fehlt')
+            check(pg.locator('#tab-start svg.machinula text').count() == 0, 'Machinula darf keine Schrift tragen')
+            check(pg.locator('#tab-start .machinula-hand').count() == 2, 'Steckerhände fehlen')
+            check(pg.locator('#tab-start svg.machinula .ep').count() == 48, 'nicht 48 Pins')
+            ew = pg.eval_on_selector('#tab-start svg.machinula', 'e => e.getBoundingClientRect().width')
+            check(ew > 150, 'Machinula zu klein: %r' % ew)
             # Werkstatt: zwei Tafeln ohne Beschriftung, nichts Erklärendes, Schritte erst nach „Los geht’s“
             check(pg.eval_on_selector_all('#tab-start .stthing', 'e => e.map(x => x.getAttribute("aria-label") + "|" + x.textContent.trim())') == ['Ampel|', 'Versuchsaufbau|'], 'Tafeln der Startseite')
             check(pg.locator('.sttips, .stfold, .stmap, #tab-start .sub, #tab-start h4').count() == 0, 'alte Texte der Startseite noch da')
             check(not pg.is_visible('.foot'), 'Fußzeile auf der Startseite sichtbar')
             check(pg.locator('ol.tl-pio > li').count() == 3 and pg.locator('ol.tl-ard > li').count() == 3, 'nicht je drei Schritte')
-            check(pg.is_visible('text=Hallo, ich bin Elam!'), 'Begrüßung nicht sichtbar')
+            check(pg.is_visible('text=Hallo, ich bin Machinula!'), 'Begrüßung nicht sichtbar')
             check(not pg.is_visible('#st-bub') and pg.get_attribute('#st-go', 'aria-expanded') == 'false', 'Schritte anfangs sichtbar')
-            geo = pg.evaluate('() => [...document.querySelectorAll(".stthing > svg, svg.elam")].map(e => { const r = e.getBoundingClientRect(); return [r.width / e.viewBox.baseVal.width, r.left, r.right]; })')
+            geo = pg.evaluate('() => [...document.querySelectorAll(".stthing > svg, svg.machinula")].map(e => { const r = e.getBoundingClientRect(); return [r.width / e.viewBox.baseVal.width, r.left, r.right]; })')
             if w == 1100:
                 th = [g[0] for i, g in enumerate(geo) if i != 1]
                 check(max(th) / min(th) < 1.02, 'Tafeln nicht gleich groß: %r' % th)
@@ -98,11 +98,11 @@ with sync_playwright() as p:
             pg.click('[data-go=aufbau]'); pg.wait_for_timeout(40)
             check(pg.evaluate('() => window.__posted.filter(m => m.cmd === "aufbauNew").length') == n0 + 1 and pg.is_visible('#tab-start'), 'ohne Aufbau: nicht „Neuer Versuchsaufbau“')
             AE = lambda k: {**AUFBAU, 'key': k, 'title': k}
-            pg.evaluate("m => window.postMessage(m, '*')", {'type': 'aufbau', 'lib': LIB, 'list': [AE('a.elam'), AE('b.elam')]}); pg.wait_for_timeout(80)
+            pg.evaluate("m => window.postMessage(m, '*')", {'type': 'aufbau', 'lib': LIB, 'list': [AE('a.machinula'), AE('b.machinula')]}); pg.wait_for_timeout(80)
             pg.click('[data-go=aufbau]'); pg.wait_for_timeout(80)
-            check(pg.input_value('#scenario') == 'aufbau:a.elam' and not pg.is_visible('#tab-start'), 'erster Aufbau nicht geöffnet: ' + pg.input_value('#scenario'))
-            pg.select_option('#scenario', 'aufbau:b.elam'); pg.select_option('#scenario', 'ampel'); pg.click('#nav-start'); pg.click('[data-go=aufbau]'); pg.wait_for_timeout(80)
-            check(pg.input_value('#scenario') == 'aufbau:b.elam', 'zuletzt benutzter Aufbau nicht geöffnet: ' + pg.input_value('#scenario'))
+            check(pg.input_value('#scenario') == 'aufbau:a.machinula' and not pg.is_visible('#tab-start'), 'erster Aufbau nicht geöffnet: ' + pg.input_value('#scenario'))
+            pg.select_option('#scenario', 'aufbau:b.machinula'); pg.select_option('#scenario', 'ampel'); pg.click('#nav-start'); pg.click('[data-go=aufbau]'); pg.wait_for_timeout(80)
+            check(pg.input_value('#scenario') == 'aufbau:b.machinula', 'zuletzt benutzter Aufbau nicht geöffnet: ' + pg.input_value('#scenario'))
             # Auswahl oben führt von der Startseite weg
             pg.click('#nav-start'); pg.select_option('#scenario', 'ampel'); pg.wait_for_timeout(60)
             check(pg.is_visible('#view-parts') and not pg.is_visible('#tab-start'), 'Auswahl oben zeigt die Lernsituation nicht')

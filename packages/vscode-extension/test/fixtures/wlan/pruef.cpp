@@ -1,7 +1,7 @@
 #include <Arduino.h>
-#include <ElamWlan.h>
+#include <PinWlan.h>
 Uart Serial1(PB7, PB6);
-ElamWlan wlan(Serial1);
+PinWlan wlan(Serial1);
 String c, x, y;
 // Testprogramm für test/wlan-bibliothek.test.ts, Projekt wie sketches/aufbau-wlan: ruft die Bibliothek auf Zuruf über die Konsole auf.
 // Eine Zeile je Aufruf, Felder mit \x1f getrennt, \x1e steht für LF. Antwort: =1 oder =0, Texte als :<Länge>:<Text>, zuletzt #<Dauer in ms>

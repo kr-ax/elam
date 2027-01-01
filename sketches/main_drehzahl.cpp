@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Drehzahlmessung mit Capture-Compare (Szenario „Drehzahlmessung mit Capture-Compare (Timer)“ in ELAM)
+// Drehzahlmessung mit Capture-Compare (Szenario „Drehzahlmessung mit Capture-Compare (Timer)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //

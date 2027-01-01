@@ -30,7 +30,7 @@ with sync_playwright() as p:
             st['list'] = [pkg if x['key'] == pkg['key'] else x for x in st['list']]
             pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib}, "*")', {'list': st['list'], 'lib': D['lib']}); pg.wait_for_timeout(80)
         pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib}, "*")', D); pg.wait_for_timeout(100)
-        pg.select_option('#scenario', 'aufbau:aufbau.elam'); pg.wait_for_timeout(100)
+        pg.select_option('#scenario', 'aufbau:aufbau.machinula'); pg.wait_for_timeout(100)
         pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"aufbau.elf"}, "*")', D['snaps']['idle']); pg.wait_for_timeout(120)
         # im Lauf: Überfahren zeigt „Beschreibung“
         led = pg.locator('#stage .ae-part[data-id="LED1"]').bounding_box()
@@ -88,7 +88,7 @@ with sync_playwright() as p:
         check(not any(fort) and pg.locator('#ae-ftb').is_visible(), f'{tag} Leiste nur im Versuchsaufbau {fort}')
         pg.select_option('#scenario', 'ampel'); pg.wait_for_timeout(120)
         check(pg.locator('#ae-ftb').count() == 0, f'{tag} andere Lernsituation: keine Leiste')
-        pg.select_option('#scenario', 'aufbau:aufbau.elam'); pg.wait_for_timeout(200)
+        pg.select_option('#scenario', 'aufbau:aufbau.machinula'); pg.wait_for_timeout(200)
         if not pg.evaluate('() => AE.edit'): pg.click('#ae-tb .ae-editbtn'); pg.wait_for_timeout(150)
         # Lauf: Klick auf eine Leitung startet das Bearbeiten mit dieser Leitung
         pg.click('#ae-tb .ae-editbtn'); pg.wait_for_timeout(150)

@@ -5,9 +5,9 @@ import json, os, re, sys, tempfile
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-URL = 'file://' + os.path.join(HERE, '..', 'dist', 'elam.html')
-LCD = os.path.join(HERE, '..', '..', '..', 'sketches', 'aufbau-lcd', 'aufbau.elam')
-KURZ = os.path.join(tempfile.mkdtemp(), 'kurz.elam')   # LCD-Aufbau mit einem Kurzschluss an der Verteilerleiste
+URL = 'file://' + os.path.join(HERE, '..', 'dist', 'machinula.html')
+LCD = os.path.join(HERE, '..', '..', '..', 'sketches', 'aufbau-lcd', 'aufbau.machinula')
+KURZ = os.path.join(tempfile.mkdtemp(), 'kurz.machinula')   # LCD-Aufbau mit einem Kurzschluss an der Verteilerleiste
 _d = json.load(open(LCD, encoding='utf8')); _d['draehte'].append(['V1:-', 'V1:+', 'rot', []]); json.dump(_d, open(KURZ, 'w', encoding='utf8'), ensure_ascii=False)
 
 bad = 0
@@ -94,7 +94,7 @@ def geteilt(b):
 
 def aufbau(b):
     g = seite(b, 1366, 768); g.click('.stthing[data-go=aufbau]'); g.wait_for_timeout(500)
-    mem = lambda: [json.loads(m['text']) for m in json.loads(g.evaluate("localStorage.getItem('elam')")).get('aufbau', [])]
+    mem = lambda: [json.loads(m['text']) for m in json.loads(g.evaluate("localStorage.getItem('machinula')")).get('aufbau', [])]
     rollt = lambda: g.evaluate('document.documentElement.scrollHeight - innerHeight'); bar = lambda: g.locator('.foot > .ae-bar').first; offen = lambda: bar().evaluate('(e) => e.open')
     def laden(f):
         g.click('.ae-docbtn')
@@ -111,7 +111,7 @@ def aufbau(b):
     ok('eine neue Änderung leert das Wiederholen', z() == n and len(mem()[0]['texte']) == 1, (z(), mem()[0]['texte']))
     ok('ungespeichert: Taste „Speichern …“', 'Speichern' in g.inner_text('#ae-tb button.ae-unsaved'))
     with g.expect_download() as d: g.keyboard.press('Control+s')
-    g.wait_for_timeout(300); ok('Strg+S speichert', d.value.suggested_filename.endswith('.elam') and 'gespeichert' in g.inner_text('#ae-tb span.ae-unsaved'), d.value.suggested_filename)
+    g.wait_for_timeout(300); ok('Strg+S speichert', d.value.suggested_filename.endswith('.machinula') and 'gespeichert' in g.inner_text('#ae-tb span.ae-unsaved'), d.value.suggested_filename)
     # Name ändern und ohne Verlassen des Feldes speichern
     g.click('.ae-docbtn'); g.locator('#ae-ctx input').first.fill('Neuer Name')
     with g.expect_download() as d: g.keyboard.press('Control+s')

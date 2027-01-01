@@ -8,7 +8,7 @@
  * Unklar in UM2953 (Signal steht doppelt): CN7-4 (PD2, auch CN7-3), CN10-16 (PB12, auch CN10-14),
  * CN10-34 (PB0, auch CN10-17). Diese drei Stifte gelten hier als „nicht verwendbar“, bis der Schaltplan
  * geklärt ist; jedes GPIO ist trotzdem über einen anderen Stift erreichbar.
- * A4/A5 sind wie im übrigen ELAM PA11/PA12 (Lötbrücken-Variante PB9/PB8 nicht nachgebildet).
+ * A4/A5 sind wie im übrigen Machinula PA11/PA12 (Lötbrücken-Variante PB9/PB8 nicht nachgebildet).
  *
  * Koordinaten: Zeichenfläche „Eigener Aufbau“, Platine links oben bei (110, 60), Maßstab 0,8 der Bildpunkte aus UM2953.
  */
@@ -74,7 +74,7 @@ function build(): BoardPin[] {
 
 export const BOARD_PINS: readonly BoardPin[] = build();
 
-/** Port-Pins, die ELAM selbst braucht (Konsole USART2, Debug SWD) – im eigenen Aufbau gesperrt */
+/** Port-Pins, die Machinula selbst braucht (Konsole USART2, Debug SWD) – im eigenen Aufbau gesperrt */
 export const LOCKED: Readonly<Record<string, string>> = { PA2: 'Konsole (USART2 TX)', PA3: 'Konsole (USART2 RX)', PA13: 'Debug (SWDIO)', PA14: 'Debug (SWCLK)' };
 
 export const isPortPin = (s: string): boolean => /^P[A-F]\d{1,2}$/.test(s);

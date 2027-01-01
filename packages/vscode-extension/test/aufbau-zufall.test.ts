@@ -23,7 +23,7 @@ function schaltung(z: Rnd, typen: readonly PartType[]): Fall {
   const anschluss = (): string => { const p = teile[z(teile.length)], q = PART_PINS[p.typ]; return p.id + ':' + q[z(q.length)]; };
   const platine = ['GND', 'GND', 'GND', '3V3', '3V3', '5V', ...PINS];
   const draehte = Array.from({ length: teile.length + z(14) }, () => [anschluss(), z(3) ? 'Platine:' + platine[z(platine.length)] : anschluss()]);
-  const { config, errors } = parseAufbau(JSON.stringify({ elam: 2, bauteile: teile, draehte }));
+  const { config, errors } = parseAufbau(JSON.stringify({ machinula: 2, bauteile: teile, draehte }));
   assert.deepEqual(errors, []);
   const c = buildCircuit(config!);
   const mcu = new Map(PINS.map((p) => [p, { driven: z(2) === 0, level: z(2) === 0, pull: (['none', 'up', 'down'] as const)[z(3)] }]));

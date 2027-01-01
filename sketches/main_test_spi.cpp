@@ -2,7 +2,7 @@
 #include <SPI.h>
 
 // =====================================================================================
-// Testprogramm SPI (Szenario „Meldeleuchten mit Schieberegister“ in ELAM)
+// Testprogramm SPI (Szenario „Meldeleuchten mit Schieberegister“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 // Schieberegister 74HC595:

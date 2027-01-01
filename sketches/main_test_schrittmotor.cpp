@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Testprogramm Schrittmotor (Szenario „Schrittmotor mit H-Brücke (GPIO)“ in ELAM)
+// Testprogramm Schrittmotor (Szenario „Schrittmotor mit H-Brücke (GPIO)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //

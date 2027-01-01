@@ -60,7 +60,7 @@ with sync_playwright() as P:
     # Versuchsaufbau „Temperatur auf dem LCD“ beim Bearbeiten, LCD ausgewählt (Werkzeugleisten)
     pg = new(w=1400, h=900)
     pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib}, "*")', LCD); pg.wait_for_timeout(100)
-    pg.select_option('#scenario', 'aufbau:aufbau.elam'); pg.wait_for_timeout(150)
+    pg.select_option('#scenario', 'aufbau:aufbau.machinula'); pg.wait_for_timeout(150)
     state(pg, dict(LCD['snap'], state='paused')); pg.wait_for_timeout(150)
     pg.click('#ae-tb .ae-editbtn'); pg.wait_for_timeout(150)
     pg.click('#ae-tb button[data-tip="' + ('Fit the whole circuit' if EN else 'Ganzen Aufbau einpassen') + '"]'); pg.wait_for_timeout(150)

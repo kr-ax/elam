@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Traffic light (scenario “Traffic light” in ELAM)
+// Traffic light (scenario “Traffic light” in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino framework (STM32duino)
 // =====================================================================================
 // SAMPLE SOLUTION Traffic light.

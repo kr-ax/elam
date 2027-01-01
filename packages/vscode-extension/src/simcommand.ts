@@ -2,7 +2,7 @@ import type { SimLink } from './simlink.ts';
 
 /** Befehle der Oberfläche, die unverändert an den Simulator gehen. Gemeinsam für VS Code (extension.ts) und Web-Version (packages/web).
  *  Liefert false, wenn sich die Umgebung selbst um den Befehl kümmern muss (Programm laden, Sprache, Versuchsaufbau …). */
-/** Pfad auf dem Controller: beginnt mit genau einem /, ohne Leer- und Steuerzeichen, höchstens 900 Zeichen (die Bibliothek ElamWlan liest 1000 je Zeile) */
+/** Pfad auf dem Controller: beginnt mit genau einem /, ohne Leer- und Steuerzeichen, höchstens 900 Zeichen (die Bibliothek PinWlan liest 1000 je Zeile) */
 export const webPfad = (p: string): boolean => /^\/(?!\/)[\x21-\x7e]{0,899}$/.test(p);
 
 export function simCommand(sim: SimLink, m: { cmd: string; value?: any }): boolean {

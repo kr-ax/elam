@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Awning with wind sensor (scenario “Awning with wind sensor (interrupt + capture)” in ELAM)
+// Awning with wind sensor (scenario “Awning with wind sensor (interrupt + capture)” in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino framework (STM32duino)
 // =====================================================================================
 //
@@ -31,7 +31,7 @@
 // (CHANGE), every edge restarts the 30 ms, and a press only counts if the pin is LOW and there were 30 ms
 // of rest before.
 //
-// EXTRA for ELAM (not part of the task): delay(10) at the end of loop() as sampling time (already in the template).
+// EXTRA for Machinula (not part of the task): delay(10) at the end of loop() as sampling time (already in the template).
 
 // ---------- Pins and constants (given) ----------
 const int P_TASTER    = PA10;  // D2

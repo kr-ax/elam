@@ -2,7 +2,7 @@
 #include <SPI.h>
 
 // =====================================================================================
-// Meldeleuchten mit Schieberegister (Szenario „Meldeleuchten mit Schieberegister (SPI)“ in ELAM)
+// Meldeleuchten mit Schieberegister (Szenario „Meldeleuchten mit Schieberegister (SPI)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //

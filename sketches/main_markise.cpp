@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Markise mit Windwächter (Szenario „Markise mit Windwächter (Interrupt + Capture)“ in ELAM)
+// Markise mit Windwächter (Szenario „Markise mit Windwächter (Interrupt + Capture)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //

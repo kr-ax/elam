@@ -2,7 +2,7 @@
    node build.mjs && python3 test/konsole.py [Bilderordner]"""
 import os, sys
 from playwright.sync_api import sync_playwright
-HERE = os.path.dirname(os.path.abspath(__file__)); URL = 'file://' + os.path.join(HERE, '..', 'dist', 'elam.html')
+HERE = os.path.dirname(os.path.abspath(__file__)); URL = 'file://' + os.path.join(HERE, '..', 'dist', 'machinula.html')
 FIX = os.path.join(HERE, '..', '..', 'vscode-extension', 'test', 'fixtures'); BILD = sys.argv[1] if len(sys.argv) > 1 else None
 bad = 0
 def ok(name, cond, info=''):

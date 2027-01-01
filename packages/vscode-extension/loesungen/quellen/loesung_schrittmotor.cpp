@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Schrittmotor mit H-Brücke (Szenario „Schrittmotor mit H-Brücke (GPIO)“ in ELAM)
+// Schrittmotor mit H-Brücke (Szenario „Schrittmotor mit H-Brücke (GPIO)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 // MUSTERLÖSUNG Schrittmotor – entspricht STUFE 3 aus main_schrittmotor.cpp.

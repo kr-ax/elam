@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
     pg.goto('file://' + os.path.join(OUT, 'page_dark.html'))
     pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib}, "*")', D); pg.wait_for_timeout(100)
-    pg.select_option('#scenario', 'aufbau:dl.elam'); pg.wait_for_timeout(100)
+    pg.select_option('#scenario', 'aufbau:dl.machinula'); pg.wait_for_timeout(100)
     S = D['an']; S['state'] = 'running'
     def feed():
         pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"x.elf"}, "*")', S); pg.wait_for_timeout(80)

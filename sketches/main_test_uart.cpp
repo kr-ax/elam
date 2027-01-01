@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Testprogramm UART (Szenario „Zutritt mit RFID-Karte“ in ELAM)
+// Testprogramm UART (Szenario „Zutritt mit RFID-Karte“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 // RFID-Leser ID Innovations ID-12LA: 9600 Baud, 8N1. Sein TX-Ausgang (D0 des Lesers) an

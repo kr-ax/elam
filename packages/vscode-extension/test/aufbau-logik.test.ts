@@ -14,7 +14,7 @@ import { aufbauInfo, pinBlock } from '../src/aufbau-info.ts';
 const HZ = 48e6;
 type Teil = [string, string, Record<string, unknown>?];
 const cfg = (teile: Teil[], draehte: Array<[string, string]>): AufbauConfig => {
-  const r = parseAufbau(JSON.stringify({ elam: 2, titel: 't', bauteile: teile.map(([id, typ, eig]) => ({ id, typ, x: 0, y: 0, eig })), draehte }));
+  const r = parseAufbau(JSON.stringify({ machinula: 2, titel: 't', bauteile: teile.map(([id, typ, eig]) => ({ id, typ, x: 0, y: 0, eig })), draehte }));
   assert.deepEqual(r.errors, []);
   return r.config!;
 };
@@ -192,7 +192,7 @@ test('Prüfungen: richtige Aufbauten ohne Warnung, typische Fehler mit', () => {
 test('Pins für den Sketch: Namen sind eindeutig und gültig', () => {
   const c = cfg([['IC1', 'hc74'], ['KEY1', 'tastatur'], ['NTC1', 'ntc'], ['R1', 'widerstand', { ohm: 10000 }]],
     [['IC1:1Q', 'Platine:D4'], ['IC1:/1Q', 'Platine:D5'], ['KEY1:R1', 'Platine:D2'], ['KEY1:C1', 'Platine:D3'], ['NTC1:1', 'Platine:3V3'], ['NTC1:2', 'Platine:A1'], ['R1:1', 'Platine:A1'], ['R1:2', 'Platine:GND']]);
-  const b = pinBlock(c, 'x.elam');
+  const b = pinBlock(c, 'x.machinula');
   for (const n of ['PIN_IC1_1Q', 'PIN_IC1_N1Q', 'PIN_KEY1_R1', 'PIN_KEY1_C1', 'PIN_NTC1']) assert.match(b, new RegExp(`const uint32_t ${n} = `), b);
   const a1 = aufbauInfo(c).io.find((r) => r.pin === 'PA1')!;
   assert.equal(a1.dir, 'in'); assert.match(a1.meaning, /NTC NTC1 nach 3,3 V/); assert.equal(a1.level, 'wärmer = höhere Spannung (analogRead)');

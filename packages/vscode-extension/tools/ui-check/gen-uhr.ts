@@ -8,9 +8,9 @@ import { loadAufbauText, library } from '../../src/aufbau-info.ts';
 import { partInfoSvg } from '../../src/partinfo.ts';
 
 const OUT = process.argv[2] ?? join(tmpdir(), 'm0-ui'), ROOT = join(import.meta.dirname, '..', '..');
-const j = JSON.parse(readFileSync(join(ROOT, '..', '..', 'sketches', 'aufbau-datenlogger', 'aufbau.elam'), 'utf8'));
+const j = JSON.parse(readFileSync(join(ROOT, '..', '..', 'sketches', 'aufbau-datenlogger', 'aufbau.machinula'), 'utf8'));
 j.bauteile.find((p: { id: string }) => p.id === 'RTC1').eig = { startzeit: '2026-12-22T09:59:55' };
-const e = loadAufbauText('dl.elam', 'dl.elam', JSON.stringify(j));
+const e = loadAufbauText('dl.machinula', 'dl.machinula', JSON.stringify(j));
 if (e.errors.length || e.checks.length) throw new Error(JSON.stringify([e.errors, e.checks]));
 const sim = new Simulator();
 sim.load(new Uint8Array(readFileSync(join(ROOT, 'test', 'fixtures', 'aufbau', 'aufbau-datenlogger.elf'))));

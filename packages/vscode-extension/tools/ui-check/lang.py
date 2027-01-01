@@ -7,7 +7,7 @@
 # Nur dieser Teil: LANG_TEIL=beob, ohne ihn: LANG_TEIL=rest
 # Versuchsaufbau (seit Stufe 5), nur dieser Teil: LANG_TEIL=aufbau. Zeichnung, Bibliothek, Menüleiste, Kontextmenüs, Eigenschaften, Prüfkasten,
 # Wertanzeige, EEPROM-Inhalt, geteilte Ansicht; Zoom, Ausschnitt, Auswahl, Werkzeug, angefangener Draht, Suche, Messspitzen, Rückgängig bleiben.
-# Bauteilbeschreibungen (seit Stufe 6), nur dieser Teil: LANG_TEIL=teile. Blatt im ELAM-Fenster und eigenes Fenster, alle Bauteile: Bild mit
+# Bauteilbeschreibungen (seit Stufe 6), nur dieser Teil: LANG_TEIL=teile. Blatt im Machinula-Fenster und eigenes Fenster, alle Bauteile: Bild mit
 # Anschlüssen, Tabellen, Knöpfe, Beispielcode; beim Umschalten bleibt derselbe Abschnitt oben.
 # Aufruf: for g in gen gen-aufbau gen-nav gen-kap4 gen-beob gen-lang-aufbau gen-lang-teile; do node tools/ui-check/$g.ts /tmp/m0-ui; done && M0_UI=/tmp/m0-ui python3 tools/ui-check/lang.py
 import io, json, os, tempfile
@@ -271,7 +271,7 @@ def aufbau(b, theme, w):
     pg.click('#nav-sketch')
     # jeder Aufbau im Lauf, Kästen aufgeklappt, vergrößert und verschoben
     for a in L['de']:
-        k = a['key'][:-5]; pg.select_option('#scenario', 'aufbau:' + a['key'])
+        k = a['key'].split('.')[0]; pg.select_option('#scenario', 'aufbau:' + a['key'])
         if k == 'kaputt':
             # Fehlertexte: nur die Schrift, der Aufbau hat weder Menü noch Zustand
             lang('en'); t = pg.locator('#stage svg text').all_text_contents(); check(t[0] == 'Circuit file cannot be read' and len(t) > 9 and not any(c in ' '.join(t[1:]).replace('Platine', '') for c in 'äöüß„'), f'{tag} kaputt: {t}'); shot('kaputt_en'); lang('de'); continue
@@ -280,19 +280,19 @@ def aufbau(b, theme, w):
         view('lauf_' + k)
         pg.evaluate("() => { aeSetZoom(1.6); $('stage').scrollLeft = 140; $('stage').scrollTop = 90; }"); pg.wait_for_timeout(60); view('zoom_' + k, False)
     # Prüfkasten zugeklappt; „Zeigen“ findet auch auf Englisch den Stift der Platine
-    pg.select_option('#scenario', 'aufbau:befunde.elam'); state(AEL['snaps']['befunde'])
+    pg.select_option('#scenario', 'aufbau:befunde.machinula'); state(AEL['snaps']['befunde'])
     lang('en'); n = pg.locator('.ae-go').count(); check(n > 10, f'{tag}: Befunde {n}')
     for i in range(n): pg.evaluate("i => { document.querySelectorAll('#stage .ae-hl').forEach(e => e.remove()); document.querySelectorAll('.ae-go')[i].click(); }", i); check(pg.locator('#stage .ae-hl').count() == 1, f'{tag}: „Show“ {i} zeigt nichts: ' + pg.locator('.ae-pr').nth(i).inner_text())
     pg.wait_for_timeout(700); lang('de'); pg.evaluate("AE.pk = false; document.querySelector('.ae-pk').open = false; document.querySelector('.ae-hl') && 0"); pg.wait_for_timeout(4000); view('pruefung_zu')
     # Wertanzeige (überfahren und festgehalten), Stromfluss, Messspitzen, Inhalt des EEPROM
-    pg.select_option('#scenario', 'aufbau:datenlogger.elam'); state(AEL['snaps']['datenlogger'])
+    pg.select_option('#scenario', 'aufbau:datenlogger.machinula'); state(AEL['snaps']['datenlogger'])
     pg.evaluate("() => { AE.pinned[AE.key].TS1 = AE.pinned[AE.key].RTC1 = true; AE.probes[AE.key] = []; const W = AUFBAU[AE.key].render.wires.filter(x => !x.hidden); for (const i of [0, 4, 8]) AE.probes[AE.key].push({ node: W[i].node, x: W[i].points[0][0], y: W[i].points[0][1] }); choose(curScenario); }"); state(now[0])
     ctx('part', 'IC1'); pg.wait_for_timeout(80); view('menue_lauf', False); pg.click('#ae-ctx .ae-ci >> nth=0'); state(now[0]); pg.wait_for_timeout(60); view('eeprom', False); pg.click('#ae-hex button')
     pg.mouse.move(w - 3, 3); pg.wait_for_timeout(500)      # sonst liegt der Zeiger noch über einem Bauteil, und dessen Anzeige verschwindet mitten in der Prüfung
     pg.evaluate("() => { document.querySelector('[data-id=\"TS1\"].ae-part').dispatchEvent(new PointerEvent('pointerenter')); }"); pg.wait_for_timeout(400); view('werte', False)
     # Wertanzeige aller Bauteile
-    pg.select_option('#scenario', 'aufbau:alle.elam'); state(AEL['snaps']['alle'])
-    nur[0] = 'alle.elam'
+    pg.select_option('#scenario', 'aufbau:alle.machinula'); state(AEL['snaps']['alle'])
+    nur[0] = 'alle.machinula'
     for i, t in AEL['types'].items():
         if t in ('verteiler', 'steckbrett'): continue
         r = []
@@ -307,23 +307,23 @@ def aufbau(b, theme, w):
     lang('en'); check(n0 == 1 and pg.locator('.ae-tile:visible').all_inner_texts() == ['Push button'], f'{tag}: Suche nach dem Umschalten: ' + str(pg.locator('.ae-tile:visible').all_inner_texts()))
     pg.fill('#ae-lib input', 'switch'); check(sorted(t.split('\n')[-1] for t in pg.locator('.ae-tile:visible').all_inner_texts()) == ['8-way DIP switch', 'Limit switch', 'Reed switch', 'Slide switch'], f'{tag}: englische Suche: ' + str(pg.locator('.ae-tile:visible').all_inner_texts())); pg.fill('#ae-lib input', ''); lang('de')
     for i, t in AEL['types'].items(): pg.evaluate("i => { AE.sel = { kind: 'part', id: i }; }", i); ctx('part', i); pg.wait_for_timeout(40); view('eig_' + t, t in ('led', 'widerstand', 'ds3231'))
-    pg.evaluate("aeCloseCtx()"); ctx('aufbau', 'alle.elam'); pg.wait_for_timeout(40); view('menue_name'); pg.evaluate("aeCloseCtx()")
+    pg.evaluate("aeCloseCtx()"); ctx('aufbau', 'alle.machinula'); pg.wait_for_timeout(40); view('menue_name'); pg.evaluate("aeCloseCtx()")
     nur[0] = None; send({'type': 'aufbau', 'lib': AEL['lib']['de'], 'list': L['de']})
     # Draht, Text, Werkzeuge, angefangener Draht; ungespeicherter Aufbau
-    pg.select_option('#scenario', 'aufbau:matrix.elam'); state(AEL['snaps']['matrix']); edit(True)
+    pg.select_option('#scenario', 'aufbau:matrix.machinula'); state(AEL['snaps']['matrix']); edit(True)
     pg.evaluate("() => { AE.sel = { kind: 'wire', i: 0 }; }"); ctx('wire', 0); pg.wait_for_timeout(40); view('draht')
     pg.evaluate("() => { aeCloseCtx(); AE.sel = { kind: 'text', i: 0 }; }"); ctx('text', 0); pg.wait_for_timeout(40); view('text')
     pg.evaluate("() => { aeCloseCtx(); AE.sel = null; AE.hist[AE.key] = [aeClone(AUFBAU[AE.key].config), aeClone(AUFBAU[AE.key].config)]; choose(curScenario); }"); view('ungespeichert')
     pg.click('#ae-tb button[aria-label^="Verdrahten"]'); pg.evaluate("() => { const h = document.querySelectorAll('.ae-hit')[3]; h.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })); }"); view('verdrahten')
     pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); edit(False)
     # geteilte Ansicht: neben Signalen und Pins
-    pg.select_option('#scenario', 'aufbau:beispiel.elam'); state(AEL['snaps']['beispiel'])
+    pg.select_option('#scenario', 'aufbau:beispiel.machinula'); state(AEL['snaps']['beispiel'])
     for a in ('timing', 'pins'): pg.click('#split-btn'); pg.click(f'[data-split={a}]'); view('geteilt_' + a)
     pg.click('#split-close')
     # neue Bauteile bekommen auf Englisch passende Namen
     lang('en'); edit(True); pg.evaluate("() => { window.__posted = []; }"); t = pg.locator('.ae-tile[data-typ=endschalter]'); t.scroll_into_view_if_needed(); r, z = t.bounding_box(), pg.locator('#stage').bounding_box()
     pg.mouse.move(r['x'] + 20, r['y'] + 20); pg.mouse.down(); pg.mouse.move(z['x'] + z['width'] - 60, z['y'] + z['height'] - 60, steps=4); pg.mouse.up(); pg.wait_for_timeout(50)
-    c = pg.evaluate("() => (window.__posted.filter(m => m.cmd === 'aufbauSave')[0] || { value: { config: { bauteile: [{}] } } }).value.config"); check(c['bauteile'][-1].get('id') == 'LSW1' and c['bauteile'][-1].get('typ') == 'endschalter' and {d[2] for d in c.get('draehte', [])} == {d['farbe'] for d in [a for a in L['en'] if a['key'] == 'beispiel.elam'][0]['config']['draehte']}, f'{tag}: neues Bauteil {c["bauteile"][-1]}')
+    c = pg.evaluate("() => (window.__posted.filter(m => m.cmd === 'aufbauSave')[0] || { value: { config: { bauteile: [{}] } } }).value.config"); check(c['bauteile'][-1].get('id') == 'LSW1' and c['bauteile'][-1].get('typ') == 'endschalter' and {d[2] for d in c.get('draehte', [])} == {d['farbe'] for d in [a for a in L['en'] if a['key'] == 'beispiel.machinula'][0]['config']['draehte']}, f'{tag}: neues Bauteil {c["bauteile"][-1]}')
     pg.close()
 
 # ---------- Bauteilbeschreibungen ----------
@@ -410,7 +410,7 @@ with sync_playwright() as p:
             de0 = shot('start_de'); pg.click('#st-go'); de1 = shot('schritte_de'); posted()
             pg.click('#nav-lang'); check([(m['cmd'], m['value']) for m in posted()] == [('lang', 'en')], f'{tag}: Knopf sendet nicht nur „lang“')
             lang('en')
-            check(pg.inner_text('#nav-lang') == 'Deutsch' and pg.inner_text('#tab-start h3') == 'Hi, I’m Elam!' and pg.evaluate('document.documentElement.lang') == 'en', f'{tag}: Startseite nicht englisch')
+            check(pg.inner_text('#nav-lang') == 'Deutsch' and pg.inner_text('#tab-start h3') == 'Hi, I’m Machinula!' and pg.evaluate('document.documentElement.lang') == 'en', f'{tag}: Startseite nicht englisch')
             check(pg.inner_text('.tl-pio li:first-child').replace('\xa0', ' ') == 'Open the template and press ✓ Build.', f'{tag}: Schritte')
             ok('Startseite'); shot('schritte_en'); pg.click('label[for="st-tool-ard"]'); ok('Arduino'); pg.click('label[for="st-tool-pio"]')
             lang('de'); same(de1, shot(), f'{tag}: Schritte nach hin und zurück anders')

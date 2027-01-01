@@ -19,7 +19,7 @@ with sync_playwright() as p:
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto('file://' + os.path.join(OUT, f'page_{theme}.html'))
         pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib}, "*")', D); pg.wait_for_timeout(100)
-        pg.select_option('#scenario', 'aufbau:aufbau.elam'); pg.wait_for_timeout(100)
+        pg.select_option('#scenario', 'aufbau:aufbau.machinula'); pg.wait_for_timeout(100)
         def feed(s, b1=None):
             s = dict(s)
             if b1 is not None: s['scene'] = dict(s['scene'], b1=b1)

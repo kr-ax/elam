@@ -1,6 +1,6 @@
 # Template “Blinkly” for the Arduino IDE
 
-Arduino sketch for the NUCLEO-C031C6 – starting point for your own programs in the ELAM simulator if you prefer the
+Arduino sketch for the NUCLEO-C031C6 – starting point for your own programs in the Machinula simulator if you prefer the
 **Arduino IDE** to PlatformIO. Contents and task are the same as in [`template-blinkly`](../template-blinkly).
 
 ## Set up once (Arduino IDE 2)
@@ -18,22 +18,22 @@ Arduino sketch for the NUCLEO-C031C6 – starting point for your own programs in
 3. **Sketch → Export Compiled Binary** (`Ctrl+Alt+S`). This creates
    `build/STMicroelectronics.stm32.Nucleo_64/<Sketch>.ino.elf`.
 4. In **VS Code**, open the sketch folder (or the sketchbook folder that contains the sketch folders). In the Explorer,
-   **double-click `aufbau.elam`**, then **Open in ELAM window**: ELAM opens with the circuit “Blinkly with LED at D13”
-   (LED with 220 Ω at PA5). ELAM finds the `.ino.elf` by itself and reloads it after every new export; press **▶** to start.
-   If there are several sketches in the folder, ELAM uses the one exported last. Without a circuit: Command Palette
-   (`Ctrl+Shift+P`) → **ELAM: Open simulator**.
+   **double-click `aufbau.machinula`**, then **Open in Machinula window**: Machinula opens with the circuit “Blinkly with LED at D13”
+   (LED with 220 Ω at PA5). Machinula finds the `.ino.elf` by itself and reloads it after every new export; press **▶** to start.
+   If there are several sketches in the folder, Machinula uses the one exported last. Without a circuit: Command Palette
+   (`Ctrl+Shift+P`) → **Machinula: Open simulator**.
 
-ELAM starts in German: the first time, the two entries are called **Im ELAM-Fenster öffnen** and **ELAM: Simulator öffnen**.
-The button with the globe at the bottom left of ELAM switches to English.
+Machinula starts in German: the first time, the two entries are called **Im Machinula-Fenster öffnen** and **Machinula: Simulator öffnen**.
+The button with the globe at the bottom left of Machinula switches to English.
 
-ELAM itself runs in VS Code; the Arduino IDE is only used for writing and compiling. Load the program onto the real board
+Machinula itself runs in VS Code; the Arduino IDE is only used for writing and compiling. Load the program onto the real board
 as usual with **Upload**.
 
 ## Note on the Keypad library (code lock)
 
 With the STM32 core 3.x, `Keypad.h` (version 3.1.1) replaces the function `pinMode()` with an emulation. As a result,
 outputs are HIGH at first after `pinMode(…, OUTPUT)` (which is why the sketches then switch them off explicitly),
-and `INPUT_PULLUP` does not switch on a pull-up resistor. The same applies to PlatformIO. The code lock in ELAM therefore
+and `INPUT_PULLUP` does not switch on a pull-up resistor. The same applies to PlatformIO. The code lock in Machinula therefore
 has external pull-up resistors (10 kΩ to 3.3 V) on the four rows – it must be built this way on the real board as well.
 
 ## License

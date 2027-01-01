@@ -1,6 +1,6 @@
-# Bilder für Abschnitt 2.10 (ELAM im Browser) und 3.2 (Programm abgestürzt) aus der fertigen HTML-Datei: hell, 1150 px breit, doppelte Auflösung,
+# Bilder für Abschnitt 2.10 (Machinula im Browser) und 3.2 (Programm abgestürzt) aus der fertigen HTML-Datei: hell, 1150 px breit, doppelte Auflösung,
 # orange Nummern wie hb-shots.py.
-#   web-bilder.py elam-<Version>.html ZIELORDNER [en]   →  web_start.png, web_ampel.png, web_absturz.png   (danach docs/handbuch/bilder.py de|en ZIELORDNER)
+#   web-bilder.py machinula-<Version>.html ZIELORDNER [en]   →  web_start.png, web_ampel.png, web_absturz.png   (danach docs/handbuch/bilder.py de|en ZIELORDNER)
 import os, re, sys
 from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw, ImageFont
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     g.goto('file://' + HTML); g.wait_for_selector('#st-page')
     if EN: g.click('#nav-lang')
     g.click('#st-go'); g.mouse.move(1, 1); g.evaluate('document.activeElement.blur()'); g.wait_for_timeout(400)
-    e = g.locator('#st-page .stelam').bounding_box()
+    e = g.locator('#st-page .stmachinula').bounding_box()
     shot(g, 'web_start', [('#st-page [data-go="ampel"]', 1, 't'), ('#st-bub li:nth-child(2)', 2, 'r'), ('#more-btn', 3, 'b')], min(700, e['y'] + e['height'] + 32))
     g.click('#st-page [data-go="ampel"]'); g.click('#more-btn'); g.click('#solution'); g.wait_for_timeout(400); g.click('#start')
     g.mouse.move(1, 1); g.evaluate('document.activeElement.blur()')

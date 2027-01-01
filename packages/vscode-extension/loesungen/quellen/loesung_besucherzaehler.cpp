@@ -6,7 +6,7 @@
 // Aufgabe: Zähl-Taster per Interrupt (CHANGE) mit Zeitstempel entprellen: ein Druck zählt nur, wenn der Taster
 //          davor mindestens SPERRZEIT lang losgelassen war; Anzeige, Lampen „Platz frei“/„voll“, Reset-Taster.
 //
-// Hinweis zum Simulator (ELAM): Er rechnet jeden Befehl nach und schafft etwa 1/5 der echten Geschwindigkeit;
+// Hinweis zum Simulator (Machinula): Er rechnet jeden Befehl nach und schafft etwa 1/5 der echten Geschwindigkeit;
 // Wartezeiten (delay) und Schleifen, die nur Taster abfragen, überspringt er. Misst oder rechnet loop() ohne Pause,
 // läuft die Simulation langsamer als Echtzeit. Abhilfe: eine kurze Pause (Abtastzeit), z. B. delay(10).
 //

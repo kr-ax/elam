@@ -13,7 +13,7 @@ const V = { titel: 'Eingaben', bauteile: [P('S1', 'dip8', 760, 60), P('ES1', 'en
   P('DG1', 'drehgeber', 760, 420), P('US1', 'ultraschall', 940, 460, { abstand: 20 })],
 draehte: [['GL1:VCC', 'Platine:3V3'], ['GL1:GND', 'Platine:GND'], ['BM1:VCC', 'Platine:5V'], ['BM1:GND', 'Platine:GND'], ['DG1:+', 'Platine:3V3'], ['DG1:GND', 'Platine:GND'],
   ['US1:VCC', 'Platine:3V3'], ['US1:GND', 'Platine:GND'], ['US1:Trig', 'Platine:D5'], ['US1:Echo', 'Platine:D6']].map((w) => [...w, 'keine']) };
-const e = loadAufbauText('ein.elam', 'ein.elam', JSON.stringify(V));
+const e = loadAufbauText('ein.machinula', 'ein.machinula', JSON.stringify(V));
 if (e.errors.length) throw new Error(e.errors.join());
 const sim = new Simulator();
 sim.load(new Uint8Array(readFileSync(join(import.meta.dirname, '..', '..', 'test', 'fixtures', 'partinfo', 'ultraschall.elf'))));

@@ -1,23 +1,25 @@
-<p align="center"><img src="docs/bilder/kopf.svg" alt="ELAM – Educational Lab for Automation and Microcontrollers. Programme für den Mikrocontroller schreiben und ohne Platine ausprobieren" width="100%"></p>
+<p align="center"><img src="docs/bilder/kopf.svg" alt="Machinula – Die Mikrocontroller-Werkstatt. Programme für den Mikrocontroller schreiben und ohne Platine ausprobieren" width="100%"></p>
 
 <p align="center"><b>🌐 <a href="README.en.md">Read this page in English</a></b></p>
 
-<p align="center">Sketch in <b>PlatformIO</b> oder der <b>Arduino IDE</b> schreiben, bauen und in ELAM ausprobieren.<br>ELAM simuliert das Board <b>NUCLEO-C031C6</b> samt angeschlossener Hardware, auf Deutsch und Englisch.</p>
+<p align="center">Sketch in <b>PlatformIO</b> oder der <b>Arduino IDE</b> schreiben, bauen und in Machinula ausprobieren.<br>Machinula simuliert das Board <b>NUCLEO-C031C6</b> samt angeschlossener Hardware, auf Deutsch und Englisch.</p>
 
 <p align="center">
-  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-0.36.1.vsix"><img src="docs/bilder/knopf-vscode.svg" alt="Download für VS Code" width="250"></a>
-  <a href="https://github.com/kr-ax/elam/raw/main/download/elam-html-0.36.1.zip"><img src="docs/bilder/knopf-browser.svg" alt="Download für den Browser" width="250"></a>
+  <a href="https://github.com/kr-ax/elam/raw/main/download/machinula-0.37.1.vsix"><img src="docs/bilder/knopf-vscode.svg" alt="Download für VS Code" width="250"></a>
+  <a href="https://github.com/kr-ax/elam/raw/main/download/machinula-html-0.37.1.zip"><img src="docs/bilder/knopf-browser.svg" alt="Download für den Browser" width="250"></a>
   <a href="https://github.com/kr-ax/elam/raw/main/download/elam-handbuch-html-0.36.1.zip"><img src="docs/bilder/knopf-handbuch.svg" alt="Handbuch herunterladen" width="250"></a>
 </p>
 
-<p align="center"><img src="docs/bilder/elam-in-aktion.webp" alt="ELAM in Aktion: Am Bahnübergang schließt die Schranke und ein Zug fährt durch, danach geht im Kinosaal das Licht aus und der Film beginnt" width="100%"></p>
+<p align="center"><img src="docs/bilder/machinula-in-aktion.webp" alt="Machinula in Aktion: Am Bahnübergang schließt die Schranke und ein Zug fährt durch, danach geht im Kinosaal das Licht aus und der Film beginnt" width="100%"></p>
 
 <p align="center">
   📦 <b><a href="download/README.md">Vorlagen und Beispiele</a></b> &nbsp;·&nbsp;
   📄 <b><a href="docs/ELAM-Handbuch.pdf">Handbuch als PDF</a></b>
 </p>
 
-## Was ELAM kann
+<p align="center">Bis Version 0.36.1 hieß Machinula <b>ELAM</b>. Deine <code>.elam</code>-Dateien und Programme laufen weiter.<br>Das Handbuch trägt noch den alten Namen und wird als Nächstes umgestellt.</p>
+
+## Was Machinula kann
 
 <table>
 <tr>
@@ -27,21 +29,6 @@
 <tr>
 <td width="50%" valign="top"><img src="docs/bilder/kachel-versuchsaufbau.webp" alt="Eigene Schaltungen stecken" width="100%"><br><b>Eigene Schaltungen stecken</b><br>51 Bauteile am NUCLEO, mit Prüfung, Stromfluss und Messspitzen.</td>
 <td width="50%" valign="top"><img src="docs/bilder/kachel-wlan.webp" alt="Webseite vom Mikrocontroller" width="100%"><br><b>Webseite vom Mikrocontroller</b><br>Mit dem WLAN-Modul bedienst du deine Schaltung im Browser. In VS Code geht es auch ins echte Netz.</td>
-</tr>
-</table>
-
-## Videos
-
-Ein Klick auf das Bild lädt das Video herunter. Mehr zu den Tutorials steht in der [Übersicht](docs/videos/README.md).
-
-<table>
-<tr>
-<td width="50%" valign="top"><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Trailer.mp4"><img src="docs/videos/ELAM-Trailer.webp" alt="Trailer: ELAM in 4 Minuten" width="100%"></a><br><b>Trailer: ELAM in 4 Minuten</b><br>4:16 min, 30 MB</td>
-<td width="50%" valign="top"><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-1-Browser.mp4"><img src="docs/videos/ELAM-Tutorial-1-Browser.webp" alt="Tutorial: ELAM im Browser" width="100%"></a><br><b>Tutorial: ELAM im Browser</b><br>1:28 min, 4 MB</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-2-PlatformIO.mp4"><img src="docs/videos/ELAM-Tutorial-2-PlatformIO.webp" alt="Tutorial: Projekt mit PlatformIO" width="100%"></a><br><b>Tutorial: Projekt mit PlatformIO</b><br>3:22 min, 11 MB</td>
-<td width="50%" valign="top"><a href="https://github.com/kr-ax/elam/raw/main/docs/videos/ELAM-Tutorial-3-Arduino-IDE.mp4"><img src="docs/videos/ELAM-Tutorial-3-Arduino-IDE.webp" alt="Tutorial: ELAM mit der Arduino IDE" width="100%"></a><br><b>Tutorial: ELAM mit der Arduino IDE</b><br>3:42 min, 14 MB</td>
 </tr>
 </table>
 
@@ -84,12 +71,12 @@ Jede Lernsituation hat anschauliche Hardware, bedienbare Eingänge und eine eing
 
 1. Oben **Für VS Code** herunterladen.
 2. In VS Code **Erweiterungen → ⋯ → Aus VSIX installieren …** wählen.
-3. Vorlage öffnen, Programm bauen, dann `aufbau.elam` doppelklicken (oder **ELAM: Simulator öffnen**) und **▶** drücken.
-   ELAM findet die Firmware selbst und lädt sie nach jedem Bauen neu.
+3. Vorlage öffnen, Programm bauen, dann `aufbau.machinula` doppelklicken (oder **Machinula: Simulator öffnen**) und **▶** drücken.
+   Machinula findet die Firmware selbst und lädt sie nach jedem Bauen neu.
 
 | | PlatformIO | Arduino IDE 2 |
 |---|---|---|
-| Vorlage | [elam-vorlage-blinkly.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-blinkly.zip) | [elam-vorlage-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/elam-vorlage-arduino.zip) (Board **Nucleo-64 → Nucleo C031C6**) |
+| Vorlage | [machinula-vorlage-blinkly.zip](https://github.com/kr-ax/elam/raw/main/download/machinula-vorlage-blinkly.zip) | [machinula-vorlage-arduino.zip](https://github.com/kr-ax/elam/raw/main/download/machinula-vorlage-arduino.zip) (Board **Nucleo-64 → Nucleo C031C6**) |
 | Bauen | Häkchen ✓ | **Sketch → Kompilierte Binärdatei exportieren** |
 
 </details>
@@ -98,11 +85,11 @@ Jede Lernsituation hat anschauliche Hardware, bedienbare Eingänge und eine eing
 <summary><b>Im Browser, ohne VS Code</b></summary>
 
 1. Oben **Für den Browser** herunterladen und entpacken.
-2. `elam-0.36.1.html` doppelklicken. Es braucht keine Installation und kein Internet.
+2. `machinula-0.37.1.html` doppelklicken. Es braucht keine Installation und kein Internet.
 3. Programm bauen, die `firmware.elf` (Arduino IDE: `.ino.elf`) ins Fenster ziehen und **▶** drücken.
    Jede Lernsituation hat auch eine eingebaute Musterlösung.
 
-Nach jedem Bauen die Datei neu hineinziehen. Versuchsaufbauten merkt sich der Browser, als `.elam`-Datei sichert man sie mit
+Nach jedem Bauen die Datei neu hineinziehen. Versuchsaufbauten merkt sich der Browser, als `.machinula`-Datei sichert man sie mit
 „Speichern unter …“.
 
 </details>
@@ -119,7 +106,7 @@ Nach jedem Bauen die Datei neu hineinziehen. Versuchsaufbauten merkt sich der Br
 </details>
 
 <details>
-<summary><b>ELAM selbst bauen</b></summary>
+<summary><b>Machinula selbst bauen</b></summary>
 
 Voraussetzung: Node.js ab 22.18.
 
@@ -147,8 +134,8 @@ Bitte keine persönlichen Daten angeben, Issues sind öffentlich.
 
 ## Lizenz
 
-Copyright (c) 2026 Alexander Kramer. ELAM steht mit Handbuch, Vorlagen, Beispielen und Musterlösungen unter der
+Copyright (c) 2026 Alexander Kramer. Machinula steht mit Handbuch, Vorlagen, Beispielen und Musterlösungen unter der
 [GNU GPL Version 3 oder später](LICENSE). Bis Version 0.36.0 galt die MIT-Lizenz. Die Musterlösungen enthalten Code aus STM32duino und weiteren
 Bibliotheken (u. a. LGPL 2.1), siehe [THIRD-PARTY-NOTICES](packages/vscode-extension/THIRD-PARTY-NOTICES.md).
 STM32, STM32duino und NUCLEO sind Marken von STMicroelectronics, Arm und Cortex Marken von Arm Limited;
-ELAM ist ein unabhängiges Projekt ohne Verbindung zu ST oder Arm. Entwickelt mit Unterstützung durch KI (Claude, Anthropic).
+Machinula ist ein unabhängiges Projekt ohne Verbindung zu ST oder Arm. Entwickelt mit Unterstützung durch KI (Claude, Anthropic).

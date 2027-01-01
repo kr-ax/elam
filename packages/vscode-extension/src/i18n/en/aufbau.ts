@@ -1,6 +1,6 @@
 /** Versuchsaufbau: Bauteilnamen, Bibliothek, Menüs, Eigenschaften, Bedienung (aufbauview.ts, aufbau-parts.ts, PART_NAMES) */
 export const AUFBAU = {
-  // Bauteile (Bibliothek, Beschreibung, Karte einer .elam-Datei)
+  // Bauteile (Bibliothek, Beschreibung, Karte einer .machinula-Datei)
   'Widerstand': 'Resistor',
   'LED': 'LED',
   'RGB-LED': 'RGB LED',

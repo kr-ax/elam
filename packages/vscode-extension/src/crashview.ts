@@ -42,7 +42,7 @@ export const CRASH_JS = String.raw`
       case 'jump': return TR('springt zu {0}. Dort ist kein Programm.', a);
       case 'stack': return TR('Der Stack ist voll.');
       case 'opcode': return TR('führt einen ungültigen Befehl aus.');
-      case 'missing': return TR('benutzt {0}. Diesen Teil des Controllers bildet ELAM nicht nach.', c.part);
+      case 'missing': return TR('benutzt {0}. Diesen Teil des Controllers bildet Machinula nicht nach.', c.part);
       default: return TR('greift auf {0} zu. Dort ist kein Speicher.', a);
     }
   }
@@ -61,7 +61,7 @@ export const CRASH_JS = String.raw`
       case 'isrtime': return TR('In einer Interrupt-Funktion steht die Zeit für delay() und millis() still.');
       case 'isrwait': return TR('Solange sie läuft, kommt kein anderer Interrupt dran.');
       case 'library': return TR('Oft ist ein übergebener Wert oder Pin falsch.');
-      case 'elam': return TR('Auf der Platine läuft das Programm weiter.');
+      case 'machinula': return TR('Auf der Platine läuft das Programm weiter.');
       default: return TR('Oft ist ein Array-Index zu groß.');
     }
   }

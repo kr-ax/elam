@@ -103,7 +103,7 @@ with sync_playwright() as P:
     # Abb. 1: Startseite (seit 0.24.0 mit offener Sprechblase und Nummern)
     pg = new('page_start_light.html', 1150, 700)
     state(pg, HB['tank'][-1]); pg.click('#st-go'); pg.wait_for_timeout(200)
-    e = bb(pg, '#st-page .stelam')
+    e = bb(pg, '#st-page .stmachinula')
     shot(pg, 'abb01_start', [(bb(pg, '#st-page .toolsw'), 1, 'r'), (bb(pg, '#st-go'), 2, 'r'), (bb(pg, '#st-bub'), 3, 'r'), (bb(pg, '#st-page [data-go="ampel"]'), 4, 't'), (bb(pg, '#st-page [data-go="aufbau"]'), 5, 't')],
         clip={'x': 0, 'y': 0, 'width': 1150, 'height': min(700, e['y'] + e['height'] + 24)})
 
@@ -238,7 +238,7 @@ with sync_playwright() as P:
         r = bb(pg, f'#stage .ae-part[data-id="{id}"]'); pg.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); pg.wait_for_timeout(420)
         pg.locator(f'.ae-bub[data-b="{id}"] .bv').click(); pg.wait_for_timeout(80)
 
-    pg = aufbau(AU, 'aufbau.elam', AU['snaps']['pressed'], h=790)
+    pg = aufbau(AU, 'aufbau.machinula', AU['snaps']['pressed'], h=790)
     state(pg, AU['snaps']['pressed']); pg.wait_for_timeout(200)
     pin(pg, 'P1')   # seit 0.23.0: Wert und Regler in der Wertanzeige, ein Klick hält sie fest
     shot(pg, 'abb53_lauf', [(bb(pg, '#ae-tb'), 1, 'tl'), (bb(pg, '#stage .ae-b1'), 2, 'b'), (bb(pg, '#stage .ae-part[data-id="LED2"]'), 3, 'r'),
@@ -250,14 +250,14 @@ with sync_playwright() as P:
     shot(pg, 'abb58_stromfluss', [], clip=clipu(pg, '#stage-box'))
 
     # Pins live (unter „Beschreibung“)
-    pg = aufbau(AU, 'aufbau.elam', AU['snaps']['pressed'])
+    pg = aufbau(AU, 'aufbau.machinula', AU['snaps']['pressed'])
     pg.evaluate("() => { const i = document.getElementById('info'); (i.closest('details') || i).open = true; i.querySelectorAll('details').forEach(d => { d.open = /Pins live/.test(d.querySelector('summary').textContent); d.style.maxHeight = 'none'; }); }")
     state(pg, AU['snaps']['pressed']); pg.wait_for_timeout(200)
     u = bb(pg, '#info details.ae-det-pins'); shot(pg, 'neu_pinslive', [], clip={'x': u['x'] - 4, 'y': u['y'], 'width': u['width'] * .72, 'height': u['height'] + 6})
 
     # Beispiel Datenlogger, Wertanzeige, Hex-Tabelle, Startzeit (seit 0.23.0)
     UH = J('uhr.json'); su = UH['an']; su['state'] = 'running'
-    pg = aufbau(UH, 'dl.elam', su, w=1250)
+    pg = aufbau(UH, 'dl.machinula', su, w=1250)
     st, v = bb(pg, '#stage'), bb(pg, '#stage .ae-part[data-id="V1"]')
     shot(pg, 'neu_datenlogger', [], clip={'x': st['x'], 'y': st['y'], 'width': st['width'], 'height': v['y'] + v['height'] + 24 - st['y']})
     for _ in range(3): pg.click(f'#ae-tb button[data-tip^="{L("Vergrößern", "Zoom in")}"]')
@@ -267,18 +267,18 @@ with sync_playwright() as P:
     shot(pg, 'neu_wertanzeige', [(bb(pg, q + '.bv b'), 1, 'l'), (bb(pg, q + '.bv small'), 2, 'l'), (bb(pg, q + f'[aria-label="{L("Beschreibung", "Description")}"]'), 3, 'r'),
         (bb(pg, q + f'[aria-label="{L("Kleiner", "Lower")}"]'), 4, 'b'), (bb(pg, q + 'input'), 5, 'b'), (bb(pg, q + f'[aria-label="{L("Größer", "Higher")}"]'), 6, 'r')],
         clip={'x': u['x'] - 90, 'y': u['y'] - 24, 'width': u['width'] + 180, 'height': u['height'] + 48}, vp=True)
-    pg = aufbau(UH, 'dl.elam', su, w=1250)
+    pg = aufbau(UH, 'dl.machinula', su, w=1250)
     r = bb(pg, '#stage .ae-part[data-id="IC1"]'); pg.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); pg.wait_for_timeout(420)
     pg.locator('.ae-bub[data-b="IC1"]').get_by_label(L('Inhalt ansehen', 'View contents')).click(); state(pg, su, 'aufbau.elf'); pg.wait_for_timeout(150)
     h = bb(pg, '#ae-hex'); shot(pg, 'neu_hextabelle', [], clip={'x': h['x'] - 10, 'y': h['y'] - 10, 'width': h['width'] + 20, 'height': h['height'] + 20}, vp=True)
-    pg = aufbau(UH, 'dl.elam', su, w=1250, edit=True)
+    pg = aufbau(UH, 'dl.machinula', su, w=1250, edit=True)
     r = bb(pg, '#stage .ae-part[data-id="RTC1"]'); pg.mouse.click(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2, button='right'); pg.wait_for_timeout(200)
     m = bb(pg, '#ae-ctx'); shot(pg, 'neu_startzeit', [], clip={'x': m['x'] - 14, 'y': m['y'] - 14, 'width': m['width'] + 28, 'height': m['height'] + 28}, move=False, vp=True)
 
     # Matrixanzeige und Schwingkreis (seit 0.24.0), Daten aus gen-hbspi.ts
     HS = J('hbspi.json')
     for v in HS['mx']['views'] + HS['kreis']['snaps']: v['state'] = 'running'
-    pg = aufbau({'list': HS['mx']['list'], 'lib': HS['lib']}, 'hb.elam', HS['mx']['views'][0], w=1250)
+    pg = aufbau({'list': HS['mx']['list'], 'lib': HS['lib']}, 'hb.machinula', HS['mx']['views'][0], w=1250)
     st, v = bb(pg, '#stage'), bb(pg, '#stage .ae-part[data-id="V1"]')
     shot(pg, 'neu_matrixanzeige', [], clip={'x': st['x'], 'y': st['y'], 'width': st['width'], 'height': v['y'] + v['height'] + 24 - st['y']})
     vs = []
@@ -288,7 +288,7 @@ with sync_playwright() as P:
     im = Image.new('RGB', (sum(x.width for x in vs) + 24 * 3, vs[0].height), 'white'); x0 = 0
     for x in vs: im.paste(x, (x0, 0)); x0 += x.width + 24
     im.save(os.path.join(DST, 'neu_ansichten.png')); print('ok   neu_ansichten')
-    pg = aufbau({'list': HS['kreis']['list'], 'lib': HS['lib']}, 'hb.elam', HS['kreis']['snaps'][0], w=1250)
+    pg = aufbau({'list': HS['kreis']['list'], 'lib': HS['lib']}, 'hb.machinula', HS['kreis']['snaps'][0], w=1250)
     def spitze(pg, cfg, to, f):   # Messspitze per Rechtsklick auf die Leitung zum Anschluss `to`
         k = next(i for i, w in enumerate(cfg['draehte']) if to in (w['from'], w['to']))
         pg.evaluate("""([i, f]) => { const e = document.querySelector(`#stage polyline[data-w="${i}"]`), q = e.getPointAtLength(e.getTotalLength() * f), m = e.getScreenCTM();
@@ -304,7 +304,7 @@ with sync_playwright() as P:
 
     # Messspitze am Kondensator und Kurve in Signale (seit 0.22.0): Beispiel aufbau-555
     N5 = J('aufbau-555.json'); s5 = N5['snap']; s5['state'] = 'running'
-    pg = aufbau(N5, 'aufbau.elam', s5); s5['scene']['trace'] = []
+    pg = aufbau(N5, 'aufbau.machinula', s5); s5['scene']['trace'] = []
     k = next(i for i, w in enumerate(N5['list'][0]['config']['draehte']) if w['to'] == 'C1:1')
     pg.evaluate("""i => { const e = document.querySelector(`#stage polyline[data-w="${i}"]`), q = e.getPointAtLength(e.getTotalLength() * 0.07), m = e.getScreenCTM();
       e.dispatchEvent(new MouseEvent('contextmenu', {clientX: q.x * m.a + m.e, clientY: q.y * m.d + m.f, button: 2, bubbles: true, cancelable: true})); }""", k)
@@ -317,7 +317,7 @@ with sync_playwright() as P:
         clip={'x': 0, 'y': 0, 'width': 1100, 'height': bb(pg, 'svg.timing')['y'] + bb(pg, 'svg.timing')['height'] + 50})
 
     # Menüleiste beim Bearbeiten (Aufbau ohne Projekt mit Änderungen, damit „● Speichern …“ zu sehen ist)
-    pg = aufbau({**PK, 'list': [{**x, 'mem': True, 'dirty': True} if x['key'] == 'fehler.elam' else x for x in PK['list']]}, 'fehler.elam', edit=True, w=1100)
+    pg = aufbau({**PK, 'list': [{**x, 'mem': True, 'dirty': True} if x['key'] == 'fehler.machinula' else x for x in PK['list']]}, 'fehler.machinula', edit=True, w=1100)
     pg.click(f'#ae-tb button[data-tip^="{L("Bauteilbibliothek", "Show/hide parts library")}"]'); pg.wait_for_timeout(150)
     btn = pg.locator('#ae-tb button')
     tips = btn.evaluate_all('e => e.map(x => x.dataset.tip || x.className)')
@@ -339,14 +339,14 @@ with sync_playwright() as P:
     print('   Leiste:', [t for t in tips])
 
     # Prüfung des Aufbaus
-    pg = aufbau(PK, 'fehler.elam', w=1100)
+    pg = aufbau(PK, 'fehler.machinula', w=1100)
     pg.click('.foot > details.ae-pk > summary'); pg.locator('.foot > details.ae-pk .ae-pr').nth(0).locator('button.ae-go').click(); pg.wait_for_timeout(250)
     shot(pg, 'neu_pruefung', [(bb(pg, '#stage rect.ae-hl'), 1, 'r'), (bb(pg, '.foot > details.ae-pk > summary'), 2, 'l'),
         (bb(pg, '.foot > details.ae-pk .ae-pr'), 3, 'l'), (bb(pg, '.foot > details.ae-pk .ae-pr button.ae-go'), 4, 'r')],
         clip=clipu(pg, '#ae-tb', '#stage-box', '.foot', extra=40))   # seit 0.21.0 ohne Warndreieck oben
 
     # Bearbeiten: Bibliothek, Leitung ausgewählt (Leiste an der Leitung)
-    pg = aufbau(AU, 'aufbau.elam', AU['snaps']['idle'], edit=True, w=1250, h=850)
+    pg = aufbau(AU, 'aufbau.machinula', AU['snaps']['idle'], edit=True, w=1250, h=850)
     pg.evaluate("() => { const h = document.querySelectorAll('#stage polyline[data-w]')[3]; h.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })); }")
     pg.mouse.move(5, 5); pg.wait_for_timeout(200)
     shot(pg, 'abb56_bearbeiten', [(bb(pg, '#ae-lib'), 1, 'l'), (bb(pg, '#ae-tb'), 2, 'tr'), (bb(pg, '#stage [data-pin="CN10-28"]'), 3, 'l'),
@@ -354,7 +354,7 @@ with sync_playwright() as P:
         clip=clipu(pg, '#ae-tb', '#stage-box', '.foot', extra=40))
 
     # ganze Bibliothek (seit 0.22.0): Leiste verbreitert, damit alle Bauteile ohne Rollen auf ein Bild passen
-    pg = aufbau(AU, 'aufbau.elam', AU['snaps']['idle'], edit=True, w=1250, h=1200)
+    pg = aufbau(AU, 'aufbau.machinula', AU['snaps']['idle'], edit=True, w=1250, h=1200)
     pg.evaluate("""() => { const l = document.getElementById('ae-lib'); Object.assign(l.style, { width: '700px', maxHeight: 'none', overflow: 'visible' });
       l.querySelectorAll('.ae-tiles').forEach((t) => { t.style.gridTemplateColumns = 'repeat(8, minmax(0, 1fr))'; }); }"""); pg.wait_for_timeout(200)
     print('   Bauteile in der Bibliothek:', pg.locator('#ae-lib .ae-tile').count())
@@ -363,13 +363,13 @@ with sync_playwright() as P:
     # WLAN-Modul (seit 0.35.0): Beispiel aufbau-wlan mit echtem Netz, Wertanzeige und Umschalter im Kontextmenü
     WL = J('wlan.json'); WL['echt']['state'] = 'running'
     pg = new(w=1250, h=850); pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib}, "*")', WL); pg.wait_for_timeout(100)
-    pg.select_option('#scenario', 'aufbau:wlan.elam'); pg.wait_for_timeout(300); state(pg, WL['echt'])
+    pg.select_option('#scenario', 'aufbau:wlan.machinula'); pg.wait_for_timeout(300); state(pg, WL['echt'])
     w1 = bb(pg, '#stage .ae-part[data-id="WLAN1"]'); pg.mouse.move(w1['x'] + w1['width'] / 2, w1['y'] + w1['height'] / 2); pg.wait_for_timeout(700)
     pg.mouse.click(w1['x'] + w1['width'] - 5, w1['y'] + w1['height'] - 12, button='right'); pg.wait_for_timeout(200)
     shot(pg, 'neu_wlan', [(bb(pg, '#stage .ae-part[data-id="WLAN1"]'), 1, 'l'), (bb(pg, '.ae-bub[data-b="WLAN1"]'), 2, 't'), (bb(pg, '#ae-ctx .ae-netecht'), 3, 'r')], clip=clipu(pg, '#ae-tb', '#stage-box'), move=False)
 
     # Werkzeugleiste am Bauteil + Eigenschaften
-    pg = aufbau(AU, 'aufbau.elam', AU['snaps']['idle'], edit=True, w=1250)
+    pg = aufbau(AU, 'aufbau.machinula', AU['snaps']['idle'], edit=True, w=1250)
     r1 = bb(pg, '#stage .ae-part[data-id="R1"]')
     pg.mouse.click(r1['x'] + r1['width'] / 2, r1['y'] + r1['height'] / 2); pg.mouse.move(r1['x'] + r1['width'] / 2, r1['y'] + r1['height'] / 2); pg.wait_for_timeout(200)
     f = bb(pg, '#ae-ftb')
@@ -380,8 +380,8 @@ with sync_playwright() as P:
     m = bb(pg, '#ae-ctx'); print('   ctx', pg.locator('#ae-ctx').count(), m)
     shot(pg, 'abb57_eigenschaften', [], clip={'x': m['x'] - 30, 'y': m['y'] - 30, 'width': m['width'] + 60, 'height': m['height'] + 60}, move=False, vp=True)
 
-    # Bauteilbeschreibung als Blatt im ELAM-Fenster (seit 0.18.2)
-    pg = aufbau(AU, 'aufbau.elam', AU['snaps']['pressed'], w=1150, h=900)
+    # Bauteilbeschreibung als Blatt im Machinula-Fenster (seit 0.18.2)
+    pg = aufbau(AU, 'aufbau.machinula', AU['snaps']['pressed'], w=1150, h=900)
     pg.evaluate('m => window.postMessage(m, "*")', J('partsheet-led.json')); pg.wait_for_timeout(400)
     shot(pg, 'neu_beschreibung', [(bb(pg, '#ps-close'), 1, 'b'), (bb(pg, '#ps-win'), 2, 'b')], clip={'x': 0, 'y': 0, 'width': 1150, 'height': 900})
 

@@ -1,8 +1,8 @@
 /** Versuchsaufbau im Browser: Jeder Aufbau liegt im Speicher und wird im Browser gemerkt, bis er geschlossen wird.
- *  Als Datei gesichert wird er mit „Speichern unter …“ (.elam, dasselbe Format wie in VS Code). */
+ *  Als Datei gesichert wird er mit „Speichern unter …“ (.machinula, dasselbe Format wie in VS Code); .elam-Dateien bis 0.36.1 lassen sich öffnen. */
 import { T } from '../../vscode-extension/src/i18n.ts';
 import type { SimLink } from '../../vscode-extension/src/simlink.ts';
-import { aufbauFileBase, aufbauFileText, aufbauListe, loadAufbauText, memAufbauKey, newAufbauText, pinBlock, type AufbauEntry, type MemAufbau } from '../../vscode-extension/src/aufbau-info.ts';
+import { aufbauFileBase, aufbauFileText, aufbauListe, loadAufbauText, memAufbauKey, newAufbauText, pinBlock, textForFile, type AufbauEntry, type MemAufbau } from '../../vscode-extension/src/aufbau-info.ts';
 import { partCodeText, partInfoBody } from '../../vscode-extension/src/partinfo.ts';
 import { PART_NAMES, PART_TYPES, type PartType } from '../../vscode-extension/src/scenes/aufbau-model.ts';
 import { confirmBox, copyText, download, toast } from './dialog.ts';
@@ -67,14 +67,15 @@ export function aufbauHost(sim: SimLink, toPage: (m: unknown) => void, start: Me
         return true;
       case 'aufbauSaveAs':
         if (entry && e) {
-          const name = entry.lastFile ?? `${aufbauFileBase(e.title)}.elam`;
+          const name = entry.lastFile?.replace(/\.elam$/i, '.machinula') ?? `${aufbauFileBase(e.title)}.machinula`;
+          entry.text = textForFile(entry.text, name);
           download(name, entry.text);
           entry.dirty = false; entry.lastFile = name; publish();
         }
         return true;
       case 'aufbauPins':
-        if (!e?.config) toast(T('ELAM: Die Aufbau-Datei enthält Fehler.'));
-        else void copyText(pinBlock(e.config, `${aufbauFileBase(e.title)}.elam`)).then((ok) => { if (ok) toast(T('kopiert')); });
+        if (!e?.config) toast(T('Machinula: Die Aufbau-Datei enthält Fehler.'));
+        else void copyText(pinBlock(e.config, `${aufbauFileBase(e.title)}.machinula`)).then((ok) => { if (ok) toast(T('kopiert')); });
         return true;
       case 'aufbauDelete': void close(key); return true;
       case 'partInfo':

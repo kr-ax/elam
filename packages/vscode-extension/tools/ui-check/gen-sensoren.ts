@@ -11,7 +11,7 @@ const OUT = process.argv[2] ?? join(tmpdir(), 'm0-ui');
 const V = { titel: 'I2C-Sensoren', bauteile: [
   { id: 'TS1', typ: 'lm75', x: 680, y: 500, eig: { temperatur: 22.5, adresse: '0x49' } }, { id: 'LS1', typ: 'bh1750', x: 874, y: 500, eig: { lux: 350 } }],
 draehte: ['TS1', 'LS1'].flatMap((i) => [[i + ':VCC', 'Platine:3V3'], [i + ':GND', 'Platine:GND'], [i + ':SDA', 'Platine:D14'], [i + ':SCL', 'Platine:D15']]) };
-const e = loadAufbauText('sen.elam', 'sen.elam', JSON.stringify(V));
+const e = loadAufbauText('sen.machinula', 'sen.machinula', JSON.stringify(V));
 if (e.errors.length || e.checks.length) throw new Error(JSON.stringify([e.errors, e.checks]));
 const sim = new Simulator();
 sim.load(new Uint8Array(readFileSync(join(import.meta.dirname, '..', '..', 'test', 'fixtures', 'partinfo', 'bh1750.elf'))));

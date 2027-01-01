@@ -1,4 +1,4 @@
-// Seit 0.18.0: Die Beispielcodes der Bauteilbeschreibungen laufen in ELAM mit dem Bauteil.
+// Seit 0.18.0: Die Beispielcodes der Bauteilbeschreibungen laufen in Machinula mit dem Bauteil.
 // ELF-Dateien: tools/partinfo-build.ts (PlatformIO + STM32duino-Core 3.1.0) aus PART_DOCS gebaut.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ import { PART_DOCS, partInfoHtml } from '../src/partinfo.ts';
 
 const FIX = join(import.meta.dirname, 'fixtures', 'partinfo');
 function start(typ: string, aufbau: object) {
-  const config = parseAufbau(JSON.stringify({ elam: 1, titel: typ, aufgabe: '', ...aufbau })).config!;
+  const config = parseAufbau(JSON.stringify({ machinula: 1, titel: typ, aufgabe: '', ...aufbau })).config!;
   const sim = new Simulator();
   sim.load(new Uint8Array(readFileSync(join(FIX, typ + '.elf'))));
   sim.setSpeed(1); sim.setScene('aufbau', { aufbau: config }); sim.setInputs({});
@@ -64,7 +64,7 @@ test('TMP36: Konsole zeigt die eingestellte Temperatur', () => {
 
 test('Fenster: Abschnitte, Bild mit Anschlüssen, Code mit Knöpfen; ohne Text nur die Anschlüsse', () => {
   const h = partInfoHtml('led' as PartType, 'n', 'csp', '');
-  for (const t of ['Anschlüsse', 'Daten', 'So funktioniert es', 'Anschließen', 'In ELAM bedienen', 'Beispiel (STM32duino)', 'Im Editor öffnen', 'Kopieren', 'pinMode(LED1, OUTPUT)']) assert.ok(h.includes(t), t);
+  for (const t of ['Anschlüsse', 'Daten', 'So funktioniert es', 'Anschließen', 'In Machinula bedienen', 'Beispiel (STM32duino)', 'Im Editor öffnen', 'Kopieren', 'pinMode(LED1, OUTPUT)']) assert.ok(h.includes(t), t);
   assert.ok(!/ style="/.test(h), 'kein Inline-style (CSP)');
   for (const typ of PART_TYPES) {
     const h2 = partInfoHtml(typ, 'n', 'csp', '');
@@ -188,12 +188,12 @@ test('PCF8574: Adresse 0x20 antwortet, P0 wechselt', () => {
   assert.ok(l.includes(0) && l.includes(1), JSON.stringify(v));
 });
 
-test('LCD 1602: „Hallo ELAM“ und Zähler', () => {
+test('LCD 1602: „Hallo Machinula“ und Zähler', () => {
   const s = start('lcd1602', { bauteile: [P('lcd1602', 'LCD1', { adresse: '0x27' })],
     'drähte': [['LCD1:GND', 'Platine:GND'], ['LCD1:VCC', 'Platine:5V'], ['LCD1:SDA', 'Platine:D14'], ['LCD1:SCL', 'Platine:D15']] });
   s.run(2500);
   const c = s.view().chips.LCD1;
-  assert.equal(c.lines![0].trim(), 'Hallo ELAM');
+  assert.equal(c.lines![0].trim(), 'Hallo Machinula');
   assert.match(c.lines![1], /^Zaehler: \d/);
 });
 

@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Testprogramm Servomotor (Szenario „Servomotor (PWM)“ in ELAM)
+// Testprogramm Servomotor (Szenario „Servomotor (PWM)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //

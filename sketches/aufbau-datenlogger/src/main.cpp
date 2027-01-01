@@ -1,4 +1,4 @@
-// Beispiel Datenlogger (ELAM 0.23): Alle 10 s speichert der Controller Uhrzeit und Temperatur im EEPROM.
+// Beispiel Datenlogger (Version 0.23): Alle 10 s speichert der Controller Uhrzeit und Temperatur im EEPROM.
 // Das LCD zeigt die aktuellen Werte, B1 auf dem NUCLEO gibt alle gespeicherten Werte auf der Konsole aus.
 #include <Arduino.h>
 #include <Wire.h>

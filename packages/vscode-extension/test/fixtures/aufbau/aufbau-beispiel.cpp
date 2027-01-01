@@ -1,4 +1,4 @@
-// Beispiel für „Eigener Aufbau“ (ELAM 0.17.0): LED1 blinkt, Taster S1 schaltet LED2 per PWM, Helligkeit vom Poti
+// Beispiel für „Eigener Aufbau“ (Version 0.17.0): LED1 blinkt, Taster S1 schaltet LED2 per PWM, Helligkeit vom Poti
 #include <Arduino.h>
 const int LED1 = PB2;     // über R1 220 Ω
 const int LED2 = PA8;     // über R2 220 Ω, PWM

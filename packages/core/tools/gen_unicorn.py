@@ -4,7 +4,7 @@
 Unicorn enthält den Prozessorkern von QEMU; hier läuft er als Cortex-M0. Jeder Befehl 0x0000 … 0xE7FF wird mit
 VARIANTEN verschiedenen, aus dem Befehl berechneten Startwerten (Register, Flags) einmal ausgeführt. Aus Registern, PC,
 Flags und Speicherzugriffen entsteht eine Prüfsumme je 16 Befehle. test/unicorn.test.ts rechnet dieselben Fälle mit dem
-ELAM-Kern und vergleicht; die Tests selbst brauchen weder Python noch Unicorn.
+Machinula-Kern und vergleicht; die Tests selbst brauchen weder Python noch Unicorn.
 
 Aufruf:  python3 tools/gen_unicorn.py            schreibt test/unicorn.json
          python3 tools/gen_unicorn.py 1840       zeigt die Sollwerte des Befehls 0x1840 (zum Vergleich mit OP=1840 im Test)

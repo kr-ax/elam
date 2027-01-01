@@ -1,9 +1,9 @@
 /**
  * Bauteilbeschreibungen im Versuchsaufbau (seit 0.18.0): eigenes Fenster (Webview-Panel neben dem Aufbau, wird für
  * jedes Bauteil wiederverwendet; lässt sich in VS Code in ein neues Fenster ziehen). Je Bauteil: Bild mit beschrifteten
- * Anschlüssen, Daten, Funktionsweise, Anschließen, Bedienung in ELAM und ein kurzes STM32duino-Beispiel.
+ * Anschlüssen, Daten, Funktionsweise, Anschließen, Bedienung in Machinula und ein kurzes STM32duino-Beispiel.
  * Dieselben Texte gehen ins Handbuch (gemeinsame Quelle PART_DOCS).
- * Jeder Beispielcode ist mit PlatformIO + STM32duino-Core 3.1.0 gebaut und in ELAM mit dem Bauteil geprüft
+ * Jeder Beispielcode ist mit PlatformIO + STM32duino-Core 3.1.0 gebaut und in Machinula mit dem Bauteil geprüft
  * (test/partinfo-code.test.ts, ELF-Dateien unter test/fixtures/partinfo/).
  */
 import { partThumb } from './aufbau-parts.ts';
@@ -23,9 +23,9 @@ export interface PartDoc {
   funktion: string[];
   /** Anschließen: Eingang/Ausgang, Pegel, Polung */
   anschluss: string[];
-  /** Bedienung in ELAM und was die Simulation vereinfacht */
-  elam: string[];
-  /** Worauf man achten muss: Unterschiede zwischen echtem Bauteil und ELAM, Fallen beim Programmieren (seit 0.22.0) */
+  /** Bedienung in Machinula und was die Simulation vereinfacht */
+  machinula: string[];
+  /** Worauf man achten muss: Unterschiede zwischen echtem Bauteil und Machinula, Fallen beim Programmieren (seit 0.22.0) */
   besonderheiten?: string[];
   /** Beispielcode (STM32duino), Pins als Konstanten */
   code: string;
@@ -39,7 +39,7 @@ export const PART_DOCS: Record<PartType, PartDoc> = {
     funktion: ['Am Widerstand fällt die Spannung U = R · I ab. In Reihe mit einer LED begrenzt er den Strom (Vorwiderstand). Zwei Widerstände in Reihe teilen eine Spannung (Spannungsteiler).',
       'Als Pull-up (z. B. 10 kΩ nach 3,3 V) oder Pull-down (nach GND) gibt ein Widerstand einem offenen Eingang einen festen Pegel.'],
     anschluss: ['Vorwiderstand: Ausgang → Widerstand → LED → GND.', 'Pull-up: Eingang → Widerstand → 3V3, Taster vom Eingang nach GND.'],
-    elam: ['Wert beim Bearbeiten im Kontextmenü (Rechtsklick) oder über „Eigenschaften …“ einstellen; die Farbringe passen sich an.', 'ELAM rechnet Ströme und Spannungen mit dem Wert; beim Stromfluss zeigen gelbe Punkte die Richtung.'],
+    machinula: ['Wert beim Bearbeiten im Kontextmenü (Rechtsklick) oder über „Eigenschaften …“ einstellen; die Farbringe passen sich an.', 'Machinula rechnet Ströme und Spannungen mit dem Wert; beim Stromfluss zeigen gelbe Punkte die Richtung.'],
     code: `const uint32_t LED1 = D7;      // Ausgang → 220 Ω → LED → GND
 
 void setup() {
@@ -57,7 +57,7 @@ void loop() {
     daten: ['Durchlassspannung rot etwa 1,9 V, grün und blau etwa 2,9 V', 'je Farbe höchstens 20 mA; Vorwiderstände z. B. 220 Ω (rot) und 100 Ω (grün, blau)'],
     funktion: ['Jede Farbe ist eine eigene LED. Mit PWM (analogWrite) stellt man die Helligkeit jeder Farbe ein; das Auge mischt die Farben: rot + grün = gelb, alle drei = weiß.'],
     anschluss: ['R, G, B je über einen Vorwiderstand an einen PWM-fähigen Pin (D3, D5, D6, D9, D10, D11), K an GND.'],
-    elam: ['Die LED leuchtet in der gemischten Farbe; die Helligkeit folgt dem Tastgrad der PWM.', 'Fehlende Vorwiderstände meldet die Prüfung des Aufbaus.'],
+    machinula: ['Die LED leuchtet in der gemischten Farbe; die Helligkeit folgt dem Tastgrad der PWM.', 'Fehlende Vorwiderstände meldet die Prüfung des Aufbaus.'],
     besonderheiten: ['Jede Farbe braucht einen eigenen Timer-Kanal. Nicht zusammen für PWM verwenden: D3 und D10, D7 und D11, D6 und D9. Sie teilen sich je einen Kanal, ihre Helligkeit lässt sich nicht getrennt einstellen.'],
     code: `const uint32_t ROT = D3;        // je über einen Vorwiderstand an PWM-Pins
 const uint32_t GRUEN = D5;
@@ -85,7 +85,7 @@ void loop() {
     daten: ['Umschalter (1 × UM), bleibt in seiner Stellung stehen', 'Schaltet kleine Ströme bis etwa 0,3 A'],
     funktion: ['Anders als ein Taster bleibt der Schalter in der Stellung, in die man ihn schiebt: In der einen Stellung ist die Mitte (2) mit 1 verbunden, in der anderen mit 3.'],
     anschluss: ['Mitte an einen Eingang, ein Außenkontakt an GND, den anderen frei lassen; im Sketch INPUT_PULLUP. Dann liest der Eingang LOW in der einen und HIGH in der anderen Stellung.'],
-    elam: ['Im Lauf auf den Schalter klicken: Er schiebt um.', 'Startstellung beim Bearbeiten im Kontextmenü.'],
+    machinula: ['Im Lauf auf den Schalter klicken: Er schiebt um.', 'Startstellung beim Bearbeiten im Kontextmenü.'],
     code: `const uint32_t SW1 = D2;        // Mitte des Schalters, Kontakt 1 an GND
 const uint32_t LED1 = D7;
 
@@ -110,7 +110,7 @@ void loop() {
     daten: ['Gesamtwiderstand z. B. 10 kΩ (zwischen 1 und 2)', 'Drehwinkel etwa 270°, lineare Kennlinie'],
     funktion: ['Am Schleifer liegt eine Spannung zwischen 0 V und 3,3 V, je nach Stellung. Der ADC wandelt sie in eine Zahl 0 … 1023 (10 Bit).'],
     anschluss: ['1 an GND, 2 an 3V3, S an einen Analogeingang. Vertauscht man 1 und 2, dreht sich nur die Richtung um.'],
-    elam: ['Im Lauf den Zeiger auf das Poti setzen und am Regler oder mit − und + drehen. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Startstellung und Widerstand beim Bearbeiten im Kontextmenü.'],
+    machinula: ['Im Lauf den Zeiger auf das Poti setzen und am Regler oder mit − und + drehen. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Startstellung und Widerstand beim Bearbeiten im Kontextmenü.'],
     code: `const uint32_t POTI = A0;       // Schleifer S
 
 void setup() {
@@ -134,7 +134,7 @@ void loop() {
     daten: ['Lochabstand 2,54 mm', 'Länge beim Bearbeiten einstellbar'],
     funktion: ['Alle Löcher einer Schiene sind leitend verbunden. So hat man GND und 3,3 V an vielen Stellen, ohne jeden Draht zur Platine zu ziehen.'],
     anschluss: ['Schiene − einmal mit GND, Schiene + einmal mit 3V3 der Platine verbinden; dann Bauteile an die Schienen.'],
-    elam: ['Drähte rasten im nächsten Loch der Schiene ein. Ist eine benutzte Schiene nicht mit GND bzw. 3V3 verbunden, meldet die Prüfung des Aufbaus einen Hinweis.'],
+    machinula: ['Drähte rasten im nächsten Loch der Schiene ein. Ist eine benutzte Schiene nicht mit GND bzw. 3V3 verbunden, meldet die Prüfung des Aufbaus einen Hinweis.'],
     code: `const uint32_t LED1 = D7;       // Kathoden beider LEDs an der Schiene −
 const uint32_t LED2 = D8;
 
@@ -157,7 +157,7 @@ void loop() {
     daten: ['30 Spalten, Lochabstand 2,54 mm', 'Bauteile mit mehreren Beinen (ICs) über die Mittelrinne stecken'],
     funktion: ['Die Löcher sind innen durch Federkontakte verbunden: in einer Spalte a–e (bzw. f–j) und entlang jeder Schiene. Was in dieselbe Spalte gesteckt wird, ist verbunden.'],
     anschluss: ['Schienen mit GND und 3V3 der Platine verbinden. Zwei Beine eines Bauteils nie in dieselbe Spalte stecken – sonst sind sie kurzgeschlossen.'],
-    elam: ['Liegen die Beine eines Bauteils beim Absetzen auf Löchern, steckt es dort (unsichtbare Verbindungen). Alle Löcher liegen auf dem Raster.'],
+    machinula: ['Liegen die Beine eines Bauteils beim Absetzen auf Löchern, steckt es dort (unsichtbare Verbindungen). Alle Löcher liegen auf dem Raster.'],
     code: `const uint32_t LED1 = D7;       // LED und Widerstand auf dem Steckbrett
 
 void setup() {
@@ -178,7 +178,7 @@ void loop() {
     daten: ['hell etwa 1 kΩ, dunkel über 100 kΩ (typischer GL5528)', 'reagiert träge (einige zehn Millisekunden)'],
     funktion: ['Zusammen mit einem festen Widerstand bildet der LDR einen Spannungsteiler. Je heller es ist, desto kleiner sein Widerstand und desto größer die Spannung am Analogeingang.'],
     anschluss: ['3V3 → LDR → Analogeingang → 10 kΩ → GND.'],
-    elam: ['Im Lauf den Zeiger auf den LDR setzen und die Helligkeit (0 … 100 %) am Regler oder mit − und + einstellen. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Startwert beim Bearbeiten im Kontextmenü.'],
+    machinula: ['Im Lauf den Zeiger auf den LDR setzen und die Helligkeit (0 … 100 %) am Regler oder mit − und + einstellen. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Startwert beim Bearbeiten im Kontextmenü.'],
     code: `const uint32_t LDR = A1;        // Mitte des Spannungsteilers
 
 void setup() {
@@ -199,7 +199,7 @@ void loop() {
     daten: ['Schließer im Glasröhrchen, schaltet ab etwa 10 … 20 mT', 'kleine Ströme bis etwa 0,5 A'],
     funktion: ['Zwei Kontaktzungen aus Eisen werden vom Magnetfeld angezogen und berühren sich. Ohne Magnet sind sie getrennt. Für den Controller verhält sich der Reedkontakt wie ein Taster.'],
     anschluss: ['Eingang ↔ Reedkontakt ↔ GND, im Sketch INPUT_PULLUP: Magnet da = LOW.'],
-    elam: ['Im Lauf auf den Reedkontakt klicken: Der Magnet kommt bzw. geht.', 'Startzustand „Magnet“ beim Bearbeiten im Kontextmenü.'],
+    machinula: ['Im Lauf auf den Reedkontakt klicken: Der Magnet kommt bzw. geht.', 'Startzustand „Magnet“ beim Bearbeiten im Kontextmenü.'],
     code: `const uint32_t REED = D2;       // Reedkontakt gegen GND
 const uint32_t LED1 = D7;
 
@@ -224,7 +224,7 @@ void loop() {
     daten: ['passiver Piezo-Summer, am lautesten um 2 … 4 kHz', 'Strom wenige Milliampere'],
     funktion: ['Die Tonhöhe ist die Frequenz der Rechteckspannung. tone(pin, f) erzeugt sie mit einem Timer; noTone(pin) schaltet aus.'],
     anschluss: ['+ an einen Ausgang, − an GND.'],
-    elam: ['Der Summer zeigt Schallwellen, mit dem Zeiger darauf auch die Frequenz in Hz; der Ton ist nicht hörbar.'],
+    machinula: ['Der Summer zeigt Schallwellen, mit dem Zeiger darauf auch die Frequenz in Hz; der Ton ist nicht hörbar.'],
     code: `const uint32_t SUMMER = D8;
 
 void setup() {
@@ -244,7 +244,7 @@ void loop() {
     daten: ['SG90: 4,8 … 6 V, Stellzeit etwa 0,1 s je 60°', 'Signal 50 Hz (alle 20 ms ein Puls): 1 ms ≈ 0°, 1,5 ms ≈ 90°, 2 ms ≈ 180°'],
     funktion: ['Im Servo regelt eine kleine Schaltung den Motor, bis der Arm zur Pulsbreite passt. Die Bibliothek Servo.h erzeugt die Pulse; write(w) stellt den Winkel ein.'],
     anschluss: ['GND an GND, V+ an 5V, PWM an einen Ausgang. Mit 1 kHz-PWM (analogWrite ohne analogWriteFrequency(50)) erkennt der Servo keine Pulse.'],
-    elam: ['Der Arm dreht auf den Winkel; ohne gültiges Signal bleibt er stehen. Fehlt 5 V an V+, meldet die Prüfung des Aufbaus eine Warnung.'],
+    machinula: ['Der Arm dreht auf den Winkel; ohne gültiges Signal bleibt er stehen. Fehlt 5 V an V+, meldet die Prüfung des Aufbaus eine Warnung.'],
     code: `#include <Servo.h>
 
 const uint32_t SERVO = D9;
@@ -270,7 +270,7 @@ void loop() {
     daten: ['Relais SRD-05VDC-SL-C, Spule 5 V, Kontakte bis 10 A', 'Modul mit Transistor und Freilaufdiode; Eingang S HIGH = Relais zieht an'],
     funktion: ['Strom durch die Spule erzeugt ein Magnetfeld, das einen Anker anzieht und den Kontakt umschaltet. Der Controller treibt nur den kleinen Strom für den Transistor des Moduls.'],
     anschluss: ['+ an 5V, − an GND, S an einen Ausgang. An 3,3 V zieht das Relais nicht sicher an.'],
-    elam: ['Das Relais zeigt „an“ und die Lampe leuchtet. Liegt + nicht an 5 V, meldet die Prüfung eine Warnung.'],
+    machinula: ['Das Relais zeigt „an“ und die Lampe leuchtet. Liegt + nicht an 5 V, meldet die Prüfung eine Warnung.'],
     code: `const uint32_t RELAIS = D4;     // Eingang S des Moduls
 
 void setup() {
@@ -291,7 +291,7 @@ void loop() {
     daten: ['5161AS: gemeinsame Kathode, rot, U_F etwa 1,9 V je Segment', 'je Segment etwa 5 … 10 mA, Vorwiderstand z. B. 330 Ω'],
     funktion: ['Jedes Segment ist eine LED. Für eine Ziffer schaltet man die passenden Segmente ein, z. B. „1“ = b und c, „0“ = a b c d e f.', 'Bei gemeinsamer Anode liegt COM an 3V3 und ein Segment leuchtet bei LOW.'],
     anschluss: ['a … g je über einen Vorwiderstand an einen Ausgang, COM an GND.'],
-    elam: ['Die Segmente leuchten so hell, wie der Strom es ergibt. Farbe und „gemeinsame Anode/Kathode“ beim Bearbeiten im Kontextmenü.'],
+    machinula: ['Die Segmente leuchten so hell, wie der Strom es ergibt. Farbe und „gemeinsame Anode/Kathode“ beim Bearbeiten im Kontextmenü.'],
     code: `// Segmente a ... g (gemeinsame Kathode, COM an GND)
 const uint32_t SEG[7] = {D2, D3, D4, D5, D6, D7, D8};
 // Ziffern 0 ... 9: je Zeile a b c d e f g
@@ -318,7 +318,7 @@ void loop() {
     daten: ['10 LEDs, je etwa 2 V und höchstens 20 mA', 'Vorwiderstand je LED z. B. 220 Ω'],
     funktion: ['Jede LED wird wie eine einzelne LED geschaltet. Schaltet man von links so viele ein, wie ein Messwert groß ist, entsteht eine Balkenanzeige.'],
     anschluss: ['Ai über Vorwiderstand an einen Ausgang, Ki an GND (z. B. Schiene − des Verteilers).'],
-    elam: ['Jede LED leuchtet mit ihrem berechneten Strom. Fehlende Vorwiderstände meldet die Prüfung des Aufbaus.'],
+    machinula: ['Jede LED leuchtet mit ihrem berechneten Strom. Fehlende Vorwiderstände meldet die Prüfung des Aufbaus.'],
     code: `const uint32_t BALKEN[5] = {D2, D3, D4, D5, D6};   // A1 ... A5
 int n = 0;
 
@@ -339,7 +339,7 @@ void loop() {
     daten: ['8 Bit, Takt bis über 20 MHz', 'je Ausgang höchstens etwa 6 mA (bei 3,3 V), zusammen höchstens 70 mA'],
     funktion: ['Mit jeder steigenden Flanke an SHCP rutschen die Bits eine Stelle weiter, DS kommt hinten herein. Erst die Flanke an STCP überträgt alle 8 Bits gleichzeitig an die Ausgänge – während des Schiebens flackert nichts.'],
     anschluss: ['DS, SHCP, STCP an drei Ausgänge; OE an GND, MR an 3V3, VCC an 3V3, GND an GND; an Q0 … Q7 z. B. LEDs mit Vorwiderstand.'],
-    elam: ['Mit dem Zeiger auf dem Baustein erscheint, was in Q7 … Q0 steht. Offene Eingänge (z. B. OE, MR) meldet die Prüfung des Aufbaus.'],
+    machinula: ['Mit dem Zeiger auf dem Baustein erscheint, was in Q7 … Q0 steht. Offene Eingänge (z. B. OE, MR) meldet die Prüfung des Aufbaus.'],
     code: `const uint32_t DS = D11;        // Daten
 const uint32_t SHCP = D13;      // Schiebetakt
 const uint32_t STCP = D10;      // Speichertakt
@@ -366,8 +366,8 @@ void loop() {
     daten: ['8 Bit, Takt bis 5 MHz (bei 2 V) bzw. 25 MHz (bei 4,5 V)', 'PL-Puls mindestens 100 ns (bei 2 V) bzw. 20 ns (bei 4,5 V)'],
     funktion: ['PL = LOW lädt alle 8 Eingänge auf einmal. Danach liegt D7 schon an Q7. Jede steigende Flanke an CP schiebt das nächste Bit heraus: D6, D5 … D0.', 'Mehrere Bausteine: Q7 des einen an DS des nächsten, PL und CP gemeinsam. Dann entsprechend mehr Bits lesen.'],
     anschluss: ['PL, CP und Q7 an drei Pins; CE und DS an GND, VCC an 3V3, GND an GND.', 'Taster oder DIP-Schalter: je Eingang 10 kΩ nach 3V3, den Kontakt nach GND. Unbenutzte Eingänge an GND.', 'Mit SPI: Q7 an D12, CP an D13, SPI_MODE0, wert = SPI.transfer(0).'],
-    elam: ['Die Wertanzeige zeigt die Pegel an D7 … D0.'],
-    besonderheiten: ['shiftIn setzt den Takt vor jedem Lesen auf HIGH. Deshalb muss CP schon vor dem Laden HIGH sein, sonst fehlt D7.', 'Q7 ist immer aktiv, es gibt keinen hochohmigen Zustand. Teilt sich der Baustein MISO mit anderen, meldet die Prüfung einen Fehler. Abhilfe: mit shiftIn an eigenen Pins lesen.', 'Auch CE wirkt als Takt: CE nur umschalten, solange CP HIGH ist.', 'Nach dem Einschalten steht 0 im Register; in Wirklichkeit ist der Inhalt zufällig.', 'Laufzeiten im Baustein rechnet ELAM nicht.'],
+    machinula: ['Die Wertanzeige zeigt die Pegel an D7 … D0.'],
+    besonderheiten: ['shiftIn setzt den Takt vor jedem Lesen auf HIGH. Deshalb muss CP schon vor dem Laden HIGH sein, sonst fehlt D7.', 'Q7 ist immer aktiv, es gibt keinen hochohmigen Zustand. Teilt sich der Baustein MISO mit anderen, meldet die Prüfung einen Fehler. Abhilfe: mit shiftIn an eigenen Pins lesen.', 'Auch CE wirkt als Takt: CE nur umschalten, solange CP HIGH ist.', 'Nach dem Einschalten steht 0 im Register; in Wirklichkeit ist der Inhalt zufällig.', 'Laufzeiten im Baustein rechnet Machinula nicht.'],
     code: `const uint32_t PL = D6;         // Laden (LOW)
 const uint32_t CP = D5;         // Schiebetakt
 const uint32_t Q7 = D4;         // Daten
@@ -401,8 +401,8 @@ void loop() {
     daten: ['10 Bit: Wert = 1024 · U / VREF, 0 … 1023', 'SPI-Takt höchstens 1,35 MHz (bei 2,7 V) bzw. 3,6 MHz (bei 5 V)', 'SPI-Modus 0 oder 3, höchstes Bit zuerst'],
     funktion: ['Eine Messung sind 3 Bytes, solange CS LOW ist: Startbit 1, dann Betriebsart und Kanal, dann das Ergebnis.', 'Zweites Byte: 0x80 + Kanal · 16 misst CHx gegen GND. Der Wert steht in den unteren 2 Bits der zweiten und in der dritten Antwort.', 'Ohne das Bit 0x80 misst der Baustein die Differenz zweier Nachbarkanäle, z. B. CH0 − CH1.'],
     anschluss: ['VDD und VREF an 3V3, AGND und DGND an GND, CLK an D13, DOUT an D12, DIN an D11, CS an D10.', 'Poti: Enden an 3V3 und GND, Schleifer an CH0.'],
-    elam: ['Die Wertanzeige zeigt die zuletzt gelesenen Kanäle mit ihren Werten.'],
-    besonderheiten: ['Für 3,3 V nennt das Datenblatt keinen höchsten Takt. ELAM warnt deshalb ab 1,35 MHz, ab 4,5 V Versorgung ab 3,6 MHz. Die Werte bleiben in ELAM richtig.', 'Unter 10 kHz Takt wird die Messung in Wirklichkeit ungenau.', 'Ein offener Eingang ergibt in ELAM 0, in Wirklichkeit einen zufälligen Wert.', 'Den Innenwiderstand der Quelle berücksichtigt ELAM beim Abtasten nicht. In Wirklichkeit braucht der Abtastkondensator (20 pF über 1 kΩ) eine niederohmige Quelle.', 'Bei der Differenzmessung darf der negative Eingang laut Datenblatt nur ±100 mV von AGND abweichen. ELAM prüft das nicht; negative Differenzen ergeben 0.', 'Werden mehr als 24 Takte gesendet, folgen die Bits noch einmal ab dem niedrigsten Bit, danach Nullen.'],
+    machinula: ['Die Wertanzeige zeigt die zuletzt gelesenen Kanäle mit ihren Werten.'],
+    besonderheiten: ['Für 3,3 V nennt das Datenblatt keinen höchsten Takt. Machinula warnt deshalb ab 1,35 MHz, ab 4,5 V Versorgung ab 3,6 MHz. Die Werte bleiben in Machinula richtig.', 'Unter 10 kHz Takt wird die Messung in Wirklichkeit ungenau.', 'Ein offener Eingang ergibt in Machinula 0, in Wirklichkeit einen zufälligen Wert.', 'Den Innenwiderstand der Quelle berücksichtigt Machinula beim Abtasten nicht. In Wirklichkeit braucht der Abtastkondensator (20 pF über 1 kΩ) eine niederohmige Quelle.', 'Bei der Differenzmessung darf der negative Eingang laut Datenblatt nur ±100 mV von AGND abweichen. Machinula prüft das nicht; negative Differenzen ergeben 0.', 'Werden mehr als 24 Takte gesendet, folgen die Bits noch einmal ab dem niedrigsten Bit, danach Nullen.'],
     code: `#include <SPI.h>
 
 const uint32_t CS_AD = D10;     // CS des MCP3008
@@ -442,8 +442,8 @@ void loop() {
     daten: ['HIGH am Eingang ab 2,0 V, LOW bis 0,8 V', 'Versorgung 4,5 … 5,5 V', 'Ausgangsstrom bis 6 mA'],
     funktion: ['Ist OE LOW, folgt der Ausgang Y dem Eingang A: aus 3,3 V am Eingang werden 5 V am Ausgang.', 'Ist OE HIGH, ist der Ausgang hochohmig, also wie nicht angeschlossen.'],
     anschluss: ['VCC an 5V, GND an GND. Je Signal ein Kanal: Pin des Controllers an A, Y an den 5-V-Baustein, OE an GND.', 'Unbenutzte Kanäle: A an GND, OE an 5V. Y bleibt offen.'],
-    elam: ['Eine Messspitze an A und eine an Y zeigen unter „Signale“ 3,3 V und 5 V.'],
-    besonderheiten: ['Er wandelt nur von 3,3 V nach 5 V. Den Ausgang Y nicht mit einem Pin des Controllers verbinden.', 'Der 74HC125 (ohne T) hilft nicht: An 5 V gilt bei ihm HIGH erst ab etwa 3,5 V.', 'Pegel zwischen 0,8 V und 2 V legt das Datenblatt nicht fest. ELAM liest sie als LOW, ebenso offene Eingänge.', 'Unter 4,5 V Versorgung arbeitet der Baustein in ELAM nicht.', 'Laufzeiten im Baustein (etwa 10 ns) rechnet ELAM nicht.'],
+    machinula: ['Eine Messspitze an A und eine an Y zeigen unter „Signale“ 3,3 V und 5 V.'],
+    besonderheiten: ['Er wandelt nur von 3,3 V nach 5 V. Den Ausgang Y nicht mit einem Pin des Controllers verbinden.', 'Der 74HC125 (ohne T) hilft nicht: An 5 V gilt bei ihm HIGH erst ab etwa 3,5 V.', 'Pegel zwischen 0,8 V und 2 V legt das Datenblatt nicht fest. Machinula liest sie als LOW, ebenso offene Eingänge.', 'Unter 4,5 V Versorgung arbeitet der Baustein in Machinula nicht.', 'Laufzeiten im Baustein (etwa 10 ns) rechnet Machinula nicht.'],
     code: `const uint32_t SIGNAL = D7;     // an 1A
 
 void setup() {
@@ -464,8 +464,8 @@ void loop() {
     daten: ['HIGH an DIN, CLK und CS ab 3,5 V, LOW bis 0,8 V', 'SPI-Takt höchstens 10 MHz, Modus 0, höchstes Bit zuerst', '16 Helligkeiten: 1/32 bis 31/32', 'Strom bis etwa 330 mA, wenn alle LEDs mit voller Helligkeit leuchten'],
     funktion: ['Ein Telegramm hat 16 Bit: erst die Nummer des Registers, dann der Wert. Die steigende Flanke an CS übernimmt es.', 'Register 0x01 … 0x08 sind die Zeilen von oben nach unten. Bit 7 ist die linke LED, Bit 0 die rechte.', '0x09 Dekodierung (0 = aus, für die Matrix), 0x0A Helligkeit (0 … 15), 0x0B Zahl der Zeilen (7 = alle acht), 0x0C Betrieb (1 = an), 0x0F Test (1 = alle LEDs an).', 'Der Baustein schaltet die Zeilen selbst nacheinander ein, etwa 800-mal je Sekunde. Der Controller muss nichts wiederholen.'],
     anschluss: ['VCC an 5V, GND an GND. DIN, CLK und CS über einen 74HCT125 anschließen, denn 3,3 V reichen nicht für HIGH.', 'Mehrere Module: DOUT an DIN des nächsten, CLK, CS, VCC und GND durchverbinden. Dann je Modul 16 Bit senden, das hinterste zuerst, und CS erst am Ende auf HIGH setzen.'],
-    elam: ['Die Wertanzeige zeigt die eingestellte Helligkeit und den Strom.'],
-    besonderheiten: ['Direkt an 3,3-V-Pins bleibt die Matrix in ELAM dunkel, weil das Datenblatt HIGH erst ab 3,5 V garantiert. In Wirklichkeit kann es zufällig funktionieren.', 'Nach dem Einschalten ist der Baustein abgeschaltet: Erst mit 0x01 im Register 0x0C leuchtet etwas.', 'Über den Inhalt der Zeilenregister nach dem Einschalten sagt das Datenblatt nichts. ELAM beginnt mit 0.', 'CLK schiebt auch dann, wenn CS HIGH ist. Andere Bausteine am selben SPI stören trotzdem nicht: Übernommen werden nur die letzten 16 Bit vor der steigenden Flanke an CS.', 'Den Strom rechnet ELAM mit 40 mA je LED (Datenblatt, R_SET = 9,53 kΩ), geteilt nach Helligkeit und Zahl der Zeilen. Auf den Modulen sitzen meist 10 kΩ.', 'ELAM zeigt die mittlere Helligkeit, kein Flimmern. Weniger Zeilen (Register 0x0B) leuchten heller.', 'Es gibt Module mit anders verdrahteter Matrix, bei denen das Bild gedreht oder gespiegelt ist. ELAM zeigt das Modul FC-16 mit DIN rechts.'],
+    machinula: ['Die Wertanzeige zeigt die eingestellte Helligkeit und den Strom.'],
+    besonderheiten: ['Direkt an 3,3-V-Pins bleibt die Matrix in Machinula dunkel, weil das Datenblatt HIGH erst ab 3,5 V garantiert. In Wirklichkeit kann es zufällig funktionieren.', 'Nach dem Einschalten ist der Baustein abgeschaltet: Erst mit 0x01 im Register 0x0C leuchtet etwas.', 'Über den Inhalt der Zeilenregister nach dem Einschalten sagt das Datenblatt nichts. Machinula beginnt mit 0.', 'CLK schiebt auch dann, wenn CS HIGH ist. Andere Bausteine am selben SPI stören trotzdem nicht: Übernommen werden nur die letzten 16 Bit vor der steigenden Flanke an CS.', 'Den Strom rechnet Machinula mit 40 mA je LED (Datenblatt, R_SET = 9,53 kΩ), geteilt nach Helligkeit und Zahl der Zeilen. Auf den Modulen sitzen meist 10 kΩ.', 'Machinula zeigt die mittlere Helligkeit, kein Flimmern. Weniger Zeilen (Register 0x0B) leuchten heller.', 'Es gibt Module mit anders verdrahteter Matrix, bei denen das Bild gedreht oder gespiegelt ist. Machinula zeigt das Modul FC-16 mit DIN rechts.'],
     code: `#include <SPI.h>
 
 const uint32_t CS_MX = D9;      // CS (LOAD) der Matrix
@@ -515,8 +515,8 @@ void loop() {
     daten: ['Induktivität in Henry: 1 mH = 1000 µH', 'Reihe Bourns RLB1014, z. B. 10 mH: 32 Ω, 45 mA, Güte 50 bei 79,6 kHz, Eigenresonanz 0,3 MHz', '100 µH: 0,85 Ω, 350 mA; 1 mH: 4,1 Ω, 160 mA; 100 mH: 300 Ω, 14 mA'],
     funktion: ['Über einen Widerstand an eine Spannung gelegt, steigt der Strom nach einer e-Funktion an: τ = L / R.', 'Schwingkreis: Die Energie pendelt zwischen Spule und Kondensator, f₀ = 1 / (2π · √(L · C)). Die Widerstände dämpfen die Schwingung.', 'Wird der Strom plötzlich unterbrochen, entsteht eine hohe Spannung. Eine Freilaufdiode parallel zur Spule verhindert das.'],
     anschluss: ['Reihenschwingkreis: D7 → 220 Ω → Spule → Kondensator → GND, gemessen wird am Kondensator.', 'Dazu vom Knoten vor der Spule je 220 Ω nach 3V3 und nach GND: So springt die Spannung nur zwischen 1,1 V und 2,2 V, und die Schwingung bleibt zwischen 0 V und 3,3 V.'],
-    elam: ['Induktivität beim Bearbeiten im Kontextmenü (Rechtsklick) wählen, 100 µH bis 100 mH.', 'Im Lauf mit Rechtsklick auf die Leitung eine Messspitze setzen: Die Schwingung steht unter „Signale“.'],
-    besonderheiten: ['Widerstand, Strom, Güte und Eigenresonanz stammen aus dem Datenblatt (Grenzwerte). Echte Spulen haben meist etwas weniger Widerstand.', 'Eigenkapazität aus der Eigenresonanz und Kernverluste aus der Güte sind berechnet. Sie begrenzen die Abschaltspitze.', 'Der Kern geht in ELAM nicht in Sättigung; zu viel Strom meldet eine Warnung.', 'Schutzdioden in den Pins rechnet ELAM nicht. Spannungen unter −0,3 V oder über 5,5 V an einem Pin meldet eine Warnung.', 'Im Beispiel braucht analogRead selbst etwa 0,2 ms. Die gemessene Kurve beginnt deshalb erst so lange nach dem Sprung.', 'Schnelle Schwingungen brauchen viele Rechenschritte. Schwingt der Kreis dauernd, läuft die Simulation langsamer.'],
+    machinula: ['Induktivität beim Bearbeiten im Kontextmenü (Rechtsklick) wählen, 100 µH bis 100 mH.', 'Im Lauf mit Rechtsklick auf die Leitung eine Messspitze setzen: Die Schwingung steht unter „Signale“.'],
+    besonderheiten: ['Widerstand, Strom, Güte und Eigenresonanz stammen aus dem Datenblatt (Grenzwerte). Echte Spulen haben meist etwas weniger Widerstand.', 'Eigenkapazität aus der Eigenresonanz und Kernverluste aus der Güte sind berechnet. Sie begrenzen die Abschaltspitze.', 'Der Kern geht in Machinula nicht in Sättigung; zu viel Strom meldet eine Warnung.', 'Schutzdioden in den Pins rechnet Machinula nicht. Spannungen unter −0,3 V oder über 5,5 V an einem Pin meldet eine Warnung.', 'Im Beispiel braucht analogRead selbst etwa 0,2 ms. Die gemessene Kurve beginnt deshalb erst so lange nach dem Sprung.', 'Schnelle Schwingungen brauchen viele Rechenschritte. Schwingt der Kreis dauernd, läuft die Simulation langsamer.'],
     code: `// 100 mH und 100 nF: f0 = 1 / (2 * pi * sqrt(L * C)) = 1592 Hz
 const uint32_t SPRUNG = D7;     // D7 -> 220 Ohm -> Knoten -> Spule -> Kondensator -> GND
 const uint32_t MESS = A0;       // A0 am Kondensator
@@ -547,7 +547,7 @@ void loop() {
     daten: ['Adresse 0x20 … 0x27 (A2 A1 A0)', 'Ausgänge: LOW kräftig (bis 25 mA), HIGH nur schwach (100 µA) – LEDs deshalb „aktiv LOW“ anschließen'],
     funktion: ['Ein geschriebenes Byte stellt P0 … P7 ein (1 = HIGH, 0 = LOW). Ein Pin, der auf 1 steht, kann auch als Eingang gelesen werden: Ein Taster nach GND zieht ihn auf 0.'],
     anschluss: ['SDA an D14, SCL an D15 mit Pull-ups, A0 … A2 an GND, VCC an 3V3; LED: 3V3 → Vorwiderstand → LED → P0.'],
-    elam: ['Mit dem Zeiger auf dem Baustein erscheinen Adresse und Zustand von P7 … P0. Falsche I2C-Pins oder fehlende Pull-ups meldet die Prüfung des Aufbaus.'],
+    machinula: ['Mit dem Zeiger auf dem Baustein erscheinen Adresse und Zustand von P7 … P0. Falsche I2C-Pins oder fehlende Pull-ups meldet die Prüfung des Aufbaus.'],
     code: `#include <Wire.h>
 
 const uint8_t PCF = 0x20;       // A0 ... A2 an GND
@@ -577,13 +577,13 @@ void loop() {
       'Alarm als Vergleicher (Grundeinstellung): OS wird über TOS aktiv und unter THYST wieder inaktiv. Im Interrupt-Betrieb (Konfiguration Bit 1 = 1) wird OS über TOS und danach unter THYST aktiv, jedes Lesen setzt OS zurück.',
       'Weitere Bits der Konfiguration: Bit 0 = 1 Ruhezustand, Bit 2 = 1 OS aktiv HIGH, Bit 4 und 3 Zahl der Messungen bis zum Alarm (1, 2, 4, 6).'],
     anschluss: ['VCC an 3V3, GND an GND, SDA an D14, SCL an D15. Das Modul hat eigene Pull-up-Widerstände.', 'OS an einen Eingang (z. B. D2), wenn das Programm den Alarm auswerten soll.'],
-    elam: ['Im Lauf den Zeiger auf den Sensor setzen und die Temperatur am Regler oder mit − und + einstellen. Die Anzeige nennt auch die I2C-Adresse. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Starttemperatur und Adresse beim Bearbeiten im Kontextmenü.', 'Die LED auf dem Modul leuchtet, solange OS LOW ist.', 'Gleiche I2C-Adressen am selben Bus meldet die Prüfung des Aufbaus.'],
+    machinula: ['Im Lauf den Zeiger auf den Sensor setzen und die Temperatur am Regler oder mit − und + einstellen. Die Anzeige nennt auch die I2C-Adresse. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Starttemperatur und Adresse beim Bearbeiten im Kontextmenü.', 'Die LED auf dem Modul leuchtet, solange OS LOW ist.', 'Gleiche I2C-Adressen am selben Bus meldet die Prüfung des Aufbaus.'],
     besonderheiten: ['Jeder Zugriff bricht die laufende Messung ab. Wer öfter als alle 100 ms (echt: bis 300 ms) liest, bekommt immer den alten Wert.',
-      'Bis zum Ende der ersten Messung nach dem Einschalten liefert der Sensor in ELAM 0 °C (angenommen, das Datenblatt nennt keinen Wert).',
+      'Bis zum Ende der ersten Messung nach dem Einschalten liefert der Sensor in Machinula 0 °C (angenommen, das Datenblatt nennt keinen Wert).',
       'Der Beispielcode rechnet mit ganzen Zahlen: Wire, Serial und float zusammen passen nicht in die 32 KB Flash des STM32C031C6.',
-      'Module mit dem LM75A von NXP lösen feiner auf (0,125 °C, 11 Bit). ELAM bildet den LM75 mit 0,5 °C nach; die unteren 7 Bit sind immer 0.',
+      'Module mit dem LM75A von NXP lösen feiner auf (0,125 °C, 11 Bit). Machinula bildet den LM75 mit 0,5 °C nach; die unteren 7 Bit sind immer 0.',
       'Am echten Modul müssen alle drei Lötbrücken gesetzt sein, offene Adresseingänge sind nicht erlaubt.',
-      'B2 (Reset) setzt in ELAM auch den Sensor zurück. In Wirklichkeit behält er TOS, THYST und Konfiguration, solange er versorgt ist.'],
+      'B2 (Reset) setzt in Machinula auch den Sensor zurück. In Wirklichkeit behält er TOS, THYST und Konfiguration, solange er versorgt ist.'],
     code: `#include <Wire.h>
 
 const uint8_t LM75 = 0x48;      // Adresse: A2 = A1 = A0 = 0
@@ -620,12 +620,12 @@ void loop() {
       'Weitere Befehle: 0x11/0x21 Auflösung 0,5 lx (Rohwert doppelt so groß), 0x13/0x23 Auflösung 4 lx, 0x00 Ruhezustand, 0x01 Einschalten, 0x07 Messwert löschen.',
       'Das Register MTreg (31 … 254, Grundwert 69) verlängert oder verkürzt die Messzeit. Der Rohwert ändert sich im gleichen Verhältnis: lx = Rohwert / 1,2 · 69 / MTreg.'],
     anschluss: ['VCC an 3V3, GND an GND, SCL an D15, SDA an D14. Das Modul hat eigene Pull-up-Widerstände.', 'Zwei Sensoren am selben Bus: ADDR des zweiten an 3V3.'],
-    elam: ['Im Lauf den Zeiger auf den Sensor setzen und die Helligkeit (0 … 100 000 lx) am Regler oder mit − und + einstellen; die Schritte wachsen mit dem Wert. Die Anzeige nennt auch die I2C-Adresse. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Startwert beim Bearbeiten im Kontextmenü.', 'Gleiche I2C-Adressen am selben Bus meldet die Prüfung des Aufbaus.'],
+    machinula: ['Im Lauf den Zeiger auf den Sensor setzen und die Helligkeit (0 … 100 000 lx) am Regler oder mit − und + einstellen; die Schritte wachsen mit dem Wert. Die Anzeige nennt auch die I2C-Adresse. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Startwert beim Bearbeiten im Kontextmenü.', 'Gleiche I2C-Adressen am selben Bus meldet die Prüfung des Aufbaus.'],
     besonderheiten: ['Über 54 612 lx liefert der Sensor immer 65 535 und keine Fehlermeldung. Für Sonnenlicht die Messzeit verkürzen: Mit MTreg = 31 (Befehle 0x40, dann 0x7F) reicht der Messbereich bis etwa 121 000 lx.',
       'Der Messbefehl 0x10 gehört in setup(). Steht er in loop() direkt vor dem Lesen, beginnt die Messung jedes Mal neu und der Wert bleibt alt.',
       'Je Übertragung ist nur ein Befehl erlaubt, danach endTransmission().',
-      'ELAM rechnet mit den typischen Messzeiten und ohne Messfehler (echt: bis ±20 %). Bei 4 lx Auflösung ist der Rohwert ein Vielfaches von 4 (angenommen).',
-      'B2 (Reset) setzt in ELAM auch den Sensor zurück. In Wirklichkeit misst er weiter, solange er versorgt ist.'],
+      'Machinula rechnet mit den typischen Messzeiten und ohne Messfehler (echt: bis ±20 %). Bei 4 lx Auflösung ist der Rohwert ein Vielfaches von 4 (angenommen).',
+      'B2 (Reset) setzt in Machinula auch den Sensor zurück. In Wirklichkeit misst er weiter, solange er versorgt ist.'],
     code: `#include <Wire.h>
 
 const uint8_t BH1750 = 0x23;    // ADDR offen oder an GND
@@ -650,7 +650,7 @@ void loop() {
   },
   ds3231: {
     kurz: 'Der DS3231 ist eine genaue Uhr mit Kalender. Der Controller liest und stellt sie über den I2C-Bus, eine Batterie hält sie ohne Versorgung am Laufen.',
-    pins: [['32K', 'Taktausgang 32,768 kHz – in ELAM ohne Funktion'], ['SQW', 'Alarmausgang oder Rechteck (Open-Drain): LOW bei Alarm; kann offen bleiben'], ['SCL', 'I2C-Takt – an D15 (PB8)'], ['SDA', 'I2C-Daten – an D14 (PB9)'], ['VCC', 'Versorgung 3,3 V oder 5 V – an 3V3'], ['GND', 'Masse']],
+    pins: [['32K', 'Taktausgang 32,768 kHz – in Machinula ohne Funktion'], ['SQW', 'Alarmausgang oder Rechteck (Open-Drain): LOW bei Alarm; kann offen bleiben'], ['SCL', 'I2C-Takt – an D15 (PB8)'], ['SDA', 'I2C-Daten – an D14 (PB9)'], ['VCC', 'Versorgung 3,3 V oder 5 V – an 3V3'], ['GND', 'Masse']],
     daten: ['Adresse 0x68, nicht änderbar', 'Abweichung höchstens ±2 ppm (0 … 40 °C), das ist rund 1 Minute im Jahr', 'Register: 0x00 Sekunde, 0x01 Minute, 0x02 Stunde, 0x03 Wochentag (1 … 7), 0x04 Tag, 0x05 Monat, 0x06 Jahr (00 … 99)',
       'Weitere Register: 0x07 … 0x0A Alarm 1, 0x0B … 0x0D Alarm 2, 0x0E Steuerung, 0x0F Status, 0x11 und 0x12 Temperatur (0,25 °C, Genauigkeit ±3 °C)', 'Auf dem Modul ZS-042: EEPROM AT24C32 (4096 Bytes, Adresse 0x57), Pull-ups 4,7 kΩ an SCL, SDA, SQW und 32K, Batteriehalter auf der Rückseite'],
     funktion: ['Das erste geschriebene Byte wählt das Register, danach zählt die Adresse bei jedem Byte weiter. So liest man Sekunde, Minute und Stunde in einem Zug.',
@@ -658,14 +658,14 @@ void loop() {
       'Alarm: Alarm 1 vergleicht Sekunde, Minute, Stunde und Tag, Alarm 2 ab der Minute. Bit 7 = 1 in einem Alarmregister lässt die Stelle weg. Mit A1IE bzw. A2IE (Steuerung Bit 0 und 1) geht SQW beim Alarm auf LOW, bis das Programm A1F bzw. A2F im Status löscht.',
       'Rechteck: Mit INTCN = 0 (Steuerung Bit 2) gibt SQW einen Takt aus. RS2 und RS1 (Bit 4 und 3) wählen 1 Hz, 1,024 kHz, 4,096 kHz oder 8,192 kHz.'],
     anschluss: ['VCC an 3V3, GND an GND, SCL an D15, SDA an D14. Das Modul hat eigene Pull-up-Widerstände.', 'SQW an einen Eingang (z. B. D2), wenn das Programm den Alarm oder den Sekundentakt auswerten soll.'],
-    elam: ['Mit dem Zeiger auf dem Modul erscheinen Uhrzeit und I2C-Adresse. Ein Klick auf den Wert hält die Anzeige fest.', 'Startzeit im Kontextmenü beim Bearbeiten: PC-Zeit, feste Zeit oder „nicht gestellt“ (01.01.2000, 00:00:00).', 'Die Temperatur des Bausteins steht ebenfalls im Kontextmenü.', 'Die LED auf dem Modul zeigt die Versorgung.'],
+    machinula: ['Mit dem Zeiger auf dem Modul erscheinen Uhrzeit und I2C-Adresse. Ein Klick auf den Wert hält die Anzeige fest.', 'Startzeit im Kontextmenü beim Bearbeiten: PC-Zeit, feste Zeit oder „nicht gestellt“ (01.01.2000, 00:00:00).', 'Die Temperatur des Bausteins steht ebenfalls im Kontextmenü.', 'Die LED auf dem Modul zeigt die Versorgung.'],
     besonderheiten: ['Die Uhr läuft mit der Simulationszeit: In der Pause steht sie, bei langsamer Simulation geht sie langsamer.',
       'B2 (Reset) und ein neues Programm verstellen die Uhr nicht. Steht die Startzeit auf PC-Zeit und hat das Programm die Uhr nicht gestellt, gilt danach wieder die aktuelle PC-Zeit. Nach dem Bearbeiten des Aufbaus beginnt die Uhr mit der Startzeit.',
       'Das Bit OSF (Status Bit 7) ist 1, wenn die Uhr stehen geblieben war. Das Programm erkennt daran eine Uhr, die noch gestellt werden muss, und löscht das Bit danach selbst.',
       'Beim Stellen alle Zeitregister in einer Übertragung schreiben. Das Schreiben der Sekunden beginnt eine neue Sekunde.',
-      'Der Wochentag wird nur weitergezählt und nicht aus dem Datum berechnet. ELAM beginnt mit Montag = 1.',
-      'Das EEPROM AT24C32 auf dem Modul antwortet auf 0x57 und braucht zwei Adressbytes, zuerst das obere. Eine Seite hat 32 Bytes, das Schreiben dauert in ELAM 10 ms (ältere Ausführung, neuere höchstens 5 ms). Der Inhalt bleibt, bis ELAM geschlossen wird. Lötbrücken A0 … A2 sind offen.',
-      'Der Ausgang 32K und die Alterungskorrektur (Register 0x10) haben in ELAM keine Wirkung.',
+      'Der Wochentag wird nur weitergezählt und nicht aus dem Datum berechnet. Machinula beginnt mit Montag = 1.',
+      'Das EEPROM AT24C32 auf dem Modul antwortet auf 0x57 und braucht zwei Adressbytes, zuerst das obere. Eine Seite hat 32 Bytes, das Schreiben dauert in Machinula 10 ms (ältere Ausführung, neuere höchstens 5 ms). Der Inhalt bleibt, bis Machinula geschlossen wird. Lötbrücken A0 … A2 sind offen.',
+      'Der Ausgang 32K und die Alterungskorrektur (Register 0x10) haben in Machinula keine Wirkung.',
       'Am echten Modul ZS-042 lädt eine Schaltung den Akku LIR2032. Mit einer nicht ladbaren Batterie CR2032 darf diese Ladeschaltung nicht in Betrieb sein.'],
     code: `#include <Wire.h>
 
@@ -709,13 +709,13 @@ void loop() {
       'Lesen: Die Speicheradresse schreiben, dann beliebig viele Bytes anfordern. Die Adresse zählt von selbst weiter, nach 0xFF kommt 0x00.',
       'Während des Speicherns antwortet der Baustein nicht (kein ACK). Das Programm wartet oder fragt so lange an, bis endTransmission() den Wert 0 liefert.'],
     anschluss: ['VCC an 3V3, GND an GND, SDA an D14, SCL an D15, WP an GND.', 'A0, A1 und A2 fest mit GND oder 3V3 verbinden.', 'SDA und SCL brauchen je einen Pull-up-Widerstand (z. B. 4,7 kΩ nach 3V3), wenn kein Modul am Bus sie mitbringt.'],
-    elam: ['Mit dem Zeiger auf dem Baustein erscheint die I2C-Adresse. Das Tabellensymbol daneben (oder Rechtsklick, „Inhalt ansehen“) zeigt alle 256 Bytes. Orange sind die zuletzt geschriebenen Bytes, grau die leeren (0xFF). „Inhalt löschen“ setzt alle Bytes auf 0xFF.', 'Der Inhalt bleibt bei Reset, neuem Programm und beim Bearbeiten des Aufbaus erhalten, bis ELAM geschlossen wird.', 'Gleiche I2C-Adressen am selben Bus meldet die Prüfung des Aufbaus. Das Uhrmodul mit dem DS3231 belegt auch 0x57.'],
+    machinula: ['Mit dem Zeiger auf dem Baustein erscheint die I2C-Adresse. Das Tabellensymbol daneben (oder Rechtsklick, „Inhalt ansehen“) zeigt alle 256 Bytes. Orange sind die zuletzt geschriebenen Bytes, grau die leeren (0xFF). „Inhalt löschen“ setzt alle Bytes auf 0xFF.', 'Der Inhalt bleibt bei Reset, neuem Programm und beim Bearbeiten des Aufbaus erhalten, bis Machinula geschlossen wird.', 'Gleiche I2C-Adressen am selben Bus meldet die Prüfung des Aufbaus. Das Uhrmodul mit dem DS3231 belegt auch 0x57.'],
     besonderheiten: ['Ein neues EEPROM enthält überall 0xFF.',
       'Schreibt man über das Ende einer Seite hinaus, landen die Bytes wieder am Anfang derselben Seite und überschreiben dort die Daten. Seiten beginnen bei 0x00, 0x08, 0x10 und so weiter.',
       'delay(5) kann etwas weniger als 5 ms dauern, weil die laufende Millisekunde schon mitzählt. Besser delay(6) oder wie im Beispielcode anfragen.',
       'In loop() nicht ständig schreiben: Bei einem Schreibvorgang je Sekunde ist 1 Million nach 12 Tagen erreicht.',
-      'ELAM rechnet immer mit 5 ms Schreibzeit. Bei WP = HIGH bestätigt der Baustein die Bytes, speichert sie aber nicht.',
-      'Offene Eingänge A0 … A2 und WP zählen in ELAM als LOW, die Prüfung des Aufbaus meldet sie.'],
+      'Machinula rechnet immer mit 5 ms Schreibzeit. Bei WP = HIGH bestätigt der Baustein die Bytes, speichert sie aber nicht.',
+      'Offene Eingänge A0 … A2 und WP zählen in Machinula als LOW, die Prüfung des Aufbaus meldet sie.'],
     code: `#include <Wire.h>
 
 const uint8_t EEPROM = 0x50;    // A2 = A1 = A0 = GND
@@ -757,7 +757,7 @@ void loop() {
     daten: ['HD44780-kompatibles Display mit I2C-Modul (PCF8574), Adresse meist 0x27 (sonst 0x3F)', 'Hintergrundlicht abschaltbar'],
     funktion: ['Der Controller schickt Befehle und Zeichen über I2C an den PCF8574 auf dem Modul; der gibt sie im 4-Bit-Modus an den Display-Controller weiter. Die Bibliothek LiquidCrystal_I2C erledigt das.'],
     anschluss: ['VCC an 5V, GND an GND, SDA an D14, SCL an D15. Das Modul hat eigene Pull-up-Widerstände.'],
-    elam: ['Die Anzeige zeigt den Text der Firmware. Mit dem Zeiger auf dem Bauteil erscheint die I2C-Adresse. Adresse beim Bearbeiten im Kontextmenü.', 'Bibliothek in platformio.ini: lib_deps = marcoschwartz/LiquidCrystal_I2C'],
+    machinula: ['Die Anzeige zeigt den Text der Firmware. Mit dem Zeiger auf dem Bauteil erscheint die I2C-Adresse. Adresse beim Bearbeiten im Kontextmenü.', 'Bibliothek in platformio.ini: lib_deps = marcoschwartz/LiquidCrystal_I2C'],
     code: `#include <Wire.h>
 #include <LiquidCrystal_I2C.h>
 
@@ -768,7 +768,7 @@ void setup() {
   lcd.init();
   lcd.backlight();
   lcd.setCursor(0, 0);
-  lcd.print("Hallo ELAM");
+  lcd.print("Hallo Machinula");
 }
 
 void loop() {
@@ -788,7 +788,7 @@ void loop() {
     funktion: ['Die LED ist eine Diode: In Sperrrichtung fließt kein Strom. In Durchlassrichtung fließt erst ab der Durchlassspannung Strom, dann steigt er sehr schnell. Deshalb braucht jede LED einen Vorwiderstand, der den Strom begrenzt.',
       'Vorwiderstand: R = (3,3 V − U_F) / I. Beispiel rot mit 7 mA: R = (3,3 V − 1,9 V) / 0,007 A ≈ 200 Ω → 220 Ω.'],
     anschluss: ['Ausgang des Controllers → Vorwiderstand (z. B. 220 Ω) → Anode, Kathode → GND. Dann leuchtet die LED bei HIGH.', 'Umgekehrt (3V3 → Widerstand → Anode, Kathode → Pin) leuchtet sie bei LOW („aktiv LOW“).'],
-    elam: ['Die LED leuchtet so hell, wie der berechnete Strom es ergibt; bei PWM entsprechend dem Tastgrad.', 'Fehlt der Vorwiderstand, meldet die Prüfung des Aufbaus eine Warnung. Ein zu großer Strom erscheint als Warnung mit dem Wert in mA.', 'Farbe im Kontextmenü (Rechtsklick) beim Bearbeiten.'],
+    machinula: ['Die LED leuchtet so hell, wie der berechnete Strom es ergibt; bei PWM entsprechend dem Tastgrad.', 'Fehlt der Vorwiderstand, meldet die Prüfung des Aufbaus eine Warnung. Ein zu großer Strom erscheint als Warnung mit dem Wert in mA.', 'Farbe im Kontextmenü (Rechtsklick) beim Bearbeiten.'],
     code: `const uint32_t LED1 = PB2;      // Pin wie im Versuchsaufbau
 
 void setup() {
@@ -810,7 +810,7 @@ void loop() {
     funktion: ['Gedrückt ist der Kontakt geschlossen, losgelassen offen. Ein offener Eingang „hängt in der Luft“ – deshalb braucht der Eingang einen Pull-up- oder Pull-down-Widerstand, damit er einen festen Pegel hat.',
       'Mechanische Kontakte prellen: Beim Drücken wechselt der Pegel kurz mehrmals. Ein Programm, das Flanken zählt, sieht dann mehrere Drücke.'],
     anschluss: ['Üblich: Eingang ↔ Taster ↔ GND und im Sketch INPUT_PULLUP. Dann ist der Eingang losgelassen HIGH und gedrückt LOW.', 'Gegen 3,3 V geschaltet braucht der Eingang INPUT_PULLDOWN (gedrückt = HIGH).'],
-    elam: ['Im Lauf mit der Maus auf den Taster drücken und halten; Loslassen öffnet ihn wieder.', 'Eigenschaft „prellt“ (Kontextmenü beim Bearbeiten): dann prellt der Taster wie ein echter einige Millisekunden lang.', 'Der blaue Taster B1 auf der Platine liegt an PC13 gegen GND (INPUT_PULLUP).'],
+    machinula: ['Im Lauf mit der Maus auf den Taster drücken und halten; Loslassen öffnet ihn wieder.', 'Eigenschaft „prellt“ (Kontextmenü beim Bearbeiten): dann prellt der Taster wie ein echter einige Millisekunden lang.', 'Der blaue Taster B1 auf der Platine liegt an PC13 gegen GND (INPUT_PULLUP).'],
     code: `const uint32_t S1 = PB14;       // Taster gegen GND
 const uint32_t LED1 = PB2;
 
@@ -836,7 +836,7 @@ void loop() {
     funktion: ['Im Sensor steckt eine Halbleiterschaltung, deren Spannung linear mit der Temperatur steigt: U = 0,5 V + 0,01 V/°C · ϑ.',
       'Umgekehrt: ϑ = (U − 0,5 V) · 100 °C/V. Der ADC des STM32C031 misst mit 10 Bit (0 … 1023) im Bereich 0 … 3,3 V.'],
     anschluss: ['+ an 3V3, − an GND, U an einen Analogeingang (A0 … A5). Kein Widerstand nötig.', 'Achtung Polung: Vertauschte Versorgung macht den echten Sensor heiß und zerstört ihn.'],
-    elam: ['Im Lauf den Zeiger auf den Sensor setzen und die Temperatur am Regler oder mit − und + einstellen. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Startwert (z. B. 20 °C) im Kontextmenü beim Bearbeiten.', 'Ohne Versorgung (+ oder − offen) meldet die Prüfung des Aufbaus einen Hinweis.'],
+    machinula: ['Im Lauf den Zeiger auf den Sensor setzen und die Temperatur am Regler oder mit − und + einstellen. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Startwert (z. B. 20 °C) im Kontextmenü beim Bearbeiten.', 'Ohne Versorgung (+ oder − offen) meldet die Prüfung des Aufbaus einen Hinweis.'],
     code: `const uint32_t TMP = A0;        // Ausgang U des TMP36
 
 void setup() {
@@ -859,7 +859,7 @@ void loop() {
     daten: ['Kapazität in Farad: 1 µF = 1000 nF = 1 000 000 pF', 'Elektrolytkondensator (Elko, ab 1 µF): gepolt; Keramikkondensator: beliebig einbauen', 'Zeitkonstante τ = R · C: nach τ ist der Kondensator auf etwa 63 % geladen, nach 5 τ fast voll'],
     funktion: ['Über einen Widerstand an eine Spannung gelegt, steigt die Kondensatorspannung nach einer e-Funktion an: u(t) = U · (1 − e^(−t/τ)) (RC-Glied).', 'Beim Entladen über den Widerstand gilt u(t) = U · e^(−t/τ).'],
     anschluss: ['RC-Glied: Ausgang → Widerstand → Kondensator → GND; die Spannung am Kondensator mit analogRead messen.', 'Nie ohne Widerstand an einen Ausgang legen: Der Ladestrom überlastet den Pin.'],
-    elam: ['Kapazität beim Bearbeiten im Kontextmenü (Rechtsklick) wählen, 1 nF bis 1000 µF.', 'Im Lauf mit Rechtsklick auf die Leitung eine Messspitze setzen: Die Ladekurve steht unter „Signale“.', 'Ein verpolter Elko wird in der Prüfung gemeldet.'],
+    machinula: ['Kapazität beim Bearbeiten im Kontextmenü (Rechtsklick) wählen, 1 nF bis 1000 µF.', 'Im Lauf mit Rechtsklick auf die Leitung eine Messspitze setzen: Die Ladekurve steht unter „Signale“.', 'Ein verpolter Elko wird in der Prüfung gemeldet.'],
     code: `const uint32_t AUS = D7;        // D7 → 10 kΩ → + Kondensator (10 µF) → GND
 const uint32_t MESS = A0;       // A0 an + des Kondensators
 
@@ -888,7 +888,7 @@ void loop() {
       'Astabil (Takt): Der Kondensator pendelt zwischen ⅓ und ⅔ VDD. f ≈ 1,44 / ((R1 + 2 · R2) · C), Tastgrad = (R1 + R2) / (R1 + 2 · R2).',
       'Monostabil (ein Puls je Trigger): t ≈ 1,1 · R · C.'],
     anschluss: ['Immer: VDD an 3V3, GND an GND, RESET an VDD.', 'Astabil: VDD → R1 → DISCH → R2 → THRES und TRIG → Kondensator → GND. R1 mindestens 1 kΩ.', 'Monostabil: VDD → R → THRES und DISCH → Kondensator → GND; Taster von TRIG nach GND und 10 kΩ von TRIG nach VDD.'],
-    elam: ['Die Betriebsart ergibt sich nur aus der Verdrahtung.', 'Im Lauf eine Messspitze an den Kondensator setzen: Unter „Signale“ sieht man die Kurve zwischen 1,1 V und 2,2 V.'],
+    machinula: ['Die Betriebsart ergibt sich nur aus der Verdrahtung.', 'Im Lauf eine Messspitze an den Kondensator setzen: Unter „Signale“ sieht man die Kurve zwischen 1,1 V und 2,2 V.'],
     besonderheiten: ['pulseIn misst mit STM32duino nur an Pins mit Nummer 0 … 7 richtig, z. B. an D6 (PB5) oder PB2. An den anderen Pins, z. B. D7 (PA15), misst es falsch.', 'Bei Frequenzen über etwa 2 kHz kann die Simulation langsamer als in Echtzeit laufen.'],
     code: `const uint32_t TAKT = D6;       // Ausgang OUT des TLC555
 
@@ -914,8 +914,8 @@ void loop() {
     daten: ['8 einzelne Schließer im Gehäuse DIP-16', 'nur für kleine Ströme, zum Einstellen und nicht zum häufigen Schalten'],
     funktion: ['Jeder Schieber verbindet in Stellung ON seine beiden Anschlüsse. Die acht Schalter sind voneinander unabhängig.', 'Liest man sie als Binärzahl, ergeben acht Schalter die Werte 0 … 255.'],
     anschluss: ['Eine Reihe gemeinsam an GND, die andere an Eingänge, im Sketch INPUT_PULLUP: ON = LOW.'],
-    elam: ['Im Lauf auf einen Schieber klicken.', 'Start-Stellung beim Bearbeiten im Kontextmenü: Zahl 0 … 255, Schalter 1 hat den Wert 1.'],
-    besonderheiten: ['Echte Schalter prellen beim Umschalten, in ELAM schalten sie sauber.'],
+    machinula: ['Im Lauf auf einen Schieber klicken.', 'Start-Stellung beim Bearbeiten im Kontextmenü: Zahl 0 … 255, Schalter 1 hat den Wert 1.'],
+    besonderheiten: ['Echte Schalter prellen beim Umschalten, in Machinula schalten sie sauber.'],
     code: `const uint32_t DIP[8] = {D2, D3, D4, D5, D6, D7, D8, D9};   // Schalter 1 … 8 gegen GND
 int alt = -1;
 
@@ -948,8 +948,8 @@ void loop() {
     daten: ['Mikroschalter mit Rollenhebel, 1 Umschalter'],
     funktion: ['Drückt ein Teil auf den Hebel, springt der Kontakt um: COM–NC öffnet und COM–NO schließt.', 'Sicherheitsschaltungen benutzen den Öffner (NC). Bricht ein Draht, meldet der Eingang dasselbe wie „betätigt“, und die Maschine hält an.'],
     anschluss: ['COM an GND, NC an den Eingang, im Sketch INPUT_PULLUP: in Ruhe LOW, betätigt oder Drahtbruch HIGH.', 'Mit NO statt NC ist es umgekehrt: betätigt = LOW.'],
-    elam: ['Im Lauf klicken: betätigen, noch einmal klicken: loslassen.', 'Startzustand beim Bearbeiten im Kontextmenü.'],
-    besonderheiten: ['Ein echter Endschalter prellt beim Umschalten einige Millisekunden, in ELAM schaltet er sauber. Für echte Anlagen im Sketch entprellen.'],
+    machinula: ['Im Lauf klicken: betätigen, noch einmal klicken: loslassen.', 'Startzustand beim Bearbeiten im Kontextmenü.'],
+    besonderheiten: ['Ein echter Endschalter prellt beim Umschalten einige Millisekunden, in Machinula schaltet er sauber. Für echte Anlagen im Sketch entprellen.'],
     code: `const uint32_t ENDE = D2;       // Öffner (NC) gegen GND
 const uint32_t LED1 = D7;
 
@@ -974,8 +974,8 @@ void loop() {
     daten: ['Modul mit Infrarot-LED, Fototransistor und Komparator LM393', 'Versorgung 3,3 … 5 V; der Ausgang folgt der Versorgung, deshalb hier 3V3'],
     funktion: ['Auf einer Seite der Gabel sitzt eine Infrarot-LED, auf der anderen ein Fototransistor. Eine Blende im Spalt unterbricht das Licht.', 'Der Komparator macht daraus ein sauberes digitales Signal. Sein Ausgang hat einen offenen Kollektor, ein Pull-up von 10 kΩ sitzt auf dem Modul.'],
     anschluss: ['VCC an 3V3, GND an GND, DO direkt an einen Eingang (INPUT).'],
-    elam: ['Im Lauf klicken: Die Blende kommt in den Spalt, noch einmal klicken: Sie geht heraus.', 'Die grüne LED auf dem Modul leuchtet, solange das Licht frei ist.'],
-    besonderheiten: ['In ELAM gilt: unterbrochen = HIGH. Bei manchen Modulen ist es umgekehrt. Am echten Modul zuerst nachmessen.', 'Der Ausgang führt den Pegel der Versorgung: an 5 V auch 5 V.'],
+    machinula: ['Im Lauf klicken: Die Blende kommt in den Spalt, noch einmal klicken: Sie geht heraus.', 'Die grüne LED auf dem Modul leuchtet, solange das Licht frei ist.'],
+    besonderheiten: ['In Machinula gilt: unterbrochen = HIGH. Bei manchen Modulen ist es umgekehrt. Am echten Modul zuerst nachmessen.', 'Der Ausgang führt den Pegel der Versorgung: an 5 V auch 5 V.'],
     code: `const uint32_t SCHRANKE = D2;   // DO des Moduls
 int anzahl = 0;
 int alt = LOW;
@@ -1002,8 +1002,8 @@ void loop() {
     daten: ['Versorgung 4,5 … 20 V, Ausgang HIGH = 3,3 V', 'Reichweite bis etwa 7 m, Winkel etwa 110°', 'Haltezeit am Einsteller: etwa 5 s bis 5 min'],
     funktion: ['Ein pyroelektrischer Sensor (PIR) reagiert auf Änderungen der Infrarotstrahlung. Die weiße Linsenkuppel teilt das Sichtfeld in Zonen. Geht ein Mensch von Zone zu Zone, ändert sich das Signal.', 'Nach einer Bewegung bleibt OUT für die Haltezeit HIGH. Jede weitere Bewegung startet die Haltezeit neu.'],
     anschluss: ['VCC an 5V, GND an GND, OUT direkt an einen Eingang (INPUT).'],
-    elam: ['Im Lauf klicken: eine Bewegung.', 'Haltezeit beim Bearbeiten im Kontextmenü (Vorgabe 3 s).'],
-    besonderheiten: ['Nach dem Einschalten braucht der echte Sensor etwa eine Minute. In dieser Zeit kann er bis zu dreimal ohne Bewegung melden. In ELAM ist er sofort bereit.', 'Nach der Haltezeit ist der echte Sensor kurz gesperrt, üblich sind 2,5 s. In ELAM gibt es diese Sperrzeit nicht.', 'ELAM rechnet mit der Steckbrücke auf H: Jede Bewegung startet die Haltezeit neu. Auf L zählt nur die erste Bewegung.', 'Die Vorgabe 3 s ist kürzer als bei vielen echten Modulen, damit man im Unterricht nicht lange wartet.'],
+    machinula: ['Im Lauf klicken: eine Bewegung.', 'Haltezeit beim Bearbeiten im Kontextmenü (Vorgabe 3 s).'],
+    besonderheiten: ['Nach dem Einschalten braucht der echte Sensor etwa eine Minute. In dieser Zeit kann er bis zu dreimal ohne Bewegung melden. In Machinula ist er sofort bereit.', 'Nach der Haltezeit ist der echte Sensor kurz gesperrt, üblich sind 2,5 s. In Machinula gibt es diese Sperrzeit nicht.', 'Machinula rechnet mit der Steckbrücke auf H: Jede Bewegung startet die Haltezeit neu. Auf L zählt nur die erste Bewegung.', 'Die Vorgabe 3 s ist kürzer als bei vielen echten Modulen, damit man im Unterricht nicht lange wartet.'],
     code: `const uint32_t MELDER = D2;     // OUT des HC-SR501
 const uint32_t LED1 = D7;
 
@@ -1028,8 +1028,8 @@ void loop() {
     daten: ['20 Rasten je Umdrehung', 'Pull-ups 10 kΩ für CLK und DT auf dem Modul, für SW keiner'],
     funktion: ['Zwei Kontakte schalten beim Drehen versetzt nach GND. In der Raste sind beide offen, also HIGH.', 'Rechts herum fällt zuerst CLK, links herum zuerst DT. Fällt CLK und ist DT noch HIGH, wurde also rechts gedreht.', 'So wird aus zwei Signalen mit Versatz (Quadratur) eine Position mit Richtung.'],
     anschluss: ['+ an 3V3, GND an GND, CLK und DT an Eingänge (INPUT genügt), SW mit INPUT_PULLUP.', 'CLK am besten an einen Interrupt: Eine Raste dauert nur wenige Millisekunden.'],
-    elam: ['Im Lauf den Zeiger auf den Drehgeber setzen: Die Pfeile (oder das Mausrad) drehen je Schritt um eine Raste. Knopf mit gehaltener Maustaste drücken.'],
-    besonderheiten: ['Echte Kontakte prellen, in ELAM schalten sie sauber. Mit dem echten Drehgeber zählt das Beispiel deshalb manchmal zu viel; dann im Interrupt entprellen.', 'In ELAM dauert eine Raste immer 8 ms, die Flanken liegen je 2 ms auseinander.', 'SW hat auf dem Modul keinen Pull-up: Ohne INPUT_PULLUP hängt der Eingang in der Luft.'],
+    machinula: ['Im Lauf den Zeiger auf den Drehgeber setzen: Die Pfeile (oder das Mausrad) drehen je Schritt um eine Raste. Knopf mit gehaltener Maustaste drücken.'],
+    besonderheiten: ['Echte Kontakte prellen, in Machinula schalten sie sauber. Mit dem echten Drehgeber zählt das Beispiel deshalb manchmal zu viel; dann im Interrupt entprellen.', 'In Machinula dauert eine Raste immer 8 ms, die Flanken liegen je 2 ms auseinander.', 'SW hat auf dem Modul keinen Pull-up: Ohne INPUT_PULLUP hängt der Eingang in der Luft.'],
     code: `const uint32_t CLK = D2;
 const uint32_t DT = D3;
 const uint32_t SW = D4;
@@ -1071,8 +1071,8 @@ void loop() {
     daten: ['Messbereich 2 … 400 cm, Genauigkeit etwa 3 mm, Messwinkel etwa 15°', 'Ultraschall mit 40 kHz', 'Versorgung 3,3 … 5 V; Echo hat den Pegel der Versorgung, deshalb hier 3V3'],
     funktion: ['Nach dem Puls an Trig sendet der Sensor einen kurzen Ultraschall-Ton. Echo ist so lange HIGH, wie der Schall zum Hindernis und zurück braucht.', 'Schallgeschwindigkeit 343 m/s bei 20 °C: 1 cm Abstand sind 2 cm Weg, also etwa 58,3 µs. Abstand in cm = Pulsdauer in µs / 58,3.'],
     anschluss: ['VCC an 3V3, GND an GND, Trig an einen Ausgang, Echo an einen Eingang.'],
-    elam: ['Im Lauf den Zeiger auf den Sensor setzen und den Abstand am Regler oder mit − und + einstellen. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Abstand am Start beim Bearbeiten im Kontextmenü.'],
-    besonderheiten: ['pulseIn misst mit STM32duino nur an Pins mit Nummer 0 … 7 richtig, z. B. an D6 (PB5) oder PB2. An den anderen Pins, z. B. D7 (PA15), misst es falsch.', 'Zwischen zwei Messungen mindestens 60 ms warten, damit kein altes Echo stört.', 'Nur die Ausführung für 3,3 V (HC-SR04P) verwenden. Der ältere HC-SR04 braucht 5 V und gibt an Echo 5 V aus.', 'ELAM misst genau und immer mit Echo. Echte Messwerte schwanken etwas. Schräge oder weiche Flächen werfen den Schall schlecht zurück, dann fehlt das Echo und pulseIn liefert 0.', 'Echo beginnt in ELAM 0,45 ms nach dem Trig-Puls. Das ist ein angenommener Wert.'],
+    machinula: ['Im Lauf den Zeiger auf den Sensor setzen und den Abstand am Regler oder mit − und + einstellen. Ziehen nach oben/unten und das Mausrad gehen auch.', 'Abstand am Start beim Bearbeiten im Kontextmenü.'],
+    besonderheiten: ['pulseIn misst mit STM32duino nur an Pins mit Nummer 0 … 7 richtig, z. B. an D6 (PB5) oder PB2. An den anderen Pins, z. B. D7 (PA15), misst es falsch.', 'Zwischen zwei Messungen mindestens 60 ms warten, damit kein altes Echo stört.', 'Nur die Ausführung für 3,3 V (HC-SR04P) verwenden. Der ältere HC-SR04 braucht 5 V und gibt an Echo 5 V aus.', 'Machinula misst genau und immer mit Echo. Echte Messwerte schwanken etwas. Schräge oder weiche Flächen werfen den Schall schlecht zurück, dann fehlt das Echo und pulseIn liefert 0.', 'Echo beginnt in Machinula 0,45 ms nach dem Trig-Puls. Das ist ein angenommener Wert.'],
     code: `const uint32_t TRIG = D5;
 const uint32_t ECHO = D6;       // PB5: pulseIn braucht einen Pin mit Nummer 0 … 7
 
@@ -1101,8 +1101,8 @@ void loop() {
     daten: ['Kollektorstrom höchstens 100 mA, Spannung U_CE höchstens 45 V', 'Stromverstärkung B der Gruppe B (BC547B): 200 … 450', 'Basis-Emitter-Spannung etwa 0,7 V', 'Restspannung U_CE im eingeschalteten Zustand: etwa 0,1 V bei 10 mA, 0,2 V bei 100 mA'],
     funktion: ['Liegt der Ausgang auf HIGH, fließt ein Basisstrom I_B = (3,3 V − 0,7 V) / R_B, bei 1 kΩ also etwa 2,6 mA. Der Transistor leitet, der Verbraucher liegt an GND.', 'Bei LOW fließt kein Basisstrom, der Transistor sperrt.', 'Als Schalter muss er übersteuert sein: Der Basisstrom soll deutlich größer sein als I_C / B. Sonst bleibt am Transistor viel Spannung stehen und er wird heiß.'],
     anschluss: ['Verbraucher zwischen Versorgung und C, E an GND, B über 1 kΩ an einen Ausgang.', 'So lassen sich auch Verbraucher an 5 V schalten. Der Pin sieht nur die 0,7 V an der Basis.'],
-    elam: ['Der gelbe Pfeil zeigt, dass Kollektorstrom fließt.', 'Den Strom zeigt die Wertanzeige am Bauteil, die Spannung am Kollektor eine Messspitze.'],
-    besonderheiten: ['Der Transistor kehrt um: Ausgang HIGH zieht den Kollektor auf LOW. Der Verbraucher ist dabei an.', 'Nie ohne Basiswiderstand anschließen, sonst fließt zu viel Strom aus dem Pin.', 'Spulen (auch Motor und Relais) brauchen eine Freilaufdiode. Die Spannungsspitze beim Abschalten zerstört sonst den Transistor. ELAM rechnet sie nur beim Bauteil Spule.', 'Über 100 mA warnt ELAM nur. Ein echter BC547 geht dabei kaputt. Der Kleinmotor zieht beim Anlaufen mehrere 100 mA und ist für den BC547 zu groß.', 'ELAM rechnet fest mit B = 200. Echte Transistoren streuen stark, deshalb den Basisstrom großzügig wählen.', 'Die Reihenfolge der Beine (C, B, E) gilt für den BC547. Andere Typen sind anders belegt, z. B. der 2N2222.'],
+    machinula: ['Der gelbe Pfeil zeigt, dass Kollektorstrom fließt.', 'Den Strom zeigt die Wertanzeige am Bauteil, die Spannung am Kollektor eine Messspitze.'],
+    besonderheiten: ['Der Transistor kehrt um: Ausgang HIGH zieht den Kollektor auf LOW. Der Verbraucher ist dabei an.', 'Nie ohne Basiswiderstand anschließen, sonst fließt zu viel Strom aus dem Pin.', 'Spulen (auch Motor und Relais) brauchen eine Freilaufdiode. Die Spannungsspitze beim Abschalten zerstört sonst den Transistor. Machinula rechnet sie nur beim Bauteil Spule.', 'Über 100 mA warnt Machinula nur. Ein echter BC547 geht dabei kaputt. Der Kleinmotor zieht beim Anlaufen mehrere 100 mA und ist für den BC547 zu groß.', 'Machinula rechnet fest mit B = 200. Echte Transistoren streuen stark, deshalb den Basisstrom großzügig wählen.', 'Die Reihenfolge der Beine (C, B, E) gilt für den BC547. Andere Typen sind anders belegt, z. B. der 2N2222.'],
     code: `const uint32_t TRANSISTOR = D7;  // -> 1 kΩ -> Basis; LED mit 150 Ω zwischen 5V und Kollektor
 
 void setup() {
@@ -1123,8 +1123,8 @@ void loop() {
     daten: ['Durchlassspannung etwa 0,7 V, höchstens 1 V bei 10 mA', 'Dauerstrom höchstens 200 mA', 'Sperrspannung 75 V, kurzzeitig 100 V', 'schaltet in 4 ns um'],
     funktion: ['In Durchlassrichtung fallen etwa 0,7 V ab. In Sperrrichtung fließt praktisch kein Strom.', 'Als Freilaufdiode liegt sie parallel zu einer Spule und ist im Betrieb gesperrt. Beim Abschalten will der Spulenstrom weiterfließen. Er fließt dann im Kreis durch die Diode, die Spannung am Transistor bleibt klein.'],
     anschluss: ['Freilaufdiode: Kathode (Ring) an die Versorgung, Anode an den Kollektor des Transistors.', 'Sonst immer mit einem Widerstand in Reihe, der den Strom begrenzt.'],
-    elam: ['Der gelbe Pfeil zeigt, dass Strom fließt.'],
-    besonderheiten: ['Die Wirkung einer Freilaufdiode zeigt ELAM nur beim Bauteil Spule. Beim Motor rechnet ELAM keine Induktivität. Fehlt die Diode an Motor oder Spule mit BC547, steht ein Hinweis in der Prüfung.', 'Falsch herum eingebaut schließt eine Freilaufdiode die Versorgung über den Transistor kurz. ELAM warnt dann vor zu hohem Strom.', 'Für größere Motoren ist die 1N4148 zu schwach. Dort nimmt man z. B. eine 1N4001 oder 1N5819.', 'Die Durchlassspannung sinkt, wenn die Diode warm wird (etwa 2 mV je °C). ELAM rechnet ohne Temperatur.'],
+    machinula: ['Der gelbe Pfeil zeigt, dass Strom fließt.'],
+    besonderheiten: ['Die Wirkung einer Freilaufdiode zeigt Machinula nur beim Bauteil Spule. Beim Motor rechnet Machinula keine Induktivität. Fehlt die Diode an Motor oder Spule mit BC547, steht ein Hinweis in der Prüfung.', 'Falsch herum eingebaut schließt eine Freilaufdiode die Versorgung über den Transistor kurz. Machinula warnt dann vor zu hohem Strom.', 'Für größere Motoren ist die 1N4148 zu schwach. Dort nimmt man z. B. eine 1N4001 oder 1N5819.', 'Die Durchlassspannung sinkt, wenn die Diode warm wird (etwa 2 mV je °C). Machinula rechnet ohne Temperatur.'],
     code: `const uint32_t AUSGANG = D7;     // -> 220 Ω -> Anode, Kathode an GND
 const uint32_t MESSUNG = A0;     // an der Anode
 
@@ -1148,8 +1148,8 @@ void loop() {
     daten: ['Beispielmotor: 3 … 6 V, bei 6 V ohne Last 11500 1/min und 70 mA', 'Strom beim Anlaufen oder blockiert: 800 mA bei 6 V', 'Widerstand der Wicklung etwa 7,5 Ω'],
     funktion: ['Beim Einschalten begrenzt nur der Widerstand der Wicklung den Strom, deshalb ist der Anlaufstrom groß. Dreht der Motor, erzeugt er eine Gegenspannung, und der Strom sinkt.', 'Mit PWM stellt man die mittlere Spannung und damit die Drehzahl ein.'],
     anschluss: ['Nie direkt an einen Pin: Der liefert höchstens etwa 25 mA.', 'An OUT1 und OUT2 des Motortreibers DRV8833 anschließen.'],
-    elam: ['Mit dem Zeiger auf dem Motor erscheinen Drehzahl und Strom. Der Pfeil zeigt die Drehrichtung.', 'Der Flügel ist 60-mal langsamer gezeichnet, als er sich dreht.'],
-    besonderheiten: ['Kleiner Tastgrad: Der Motor läuft nicht an, weil die Haftreibung zu groß ist. Zum Anfahren kurz einen größeren Wert ausgeben.', 'Der Motor läuft nach dem Abschalten kurz nach. Vor dem Umpolen anhalten, sonst fließt ein sehr großer Strom.', 'Einen echten Motor aus einer eigenen Versorgung speisen und die GND-Anschlüsse verbinden. Am USB-Anschluss bricht beim Anlaufen leicht die Spannung ein, dann startet der Controller neu. In ELAM bleibt die Versorgung immer stabil.', 'Echte Motoren stören mit ihren Bürsten. Ein Kondensator mit 100 nF direkt am Motor hilft.', 'Widerstand, Leerlaufstrom und Drehzahl stammen aus den Daten eines Motors der Bauform 130. Die Last durch den Flügel, der Losbrechstrom (0,15 A) und die Anlaufzeit (Zeitkonstante 0,1 s) sind angenommen. ELAM rechnet ohne Induktivität.'],
+    machinula: ['Mit dem Zeiger auf dem Motor erscheinen Drehzahl und Strom. Der Pfeil zeigt die Drehrichtung.', 'Der Flügel ist 60-mal langsamer gezeichnet, als er sich dreht.'],
+    besonderheiten: ['Kleiner Tastgrad: Der Motor läuft nicht an, weil die Haftreibung zu groß ist. Zum Anfahren kurz einen größeren Wert ausgeben.', 'Der Motor läuft nach dem Abschalten kurz nach. Vor dem Umpolen anhalten, sonst fließt ein sehr großer Strom.', 'Einen echten Motor aus einer eigenen Versorgung speisen und die GND-Anschlüsse verbinden. Am USB-Anschluss bricht beim Anlaufen leicht die Spannung ein, dann startet der Controller neu. In Machinula bleibt die Versorgung immer stabil.', 'Echte Motoren stören mit ihren Bürsten. Ein Kondensator mit 100 nF direkt am Motor hilft.', 'Widerstand, Leerlaufstrom und Drehzahl stammen aus den Daten eines Motors der Bauform 130. Die Last durch den Flügel, der Losbrechstrom (0,15 A) und die Anlaufzeit (Zeitkonstante 0,1 s) sind angenommen. Machinula rechnet ohne Induktivität.'],
     code: `const uint32_t IN1 = D5;         // DRV8833, Motor an OUT1 und OUT2
 const uint32_t IN2 = D9;
 
@@ -1175,8 +1175,8 @@ void loop() {
     daten: ['Versorgung 2,7 … 10,8 V, Eingänge ab 2 V HIGH (EEP ab 2,5 V)', 'je Brücke 1,5 A dauernd, 2 A kurzzeitig (je nach Gehäuse weniger)', 'Widerstand der eingeschalteten Schalter zusammen 0,36 Ω', 'Eingänge mit Pull-down 150 kΩ'],
     funktion: ['Eine H-Brücke besteht aus vier Schaltern. Sie legt den Motor wahlweise mit + an OUT1 oder mit + an OUT2 an die Versorgung.', 'IN1 HIGH und IN2 LOW: rechts. IN1 LOW und IN2 HIGH: links. Beide LOW: Leerlauf, der Motor läuft aus. Beide HIGH: Der Motor ist kurzgeschlossen und bremst.', 'Für die Drehzahl gibt man an einem Eingang PWM aus.'],
     anschluss: ['VCC an 5V, GND an GND, IN1 und IN2 an PWM-fähige Pins, den Motor an OUT1 und OUT2.'],
-    elam: ['Der gelbe Pfeil zeigt je Brücke die Stromrichtung im Motor.', 'Mit dem Zeiger auf dem Treiber erscheint „Schlafmodus“, wenn EEP LOW ist. Fehlende Versorgung meldet die Prüfung des Aufbaus.'],
-    besonderheiten: ['PWM an IN1 bei IN2 = LOW: In den Pausen läuft der Motor frei. Schon kleine Werte ergeben viel Drehzahl. PWM an IN2 bei IN1 = HIGH: In den Pausen bremst der Motor. Die Drehzahl folgt dem Tastgrad fast gleichmäßig, dafür zählt der Wert umgekehrt (0 = volle Drehzahl).', 'Für beide Richtungen mit PWM braucht der Motor zwei Pins mit eigenem Timer-Kanal, z. B. D5 und D9. Nicht zusammen gehen D6 und D9, D3 und D10 sowie D7 und D11, denn sie teilen sich je einen Kanal.', 'Nach dem Aufwecken mit EEP 1 ms warten. ELAM schaltet sofort.', 'EEP ist im Baustein nach GND gezogen. Auf vielen Modulen hält eine Lötbrücke EEP auf HIGH, auf manchen fehlt sie. Dann EEP mit 3V3 verbinden. ELAM rechnet mit einem Pull-up von 47 kΩ (angenommen).', 'Die Namen EEP und ULT stehen so auf den Modulen. Im Datenblatt heißen sie nSLEEP und nFAULT. Bei anderen Modulen sind die Anschlüsse anders angeordnet.', 'ELAM meldet an ULT nie eine Störung und begrenzt den Strom nicht.'],
+    machinula: ['Der gelbe Pfeil zeigt je Brücke die Stromrichtung im Motor.', 'Mit dem Zeiger auf dem Treiber erscheint „Schlafmodus“, wenn EEP LOW ist. Fehlende Versorgung meldet die Prüfung des Aufbaus.'],
+    besonderheiten: ['PWM an IN1 bei IN2 = LOW: In den Pausen läuft der Motor frei. Schon kleine Werte ergeben viel Drehzahl. PWM an IN2 bei IN1 = HIGH: In den Pausen bremst der Motor. Die Drehzahl folgt dem Tastgrad fast gleichmäßig, dafür zählt der Wert umgekehrt (0 = volle Drehzahl).', 'Für beide Richtungen mit PWM braucht der Motor zwei Pins mit eigenem Timer-Kanal, z. B. D5 und D9. Nicht zusammen gehen D6 und D9, D3 und D10 sowie D7 und D11, denn sie teilen sich je einen Kanal.', 'Nach dem Aufwecken mit EEP 1 ms warten. Machinula schaltet sofort.', 'EEP ist im Baustein nach GND gezogen. Auf vielen Modulen hält eine Lötbrücke EEP auf HIGH, auf manchen fehlt sie. Dann EEP mit 3V3 verbinden. Machinula rechnet mit einem Pull-up von 47 kΩ (angenommen).', 'Die Namen EEP und ULT stehen so auf den Modulen. Im Datenblatt heißen sie nSLEEP und nFAULT. Bei anderen Modulen sind die Anschlüsse anders angeordnet.', 'Machinula meldet an ULT nie eine Störung und begrenzt den Strom nicht.'],
     code: `const uint32_t IN1 = D5;         // Motor an OUT1 und OUT2
 const uint32_t IN2 = D9;
 
@@ -1214,8 +1214,8 @@ void loop() {
     daten: ['Versorgung 5 V, Spulenwiderstand 50 Ω, etwa 80 mA je Spule', 'Schrittwinkel im Halbschritt 5,625° / 64, also 4096 Halbschritte je Umdrehung', 'Schrittfrequenz laut Datenblatt mindestens 600 je Sekunde aus dem Stand, 1000 je Sekunde mit Beschleunigen', 'ULN2003A: Restspannung etwa 0,9 V, schaltet mit 3,3 V am Eingang sicher'],
     funktion: ['Eingeschaltete Spulen ziehen den Läufer in eine Stellung. Schaltet man die Spulen der Reihe nach weiter, dreht er sich Schritt für Schritt.', 'Halbschritt: abwechselnd eine und zwei Spulen, A, AB, B, BC, C, CD, D, DA. Vollschritt: nur AB, BC, CD, DA, das sind 2048 Schritte je Umdrehung.', 'In umgekehrter Reihenfolge dreht der Motor zurück.'],
     anschluss: ['+ an 5V, − an GND, IN1 bis IN4 an vier Ausgänge. Der Motor steckt schon an der Platine.'],
-    elam: ['Der Zeiger sitzt auf der Abtriebswelle, den Winkel zeigt die Anzeige am Bauteil. Die LEDs A bis D zeigen die eingeschalteten Spulen.', 'Zu schnelle Schritte meldet ELAM: Der Motor verliert Schritte.'],
-    besonderheiten: ['Der Motor meldet seine Stellung nicht zurück. Das Programm muss die Schritte zählen. Eine Nullstellung braucht einen Endschalter.', 'Zwischen zwei Schritten 2 ms warten. Bei zu kurzer Wartezeit brummt der Motor und bleibt stehen.', 'Die Bibliothek Stepper erwartet die Pins in der Reihenfolge IN1, IN3, IN2, IN4.', 'Im Stand alle vier Ausgänge auf LOW setzen, sonst fließt weiter Strom und der Motor wird warm. Das Getriebe hält die Stellung.', 'Das echte Getriebe hat das Verhältnis 63,68 : 1, eine Umdrehung sind also etwa 4076 Halbschritte. ELAM rechnet mit 4096 wie das Datenblatt. Außerdem hat ein echtes Getriebe etwas Spiel.', 'Angenommen sind: rechts herum bei der Reihenfolge A, B, C, D, und ein Spulenmuster muss 0,2 ms anliegen, damit der Läufer folgt. Echte Motoren schaffen oft mehr als die Frequenzen im Datenblatt.'],
+    machinula: ['Der Zeiger sitzt auf der Abtriebswelle, den Winkel zeigt die Anzeige am Bauteil. Die LEDs A bis D zeigen die eingeschalteten Spulen.', 'Zu schnelle Schritte meldet Machinula: Der Motor verliert Schritte.'],
+    besonderheiten: ['Der Motor meldet seine Stellung nicht zurück. Das Programm muss die Schritte zählen. Eine Nullstellung braucht einen Endschalter.', 'Zwischen zwei Schritten 2 ms warten. Bei zu kurzer Wartezeit brummt der Motor und bleibt stehen.', 'Die Bibliothek Stepper erwartet die Pins in der Reihenfolge IN1, IN3, IN2, IN4.', 'Im Stand alle vier Ausgänge auf LOW setzen, sonst fließt weiter Strom und der Motor wird warm. Das Getriebe hält die Stellung.', 'Das echte Getriebe hat das Verhältnis 63,68 : 1, eine Umdrehung sind also etwa 4076 Halbschritte. Machinula rechnet mit 4096 wie das Datenblatt. Außerdem hat ein echtes Getriebe etwas Spiel.', 'Angenommen sind: rechts herum bei der Reihenfolge A, B, C, D, und ein Spulenmuster muss 0,2 ms anliegen, damit der Läufer folgt. Echte Motoren schaffen oft mehr als die Frequenzen im Datenblatt.'],
     code: `const uint32_t SPULE[4] = {D2, D3, D4, D5};   // IN1 ... IN4
 const byte HALBSCHRITT[8] = {0b0001, 0b0011, 0b0010, 0b0110,
                              0b0100, 0b1100, 0b1000, 0b1001};   // Bit 0 = IN1
@@ -1253,7 +1253,7 @@ void loop() {
     daten: ['Tasten 1 2 3 A, 4 5 6 B, 7 8 9 C, * 0 # D', '16 Schließer, keine Versorgung nötig'],
     funktion: ['Jede Taste verbindet eine Zeile mit einer Spalte. Die 5 verbindet zum Beispiel R2 mit C2.', 'Der Controller legt immer nur eine Spalte auf LOW und liest dann die vier Zeilen. Ist eine Zeile LOW, ist die Taste an dieser Kreuzung gedrückt. Danach kommt die nächste Spalte dran.'],
     anschluss: ['Zeilen an vier Pins mit INPUT_PULLUP, Spalten an vier weitere Pins. Widerstände sind dann nicht nötig.'],
-    elam: ['Im Lauf eine Taste drücken und halten; Loslassen öffnet sie wieder.', 'Eigenschaft „prellt“ im Kontextmenü beim Bearbeiten: Dann prellen alle Tasten etwa 5 ms lang.'],
+    machinula: ['Im Lauf eine Taste drücken und halten; Loslassen öffnet sie wieder.', 'Eigenschaft „prellt“ im Kontextmenü beim Bearbeiten: Dann prellen alle Tasten etwa 5 ms lang.'],
     besonderheiten: ['Ruhende Spalten nicht auf HIGH treiben: Zwei gedrückte Tasten in einer Zeile verbinden sonst HIGH und LOW, das ist ein Kurzschluss zwischen zwei Pins. Besser ist INPUT_PULLUP wie im Beispiel.', 'Bei drei oder mehr gedrückten Tasten kann eine weitere Taste gedrückt erscheinen, die niemand drückt.', 'Die Reihenfolge der Anschlüsse ist nicht bei jeder Tastatur gleich. Bei einer echten Tastatur mit dem Durchgangsprüfer nachmessen.'],
     code: `const uint32_t ZEILE[4] = {D2, D3, D4, D5};     // R1 ... R4
 const uint32_t SPALTE[4] = {D6, D7, D8, D9};    // C1 ... C4
@@ -1295,8 +1295,8 @@ void loop() {
     daten: ['9600 Baud, 8 Datenbits, keine Parität, 1 Stoppbit', 'Karten nach EM4001 mit 125 kHz', 'Stromaufnahme etwa 35 mA'],
     funktion: ['Kommt eine Karte in das Feld des Lesers, bekommt sie daraus ihre Energie und sendet ihre Nummer. Der Leser gibt sie einmal als Telegramm mit 16 Bytes aus.', 'Telegramm: STX (0x02), 10 Zeichen Kartennummer, 2 Zeichen Prüfsumme, CR, LF, ETX (0x03). Die Prüfsumme ist die XOR-Verknüpfung der fünf Datenbytes.'],
     anschluss: ['VCC und RES an 3V3, GND und FORM an GND, D0 des Lesers an PB7 (D0 am NUCLEO).', 'PA2 und PA3 gehören der Konsole. Deshalb braucht der Leser eine zweite UART: Serial1 an PB7 (RX) und PB6 (TX).'],
-    elam: ['Im Lauf stehen drei Karten neben dem Leser. Ein Klick hält eine Karte davor, ein zweiter nimmt sie weg.', 'Es sind dieselben Karten wie in der Lernsituation „Zutritt mit RFID-Karte“.'],
-    besonderheiten: ['Der Leser hat 2 mm Stiftabstand und passt nicht ins Steckbrett. Gezeichnet ist er auf einer Adapterplatine mit 2,54 mm.', 'READ, CP und ANT haben in ELAM keine Funktion. Es gibt nur das Textformat (FORM an GND).', 'Lesereichweite und Lesefehler rechnet ELAM nicht.'],
+    machinula: ['Im Lauf stehen drei Karten neben dem Leser. Ein Klick hält eine Karte davor, ein zweiter nimmt sie weg.', 'Es sind dieselben Karten wie in der Lernsituation „Zutritt mit RFID-Karte“.'],
+    besonderheiten: ['Der Leser hat 2 mm Stiftabstand und passt nicht ins Steckbrett. Gezeichnet ist er auf einer Adapterplatine mit 2,54 mm.', 'READ, CP und ANT haben in Machinula keine Funktion. Es gibt nur das Textformat (FORM an GND).', 'Lesereichweite und Lesefehler rechnet Machinula nicht.'],
     code: `Uart Serial1(PB7, PB6);         // RX = PB7 an D0 des Lesers
 
 void setup() {
@@ -1320,13 +1320,13 @@ void loop() {
     kurz: 'Mit dem WLAN-Modul ESP32-C3 kommt der Controller ins Netz: Webseiten abrufen, MQTT, TCP, UDP und ein eigener kleiner Webserver.',
     pins: [['5V', 'Versorgung – an 5V'], ['GND', 'Masse – an GND'], ['7', 'Modul sendet (TX) – an PB7 (D0)'], ['6', 'Modul empfängt (RX) – an PB6 (D1)'], ['3V3', '3,3-V-Ausgang des Moduls – bleibt frei'], ['0 … 5, 8 … 10, 20, 21', 'ohne Funktion mit der AT-Firmware – bleiben frei']],
     daten: ['Board ESP32-C3 SuperMini mit 4 MB Flash und USB-C', 'AT-Firmware von Espressif (ESP-AT für ESP32-C3-MINI-1)', 'UART mit 115200 Baud, 8 Datenbits, keine Parität, 1 Stoppbit', 'WLAN mit 2,4 GHz, beim Senden kurzzeitig über 300 mA'],
-    funktion: ['Der Controller schickt dem Modul Textzeilen (AT-Befehle), das Modul erledigt WLAN und Netzwerk und antwortet mit Text.', 'Die Bibliothek ElamWlan nimmt dir die AT-Befehle ab. Sie liegt in der Arbeitsvorlage unter lib/ElamWlan.', 'Abrufen: get, post. MQTT: mqtt, publish, subscribe, receive. Freie Verbindung: connect, connectUdp, send, read, close. Eigener Webserver: server, request, answer.'],
+    funktion: ['Der Controller schickt dem Modul Textzeilen (AT-Befehle), das Modul erledigt WLAN und Netzwerk und antwortet mit Text.', 'Die Bibliothek PinWlan nimmt dir die AT-Befehle ab. Sie liegt in der Arbeitsvorlage unter lib/PinWlan.', 'Abrufen: get, post. MQTT: mqtt, publish, subscribe, receive. Freie Verbindung: connect, connectUdp, send, read, close. Eigener Webserver: server, request, answer.'],
     anschluss: ['5V an 5V, GND an GND, 7 an PB7 (D0) und 6 an PB6 (D1).', 'Der RFID-Leser braucht dieselbe UART. Beide zusammen gehen nicht.'],
-    elam: ['Simuliertes Netz (Vorgabe): Jedes WLAN klappt, und jede Broker-Adresse mit Port 1883 führt zu einem eingebauten Broker. Fremde Webseiten, TCP und UDP antworten nicht.', 'Eigene Webseite: Läuft der Webserver, öffnet ein Klick auf das Modul sie neben dem Aufbau. Das geht ohne Netz und auch in der HTML-Version.', 'Echtes Netz (nur in VS Code): Rechtsklick auf das Modul → Echtes Netz. Das Modul benutzt dann die Netzverbindung des Rechners. ELAM vergisst die Einstellung beim Schließen.', 'Zeiger auf das Modul: Die Anzeige nennt den Zustand und im echten Netz die Adresse für andere Browser.', 'Echtes Netz nur mit Tempo 1× benutzen. In der Pause antwortet das Programm nicht.'],
-    besonderheiten: ['Die AT-Firmware musst du einmal über USB auf das echte Modul spielen. Wie das geht, steht im Handbuch (Kapitel 5.13).', 'Das USB-Kabel am Modul abziehen, bevor 5V vom NUCLEO anliegt.', 'Grenzen: eine eigene Webseite etwa 2500 Zeichen, eine Antwort aus dem Web 1500, eine MQTT-Nachricht mit Topic 230. Alle Grenzen stehen im Handbuch (Kapitel 5.13).', 'Webserver mit Port 80: Ist der Port auf dem Rechner gesperrt oder belegt, nimmt ELAM 8080 oder den nächsten freien. Das echte Modul hat immer Port 80.', 'Bis zu 4 Browser können gleichzeitig verbunden sein. Weitere warten in ELAM kurz, das echte Modul weist sie ab.', 'Fällt der Broker aus, verbindet sich das Modul nach etwa 10 s von selbst neu und abonniert wieder.', 'Zertifikate prüft das Modul nicht, weder bei https noch bei MQTT mit Port 8883 (verschlüsselt). Auf öffentlichen Brokern kann jeder mitlesen, also nichts Persönliches senden.', 'Ein Befehl darf höchstens 256 Zeichen lang sein. Längere Nachrichten mit publish schlagen fehl.'],
-    code: `#include <ElamWlan.h>
+    machinula: ['Simuliertes Netz (Vorgabe): Jedes WLAN klappt, und jede Broker-Adresse mit Port 1883 führt zu einem eingebauten Broker. Fremde Webseiten, TCP und UDP antworten nicht.', 'Eigene Webseite: Läuft der Webserver, öffnet ein Klick auf das Modul sie neben dem Aufbau. Das geht ohne Netz und auch in der HTML-Version.', 'Echtes Netz (nur in VS Code): Rechtsklick auf das Modul → Echtes Netz. Das Modul benutzt dann die Netzverbindung des Rechners. Machinula vergisst die Einstellung beim Schließen.', 'Zeiger auf das Modul: Die Anzeige nennt den Zustand und im echten Netz die Adresse für andere Browser.', 'Echtes Netz nur mit Tempo 1× benutzen. In der Pause antwortet das Programm nicht.'],
+    besonderheiten: ['Die AT-Firmware musst du einmal über USB auf das echte Modul spielen. Wie das geht, steht im Handbuch (Kapitel 5.13).', 'Das USB-Kabel am Modul abziehen, bevor 5V vom NUCLEO anliegt.', 'Grenzen: eine eigene Webseite etwa 2500 Zeichen, eine Antwort aus dem Web 1500, eine MQTT-Nachricht mit Topic 230. Alle Grenzen stehen im Handbuch (Kapitel 5.13).', 'Webserver mit Port 80: Ist der Port auf dem Rechner gesperrt oder belegt, nimmt Machinula 8080 oder den nächsten freien. Das echte Modul hat immer Port 80.', 'Bis zu 4 Browser können gleichzeitig verbunden sein. Weitere warten in Machinula kurz, das echte Modul weist sie ab.', 'Fällt der Broker aus, verbindet sich das Modul nach etwa 10 s von selbst neu und abonniert wieder.', 'Zertifikate prüft das Modul nicht, weder bei https noch bei MQTT mit Port 8883 (verschlüsselt). Auf öffentlichen Brokern kann jeder mitlesen, also nichts Persönliches senden.', 'Ein Befehl darf höchstens 256 Zeichen lang sein. Längere Nachrichten mit publish schlagen fehl.'],
+    code: `#include <PinWlan.h>
 Uart Serial1(PB7, PB6);         // RX = PB7 an 7, TX = PB6 an 6
-ElamWlan wlan(Serial1);
+PinWlan wlan(Serial1);
 String topic, text;
 
 void setup() {
@@ -1350,8 +1350,8 @@ void loop() {
     daten: ['10 kΩ bei 25 °C, B-Wert 3977 K (Vishay NTCLE100E3103)', '32,6 kΩ bei 0 °C, 3,6 kΩ bei 50 °C, 0,68 kΩ bei 100 °C', 'Messbereich −40 … +125 °C'],
     funktion: ['Zusammen mit einem festen Widerstand bildet der NTC einen Spannungsteiler. Die Spannung in der Mitte hängt von der Temperatur ab.', 'Die Kennlinie ist gekrümmt. Näherung mit T in Kelvin: R = 10 kΩ · e^(B · (1/T − 1/298,15 K)). Umgestellt: 1/T = ln(R / 10 kΩ) / B + 1/298,15 K.'],
     anschluss: ['3V3 → NTC → Analogeingang → 10 kΩ → GND. Dann gilt: wärmer = höhere Spannung.'],
-    elam: ['Im Lauf den Zeiger auf den NTC setzen und die Temperatur am Regler oder mit − und + einstellen.', 'Startwert beim Bearbeiten im Kontextmenü.'],
-    besonderheiten: ['ELAM rechnet mit der genauen Formel aus dem Datenblatt. Die Näherung mit dem B-Wert weicht zwischen 0 °C und 100 °C weniger als 1 °C davon ab.', 'In ELAM nimmt der NTC die Temperatur sofort an, in Wirklichkeit braucht er einige Sekunden. Die Erwärmung durch den Messstrom rechnet ELAM nicht.'],
+    machinula: ['Im Lauf den Zeiger auf den NTC setzen und die Temperatur am Regler oder mit − und + einstellen.', 'Startwert beim Bearbeiten im Kontextmenü.'],
+    besonderheiten: ['Machinula rechnet mit der genauen Formel aus dem Datenblatt. Die Näherung mit dem B-Wert weicht zwischen 0 °C und 100 °C weniger als 1 °C davon ab.', 'In Machinula nimmt der NTC die Temperatur sofort an, in Wirklichkeit braucht er einige Sekunden. Die Erwärmung durch den Messstrom rechnet Machinula nicht.'],
     code: `const uint32_t NTC = A1;        // Mitte des Spannungsteilers
 
 void setup() {
@@ -1377,8 +1377,8 @@ void loop() {
     daten: ['Vier gleiche Gatter mit je zwei Eingängen', 'Versorgung 2 … 6 V, Ausgang höchstens 25 mA'],
     funktion: ['Y = nicht (A und B). Für A B = 00, 01, 10 ist Y = 1, für 11 ist Y = 0.', 'Aus NAND-Gattern lässt sich jede andere Verknüpfung bauen. Beide Eingänge verbunden ergeben einen Inverter.', 'Speicher (RS-Flipflop): 1Y an 2A und 2Y an 1B. Ein LOW an 1A setzt 1Y auf HIGH, ein LOW an 2B setzt es zurück.'],
     anschluss: ['VCC an 3V3, GND an GND. Eingänge an Pins des Controllers oder an Taster mit Pull-Widerstand.', 'Alle unbenutzten Eingänge an GND oder VCC legen.'],
-    elam: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
-    besonderheiten: ['Ein offener Eingang gilt in ELAM als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.', 'Laufzeiten im Baustein (etwa 10 ns) rechnet ELAM nicht. Eine Schaltung, die nur wegen der Laufzeit schwingt, schwingt in ELAM nicht.'],
+    machinula: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
+    besonderheiten: ['Ein offener Eingang gilt in Machinula als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.', 'Laufzeiten im Baustein (etwa 10 ns) rechnet Machinula nicht. Eine Schaltung, die nur wegen der Laufzeit schwingt, schwingt in Machinula nicht.'],
     code: `const uint32_t EIN_A = D5;      // an 1A
 const uint32_t EIN_B = D6;      // an 1B
 const uint32_t AUS_Y = D4;      // an 1Y
@@ -1413,8 +1413,8 @@ void loop() {
     daten: ['Vier gleiche Gatter mit je zwei Eingängen', 'Versorgung 2 … 6 V, Ausgang höchstens 25 mA'],
     funktion: ['Y = A und B. Für A B = 00, 01, 10 ist Y = 0, für 11 ist Y = 1.', 'Ein UND-Gatter sperrt oder öffnet ein Signal: Liegt B auf LOW, kommt der Takt an A nicht durch.'],
     anschluss: ['VCC an 3V3, GND an GND. Eingänge an Pins des Controllers oder an Taster mit Pull-Widerstand.', 'Alle unbenutzten Eingänge an GND oder VCC legen.'],
-    elam: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
-    besonderheiten: ['Ein offener Eingang gilt in ELAM als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.', 'Laufzeiten im Baustein (etwa 10 ns) rechnet ELAM nicht. Eine Schaltung, die nur wegen der Laufzeit schwingt, schwingt in ELAM nicht.'],
+    machinula: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
+    besonderheiten: ['Ein offener Eingang gilt in Machinula als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.', 'Laufzeiten im Baustein (etwa 10 ns) rechnet Machinula nicht. Eine Schaltung, die nur wegen der Laufzeit schwingt, schwingt in Machinula nicht.'],
     code: `const uint32_t EIN_A = D5;      // an 1A
 const uint32_t EIN_B = D6;      // an 1B
 const uint32_t AUS_Y = D4;      // an 1Y
@@ -1449,8 +1449,8 @@ void loop() {
     daten: ['Vier gleiche Gatter mit je zwei Eingängen', 'Versorgung 2 … 6 V, Ausgang höchstens 25 mA'],
     funktion: ['Y = A oder B. Für A B = 00 ist Y = 0, für 01, 10 und 11 ist Y = 1.'],
     anschluss: ['VCC an 3V3, GND an GND. Eingänge an Pins des Controllers oder an Taster mit Pull-Widerstand.', 'Alle unbenutzten Eingänge an GND oder VCC legen.'],
-    elam: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
-    besonderheiten: ['Ein offener Eingang gilt in ELAM als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.', 'Laufzeiten im Baustein (etwa 10 ns) rechnet ELAM nicht. Eine Schaltung, die nur wegen der Laufzeit schwingt, schwingt in ELAM nicht.'],
+    machinula: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
+    besonderheiten: ['Ein offener Eingang gilt in Machinula als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.', 'Laufzeiten im Baustein (etwa 10 ns) rechnet Machinula nicht. Eine Schaltung, die nur wegen der Laufzeit schwingt, schwingt in Machinula nicht.'],
     code: `const uint32_t EIN_A = D5;      // an 1A
 const uint32_t EIN_B = D6;      // an 1B
 const uint32_t AUS_Y = D4;      // an 1Y
@@ -1485,8 +1485,8 @@ void loop() {
     daten: ['Vier gleiche Gatter mit je zwei Eingängen', 'Versorgung 2 … 6 V, Ausgang höchstens 25 mA'],
     funktion: ['Y = A exklusiv-oder B. Für A B = 00 und 11 ist Y = 0, für 01 und 10 ist Y = 1.', 'Mit einem UND-Gatter zusammen entsteht ein Halbaddierer: EXOR liefert die Summe, UND den Übertrag.'],
     anschluss: ['VCC an 3V3, GND an GND. Eingänge an Pins des Controllers oder an Taster mit Pull-Widerstand.', 'Alle unbenutzten Eingänge an GND oder VCC legen.'],
-    elam: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
-    besonderheiten: ['Ein offener Eingang gilt in ELAM als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.', 'Laufzeiten im Baustein (etwa 10 ns) rechnet ELAM nicht. Eine Schaltung, die nur wegen der Laufzeit schwingt, schwingt in ELAM nicht.'],
+    machinula: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
+    besonderheiten: ['Ein offener Eingang gilt in Machinula als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.', 'Laufzeiten im Baustein (etwa 10 ns) rechnet Machinula nicht. Eine Schaltung, die nur wegen der Laufzeit schwingt, schwingt in Machinula nicht.'],
     code: `const uint32_t EIN_A = D5;      // an 1A
 const uint32_t EIN_B = D6;      // an 1B
 const uint32_t AUS_Y = D4;      // an 1Y
@@ -1521,8 +1521,8 @@ void loop() {
     daten: ['Schaltschwellen bei 4,5 V typisch 2,38 V (steigend) und 1,40 V (fallend)', 'Versorgung 2 … 6 V, Ausgang höchstens 25 mA'],
     funktion: ['Y = nicht A. Der Ausgang kippt beim Steigen erst an der oberen und beim Fallen erst an der unteren Schwelle. Dieser Abstand heißt Hysterese.', 'Entprellen: Ein RC-Glied glättet das Prellen, der Schmitt-Trigger macht daraus genau eine Flanke.', 'Taktgeber: Widerstand vom Ausgang zum Eingang, Kondensator vom Eingang nach GND. Der Kondensator pendelt zwischen den beiden Schwellen.'],
     anschluss: ['Taster entprellen: 10 kΩ von 1A nach 3V3, 1 µF und Taster von 1A nach GND, 1Y an den Controller. Gedrückt ist 1Y HIGH.', 'Alle unbenutzten Eingänge an GND oder VCC legen.'],
-    elam: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
-    besonderheiten: ['Für 3,3 V nennt das Datenblatt keine Schwellen. ELAM rechnet mit Werten dazwischen: etwa 1,80 V und 0,98 V. Echte Bausteine weichen davon deutlich ab.', 'Ein offener Eingang gilt in ELAM als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.'],
+    machinula: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
+    besonderheiten: ['Für 3,3 V nennt das Datenblatt keine Schwellen. Machinula rechnet mit Werten dazwischen: etwa 1,80 V und 0,98 V. Echte Bausteine weichen davon deutlich ab.', 'Ein offener Eingang gilt in Machinula als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.'],
     code: `const uint32_t EIN = D2;        // an 1Y des 74HC14
 volatile int anzahl = 0;
 int alt = 0;
@@ -1552,8 +1552,8 @@ void loop() {
     daten: ['Zwei unabhängige Flipflops', 'Versorgung 2 … 6 V, Ausgang höchstens 25 mA'],
     funktion: ['Bei jeder steigenden Flanke an CP wandert der Pegel von D an den Ausgang Q. Dazwischen bleibt Q unverändert, egal was D macht.', 'Takt halbieren: /1Q an 1D legen. Dann kippt Q bei jeder Taktflanke, die Frequenz an Q ist halb so groß. Zwei Stufen teilen durch 4.', 'Schieberegister: 1Q an 2D, beide Takte gemeinsam.'],
     anschluss: ['VCC, /1RD und /1SD an 3V3, GND an GND. Im Beispiel liegt /1Q an 1D.', 'Das zweite Flipflop braucht auch feste Pegel: /2RD und /2SD an 3V3, 2D und 2CP an GND.'],
-    elam: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
-    besonderheiten: ['Nach dem Einschalten ist Q in ELAM LOW, in Wirklichkeit zufällig. Wer einen festen Anfang braucht, setzt mit /1RD zurück.', 'Ein prellender Taster am Takt liefert mehrere Flanken, das Flipflop kippt dann mehrmals. Vorher mit 74HC14 und RC-Glied entprellen.', 'Ein offener Eingang gilt in ELAM als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.'],
+    machinula: ['Der Baustein arbeitet von selbst. Die Pegel siehst du an den Leitungen und mit der Messspitze.'],
+    besonderheiten: ['Nach dem Einschalten ist Q in Machinula LOW, in Wirklichkeit zufällig. Wer einen festen Anfang braucht, setzt mit /1RD zurück.', 'Ein prellender Taster am Takt liefert mehrere Flanken, das Flipflop kippt dann mehrmals. Vorher mit 74HC14 und RC-Glied entprellen.', 'Ein offener Eingang gilt in Machinula als LOW. In Wirklichkeit ist sein Pegel zufällig, deshalb warnt die Prüfung.'],
     code: `const uint32_t TAKT = D5;       // an 1CP
 const uint32_t AUS_Q = D4;      // an 1Q; /1Q liegt an 1D
 int nummer = 0;
@@ -1612,7 +1612,7 @@ export function partInfoSvg(typ: PartType): string {
   return `<svg class="pi-img" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img" aria-label="${esc(T('{0} mit Anschlüssen', T(PART_NAMES[typ])))}">${svg}${labels}</svg>`;
 }
 
-/** Inhalt der Beschreibung (Überschrift und Abschnitte); `pre` = Vorsilbe für die IDs der Knöpfe (seit 0.18.2 auch im ELAM-Fenster) */
+/** Inhalt der Beschreibung (Überschrift und Abschnitte); `pre` = Vorsilbe für die IDs der Knöpfe (seit 0.18.2 auch im Machinula-Fenster) */
 export function partInfoBody(typ: PartType, pre = ''): string {
   const d = PART_DOCS[typ];
   const name = T(PART_NAMES[typ]);
@@ -1624,7 +1624,7 @@ export function partInfoBody(typ: PartType, pre = ''): string {
   <section><h2>${T('Daten|Überschrift')}</h2><ul>${d.daten.map((x) => `<li>${esc(T(x))}</li>`).join('')}</ul></section>
   <section><h2>${T('So funktioniert es')}</h2>${list(d.funktion)}</section>
   <section><h2>${T('Anschließen')}</h2>${list(d.anschluss)}</section>
-  <section><h2>${T('In ELAM bedienen')}</h2>${list(d.elam)}</section>
+  <section><h2>${T('In Machinula bedienen')}</h2>${list(d.machinula)}</section>
   ${d.besonderheiten ? `<section><h2>${T('Besonderheiten')}</h2><ul>${d.besonderheiten.map((x) => `<li>${esc(T(x))}</li>`).join('')}</ul></section>` : ''}
   <section><h2>${T('Beispiel (STM32duino)')}</h2>
     <div class="cbar"><button id="${pre}open" type="button">${T('Im Editor öffnen')}</button><button id="${pre}copy" type="button" class="sec">${T('Kopieren')}</button><span id="${pre}done" role="status"></span></div>

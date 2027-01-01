@@ -6,7 +6,7 @@ import { EN, KERN, PARTS, WEB } from '../src/i18n/en/index.ts';
 import { DEC, I18N_JS, LOC, M, T, TK, TM, setLang } from '../src/i18n.ts';
 import { SCENARIOS, scenarioInfos } from '../src/scenarios.ts';
 import { getWebviewHtml } from '../src/webview.ts';
-import { elamFileHtml, summarizeElam } from '../src/elamfile.ts';
+import { machinulaFileHtml, summarizeMachinula } from '../src/machinulafile.ts';
 import { LQFP48_PINS, pinNote } from '@m0plus/core';
 import { RFID } from '../src/scenes/rfid.ts';
 import { Simulator } from '../src/simulator.ts';
@@ -20,24 +20,24 @@ const SAME = new Set(['Start', 'Pause', 'Reset', 'Simulation', 'Pins', 'Timer', 
   // MQTT: Namen aus der Norm
   'Fixed Header', 'Remaining Length', 'Variable Header', 'Payload', 'Connect Flags', 'Keepalive', 'Session Present', 'Packet Identifier', 'Last Will', 'Topic', 'Clients', 'Client', 'Broker', 'App']);
 /** Dateien, deren Texte erst beim Anzeigen durch T(variable) gehen: Hier genügt der Eintrag im Wörterbuch */
-const DATA = ['aufbau-art.ts', 'aufbau-info.ts', 'aufbau-parts.ts', 'scenarios.ts', 'elamview.ts', 'partinfo.ts', 'scenes/aufbau-model.ts', 'scenes/conveyor.ts', 'scenes/crossing.ts', 'scenes/mqtt-broker.ts', 'scenes/rfid.ts', 'scenes/shiftreg.ts', 'scenes/weather.ts'];
+const DATA = ['aufbau-art.ts', 'aufbau-info.ts', 'aufbau-parts.ts', 'scenarios.ts', 'machinulaview.ts', 'partinfo.ts', 'scenes/aufbau-model.ts', 'scenes/conveyor.ts', 'scenes/crossing.ts', 'scenes/mqtt-broker.ts', 'scenes/rfid.ts', 'scenes/shiftreg.ts', 'scenes/weather.ts'];
 /** keine Anzeigetexte */
-const IGNORE: Record<string, string[]> = { 'extension.ts': ['Documents'],
+const IGNORE: Record<string, string[]> = { 'extension.ts': ['Documents', 'Machinula'],   // Produktname, in beiden Sprachen gleich
   'scenarios.ts': ['Port A', 'Port B', ...['A0', 'A1', 'A2', 'A3', 'A4', 'D11', 'D12', 'D13'].map((p) => 'Arduino ' + p)],   // pinNote, in beiden Sprachen gleich
-  'webview.ts': ['Auf Deutsch umschalten', 'Switch to English', 'Deutsch', 'English', 'warn bold small', 'm bold small', 'm small pend'],   // Sprachknopf (immer in der anderen Sprache), CSS-Klassen
+  'webview.ts': ['Machinula', 'Auf Deutsch umschalten', 'Switch to English', 'Deutsch', 'English', 'warn bold small', 'm bold small', 'm small pend'],   // Sprachknopf (immer in der anderen Sprache), CSS-Klassen
   '../../web/src/host.ts': ['Files'],   // Kennung im Browser
   'chipview.ts': ['die', 'Cortex-M0+ · LQFP48'],
   'crash.ts': ['System memory', 'Option bytes'],   // Namen aus dem Referenzhandbuch, in beiden Sprachen gleich
   'pageview.ts': ['Aborted', 'Failed to fetch', 'Timeout'],   // Meldungen, die der Browser den Skripten der Seite sonst selbst gibt
   'timerview.ts': ['resume() / pause()'],
   'aufbau-art.ts': ['{0} Pin {1}{2}'],
-  'aufbau-info.ts': ['(nicht gespeichert)/{0}{1}.elam', '// ---------- Pins (von ELAM aus der Aufbau-Datei) ----------'],   // Markierung im Sketch, in beiden Sprachen erkannt
+  'aufbau-info.ts': ['(nicht gespeichert)/{0}{1}.machinula', '// ---------- Pins (von Machinula aus der Aufbau-Datei) ----------', '// ---------- Pins (von ELAM aus der Aufbau-Datei) ----------'],   // Markierung im Sketch, in beiden Sprachen erkannt
   'aufbau-parts-ein.ts': ['Trig', 'Echo'],   // Anschlüsse
   'aufbauview.ts': ['nicht versorgt', 'nicht am I2C-Bus', 'keine', 'rotate(10 8 22)'],   // Kennungen, Drahtfarbe im Format
   'partinfo.ts': ['Trig', 'Echo', 'orange', '1 kHz', 'SDA = D14, SCL = D15', 'A2 = A1 = A0 = GND', 'ON = LOW', 'Bit 0 = IN1'],   // Anschlüsse und Kommentare, in beiden Sprachen gleich
   'scenes/aufbau-model.ts': ['Trig', 'Echo', 'Platine'],
   'scenes/aufbau.ts': ['Trig', 'Echo', 'Platine'],
-  'scenes/esp-at.ts': ['AT version:4.1.1.0 (ESP32-C3, Simulation in ELAM)', 'Recv', 'Content-Type'] };   // Antwort des Moduls auf der UART
+  'scenes/esp-at.ts': ['AT version:4.1.1.0 (ESP32-C3, Simulation in Machinula)', 'Recv', 'Content-Type'] };   // Antwort des Moduls auf der UART
 
 const WEB_SRC = ['aufbau.ts', 'dialog.ts', 'host.ts'].map((f) => '../../web/src/' + f);   // Web-Version, gleiches Wörterbuch
 const scans = new Map([...FILES, ...WEB_SRC].map((f) => [f, scan(read(f))]));
@@ -177,7 +177,7 @@ test('alle Titel der Lernsituationen sind übersetzt; Seite und Karte tragen die
   assert.match(getWebviewHtml('n', 'c'), /<html lang="de">[\s\S]*const LANG0 = 'de'/);
   setLang('en');
   try {
-    const h = elamFileHtml('n', 'c', summarizeElam('{"titel":"Türöffner","bauteile":[],"draehte":[]}', 'a.elam'), 'frage');
-    for (const t of ['lang="en"', 'Türöffner', 'Parts: none · Wires: 0', 'Open in ELAM window', 'Edit as text']) assert.ok(h.includes(t), t);
+    const h = machinulaFileHtml('n', 'c', summarizeMachinula('{"titel":"Türöffner","bauteile":[],"draehte":[]}', 'a.machinula'), 'frage');
+    for (const t of ['lang="en"', 'Türöffner', 'Parts: none · Wires: 0', 'Open in Machinula window', 'Edit as text']) assert.ok(h.includes(t), t);
   } finally { setLang('de'); }
 });

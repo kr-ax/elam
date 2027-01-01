@@ -324,7 +324,7 @@ export class Simulator {
   private bounceQueue: Array<{ at: number; name: string; level: boolean | null }> = [];
   /** Aktive Szene (Bahnübergang) oder null; ihre Eingangspins kann die Oberfläche nicht überschreiben. */
   private scene: SimScene | null = null;
-  /** Inhalt der EEPROMs im Versuchsaufbau, bleibt bis zum Schließen von ELAM (seit 0.23.0) */
+  /** Inhalt der EEPROMs im Versuchsaufbau, bleibt bis zum Schließen von Machinula (seit 0.23.0) */
   private eeproms = new Map<string, Uint8Array>();
   private eepromOf(key: string, size: number): Uint8Array {
     let m = this.eeproms.get(key);
@@ -344,7 +344,7 @@ export class Simulator {
 
   readonly clockHz: number;
 
-  /** Zugang zum echten Netz für WLAN-Module (seit 0.35.0; nur VS Code) und Module, die ihn benutzen (bis zum Schließen von ELAM) */
+  /** Zugang zum echten Netz für WLAN-Module (seit 0.35.0; nur VS Code) und Module, die ihn benutzen (bis zum Schließen von Machinula) */
   private readonly netz: NetPort | null;
   private echt = new Map<string, Set<string>>();
 
@@ -654,7 +654,7 @@ export class Simulator {
     // Vorsprung der CPU vor dem Zeitziel verwerfen (seit 0.9.0): Befehle laufen in Blöcken, die CPU steht oft
     // einige tausend Takte vor dem Ziel. In der Zeitlupe (z. B. 24 Takte je Bild) stand die Anzeige sonst sekundenlang.
     if (this.cpu && this.state === 'running') {
-      // Nach „max“ steht das Ziel auf unendlich: hier neu ansetzen, sonst rechnet ELAM auch mit 1× weiter so schnell es geht (seit 0.31.0)
+      // Nach „max“ steht das Ziel auf unendlich: hier neu ansetzen, sonst rechnet Machinula auch mit 1× weiter so schnell es geht (seit 0.31.0)
       this.targetCycles = Number.isFinite(this.targetCycles) ? Math.max(this.targetCycles, this.cpu.cycles) : this.cpu.cycles;
     }
   }

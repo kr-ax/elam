@@ -1,8 +1,8 @@
 {
   "name": "m0plus-sim",
-  "displayName": "ELAM – Educational Lab for Automation and Microcontrollers",
-  "description": "ELAM: simuliert PlatformIO-Firmware für das NUCLEO-C031C6 (STM32C031, Cortex-M0+) direkt in VS Code – mit Lernsituationen für den Unterricht.",
-  "version": "0.36.1",
+  "displayName": "%displayName%",
+  "description": "Machinula: simuliert PlatformIO-Firmware für das NUCLEO-C031C6 (STM32C031, Cortex-M0+) direkt in VS Code – mit Lernsituationen und eigenem Versuchsaufbau.",
+  "version": "0.37.1",
   "publisher": "m0plus",
   "license": "GPL-3.0-or-later",
   "private": true,
@@ -20,37 +20,37 @@
     "commands": [
       {
         "command": "m0plus.openSimulator",
-        "title": "ELAM: Simulator öffnen",
+        "title": "Machinula: Simulator öffnen",
         "icon": "$(circuit-board)"
       },
       {
         "command": "m0plus.selectElf",
-        "title": "ELAM: ELF-Datei auswählen …"
+        "title": "Machinula: ELF-Datei auswählen …"
       },
       {
         "command": "m0plus.newAufbau",
-        "title": "ELAM: Neuen Versuchsaufbau anlegen"
+        "title": "Machinula: Neuen Versuchsaufbau anlegen"
       },
       {
         "command": "m0plus.openAufbau",
-        "title": "ELAM: Versuchsaufbau öffnen …"
+        "title": "Machinula: Versuchsaufbau öffnen …"
       },
       {
         "command": "m0plus.openSimulator.en",
-        "title": "ELAM: Open simulator",
+        "title": "Machinula: Open simulator",
         "icon": "$(circuit-board)"
       },
       {
         "command": "m0plus.selectElf.en",
-        "title": "ELAM: Select ELF file …"
+        "title": "Machinula: Select ELF file …"
       },
       {
         "command": "m0plus.newAufbau.en",
-        "title": "ELAM: Create new circuit"
+        "title": "Machinula: Create new circuit"
       },
       {
         "command": "m0plus.openAufbau.en",
-        "title": "ELAM: Open circuit …"
+        "title": "Machinula: Open circuit …"
       }
     ],
     "menus": {
@@ -95,6 +95,9 @@
         "displayName": "%editorName%",
         "selector": [
           {
+            "filenamePattern": "*.machinula"
+          },
+          {
             "filenamePattern": "*.elam"
           }
         ],
@@ -102,7 +105,7 @@
       }
     ],
     "configuration": {
-      "title": "ELAM",
+      "title": "Machinula",
       "properties": {
         "m0plus.language": {
           "type": "string",

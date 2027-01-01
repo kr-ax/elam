@@ -2,7 +2,7 @@
 #include <Wire.h>
 
 // =====================================================================================
-// Traffic light via I2C port expander (scenario “Traffic light via I2C port expander (I2C)” in ELAM)
+// Traffic light via I2C port expander (scenario “Traffic light via I2C port expander (I2C)” in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino framework (STM32duino)
 // =====================================================================================
 //

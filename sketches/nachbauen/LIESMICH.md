@@ -1,10 +1,10 @@
-# ELAM – Nachbauen (nach Version 0.14.2)
+# Machinula – Nachbauen (nach Version 0.14.2)
 
 Ein PlatformIO-Projekt mit den zuletzt neu gebauten ELFs (0.15.0 und 0.15.3; seit 06.12.2026 baut Claude sie selbst):
 
 | ELF | Warum |
 |---|---|
-| `foerderband-zaehler.elf` | Musterlösung „Flaschen-Förderband mit Zähler“ (Musterlösung + Serial-Ausgabe) – wird in ELAM eingebaut und geprüft |
+| `foerderband-zaehler.elf` | Musterlösung „Flaschen-Förderband mit Zähler“ (Musterlösung + Serial-Ausgabe) – wird in Machinula eingebaut und geprüft |
 | `foerderband-zaehler-vorlage.elf` | Schülervorlage mit eingesetzten Pins (Aufgabe 1.1) – prüft nur, dass die Vorlage baut |
 | `markise-vorlage.elf` | Schülervorlage `main_markise.cpp` – prüft nur, dass sie baut |
 

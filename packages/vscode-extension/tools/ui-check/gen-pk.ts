@@ -8,7 +8,7 @@ import { loadAufbauText, library } from '../../src/aufbau-info.ts';
 const OUT = process.argv[2] ?? join(tmpdir(), 'm0-ui');
 mkdirSync(OUT, { recursive: true });
 const text = JSON.stringify({
-  elam: 1, titel: 'Fehlersuche', aufgabe: 'Finde die Fehler im Aufbau.',
+  machinula: 1, titel: 'Fehlersuche', aufgabe: 'Finde die Fehler im Aufbau.',
   bauteile: [
     { id: 'LED1', typ: 'led', x: 760, y: 300, eig: { farbe: 'rot' } },
     { id: 'S1', typ: 'taster', x: 760, y: 520, eig: {} },
@@ -22,7 +22,7 @@ const text = JSON.stringify({
     ['T1:+', 'V1:+', 'rot'], ['T1:U', 'Platine:CN8-1', 'blau'],
   ],
 });
-const e = loadAufbauText('fehler.elam', 'fehler.elam', text);
+const e = loadAufbauText('fehler.machinula', 'fehler.machinula', text);
 const pkg = { key: e.key, title: e.title, aufgabe: e.aufgabe, errors: e.errors, checks: e.checks, render: e.render, info: e.info, config: e.config };
 writeFileSync(join(OUT, 'pk-data.json'), JSON.stringify({ list: [pkg], lib: library() }));
 console.log('ok', e.checks.map((c) => c.level + ':' + c.part).join(' '));

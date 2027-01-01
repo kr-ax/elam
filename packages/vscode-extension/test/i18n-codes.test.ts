@@ -39,9 +39,9 @@ test('Vorlagen: Sketch und Versuchsaufbau englisch, sonst gleich', () => {
   for (const [d, e, ...src] of [['vorlage-blinkly', 'template-blinkly', 'src', 'main.cpp'], ['vorlage-arduino', 'template-arduino', 'Blinkly', 'Blinkly.ino']]) {
     same(rd(d, ...src), rd(e, ...src), e);
     const dir = d === 'vorlage-arduino' ? ['Blinkly'] : [];
-    const a = parseAufbau(rd(d, ...dir, 'aufbau.elam').replaceAll('V1', 'PR1')).config!, b = parseAufbau(rd(e, ...dir, 'aufbau.elam')).config!;
+    const a = parseAufbau(rd(d, ...dir, 'aufbau.machinula').replaceAll('V1', 'PR1')).config!, b = parseAufbau(rd(e, ...dir, 'aufbau.machinula')).config!;
     assert.deepEqual({ ...b, title: '', task: '', titel: '', aufgabe: '' }, { ...a, title: '', task: '', titel: '', aufgabe: '' });
-    assert.doesNotMatch(rd(e, ...dir, 'aufbau.elam').replace(/"(elam|titel|aufgabe|bauteile|typ|eig|farbe|laenge|draehte|schwarz|rot|widerstand|verteiler)"/g, ''), GERMAN);
+    assert.doesNotMatch(rd(e, ...dir, 'aufbau.machinula').replace(/"(machinula|titel|aufgabe|bauteile|typ|eig|farbe|laenge|draehte|schwarz|rot|widerstand|verteiler)"/g, ''), GERMAN);
   }
   const ini = (s: string): string => s.replace(/^;.*$/gm, '');
   assert.equal(ini(rd('template-blinkly', 'platformio.ini')), ini(rd('vorlage-blinkly', 'platformio.ini')));

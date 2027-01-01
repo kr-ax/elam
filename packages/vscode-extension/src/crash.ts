@@ -16,7 +16,7 @@ export type CrashKind =
   | 'jump'      // Sprung an eine Stelle ohne Programm
   | 'stack'     // Stack voll
   | 'opcode'    // kein gültiger Befehl
-  | 'missing'   // gibt es auf dem Controller, aber nicht in ELAM
+  | 'missing'   // gibt es auf dem Controller, aber nicht in Machinula
   | 'hang';     // Endlosschleife ohne Ausweg (seit 0.30.0)
 
 export type CrashCause =
@@ -28,7 +28,7 @@ export type CrashCause =
   | 'pointer'    // Zeiger ohne Wert
   | 'cast'       // Zeiger in einen anderen Datentyp umgewandelt
   | 'board'      // Programm für einen anderen Controller gebaut
-  | 'elam'       // auf der Platine kein Fehler
+  | 'machinula'       // auf der Platine kein Fehler
   | 'handler'    // Interrupt freigegeben, aber keine Funktion dafür
   | 'masked'     // wartet auf einen Interrupt, der mit noInterrupts() gesperrt ist (seit 0.31.0)
   | 'isrtime'    // wartet in einer Interrupt-Funktion darauf, dass Zeit vergeht: delay(), millis() (seit 0.32.0)
@@ -54,7 +54,7 @@ export interface CrashInfo {
   cycle: number;
 }
 
-/** Vorhanden auf dem STM32C031 (RM0490 Tabelle 3, PM0223 Kapitel 4), aber in ELAM nicht nachgebildet: [Anfang, Ende, Name] */
+/** Vorhanden auf dem STM32C031 (RM0490 Tabelle 3, PM0223 Kapitel 4), aber in Machinula nicht nachgebildet: [Anfang, Ende, Name] */
 const MISSING: ReadonlyArray<readonly [number, number, string]> = [
   [0x4001_5800, 0x4001_5bff, 'DBG'], [0x4002_0000, 0x4002_03ff, 'DMA1'], [0x4002_0800, 0x4002_0bff, 'DMAMUX'],
   [0xe000_1000, 0xe000_1fff, 'DWT'], [0xe000_2000, 0xe000_2fff, 'BPU'], [0xe000_ed00, 0xe000_ed8f, 'SCB'], [0xe000_ed90, 0xe000_edef, 'MPU'],
@@ -180,7 +180,7 @@ export function describeCrash(fault: CpuFault, cpu: CortexM0Plus, bus: Bus, symb
   const base = { chain, address: address >>> 0, width: 0, part: '', pc: pc >>> 0, func: here ? here.address : null, cycle: cpu.cycles };
   // Angesprungen wird von diesen Bereichen nur der Bootloader im System memory
   const missing = kind === 'unmapped' || (kind === 'jump' && address >>> 16 === 0x1fff) ? MISSING.find(([a, b]) => address >= a && address <= b) : undefined;
-  if (missing) return { ...base, kind: 'missing', cause: initialSp(bus) === RAM_END ? 'elam' : 'board', part: missing[2] };
+  if (missing) return { ...base, kind: 'missing', cause: initialSp(bus) === RAM_END ? 'machinula' : 'board', part: missing[2] };
   // Der Stack beginnt außerhalb des RAM: Schon der erste Zugriff darauf geht schief
   const foreign = initialSp(bus) > RAM_END || initialSp(bus) <= RAM;
 

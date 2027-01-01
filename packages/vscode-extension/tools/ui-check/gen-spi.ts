@@ -20,7 +20,7 @@ const F: Record<string, [string, object[], unknown[], number]> = {
 };
 const o: Record<string, unknown> = { lib: library(), svg: {} };
 for (const [typ, [titel, bauteile, draehte, ms]] of Object.entries(F)) {
-  const e = loadAufbauText('spi.elam', 'spi.elam', JSON.stringify({ titel, bauteile, draehte }));
+  const e = loadAufbauText('spi.machinula', 'spi.machinula', JSON.stringify({ titel, bauteile, draehte }));
   if (e.errors.length || e.checks.length) throw new Error(typ + JSON.stringify([e.errors, e.checks]));
   const sim = new Simulator();
   sim.load(new Uint8Array(readFileSync(join(import.meta.dirname, '..', '..', 'test', 'fixtures', 'partinfo', typ + '.elf'))));
@@ -32,7 +32,7 @@ for (const [typ, [titel, bauteile, draehte, ms]] of Object.entries(F)) {
 }
 // Beispiel sketches/aufbau-matrix
 {
-  const e = loadAufbauText('spi.elam', 'spi.elam', readFileSync(join(import.meta.dirname, '..', '..', '..', '..', 'sketches', 'aufbau-matrix', 'aufbau.elam'), 'utf8'));
+  const e = loadAufbauText('spi.machinula', 'spi.machinula', readFileSync(join(import.meta.dirname, '..', '..', '..', '..', 'sketches', 'aufbau-matrix', 'aufbau.machinula'), 'utf8'));
   if (e.errors.length || e.checks.length) throw new Error(JSON.stringify([e.errors, e.checks]));
   const sim = new Simulator();
   sim.load(new Uint8Array(readFileSync(join(import.meta.dirname, '..', '..', 'test', 'fixtures', 'aufbau', 'aufbau-matrix.elf'))));

@@ -10,7 +10,7 @@ import { Simulator } from '../src/simulator.ts';
 import type { AufbauView } from '../src/scenes/aufbau.ts';
 
 const FIX = join(import.meta.dirname, 'fixtures', 'aufbau');
-const cfg = parseAufbau(readFileSync(join(FIX, '..', '..', '..', '..', '..', 'sketches', 'aufbau-lcd', 'aufbau.elam'), 'utf8')).config!;
+const cfg = parseAufbau(readFileSync(join(FIX, '..', '..', '..', '..', '..', 'sketches', 'aufbau-lcd', 'aufbau.machinula'), 'utf8')).config!;
 
 /** einfacher I2C-Decoder über die Timing-Ereignisse [seq, cycle, pin, level] */
 function decode(ev: Array<[number, number, string, number]>): string[] {

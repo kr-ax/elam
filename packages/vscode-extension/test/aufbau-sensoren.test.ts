@@ -73,7 +73,7 @@ test('BH1750: Einzelmessung, Löschen, nur ein Befehl je Übertragung', () => {
 
 const P = (id: string, typ: string, eig: object = {}) => ({ id, typ, x: 700, y: 400, eig });
 const bus = (id: string, v = '3V3'): string[][] => [[`${id}:VCC`, 'Platine:' + v], [`${id}:GND`, 'Platine:GND'], [`${id}:SDA`, 'Platine:D14'], [`${id}:SCL`, 'Platine:D15']];
-const cfg = (bauteile: object[], draehte: string[][]) => { const r = parseAufbau(JSON.stringify({ elam: 2, titel: 't', bauteile, draehte })); assert.deepEqual(r.errors, []); return r.config!; };
+const cfg = (bauteile: object[], draehte: string[][]) => { const r = parseAufbau(JSON.stringify({ machinula: 2, titel: 't', bauteile, draehte })); assert.deepEqual(r.errors, []); return r.config!; };
 const pruef = (b: object[], d: string[][]): string[] => checkAufbau(buildCircuit(cfg(b, d))).map((p) => p.text);
 
 test('Prüfung: doppelte I2C-Adressen, Versorgung, offene Leitungen', () => {

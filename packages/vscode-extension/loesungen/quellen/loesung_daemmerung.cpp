@@ -1,14 +1,14 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Dämmerungsschalter (Szenario „Dämmerungsschalter (ADC)“ in ELAM)
+// Dämmerungsschalter (Szenario „Dämmerungsschalter (ADC)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 // MUSTERLÖSUNG Dämmerungsschalter – entspricht STUFE 2 aus main_daemmerung.cpp.
 // Im Simulator: Checkbox „Musterlösung“ im Szenario (ohne eigene firmware.elf).
 // Aufgabe: Lampe an, wenn x < 1241 (U_e < 1,0 V), sonst aus. In der Dämmerung flackert sie, weil der Wert rauscht (Hysterese: Stufe 3 ★).
 //
-// Hinweis zum Simulator (ELAM): Er rechnet jeden Befehl nach und schafft etwa 1/5 der echten Geschwindigkeit;
+// Hinweis zum Simulator (Machinula): Er rechnet jeden Befehl nach und schafft etwa 1/5 der echten Geschwindigkeit;
 // Wartezeiten (delay) überspringt er. analogRead dauert mit STM32duino ca. 0,3 ms (der ADC wird bei jedem Aufruf neu
 // eingerichtet). Ohne Pause in loop() läuft die Simulation deshalb langsamer als Echtzeit. Darum wird hier nur alle
 // 20 ms gemessen (Abtastzeit, delay(20) am Ende von loop()) – für Füllstand und Helligkeit völlig ausreichend.

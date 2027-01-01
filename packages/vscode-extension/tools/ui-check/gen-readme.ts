@@ -10,10 +10,10 @@ import { setLang } from '../../src/i18n.ts';
 const OUT = process.argv[2], ELF = process.argv[3], EN = process.argv[4] === 'en', PRE = EN ? 'readme-en-' : 'readme-';
 if (EN) setLang('en');
 mkdirSync(OUT, { recursive: true });
-let text = readFileSync(join(import.meta.dirname, '..', '..', '..', '..', 'sketches', 'aufbau-lcd', 'aufbau.elam'), 'utf8');
+let text = readFileSync(join(import.meta.dirname, '..', '..', '..', '..', 'sketches', 'aufbau-lcd', 'aufbau.machinula'), 'utf8');
 if (EN) for (const [de, en] of [['Temperatur auf dem LCD', 'Temperature on the LCD'], ['Temperaturanzeige mit LCD 1602 (I2C)', 'Temperature display with LCD 1602 (I2C)'],
   [/"[^"]*B1 schaltet das Licht"/, '"LCD at 5 V, TMP36 at 3.3 V – B1 switches the backlight"']] as Array<[string | RegExp, string]>) text = text.replace(de, en);
-const e = loadAufbauText('aufbau.elam', 'aufbau.elam', text);
+const e = loadAufbauText('aufbau.machinula', 'aufbau.machinula', text);
 const pkg = { key: e.key, title: e.title, aufgabe: e.aufgabe, errors: e.errors, checks: e.checks, render: e.render, info: e.info, config: e.config };
 const sim = new Simulator();
 sim.load(new Uint8Array(readFileSync(ELF)));

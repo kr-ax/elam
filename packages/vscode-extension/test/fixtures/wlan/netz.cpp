@@ -1,7 +1,7 @@
 #include <Arduino.h>
-#include <ElamWlan.h>
+#include <PinWlan.h>
 Uart Serial1(PB7, PB6);
-ElamWlan wlan(Serial1);
+PinWlan wlan(Serial1);
 String wert, topic, text, pfad;
 // Testprogramm für test/wlan.test.ts, Projekt wie sketches/aufbau-wlan; die Gegenstellen öffnet der Test auf diesem Rechner
 #ifndef HOST

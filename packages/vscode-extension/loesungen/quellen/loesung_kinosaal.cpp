@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Kinosaal mit dimmbarem Licht (Szenario „Kinosaal mit dimmbarem Licht (DAC)“ in ELAM)
+// Kinosaal mit dimmbarem Licht (Szenario „Kinosaal mit dimmbarem Licht (DAC)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 // MUSTERLÖSUNG Kinosaal – entspricht STUFE 3 (★) aus main_kinosaal.cpp.

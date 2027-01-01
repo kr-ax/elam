@@ -6,7 +6,7 @@ import { Simulator } from '../../src/simulator.ts';
 import { loadAufbauText, library } from '../../src/aufbau-info.ts';
 
 const OUT = process.argv[2] ?? join(tmpdir(), 'm0-ui'), D = import.meta.dirname;
-const laden = (text: string) => { const e = loadAufbauText('hb.elam', 'hb.elam', text); if (e.errors.length || e.checks.length) throw new Error(JSON.stringify([e.errors, e.checks])); return e; };
+const laden = (text: string) => { const e = loadAufbauText('hb.machinula', 'hb.machinula', text); if (e.errors.length || e.checks.length) throw new Error(JSON.stringify([e.errors, e.checks])); return e; };
 const start = (e: ReturnType<typeof laden>, elf: string, timing = false) => {
   const sim = new Simulator();
   sim.load(new Uint8Array(readFileSync(join(D, '..', '..', 'test', 'fixtures', elf))));
@@ -15,7 +15,7 @@ const start = (e: ReturnType<typeof laden>, elf: string, timing = false) => {
   return { sim, run: (ms: number) => { for (let t = 0; t < ms; t += 5) { now += 5; sim.tick(now, 5000); } }, snap: () => JSON.parse(JSON.stringify(sim.snapshot())) };
 };
 // Matrixanzeige: Balken, Punkt, Zahl, Verlauf
-const mx = laden(readFileSync(join(D, '..', '..', '..', '..', 'sketches', 'aufbau-matrix', 'aufbau.elam'), 'utf8'));
+const mx = laden(readFileSync(join(D, '..', '..', '..', '..', 'sketches', 'aufbau-matrix', 'aufbau.machinula'), 'utf8'));
 const nr = (id: string): number => mx.config!.bauteile.findIndex((p) => p.id === id);
 const a = start(mx, 'aufbau/aufbau-matrix.elf'), dip = (n: number, on: boolean): void => { a.sim.sceneParam('d' + nr('SW1'), 2 * n + (on ? 1 : 0)); };
 dip(3, true); dip(4, true); a.run(300); const views = [a.snap()];

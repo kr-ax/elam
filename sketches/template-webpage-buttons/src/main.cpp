@@ -1,12 +1,12 @@
 #include <Arduino.h>
-#include <ElamWlan.h>
+#include <PinWlan.h>
 
 // Web page with two buttons: LED on, LED off
 
 const int P_LED = D7;
 
 Uart Serial1(PB7, PB6);     // RX = PB7 to 7, TX = PB6 to 6 of the Wi-Fi module
-ElamWlan wlan(Serial1);
+PinWlan wlan(Serial1);
 String pfad;
 
 // The web page is stored as text in the flash. Each button calls an address.

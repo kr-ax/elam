@@ -1,14 +1,14 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Bottle conveyor (scenario “Bottle conveyor (PWM)” in ELAM)
+// Bottle conveyor (scenario “Bottle conveyor (PWM)” in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino framework (STM32duino)
 // =====================================================================================
 // SAMPLE SOLUTION Bottle conveyor – corresponds to stage 3 (STUFE 3) in main_foerderband.cpp.
 // In the simulator: checkbox “Sample solution” in the scenario (without your own firmware.elf).
 // Task: Start → 30 %, Stop → 0 %, “faster”/“slower” in steps of 10 % (analogWrite).
 //
-// Note on the simulator (ELAM): it calculates every instruction and reaches about 1/5 of the real speed;
+// Note on the simulator (Machinula): it calculates every instruction and reaches about 1/5 of the real speed;
 // it skips waiting times (delay) and loops that only poll buttons. If loop() measures or calculates without a pause,
 // the simulation runs slower than real time. Solution: a short pause (sampling time), e.g. delay(10).
 //

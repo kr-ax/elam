@@ -4,15 +4,15 @@
    NUR=17 wiederholt eine einzelne Sitzung."""
 import json, math, os, random, sys, tempfile
 from playwright.sync_api import sync_playwright
-HIER = os.path.dirname(os.path.abspath(__file__)); URL = 'file://' + os.path.join(HIER, '..', 'dist', 'elam.html'); SK = os.path.join(HIER, '..', '..', '..', 'sketches')
+HIER = os.path.dirname(os.path.abspath(__file__)); URL = 'file://' + os.path.join(HIER, '..', 'dist', 'machinula.html'); SK = os.path.join(HIER, '..', '..', '..', 'sketches')
 START, SITZUNGEN, SCHRITTE = (int(x) for x in (sys.argv[1:4] + ['1', '20', '80'][len(sys.argv) - 1:])[:3]); BROWSER = sys.argv[4] if len(sys.argv) > 4 else 'chromium'
-VORLAGEN = [None] + sorted(os.path.join(w, f) for w, _, fs in os.walk(SK) for f in fs if f.endswith('.elam'))
-TIEFE = 60      # so viele Schritte merkt sich ELAM
-STAND = "(() => { const a = (JSON.parse(localStorage.getItem('elam')) || {}).aufbau || []; return a.length ? a[a.length - 1].text : null; })()"
+VORLAGEN = [None] + sorted(os.path.join(w, f) for w, _, fs in os.walk(SK) for f in fs if f.endswith('.machinula'))
+TIEFE = 60      # so viele Schritte merkt sich Machinula
+STAND = "(() => { const a = (JSON.parse(localStorage.getItem('machinula')) || {}).aufbau || []; return a.length ? a[a.length - 1].text : null; })()"
 ORTE = r'''(sel) => { const s = document.getElementById('stage').getBoundingClientRect(); return [...document.querySelectorAll(sel)].map((e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, e.getAttribute('data-id') || e.getAttribute('data-t') || e.getAttribute('data-w') || '']; })
   .filter((q) => q[0] > Math.max(0, s.left) + 2 && q[0] < Math.min(innerWidth, s.right) - 2 && q[1] > Math.max(0, s.top) + 2 && q[1] < Math.min(innerHeight, s.bottom) - 2 && document.elementFromPoint(q[0], q[1]) && document.elementFromPoint(q[0], q[1]).closest('#stage')); }'''
 
-def norm(d):      # beim ersten Speichern rundet ELAM Koordinaten auf eine Stelle und ergänzt fehlende Felder; das zählt nicht als Änderung
+def norm(d):      # beim ersten Speichern rundet Machinula Koordinaten auf eine Stelle und ergänzt fehlende Felder; das zählt nicht als Änderung
     def rund(x): return round(math.floor(x * 10 + .5) / 10, 1) if isinstance(x, float) else [rund(y) for y in x] if isinstance(x, list) else {k: rund(y) for k, y in x.items() if y not in ({}, 0) or k not in ('eig', 'drehung')} if isinstance(x, dict) else x
     return {**{'titel': '', 'aufgabe': '', 'bauteile': [], 'draehte': [], 'texte': []}, **rund(d)}
 
@@ -110,7 +110,7 @@ with sync_playwright() as p:
         if not fund:
             g.click('.ae-docbtn')
             with g.expect_download() as d: g.click('#ae-ctx .ae-saveasbtn')
-            ziel = os.path.join(tempfile.gettempdir(), f'zufall-{os.getpid()}.elam'); d.value.save_as(ziel); oeffne(ziel); os.remove(ziel)
+            ziel = os.path.join(tempfile.gettempdir(), f'zufall-{os.getpid()}.machinula'); d.value.save_as(ziel); oeffne(ziel); os.remove(ziel)
             if stand() != jetzt: fund = 'gespeichert und geöffnet: ' + anders(stand(), jetzt)
         if errs and not fund: fund = errs[0]
         if fund: fehler += 1; print(f'FEHLER Sitzung {nr}, Schritt {len(log)}: {fund}\n   {" | ".join(log[-10:])}', flush=True)

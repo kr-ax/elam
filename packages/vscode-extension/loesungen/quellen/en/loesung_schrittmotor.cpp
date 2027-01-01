@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Stepper motor with H-bridge (scenario “Stepper motor with H-bridge (GPIO)” in ELAM)
+// Stepper motor with H-bridge (scenario “Stepper motor with H-bridge (GPIO)” in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino framework (STM32duino)
 // =====================================================================================
 // SAMPLE SOLUTION Stepper motor – corresponds to stage 3 (STUFE 3) in main_schrittmotor.cpp.

@@ -6,23 +6,23 @@ import { SimLink } from '../../vscode-extension/src/simlink.ts';
 import { simCommand } from '../../vscode-extension/src/simcommand.ts';
 import './touch.ts';
 import { aufbauHost } from './aufbau.ts';
-import type { MemAufbau } from '../../vscode-extension/src/aufbau-info.ts';
+import { isAufbauFile, type MemAufbau } from '../../vscode-extension/src/aufbau-info.ts';
 import type { FromWorker } from '../../vscode-extension/src/simloop.ts';
 
 declare global {
   interface Window {
     /** von build.mjs: IDs mit Musterlösung; in der Einzeldatei zusätzlich Worker und ELF-Dateien */
-    ELAM: { solutions: string[]; worker?: string; elf?: Record<string, string> };
+    MACHINULA: { solutions: string[]; worker?: string; elf?: Record<string, string> };
     acquireVsCodeApi: () => { postMessage(m: { type: string; cmd: string; value?: any }): void; getState(): any; setState(s: unknown): void };
   }
 }
 
-const { solutions, worker: workerText, elf } = window.ELAM;
+const { solutions, worker: workerText, elf } = window.MACHINULA;
 
 // ---------- Gemerktes (nur in diesem Browser; fehlt der Speicher, läuft alles ohne) ----------
-const STORE = 'elam';
+const STORE = 'machinula', STORE_ALT = 'elam';   // bis 0.36.1; bleibt liegen, damit auch die alte HTML-Datei ihre Aufbauten behält
 let saved: { state?: any; lang?: Lang; aufbau?: MemAufbau[] } = {};
-try { saved = JSON.parse(localStorage.getItem(STORE) ?? '{}') ?? {}; } catch { /* leer beginnen */ }
+try { saved = JSON.parse(localStorage.getItem(STORE) ?? localStorage.getItem(STORE_ALT) ?? '{}') ?? {}; } catch { /* leer beginnen */ }
 function save(patch: typeof saved): void {
   saved = { ...saved, ...patch };
   try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* gilt dann bis zum Schließen */ }
@@ -79,7 +79,7 @@ function loadOwn(): void {
 
 async function openFile(file: File | undefined): Promise<void> {
   if (!file) return;
-  if (/\.elam$/i.test(file.name)) { aufbau.openText(await file.text(), file.name); return; }
+  if (isAufbauFile(file.name)) { aufbau.openText(await file.text(), file.name); return; }
   const n = ++pick;
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -121,7 +121,7 @@ input.type = 'file';
 input.onchange = () => { void openFile(input.files?.[0]); input.value = ''; };
 
 const pickFile = (ext: string): void => { if (matchMedia('(pointer: fine)').matches) input.accept = ext; input.click(); };
-const aufbau = aufbauHost(sim, toPage, saved.aufbau ?? [], (list) => save({ aufbau: list }), () => pickFile('.elam'));
+const aufbau = aufbauHost(sim, toPage, saved.aufbau ?? [], (list) => save({ aufbau: list }), () => pickFile('.machinula,.elam'));
 
 const hasFile = (e: DragEvent): boolean => !!e.dataTransfer?.types.includes('Files');
 const dropping = (on: boolean): void => { document.body.classList.toggle('dropping', on); };

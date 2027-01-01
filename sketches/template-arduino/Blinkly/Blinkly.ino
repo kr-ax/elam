@@ -1,5 +1,5 @@
 // =====================================================================================
-// Blinkly – template for ELAM
+// Blinkly – template for Machinula
 // Board: NUCLEO-C031C6, Arduino IDE (board package “STM32 MCU based boards” by STMicroelectronics)
 // =====================================================================================
 //
@@ -12,11 +12,11 @@
 //
 //   PA5  (D13)  output   LED LD4      HIGH = on
 //
-// How to test it in the ELAM simulator:
+// How to test it in the Machinula simulator:
 //   1. Tools → Board: “Nucleo-64”, Board part number: “Nucleo C031C6”.
 //   2. Sketch → Export Compiled Binary (Ctrl+Alt+S).
 //      This creates build/STMicroelectronics.stm32.Nucleo_64/Blinkly.ino.elf.
-//   3. Open this sketch folder in VS Code and start ELAM (Command Palette: “ELAM: Open simulator”) –
+//   3. Open this sketch folder in VS Code and start Machinula (Command Palette: “Machinula: Open simulator”) –
 //      the .ino.elf is found automatically and reloaded after every new export.
 //   4. Choose the scenario “Blinkly” and press ▶ Start.
 

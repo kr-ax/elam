@@ -2,7 +2,7 @@
 #include <HardwareTimer.h>
 
 // =====================================================================================
-// Bahnübergang mit Servo-Schranke (Szenario „Bahnübergang mit Servo-Schranke (PWM)“ in ELAM)
+// Bahnübergang mit Servo-Schranke (Szenario „Bahnübergang mit Servo-Schranke (PWM)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //

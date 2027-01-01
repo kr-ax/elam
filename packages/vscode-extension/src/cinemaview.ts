@@ -1,12 +1,12 @@
 /**
  * Kinosaal mit dimmbarem Licht unter „Lernsituation“ (seit 0.33.0): links der Vorführraum mit zwei Tastern, in der Mitte der
  * Saal von hinten (Leinwand, Vorhang, Publikum, Deckenlampen), rechts D/A-Wandler (dacview.ts) und Dimmer.
- * Auf der Leinwand spielt Elam; der Film läuft mit der simulierten Zeit. Darstellung NUR aus dem Snapshot (scene.id 'cinema').
+ * Auf der Leinwand spielt Machinula; der Film läuft mit der simulierten Zeit. Darstellung NUR aus dem Snapshot (scene.id 'cinema').
  * Das Skript darf weder Backticks noch Dollar-Klammer-Ausdrücke enthalten (Template-String in webview.ts).
  */
-import { ELAM_SVG } from './elamview.ts';
+import { MACHINULA_SVG } from './machinulaview.ts';
 
-const STAR = JSON.stringify(ELAM_SVG.replace(/^<svg[^>]*>|<\/svg>$/g, '').replace(/ id="[^"]*"/g, '')).replace(/</g, '\\u003c');
+const STAR = JSON.stringify(MACHINULA_SVG.replace(/^<svg[^>]*>|<\/svg>$/g, '').replace(/ id="[^"]*"/g, '')).replace(/</g, '\\u003c');
 
 export const CINEMA_JS = String.raw`
   // ---------- Kinosaal mit dimmbarem Licht ----------
@@ -101,9 +101,9 @@ export const CINEMA_JS = String.raw`
     // Standbild vor dem Film
     const still = el('g', {}, scr);
     el('rect', { x: SX, y: SY, width: SW, height: SH, fill: '#e9e6dd' }, still);
-    text(still, MX, SY + 74, TR('Elam auf dem Mond'), 22, '#27303f', 800);
+    text(still, MX, SY + 74, TR('Machinula auf dem Mond'), 22, '#27303f', 800);
     text(still, MX, SY + 100, TR('Der Film beginnt gleich'), 12.5, '#5d6677', 600);
-    // Film: Himmel, Erde, Mondboden, der sich bewegt, und Elam mit Helm
+    // Film: Himmel, Erde, Mondboden, der sich bewegt, und Machinula mit Helm
     const film = el('g', {}, scr);
     el('rect', { x: SX, y: SY, width: SW, height: SH, fill: grad('linearGradient', 'ckf', { x1: 0, y1: 0, x2: 0, y2: 1 }, [[0, '#0b1238', 1], [1, '#34407f', 1]]) }, film);
     const stars = []; for (let i = 0; i < 34; i++) stars.push(el('circle', { cx: SX + rnd() * SW, cy: SY + rnd() * 104, r: 0.7 + rnd() * 1.1, fill: '#ffffff' }, film));

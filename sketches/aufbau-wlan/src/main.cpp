@@ -1,12 +1,12 @@
 #include <Arduino.h>
-#include <ElamWlan.h>
+#include <PinWlan.h>
 
-// Temperatur und LED über das Netz (Versuchsaufbau aufbau.elam):
+// Temperatur und LED über das Netz (Versuchsaufbau aufbau.machinula):
 // - alle 5 s schickt das Programm die Temperatur an den Broker,
 // - der Taster B1 schickt "an" oder "aus", die LED schaltet erst, wenn die Nachricht vom Broker zurückkommt,
 // - der eigene Webserver zeigt die Temperatur und zwei Knöpfe (nur mit „Echtes Netz“ erreichbar).
 
-const char* NETZ     = "Schulnetz";              // Name und Passwort deines WLANs, in ELAM klappt jedes
+const char* NETZ     = "Schulnetz";              // Name und Passwort deines WLANs, in Machinula klappt jedes
 const char* PASSWORT = "passwort";
 const char* BROKER   = "test.mosquitto.org";     // öffentlicher Test-Broker: jeder kann mitlesen
 const char* NAME     = "klasse-4711-gruppe1";    // eigener Name je Gruppe
@@ -18,7 +18,7 @@ const int P_LED  = D7;
 const int P_B1   = PC13;  // Taster B1, gedrückt = LOW
 
 Uart Serial1(PB7, PB6);   // RX = PB7 an 7, TX = PB6 an 6 des Moduls
-ElamWlan wlan(Serial1);
+PinWlan wlan(Serial1);
 
 String topic, text, pfad;
 unsigned long letzteMessung = 0;

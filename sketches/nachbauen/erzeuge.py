@@ -12,7 +12,7 @@ plan = [('rfid-zutritt', '../packages/vscode-extension/loesungen/quellen/loesung
 # Die Schülervorlage baut erst, wenn Aufgabe 1.1 gelöst ist: für die Probe die Pins aus der Musterlösung einsetzen.
 PINS = ('const int P_START     = PA10;  // D2\nconst int P_LS        = PA4;   // A2\nconst int P_DREHGEBER = PA6;   // D12\n'
         'const int P_MOTOR     = PA9;   // D8\nconst int P_WARN      = PA15;  // D7\n')
-ini = ['; ELAM – Nachbauen: alle ELFs, die für Version 0.16.0 neu gebaut werden (STM32duino-Kern 3.x, Framework 4.30100.0).',
+ini = ['; Machinula – Nachbauen: alle ELFs, die für Version 0.16.0 neu gebaut werden (STM32duino-Kern 3.x, Framework 4.30100.0).',
        '; Alles bauen:  PlatformIO-Knopf „Build“ (✓) oder  pio run',
        '; Die ELFs landen gesammelt im Ordner elf/ – den ganzen Ordner zurückschicken.', '',
        '[platformio]', 'build_cache_dir = .pio/cache', '',

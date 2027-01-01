@@ -1,4 +1,4 @@
-// Beispiel Matrixanzeige (ELAM 0.24): Das Poti am MCP3008 liefert einen Wert, die LED-Matrix zeigt ihn an.
+// Beispiel Matrixanzeige (Version 0.24): Das Poti am MCP3008 liefert einen Wert, die LED-Matrix zeigt ihn an.
 // DIP-Schalter 1 und 2 wählen die Ansicht: Balken, Punkt, Zahl (0 bis 99) oder Verlauf.
 // DIP-Schalter 3 und 4 wählen eine von vier Helligkeiten.
 #include <Arduino.h>

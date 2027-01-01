@@ -40,7 +40,7 @@ test('Hängt: delay(), HAL_Delay() und eigene Pausen mit millis() in einer Inter
 test('Hängt: Warten auf eine Variable, die nur ein anderer Interrupt ändern könnte', () => {
   const s = start('d'); s.lauf(50); const c = s.sim.snapshot().crash!;
   assert.deepEqual([c.kind, c.cause, c.chain], ['hang', 'isrwait', ['aufFlag']]);
-  // Dieselbe Schleife mit eingeschaltetem USART (höhere Priorität): Sein Handler könnte die Variable ändern, ELAM behauptet nichts
+  // Dieselbe Schleife mit eingeschaltetem USART (höhere Priorität): Sein Handler könnte die Variable ändern, Machinula behauptet nichts
   const u = start('c'); u.lauf(300); assert.equal(u.sim.snapshot().crash, null); assert.equal(u.innen.cpu.active.length, 1);
   assert.ok(u.innen.cpu.stuckLoads!.size === 1 && handlerWait(u.innen.cpu, u.innen.tickAddress, u.innen.irqEnabled()) === null);
   assert.equal(handlerWait(u.innen.cpu, u.innen.tickAddress, u.innen.irqEnabled() & ~(1 << 28)), 'isrwait', 'ohne USART2');

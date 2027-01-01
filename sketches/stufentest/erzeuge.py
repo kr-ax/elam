@@ -16,7 +16,7 @@ for name,st in plan:
         body=src[:m.start()]+f'#define STUFE {n}   // (Stufentest: fest eingestellt)'+src[m.end():]
         open(f'{OUT}/src/{e}.cpp','w',encoding='utf-8',newline='\n').write(f'// Kopie von main_{name}.cpp für den Stufentest – nur STUFE geändert.\n'+body)
         envs.append(e)
-ini=['; ELAM – Stufentest: baut alle Stufen aller Schüler-Sketche.',
+ini=['; Machinula – Stufentest: baut alle Stufen aller Schüler-Sketche.',
 '; Alles bauen:        pio run',
 '; Eine Stufe bauen:   pio run -e servomotor_s1',
 '; Die ELFs landen gesammelt im Ordner elf/ (Name = Umgebung, z. B. elf/servomotor_s1.elf).','',

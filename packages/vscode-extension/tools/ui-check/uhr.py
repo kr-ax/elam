@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
     pg.goto('file://' + os.path.join(OUT, 'page_dark.html'))
     pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib}, "*")', D); pg.wait_for_timeout(100)
-    pg.select_option('#scenario', 'aufbau:dl.elam'); pg.wait_for_timeout(100)
+    pg.select_option('#scenario', 'aufbau:dl.machinula'); pg.wait_for_timeout(100)
     def feed(k):
         s = D[k]; s['state'] = 'running'
         pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"x.elf"}, "*")', s); pg.wait_for_timeout(200)
@@ -47,7 +47,7 @@ with sync_playwright() as p:
     menu('IC1'); pg.click('#ae-ctx .ae-ci:has-text("Inhalt ansehen")'); pg.select_option('#scenario', index=1); pg.wait_for_timeout(100)
     check(pg.locator('#ae-hex').count() == 0, 'andere Lernsituation: Tabelle weg')
     # Kontextmenü beim Bearbeiten: Startzeit
-    pg.select_option('#scenario', 'aufbau:dl.elam'); pg.wait_for_timeout(100); feed('an')
+    pg.select_option('#scenario', 'aufbau:dl.machinula'); pg.wait_for_timeout(100); feed('an')
     pg.locator('#ae-tb .ae-editbtn').click(); pg.wait_for_timeout(120)
     pg.click('#ae-tb button[aria-label^="Ganzen Aufbau"]'); pg.wait_for_timeout(50)
     eig = lambda: posted('aufbauSave')[-1]['config']['bauteile'][2]['eig']

@@ -1,5 +1,5 @@
 // Seit 0.18.0: Der Beispielcode „Halbschritt programmieren“ (HALFSTEP_CODE in der Beschreibung des Schrittmotors)
-// ist mit PlatformIO + STM32duino-Core 3.1.0 gebaut (test/fixtures/partinfo/halbschritt.elf) und dreht den Rotor in ELAM
+// ist mit PlatformIO + STM32duino-Core 3.1.0 gebaut (test/fixtures/partinfo/halbschritt.elf) und dreht den Rotor in Machinula
 // in 45°-Schritten (8 Zustände je Umdrehung).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

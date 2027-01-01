@@ -4,11 +4,11 @@
    NUR=17 wiederholt eine einzelne Sitzung."""
 import os, random, re, sys
 from playwright.sync_api import sync_playwright
-HIER = os.path.dirname(os.path.abspath(__file__)); URL = 'file://' + os.path.join(HIER, '..', 'dist', 'elam.html'); EXT = os.path.join(HIER, '..', '..', 'vscode-extension')
+HIER = os.path.dirname(os.path.abspath(__file__)); URL = 'file://' + os.path.join(HIER, '..', 'dist', 'machinula.html'); EXT = os.path.join(HIER, '..', '..', 'vscode-extension')
 START, SITZUNGEN, SCHRITTE = (int(x) for x in (sys.argv[1:4] + ['1', '40', '90'][len(sys.argv) - 1:])[:3]); BROWSER = sys.argv[4] if len(sys.argv) > 4 else 'chromium'
 def dateien(ordner, endung): return sorted(os.path.join(w, f) for w, _, fs in os.walk(ordner) for f in fs if f.endswith(endung))
 PROG = dateien(os.path.join(EXT, 'test', 'fixtures'), '.elf') + dateien(os.path.join(EXT, 'loesungen'), '.elf') + [__file__]      # die letzte ist kein Programm
-AUFB = dateien(os.path.join(HIER, '..', '..', '..', 'sketches'), '.elam') + dateien(os.path.join(EXT, 'test', 'fixtures'), '.elam')
+AUFB = dateien(os.path.join(HIER, '..', '..', '..', 'sketches'), '.machinula') + dateien(os.path.join(EXT, 'test', 'fixtures'), '.elam')
 GROESSEN = [(1366, 768), (1920, 1080), (1024, 768), (999, 700), (860, 600), (700, 900), (534, 700), (390, 780), (320, 640)]
 TASTEN = ['Space', 'Enter', 'Escape', 'Tab', 'Shift+Tab', 'f', 'r', 's', 'b', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Delete', '+', '-', '0', '?', 'Control+z', 'Home', 'End']
 TEXTE = ['w', 'u', 'a', '0x20000100', 'abc', '1', 'zz', '<b>x</b>', 'äöü€', '-5']
@@ -34,7 +34,7 @@ with sync_playwright() as p:
         c = b.new_context(viewport={'width': w, 'height': h}, color_scheme=z.choice(['light', 'dark']), accept_downloads=True); g = c.new_page()
         g.on('pageerror', lambda e: errs.append('Seitenfehler ' + str(e)[:300])); g.on('console', lambda m: errs.append('Konsole ' + m.text[:300]) if m.type == 'error' else None)
         g.on('dialog', lambda d: d.accept() if z.random() < .5 else d.dismiss())
-        def waehle(fc): d = z.choice(AUFB if '.elam' in (fc.element.get_attribute('accept') or '') else PROG); log.append('Datei ' + os.path.basename(d)); fc.set_files(d)
+        def waehle(fc): d = z.choice(AUFB if '.machinula' in (fc.element.get_attribute('accept') or '') else PROG); log.append('Datei ' + os.path.basename(d)); fc.set_files(d)
         g.on('filechooser', waehle); g.goto(URL); g.wait_for_selector('#st-page')
         def klick(sel):                                   # offenes Blatt oder Menü verdeckt die Leiste: Esc oder ✕ schließt es
             try: g.click(sel, timeout=700)

@@ -1,4 +1,4 @@
-// Beispiel für den Versuchsaufbau (ELAM 0.22.0): Das Poti stellt Drehzahl und Drehrichtung eines Motors ein,
+// Beispiel für den Versuchsaufbau (Version 0.22.0): Das Poti stellt Drehzahl und Drehrichtung eines Motors ein,
 // der Schrittmotor zeigt den Wert als Zeiger an, eine LED am Transistor meldet „Motor ein“.
 #include <Arduino.h>
 

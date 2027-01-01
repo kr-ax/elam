@@ -1,4 +1,4 @@
-# ELAM – Simulator-Kern (`@m0plus/core`)
+# Machinula – Simulator-Kern (`@m0plus/core`)
 
 Emulator für ARMv6-M (Cortex-M0+) mit der Peripherie des STM32C031C6, in TypeScript ohne Laufzeit-Abhängigkeiten.
 Ihn nutzt die VS-Code-Erweiterung in `packages/vscode-extension`.

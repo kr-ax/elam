@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Ampel (Szenario „Ampel“ in ELAM)
+// Ampel (Szenario „Ampel“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 // MUSTERLÖSUNG Ampel.

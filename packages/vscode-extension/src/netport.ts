@@ -79,7 +79,7 @@ export function nodeNet(): NetPort {
         s.resume();
         ev = conn(k);
       });
-      // Ports unter 1024 sind unter Linux gesperrt, 80 ist oft belegt, z. B. von einem zweiten ELAM-Fenster: dann 8080, 8081 …
+      // Ports unter 1024 sind unter Linux gesperrt, 80 ist oft belegt, z. B. von einem zweiten Machinula-Fenster: dann 8080, 8081 …
       const ports = port === 80 ? [80, 8080, 8081, 8082, 8083, 8084] : port < 1024 ? [port, 8000 + port] : [port];
       srv.on('error', () => { if (fertig || zu) return; const p = ports.shift(); if (p === undefined) { fertig = true; ready(null); } else srv.listen(p); });
       srv.on('listening', () => {

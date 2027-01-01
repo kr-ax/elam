@@ -1,6 +1,6 @@
 # Vorlage „Blinkly“ für die Arduino IDE
 
-Arduino-Sketch für das NUCLEO-C031C6 – Ausgangspunkt für eigene Programme im Simulator ELAM, wenn man lieber mit der
+Arduino-Sketch für das NUCLEO-C031C6 – Ausgangspunkt für eigene Programme im Simulator Machinula, wenn man lieber mit der
 **Arduino IDE** als mit PlatformIO arbeitet. Inhalt und Aufgabe sind dieselben wie in [`vorlage-blinkly`](../vorlage-blinkly).
 
 ## Einmal einrichten (Arduino IDE 2)
@@ -18,13 +18,13 @@ Arduino-Sketch für das NUCLEO-C031C6 – Ausgangspunkt für eigene Programme im
 3. **Sketch → Kompilierte Binärdatei exportieren** (`Strg+Alt+S`). Es entsteht
    `build/STMicroelectronics.stm32.Nucleo_64/<Sketch>.ino.elf`.
 4. In **VS Code** den Sketch-Ordner öffnen (oder den Sketchbook-Ordner, in dem die Sketch-Ordner liegen) und im Explorer
-   **Doppelklick auf `aufbau.elam`**, dann **Im ELAM-Fenster öffnen**: ELAM öffnet sich mit dem Versuchsaufbau „Blinkly mit
-   LED an D13“ (LED mit 220 Ω an PA5). ELAM findet die `.ino.elf` selbst und lädt sie nach jedem neuen Export automatisch
+   **Doppelklick auf `aufbau.machinula`**, dann **Im Machinula-Fenster öffnen**: Machinula öffnet sich mit dem Versuchsaufbau „Blinkly mit
+   LED an D13“ (LED mit 220 Ω an PA5). Machinula findet die `.ino.elf` selbst und lädt sie nach jedem neuen Export automatisch
    neu; gestartet wird mit **▶**. Liegen mehrere Sketche im
-   Ordner, nimmt ELAM den zuletzt exportierten. Ohne Versuchsaufbau: Befehlspalette (`Strg+Umschalt+P`) →
-   **ELAM: Simulator öffnen**.
+   Ordner, nimmt Machinula den zuletzt exportierten. Ohne Versuchsaufbau: Befehlspalette (`Strg+Umschalt+P`) →
+   **Machinula: Simulator öffnen**.
 
-ELAM selbst läuft in VS Code; die Arduino IDE dient nur zum Schreiben und Übersetzen. Auf die echte Platine lädt man wie
+Machinula selbst läuft in VS Code; die Arduino IDE dient nur zum Schreiben und Übersetzen. Auf die echte Platine lädt man wie
 gewohnt mit **Hochladen**.
 
 ## Hinweis zur Bibliothek Keypad (Codeschloss)
@@ -32,7 +32,7 @@ gewohnt mit **Hochladen**.
 Mit dem STM32-Core 3.x ersetzt `Keypad.h` (Version 3.1.1) die Funktion `pinMode()` durch eine Nachbildung. Folgen:
 Ausgänge stehen nach `pinMode(…, OUTPUT)` zunächst auf HIGH (deshalb schalten die Sketche sie danach ausdrücklich aus),
 und `INPUT_PULLUP` schaltet keinen Pull-up-Widerstand ein. Das gilt genauso für PlatformIO. Deshalb hat das Codeschloss
-in ELAM externe Pull-up-Widerstände (10 kΩ nach 3,3 V) an den vier Zeilen – so muss es auch auf der echten Platine aufgebaut werden.
+in Machinula externe Pull-up-Widerstände (10 kΩ nach 3,3 V) an den vier Zeilen – so muss es auch auf der echten Platine aufgebaut werden.
 
 ## Lizenz
 

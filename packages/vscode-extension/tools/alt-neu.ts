@@ -1,5 +1,5 @@
-// Vergleicht zwei Stände von ELAM (seit 0.31.1): Jede Firmware läuft in beiden mit denselben Eingaben. Pegelwechsel, gesendete Zeichen,
-// ihre Takte und die Hinweise („Abgestürzt“, „Hängt“) müssen gleich sein. Zeigt außerdem, ob ELAM schneller oder langsamer geworden ist.
+// Vergleicht zwei Stände von Machinula (seit 0.31.1): Jede Firmware läuft in beiden mit denselben Eingaben. Pegelwechsel, gesendete Zeichen,
+// ihre Takte und die Hinweise („Abgestürzt“, „Hängt“) müssen gleich sein. Zeigt außerdem, ob Machinula schneller oder langsamer geworden ist.
 // Aufruf: git worktree add /tmp/alt v031 && (cd /tmp/alt && npm ci) ; node --no-warnings tools/alt-neu.ts /tmp/alt [Sekunden] [Ordner mit weiteren ELF …]
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 

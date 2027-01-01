@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Wassertank mit Füllstandssensor (Szenario „Wassertank mit Füllstandssensor (ADC)“ in ELAM)
+// Wassertank mit Füllstandssensor (Szenario „Wassertank mit Füllstandssensor (ADC)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 // MUSTERLÖSUNG Wassertank – entspricht STUFE 4 (★) aus main_tank.cpp.
@@ -9,7 +9,7 @@
 // Aufgabe: Zweipunktregelung MIT Hysterese: Pumpe an unter 40 %, aus über 60 %. Der Füllstand pendelt sichtbar
 //          zwischen 40 % und 60 % (Abfluss-Schieber offen), die Pumpe schaltet selten. Ausgabe x, U_e, % alle 500 ms.
 //
-// Hinweis zum Simulator (ELAM): Er rechnet jeden Befehl nach und schafft etwa 1/5 der echten Geschwindigkeit;
+// Hinweis zum Simulator (Machinula): Er rechnet jeden Befehl nach und schafft etwa 1/5 der echten Geschwindigkeit;
 // Wartezeiten (delay) überspringt er. analogRead dauert mit STM32duino ca. 0,3 ms (der ADC wird bei jedem Aufruf neu
 // eingerichtet). Ohne Pause in loop() läuft die Simulation deshalb langsamer als Echtzeit. Darum wird hier nur alle
 // 20 ms gemessen (Abtastzeit, delay(20) am Ende von loop()) – für Füllstand und Helligkeit völlig ausreichend.

@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Access with RFID card (scenario “Access with RFID card (UART)” in ELAM)
+// Access with RFID card (scenario “Access with RFID card (UART)” in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino framework (STM32duino)
 // =====================================================================================
 //

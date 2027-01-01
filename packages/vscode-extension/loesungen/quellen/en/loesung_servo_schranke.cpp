@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Barrier with servo (scenario “Barrier with servo (PWM)” in ELAM)
+// Barrier with servo (scenario “Barrier with servo (PWM)” in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino framework (STM32duino)
 // =====================================================================================
 // SAMPLE SOLUTION Barrier with servo.

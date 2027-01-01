@@ -20,7 +20,7 @@ EXTRA void messreihe(int n) { volatile int werte[4]; for (int i = 0; i < n; i++)
 EXTRA void kopieren(char *ziel) { memcpy(ziel, puffer, 7 + eins); }                                // Absturz in einer C-Funktion
 EXTRA void anhaengen(String *s) { *s += "x"; }                                                     // Absturz in einer Klasse
 EXTRA void ohneZiel() { digitalWrite(LED_BUILTIN, LOW); int *p = nullptr; *p = 5; }                 // der Compiler setzt UDF
-EXTRA void uebertragung() { DMA1_Channel1->CCR = 1; }                                                              // gibt es in ELAM nicht
+EXTRA void uebertragung() { DMA1_Channel1->CCR = 1; }                                                              // gibt es in Machinula nicht
 EXTRA void imRam() { ((void (*)())(((uint32_t)puffer) | 1))(); }                                   // Daten als Programm ausführen
 void isrTaste() { eintragen(2000, 1, 7); }
 

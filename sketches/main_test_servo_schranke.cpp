@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Testprogramm Servo-Schranke (Szenario „Bahnübergang mit Servo-Schranke (PWM)“ in ELAM)
+// Testprogramm Servo-Schranke (Szenario „Bahnübergang mit Servo-Schranke (PWM)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //

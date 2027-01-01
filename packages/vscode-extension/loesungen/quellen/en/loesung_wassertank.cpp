@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Water tank with level sensor (scenario “Water tank with level sensor (ADC)” in ELAM)
+// Water tank with level sensor (scenario “Water tank with level sensor (ADC)” in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino framework (STM32duino)
 // =====================================================================================
 // SAMPLE SOLUTION Water tank – corresponds to stage 4 (STUFE 4, ★) in main_tank.cpp.
@@ -9,7 +9,7 @@
 // Task: Two-point control WITH hysteresis: pump on below 40 %, off above 60 %. The level visibly swings
 //                between 40 % and 60 % (drain valve open), the pump rarely switches. Print x, U_e, % every 500 ms.
 //
-// Note on the simulator (ELAM): it calculates every instruction and reaches about 1/5 of the real speed;
+// Note on the simulator (Machinula): it calculates every instruction and reaches about 1/5 of the real speed;
 // it skips waiting times (delay). With STM32duino, analogRead takes about 0.3 ms (the ADC is set up again for each
 // call). Without a pause in loop(), the simulation therefore runs slower than real time. That is why it only measures
 // every 20 ms here (sampling time, delay(20) at the end of loop()) – fully sufficient for level and brightness.

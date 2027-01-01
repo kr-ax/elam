@@ -10,7 +10,7 @@ import { Simulator } from '../src/simulator.ts';
 const ELF = new Uint8Array(readFileSync(new URL('../../core/test/fixtures/nucleo-c031c6-blink.elf', import.meta.url)));
 /** Simulator mit Aufbau, aber ohne laufendes Programm: Der Test schreibt die GPIO-Register selbst */
 function platine(bauteile: object[], draehte: string[][]) {
-  const r = parseAufbau(JSON.stringify({ elam: 2, titel: 'Pull', aufgabe: '', bauteile, 'drähte': draehte }));
+  const r = parseAufbau(JSON.stringify({ machinula: 2, titel: 'Pull', aufgabe: '', bauteile, 'drähte': draehte }));
   assert.deepEqual(r.errors, []);
   const s = new Simulator() as any; s.load(ELF); s.setScene('aufbau', { aufbau: r.config }); s.cpu.bus.write32(0x4002_1034, 0x2f);
   const vor = (n: number): void => { const ziel = s.cpu.cycles + n; while (s.cpu.cycles < ziel) { let d = Infinity; for (const e of s.cpu.eventSources) d = Math.min(d, e()); s.cpu.cycles += Math.min(ziel - s.cpu.cycles, Math.max(1, d)); for (const t of s.cpu.tickers) t(1); } };

@@ -2,7 +2,7 @@
 #include <Wire.h>
 
 // =====================================================================================
-// Testprogramm I2C (Szenario „Ampel über I2C-Portexpander“ in ELAM)
+// Testprogramm I2C (Szenario „Ampel über I2C-Portexpander“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 // Portexpander PCF8574, Adresse 0x20 (A0–A2 an GND). SDA = D14 = PB9, SCL = D15 = PB8.

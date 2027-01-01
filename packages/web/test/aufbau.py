@@ -21,7 +21,7 @@ with sync_playwright() as p:
             t('touchStart', a)
             for i in range(1, n + 1): t('touchMove', (a[0] + (z[0] - a[0]) * i / n, a[1] + (z[1] - a[1]) * i / n)); g.wait_for_timeout(16)
             t('touchEnd'); g.wait_for_timeout(200)
-        mem = lambda: [json.loads(m['text']) for m in json.loads(g.evaluate("localStorage.getItem('elam')")).get('aufbau', [])]
+        mem = lambda: [json.loads(m['text']) for m in json.loads(g.evaluate("localStorage.getItem('machinula')")).get('aufbau', [])]
         pic = lambda n: g.screenshot(path=os.path.join(OUT, f'aufbau-{vp[0]}-{n}.png')) if OUT else None
         mid = lambda sel: g.evaluate("(s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }", sel)
         ok('Startseite: Ampel und Versuchsaufbau', g.is_visible('.stthing[data-go=ampel]') and g.is_visible('.stthing[data-go=aufbau]')); pic('start')
@@ -54,11 +54,11 @@ with sync_playwright() as p:
         if not g.is_visible('#ae-lib'): g.evaluate("document.querySelector('#ae-tb button').click()"); g.wait_for_timeout(200)
         g.tap('.ae-docbtn')
         with g.expect_download() as d: g.tap('#ae-ctx .ae-saveasbtn')
-        text = open(d.value.path(), encoding='utf8').read(); ok('Speichern unter: .elam-Datei', d.value.suggested_filename.endswith('.elam') and json.loads(text)['elam'] == 2, d.value.suggested_filename)
+        text = open(d.value.path(), encoding='utf8').read(); ok('Speichern unter: .machinula-Datei', d.value.suggested_filename.endswith('.machinula') and json.loads(text)['machinula'] == 2, d.value.suggested_filename)
         g.tap('.ae-docbtn')
         with g.expect_file_chooser() as fc: g.tap('#ae-ctx .ae-openbtn')
-        fc.value.set_files(os.path.join(SK, 'aufbau-matrix', 'aufbau.elam')); g.wait_for_timeout(500)
-        title = json.load(open(os.path.join(SK, 'aufbau-matrix', 'aufbau.elam'), encoding='utf8'))['titel']; ok('.elam öffnen', title in g.evaluate("document.querySelector('#scenario').selectedOptions[0].textContent"), title); pic('matrix')
+        fc.value.set_files(os.path.join(SK, 'aufbau-matrix', 'aufbau.machinula')); g.wait_for_timeout(500)
+        title = json.load(open(os.path.join(SK, 'aufbau-matrix', 'aufbau.machinula'), encoding='utf8'))['titel']; ok('.machinula öffnen', title in g.evaluate("document.querySelector('#scenario').selectedOptions[0].textContent"), title); pic('matrix')
         g.reload(); g.wait_for_timeout(500); ok('nach dem Neuladen der Seite noch da', len(mem()) == 2 and title in g.evaluate("document.querySelector('#scenario').selectedOptions[0].textContent"))
         g.tap('.stthing[data-go=aufbau]') if g.is_visible('.stthing[data-go=aufbau]') else None; g.wait_for_timeout(300)
         g.tap('.ae-docbtn'); g.tap('#ae-ctx .ae-delbtn'); g.wait_for_timeout(200); pic('schliessen'); g.tap('.webdlg button.secondary'); g.wait_for_timeout(200); n = len(mem()); g.tap('.ae-docbtn'); g.tap('#ae-ctx .ae-delbtn'); g.tap('.webdlg button:not(.secondary)'); g.wait_for_timeout(300)

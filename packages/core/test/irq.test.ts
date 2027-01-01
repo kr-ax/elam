@@ -117,7 +117,7 @@ test('SysTick: ein großer Zeitsprung ergibt denselben Stand wie einzelne Takte'
 });
 
 test('SysTick: ein Zeitsprung über Wochen wird ausgerechnet, nicht gezählt (Schlaf ohne Tick-Interrupt bis zu einem fernen RTC-Alarm)', () => {
-  // 31 Tage bei 48 MHz sind mehr als 2^32 Takte. Bis 0.31.0 stand ELAM hier 10 bis 20 Sekunden still.
+  // 31 Tage bei 48 MHz sind mehr als 2^32 Takte. Bis 0.31.0 stand Machinula hier 10 bis 20 Sekunden still.
   for (const ctrl of [0b101, 0b001]) for (const rest of [0, 1, 7, 8, 9, 47_999, 48_000, 123_456]) {
     const { bus, cpu } = rig([SELF]), n = 31 * 86_400 * 48_000_000 + rest;
     bus.write32(0xe000_e014, 47_999); bus.write32(0xe000_e018, 0); bus.write32(0xe000_e010, ctrl);

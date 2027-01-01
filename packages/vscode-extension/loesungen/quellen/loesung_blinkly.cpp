@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Blinkly (Szenario „Blinkly“ in ELAM)
+// Blinkly (Szenario „Blinkly“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 // MUSTERLÖSUNG Blinkly.

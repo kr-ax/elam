@@ -1,10 +1,10 @@
-# ELAM – Beispiel „Versuchsaufbau“ (seit ELAM 0.17.0, bis 0.17.5 „Eigener Aufbau“)
+# Machinula – Beispiel „Versuchsaufbau“ (seit Version 0.17.0, bis 0.17.5 „Eigener Aufbau“)
 
-PlatformIO-Projekt mit einer **Aufbau-Datei** `aufbau.elam`: Bauteile und Drähte an den Pins des NUCLEO-C031C6.
-ELAM findet jede `*.elam`-Datei im geöffneten Ordner und zeigt sie oben in der Auswahl der Lernsituation in der Gruppe
-**Versuchsaufbauten**; schneller geht es mit **Doppelklick auf `aufbau.elam`** und **Im ELAM-Fenster öffnen**. Ändert man die Datei, zeichnet ELAM den Aufbau sofort neu.
+PlatformIO-Projekt mit einer **Aufbau-Datei** `aufbau.machinula`: Bauteile und Drähte an den Pins des NUCLEO-C031C6.
+Machinula findet jede `*.machinula`-Datei im geöffneten Ordner und zeigt sie oben in der Auswahl der Lernsituation in der Gruppe
+**Versuchsaufbauten**; schneller geht es mit **Doppelklick auf `aufbau.machinula`** und **Im Machinula-Fenster öffnen**. Ändert man die Datei, zeichnet Machinula den Aufbau sofort neu.
 
-## Bedienen (seit ELAM 0.17.1, Menüleiste seit 0.17.6)
+## Bedienen (seit Version 0.17.1, Menüleiste seit 0.17.6)
 
 - Über dem Aufbau liegt eine **Menüleiste mit Symbolen**; beim Überfahren erscheint eine kurze Beschreibung.
 - **Stift = bearbeiten** (nur angehalten, Haken beendet): links die Bauteilbibliothek (einklappbar, Taste **B**) –
@@ -21,28 +21,30 @@ ELAM findet jede `*.elam`-Datei im geöffneten Ordner und zeigt sie oben in der 
 - Bauteile, deren Beine auf Löchern eines **Steckbretts** liegen, rasten ein und stecken dort (unsichtbare Drähte mit
   Farbe `keine`). Löcher a–e und f–j einer Spalte sind je verbunden, die Schienen + und − durchgehend.
 - **Pins in Sketch übernehmen** trägt die Pinbelegung als Konstanten in `src/main.cpp` ein (Block zwischen
-  `// ---------- Pins (von ELAM aus der Aufbau-Datei) ----------` und `// ---------- Ende Pins ----------`).
+  `// ---------- Pins (von Machinula aus der Aufbau-Datei) ----------` und `// ---------- Ende Pins ----------`).
 - **Stromfluss (Blitz)**: gelbe Punkte wandern in technischer Stromrichtung, je mehr Strom, desto schneller.
 - Im Lauf: Taster gedrückt halten, Schalter/Reedkontakt anklicken. Mit dem Zeiger auf einem Bauteil erscheint sein Wert
   (Klick hält ihn fest); Poti und Sensoren dort am Regler oder mit − und + einstellen. Auf der Platine ist **B1** bedienbar (PC13 gegen GND, im Sketch `INPUT_PULLUP`), **B2** startet neu.
-- Neue Datei: Befehl **ELAM: Neuen Versuchsaufbau anlegen** oder im Menü der Lernsituationen „＋ Neuen Versuchsaufbau
-  anlegen …“; ELAM fragt nach dem Namen und bildet daraus den Dateinamen.
+- Neue Datei: Befehl **Machinula: Neuen Versuchsaufbau anlegen** oder im Menü der Lernsituationen „＋ Neuen Versuchsaufbau
+  anlegen …“; Machinula fragt nach dem Namen und bildet daraus den Dateinamen.
 
 ## Inhalt
 
 | Datei | Zweck |
 |---|---|
-| `aufbau.elam` | Aufbau: Poti P1, LED1 mit R1, LED2 mit R2, Taster S1, Verteiler |
+| `aufbau.machinula` | Aufbau: Poti P1, LED1 mit R1, LED2 mit R2, Taster S1, Verteiler |
 | `src/main.cpp` | LED1 blinkt; solange S1 gedrückt ist, leuchtet LED2 per PWM, Helligkeit vom Poti |
 | `platformio.ini`, `boards/` | wie in der Arbeitsvorlage Blinkly |
 
 ## Aufbau-Datei
 
-Die Datei enthält seit ELAM 0.18.2 nur international übliche Zeichen (ASCII): Schlüssel `draehte`, Farben `gruen`, `weiss`, `tuerkis`; Umlaute in Titel, Aufgabe und Beschriftungen speichert ELAM als `\u00e4` usw. Ältere Dateien (`"drähte"`, `"grün"`) liest ELAM weiter und schreibt sie beim nächsten Speichern um.
+Die Datei enthält seit Version 0.18.2 nur international übliche Zeichen (ASCII): Schlüssel `draehte`, Farben `gruen`, `weiss`, `tuerkis`; Umlaute in Titel, Aufgabe und Beschriftungen speichert Machinula als `\u00e4` usw. Ältere Dateien (`"drähte"`, `"grün"`) liest Machinula weiter und schreibt sie beim nächsten Speichern um.
+
+Bis Version 0.36.1 hieß Machinula ELAM. Dateien mit der Endung `.elam` lassen sich weiter öffnen und bearbeiten, Endung und erster Schlüssel (`"elam"`) bleiben dabei erhalten.
 
 ```json
 {
-  "elam": 2,
+  "machinula": 2,
   "titel": "LEDs, Taster und Poti",
   "aufgabe": "Text oberhalb der Zeichnung",
   "bauteile": [
@@ -88,13 +90,13 @@ Die Datei enthält seit ELAM 0.18.2 nur international übliche Zeichen (ASCII): 
 - **Drähte**: `[von, nach, farbe, knickpunkte]`. Anschlüsse heißen `Bauteil:Pin`. An der Platine:
   Leistenpin (`Platine:CN10-23`), Arduino-Name (`Platine:D7`, `Platine:A0`), Port-Pin (`Platine:PB13`) oder
   `Platine:GND`, `Platine:3V3`, `Platine:5V`. Farben: schwarz, rot, grün, gelb, blau, orange, weiß, violett, pink,
-  grau, braun, türkis oder `#rrggbb`; ohne Farbe wählt ELAM sie selbst; `keine` = nicht zeichnen (Bauteil steckt im
+  grau, braun, türkis oder `#rrggbb`; ohne Farbe wählt Machinula sie selbst; `keine` = nicht zeichnen (Bauteil steckt im
   Steckbrett). Knickpunkte sind optional.
 - **Texte** (seit 0.17.3): Beschriftungen mit `text`, `x`, `y` (linker Rand, Grundlinie), `groesse`, `farbe`.
 - I2C: SDA an PB9 (D14), PB7 oder PA10 (D2), SCL an PB8 (D15), PB6 oder PA9 (D8). LCD, LM75, BH1750 und DS3231
   haben Pull-ups auf dem Modul. Sind am Bus nur PCF8574 oder 24C02, gehören 4,7 kΩ nach 3V3 an SDA und SCL.
-- Koordinaten: Zeichenfläche wie in ELAM, Platine links oben bei (110, 60). Fährt man mit der Maus über einen Stift,
-  zeigt ELAM Port-Pin und Leistenpin.
+- Koordinaten: Zeichenfläche wie in Machinula, Platine links oben bei (110, 60). Fährt man mit der Maus über einen Stift,
+  zeigt Machinula Port-Pin und Leistenpin.
 - Gesperrt (🔒): PA2/PA3 (Konsole), PA13/PA14 (Debug). CN7-4, CN10-16 und CN10-34 sind
   laut UM2953 (Abb. 7) zweite Stifte für PD2, PB12 und PB0.
 

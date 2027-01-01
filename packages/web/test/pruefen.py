@@ -66,7 +66,7 @@ def run(b, name, vp, touch, scheme, url=URL):
     t0 = g.evaluate(simtime); act('#nav-lang'); g.wait_for_timeout(150)
     ok('Englisch', g.inner_text(PILL) == 'Running' and g.evaluate('document.documentElement.lang') == 'en', g.inner_text(PILL))
     ok('Simulation läuft beim Umschalten weiter', g.evaluate(simtime) > t0); pic('english')
-    g.reload(); g.wait_for_timeout(300); ok('Sprache gemerkt', 'Elam' in g.inner_text('#st-page h3') and g.inner_text('#st-page h3').startswith('Hi'), g.inner_text('#st-page h3'))
+    g.reload(); g.wait_for_timeout(300); ok('Sprache gemerkt', 'Machinula' in g.inner_text('#st-page h3') and g.inner_text('#st-page h3').startswith('Hi'), g.inner_text('#st-page h3'))
     act('#nav-lang'); g.wait_for_timeout(80); ok('zurück auf Deutsch', g.inner_text('#st-page h3').startswith('Hallo'))
     act('#nav-sketch')
     # eigene Datei: Auswahl
@@ -119,6 +119,6 @@ with sync_playwright() as p:
         if kind != 'firefox':
             run(b, kind, (820, 1180), True, 'dark')
             run(b, kind, (390, 844), True, 'light')
-        if kind == 'chromium': run(b, 'einzeldatei', (1280, 800), False, 'light', 'file://' + os.path.join(os.path.realpath(DIST), 'elam.html'))
+        if kind == 'chromium': run(b, 'einzeldatei', (1280, 800), False, 'light', 'file://' + os.path.join(os.path.realpath(DIST), 'machinula.html'))
         b.close()
 print('alles bestanden' if not bad else f'{bad} Fehler'); sys.exit(bool(bad))

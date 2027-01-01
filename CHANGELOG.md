@@ -1,6 +1,23 @@
-# Änderungen an ELAM
+# Änderungen an Machinula
 
-Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `elam-<Version>.vsix` (bis 0.18.2 unter den Releases auf Codeberg).
+Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `machinula-<Version>.vsix` (bis 0.36.1 `elam-<Version>.vsix`, bis 0.18.2 unter den
+Releases auf Codeberg).
+**Bis 0.36.1 unter dem Namen ELAM**, die Einträge von damals sind unverändert.
+
+## 0.37.1 – 2027-01-01
+
+- **Neuer Name:** ELAM heißt jetzt **Machinula** (lateinisch „kleine Maschine“), auch das Maskottchen. Die Figur ist dieselbe. Untertitel:
+  „Die Mikrocontroller-Werkstatt“.
+- **Erweiterung:** Die neue VSIX ersetzt die alte, Einstellungen bleiben erhalten.
+- **Versuchsaufbau:** Neue Dateien haben die Endung `.machinula`. Alte `.elam`-Dateien lassen sich weiter öffnen und bearbeiten und behalten
+  dabei ihre Endung. „Speichern unter“ schlägt `.machinula` vor.
+- **HTML-Version:** Im Browser gespeicherte Aufbauten und die Sprache werden übernommen. Firefox trennt den Speicher nach Dateien: Dort die
+  Aufbauten in der alten HTML-Datei mit „Speichern unter …“ sichern und in der neuen öffnen.
+- **WLAN-Bibliothek:** Sie heißt jetzt **PinWlan** (1.2.0), der Code ist gleich. Programme mit `#include <ElamWlan.h>` und `ElamWlan` laufen ohne
+  Änderung weiter, mit der alten und mit der neuen Bibliothek.
+- **Pins in Sketch übernehmen:** Ein Block, den ELAM eingetragen hat, wird erkannt und ersetzt.
+- Vorlagen, Beispiele und Downloads heißen entsprechend. Handbuch und Videos folgen.
+- Sonst ist nichts geändert.
 
 ## 0.36.1 – 2026-12-28
 

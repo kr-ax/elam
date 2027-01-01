@@ -31,7 +31,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
     pg.goto('file://' + os.path.join(OUT, 'page_dark.html'))
     pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib}, "*")', D); pg.wait_for_timeout(100)
-    pg.select_option('#scenario', 'aufbau:aufbau.elam'); pg.wait_for_timeout(100)
+    pg.select_option('#scenario', 'aufbau:aufbau.machinula'); pg.wait_for_timeout(100)
     feed = lambda: (pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"aufbau.elf"}, "*")', s), pg.wait_for_timeout(150))
     feed(); sc['trace'] = []                         # Verlauf kommt nur einmal, wie vom Simulator
     # Rechtsklick auf alle Leitungen: je Netz höchstens eine Spitze; danach nur die beiden Testnetze behalten

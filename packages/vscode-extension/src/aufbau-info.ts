@@ -128,7 +128,7 @@ export function aufbauInfo(cfg: AufbauConfig): ScenarioInfo {
     io.push({ pin, arduino: pinLabel(pin), dir, meaning: names.join(', ') || T('nichts angeschlossen'), level: level || '–' });
   }
   const timing = [
-    { object: T('Schaltung'), text: T('ELAM rechnet die Schaltung vereinfacht: Drähte verbinden ohne Widerstand, LEDs leiten ab ihrer Flussspannung (rot etwa 1,9 V), ein Port-Pin hat etwa 40 Ω Innenwiderstand, Pull-up/-down im Controller etwa 40 kΩ.') },
+    { object: T('Schaltung'), text: T('Machinula rechnet die Schaltung vereinfacht: Drähte verbinden ohne Widerstand, LEDs leiten ab ihrer Flussspannung (rot etwa 1,9 V), ein Port-Pin hat etwa 40 Ω Innenwiderstand, Pull-up/-down im Controller etwa 40 kΩ.') },
     { object: T('Bedienung'), text: T('Taster und Tastatur gedrückt halten, Schalter, Endschalter, Lichtschranke, Bewegungsmelder, Reedkontakt und RFID-Karten anklicken, Poti, Drehgeber, Ultraschallsensor, LDR, BH1750, TMP36, NTC und LM75 mit dem Zeiger ansteuern und am Regler einstellen. B1 auf der Platine schaltet PC13 gegen GND, B2 setzt zurück. Im Lauf zeigen die Leitungen ihren Pegel und auf Wunsch den Stromfluss.') },
   ];
   const kinds = [...new Set(cfg.bauteile.map((p) => T(PART_NAMES[p.typ])))];
@@ -148,10 +148,12 @@ export function loadAufbauText(key: string, file: string, text: string): AufbauE
 
 // ------------------------------------------------------------------ Pins in Sketch übernehmen (seit 0.17.1)
 
-export const PIN_BLOCK_START = '// ---------- Pins (von ELAM aus der Aufbau-Datei) ----------';
+export const PIN_BLOCK_START = '// ---------- Pins (von Machinula aus der Aufbau-Datei) ----------';
 export const PIN_BLOCK_END = '// ---------- Ende Pins ----------';
 /** Markierungen in beiden Sprachen: Ein vorhandener Block wird auch nach dem Umschalten ersetzt */
-const PIN_BLOCK_EN = ['// ---------- Pins (by ELAM from the circuit file) ----------', '// ---------- End of pins ----------'];
+const PIN_BLOCK_EN = ['// ---------- Pins (by Machinula from the circuit file) ----------', '// ---------- End of pins ----------'];
+/** Anfang der Blöcke, die Versionen bis 0.36.1 (ELAM) in Sketche geschrieben haben: weiter erkennen und ersetzen, sonst stünden die Pins doppelt da */
+const PIN_BLOCK_ALT = [['// ---------- Pins (von ELAM aus der Aufbau-Datei) ----------', PIN_BLOCK_END], ['// ---------- Pins (by ELAM from the circuit file) ----------', PIN_BLOCK_EN[1]]];
 
 /** Konstanten-Block für die Pinbelegung im Stil der Arbeitsvorlage (`const uint32_t PIN_LED = PA5; // D13, …`) */
 export function pinBlock(cfg: AufbauConfig, file: string): string {
@@ -202,7 +204,7 @@ export function pinBlock(cfg: AufbauConfig, file: string): string {
 export function applyPinBlock(source: string, block: string): string {
   const nl = source.includes('\r\n') ? '\r\n' : '\n';
   const b = block.split('\n').join(nl);
-  for (const [start, end] of [[PIN_BLOCK_START, PIN_BLOCK_END], PIN_BLOCK_EN]) {
+  for (const [start, end] of [[PIN_BLOCK_START, PIN_BLOCK_END], PIN_BLOCK_EN, ...PIN_BLOCK_ALT]) {
     const s = source.indexOf(start), e = source.indexOf(end);
     if (s >= 0 && e > s) return source.slice(0, s) + b + source.slice(e + end.length);
   }
@@ -217,7 +219,7 @@ export function applyPinBlock(source: string, block: string): string {
 export function newAufbauText(titel: string): string {
   const v = getLang() === 'en' ? 'PR1' : 'V1';   // wie AE_PREFIX in aufbauview.ts
   return asciiOnly(JSON.stringify({
-    elam: ELAM_FORMAT, titel, aufgabe: '',
+    machinula: MACHINULA_FORMAT, titel, aufgabe: '',
     // Seit 0.18.0 auf dem Raster (18): Verteiler-Löcher, Stifte und Knickpunkte, damit beide Leitungen rechtwinklig laufen
     bauteile: [{ id: v, typ: 'verteiler', x: 44, y: 688, eig: { laenge: 990 } }],
     draehte: [['Platine:CN10-20', v + ':-', 'schwarz', [[612, 432]]], ['Platine:CN7-16', v + ':+', 'rot', [[90, 396]]]],
@@ -225,8 +227,17 @@ export function newAufbauText(titel: string): string {
   }, null, 2)) + '\n';
 }
 
-/** Format der .elam-Datei (seit 0.18.2: 2 = nur ASCII; Version 1 mit "drähte", "grün" … wird weiter gelesen) */
-export const ELAM_FORMAT = 2;
+/** Format der .machinula-Datei (seit 0.18.2: 2 = nur ASCII; Version 1 mit "drähte", "grün" … wird weiter gelesen).
+ *  Bis 0.36.1 (ELAM) hießen Endung und Schlüssel .elam und "elam"; der Inhalt ist gleich. */
+export const MACHINULA_FORMAT = 2;
+
+/** Aufbau-Datei, auch aus Versionen bis 0.36.1 */
+export const isAufbauFile = (name: string): boolean => /\.(machinula|elam)$/i.test(name);
+
+/** Ersten Schlüssel passend zur Endung schreiben: In .elam-Dateien bleibt "elam", damit auch ältere Versionen zu ihnen passen */
+export function textForFile(text: string, file: string): string {
+  return text.replace(/^(\s*\{\s*)"(?:machinula|elam)"(?=\s*:)/, `$1"${/\.elam$/i.test(file) ? 'elam' : 'machinula'}"`);
+}
 
 /** Alle Zeichen außerhalb ASCII als \uXXXX (gültiges JSON; beim Lesen erscheinen wieder Umlaute) */
 export function asciiOnly(json: string): string {
@@ -254,7 +265,7 @@ export function aufbauFileText(raw: { titel?: unknown; aufgabe?: unknown; bautei
   const texts = (raw.texte ?? []).map((t) => '    ' + J(t));
   return [
     '{',
-    `  "elam": ${ELAM_FORMAT},`,
+    `  "machinula": ${MACHINULA_FORMAT},`,
     `  "titel": ${J(String(raw.titel ?? ''))},`,
     `  "aufgabe": ${J(String(raw.aufgabe ?? ''))},`,
     '  "bauteile": [', parts.join(',\n'), '  ],',
@@ -290,5 +301,5 @@ export function aufbauListe(aufbau: AufbauEntry[], mem: MemAufbau[]): { lib: unk
 /** freier Schlüssel für einen Versuchsaufbau im Speicher */
 export function memAufbauKey(title: string, used: { key: string }[]): string {
   const base = aufbauFileBase(title);
-  for (let n = 1; ; n++) { const k = `(nicht gespeichert)/${base}${n > 1 ? '-' + n : ''}.elam`; if (!used.some((a) => a.key === k)) return k; }
+  for (let n = 1; ; n++) { const k = `(nicht gespeichert)/${base}${n > 1 ? '-' + n : ''}.machinula`; if (!used.some((a) => a.key === k)) return k; }
 }

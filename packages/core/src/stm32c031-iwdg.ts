@@ -8,7 +8,7 @@
  * - Fenster: Nachladen bei Zähler > WINR löst einen Reset aus. Ein Schreiben von WINR lädt den Zähler neu.
  * - SR: PVU 5 LSI-Takte, RVU und WVU 5 Schritte des Zählers nach dem Schreiben (RM0490: „up to five“).
  *
- * Nicht modelliert: Start über Option Bytes (IWDG_SW), Anhalten im Debugger. Hält ELAM die CPU an, steht auch der Watchdog.
+ * Nicht modelliert: Start über Option Bytes (IWDG_SW), Anhalten im Debugger. Hält Machinula die CPU an, steht auch der Watchdog.
  *
  * Ereignisse (Regel in bus.ts): Ablauf und Ende der Aktualisierung in SR, siehe `due`.
  */

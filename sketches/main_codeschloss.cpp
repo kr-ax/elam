@@ -2,7 +2,7 @@
 #include <Keypad.h>   // platformio.ini: lib_deps = chris--a/Keypad@^3.1.1
 
 // =====================================================================================
-// Codeschloss mit Matrixtastatur (Szenario „Codeschloss mit Matrixtastatur (GPIO)“ in ELAM)
+// Codeschloss mit Matrixtastatur (Szenario „Codeschloss mit Matrixtastatur (GPIO)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //

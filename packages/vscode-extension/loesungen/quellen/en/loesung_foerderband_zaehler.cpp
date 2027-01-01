@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Bottle conveyor with counter (scenario “Bottle conveyor with counter (interrupt + timer)” in ELAM)
+// Bottle conveyor with counter (scenario “Bottle conveyor with counter (interrupt + timer)” in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino framework (STM32duino)
 // =====================================================================================
 //
@@ -16,10 +16,10 @@
 //   PA15 (D7)   output   WARNING LIGHT    HIGH = on, blinks at 2 Hz (TIM14)
 //   PB0…PB6     output   DISPLAY          7-segment a…g, common cathode, port B as a whole
 //
-// EXTRA for ELAM (not part of the task, marked in the code):
+// EXTRA for Machinula (not part of the task, marked in the code):
 //   - Serial output every second: target quantity, bottles, periodeUs and speed n → check task 6.3
 //       (at 240 rpm: periodeUs = 12500, n = 240 rpm).
-//   - delay(10) at the end of loop(): sampling time so that ELAM runs in real time.
+//   - delay(10) at the end of loop(): sampling time so that Machinula runs in real time.
 //   - Switch ENTPRELLEN_LOSLASSEN (below, default 0 = as in the task):
 //       The button also bounces when RELEASED. If START was pressed longer than 20 ms, isr_Start() takes a
 //       bounce edge on release as a new start → counter back to 0, too many bottles in the crate
@@ -136,7 +136,7 @@ void initCapture(void) {
 }
 
 void setup() {
-  Serial.begin(9600);      // EXTRA for ELAM
+  Serial.begin(9600);      // EXTRA for Machinula
   initIO();                // task 1.2
   initInterrupts();        // task 3.2
   initBlinkTimer();        // task 5.2
@@ -163,7 +163,7 @@ void loop() {
   }
   zeigeZiffer(flaschenAnzahl);     // task 2.1
 
-  // ---------- EXTRA for ELAM (not part of the task): print values every second ----------
+  // ---------- EXTRA for Machinula (not part of the task): print values every second ----------
   static unsigned long letzteAusgabe = 0;
   if (millis() - letzteAusgabe >= 1000) {
     letzteAusgabe = millis();
@@ -181,5 +181,5 @@ void loop() {
     if (digitalRead(P_MOTOR) == LOW) Serial.print(" (belt stopped)");
     Serial.println();
   }
-  delay(10);   // EXTRA: sampling time so that ELAM runs in real time
+  delay(10);   // EXTRA: sampling time so that Machinula runs in real time
 }

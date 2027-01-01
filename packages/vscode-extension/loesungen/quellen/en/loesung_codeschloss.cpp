@@ -2,7 +2,7 @@
 #include <Keypad.h>   // platformio.ini: lib_deps = chris--a/Keypad@^3.1.1
 
 // =====================================================================================
-// Code lock with matrix keypad (scenario “Code lock with matrix keypad (GPIO)” in ELAM)
+// Code lock with matrix keypad (scenario “Code lock with matrix keypad (GPIO)” in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino framework (STM32duino)
 // =====================================================================================
 //

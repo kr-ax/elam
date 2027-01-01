@@ -1,14 +1,14 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Twilight switch (scenario “Twilight switch (ADC)” in ELAM)
+// Twilight switch (scenario “Twilight switch (ADC)” in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino framework (STM32duino)
 // =====================================================================================
 // SAMPLE SOLUTION Twilight switch – corresponds to stage 2 (STUFE 2) in main_daemmerung.cpp.
 // In the simulator: checkbox “Sample solution” in the scenario (without your own firmware.elf).
 // Task: Lamp on if x < 1241 (U_e < 1.0 V), otherwise off. At dusk it flickers because the value is noisy (hysteresis: stage 3 ★).
 //
-// Note on the simulator (ELAM): it calculates every instruction and reaches about 1/5 of the real speed;
+// Note on the simulator (Machinula): it calculates every instruction and reaches about 1/5 of the real speed;
 // it skips waiting times (delay). With STM32duino, analogRead takes about 0.3 ms (the ADC is set up again for each
 // call). Without a pause in loop(), the simulation therefore runs slower than real time. That is why it only measures
 // every 20 ms here (sampling time, delay(20) at the end of loop()) – fully sufficient for level and brightness.

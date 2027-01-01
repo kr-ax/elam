@@ -2,7 +2,7 @@
 #include <Wire.h>
 
 // =====================================================================================
-// Ampel über I2C-Portexpander (Szenario „Ampel über I2C-Portexpander (I2C)“ in ELAM)
+// Ampel über I2C-Portexpander (Szenario „Ampel über I2C-Portexpander (I2C)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //

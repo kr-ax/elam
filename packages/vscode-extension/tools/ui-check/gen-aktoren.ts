@@ -9,7 +9,7 @@ import { partInfoSvg } from '../../src/partinfo.ts';
 
 const OUT = process.argv[2] ?? join(tmpdir(), 'm0-ui');
 const root = join(import.meta.dirname, '..', '..');
-const e = loadAufbauText('aufbau.elam', 'aufbau.elam', readFileSync(join(root, '..', '..', 'sketches', 'aufbau-aktoren', 'aufbau.elam'), 'utf8'));
+const e = loadAufbauText('aufbau.machinula', 'aufbau.machinula', readFileSync(join(root, '..', '..', 'sketches', 'aufbau-aktoren', 'aufbau.machinula'), 'utf8'));
 const sim = new Simulator();
 sim.load(new Uint8Array(readFileSync(join(root, 'test', 'fixtures', 'aufbau', 'aufbau-aktoren.elf'))));
 sim.setSpeed(1); sim.setScene('aufbau', { aufbau: e.config! }); sim.setInputs({});

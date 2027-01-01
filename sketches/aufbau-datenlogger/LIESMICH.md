@@ -1,16 +1,16 @@
-# ELAM – Beispiel „Datenlogger“ (seit ELAM 0.23.0)
+# Machinula – Beispiel „Datenlogger“ (seit Version 0.23.0)
 
-PlatformIO-Projekt mit Aufbau-Datei `aufbau.elam`: Alle 10 s speichert der NUCLEO-C031C6 Uhrzeit und Temperatur im EEPROM.
-Im Explorer **Doppelklick auf `aufbau.elam`**, dann **Im ELAM-Fenster öffnen**. Dateiformat, Bedienung und alle
+PlatformIO-Projekt mit Aufbau-Datei `aufbau.machinula`: Alle 10 s speichert der NUCLEO-C031C6 Uhrzeit und Temperatur im EEPROM.
+Im Explorer **Doppelklick auf `aufbau.machinula`**, dann **Im Machinula-Fenster öffnen**. Dateiformat, Bedienung und alle
 Bauteile: siehe [`../aufbau-beispiel/LIESMICH.md`](../aufbau-beispiel/LIESMICH.md).
 
 | Datei | Zweck |
 |---|---|
-| `aufbau.elam` | Uhr DS3231 (0x68), Temperatursensor LM75 (0x48), EEPROM 24C02 (0x50) und LCD 1602 (0x27) an einem I2C-Bus (D14/D15) |
+| `aufbau.machinula` | Uhr DS3231 (0x68), Temperatursensor LM75 (0x48), EEPROM 24C02 (0x50) und LCD 1602 (0x27) an einem I2C-Bus (D14/D15) |
 | `src/main.cpp` | LCD zeigt Uhrzeit, Temperatur in °C und Zahl der Messungen; B1 gibt alle Messungen auf der Konsole aus |
 | `platformio.ini`, `boards/` | wie in der Arbeitsvorlage Blinkly, zusätzlich `lib_deps = marcoschwartz/LiquidCrystal_I2C` |
 
-Ausprobieren: Bauen, `aufbau.elam` öffnen, dann **▶** (Start). Zeiger auf den LM75 setzen und die Temperatur am Regler
+Ausprobieren: Bauen, `aufbau.machinula` öffnen, dann **▶** (Start). Zeiger auf den LM75 setzen und die Temperatur am Regler
 ändern. Zeiger auf den 24C02 setzen und das Tabellensymbol anklicken: Die Messungen erscheinen nach und nach im Speicher. Sie bleiben nach B2 (Reset) erhalten.
 
 Aufteilung des EEPROM:

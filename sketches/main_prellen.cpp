@@ -8,7 +8,7 @@
 //  Lampe grün    PA6   "Platz frei"      Lampe rot  PA11  "Haus voll" (ab 9 Besuchern)
 //  7-Segment     PB0..PB6 = Segmente a..g (gemeinsame Kathode, HIGH = Segment an)
 //
-// Hinweis zum Simulator (ELAM): Er rechnet jeden Befehl nach und schafft etwa 1/5 der echten Geschwindigkeit;
+// Hinweis zum Simulator (Machinula): Er rechnet jeden Befehl nach und schafft etwa 1/5 der echten Geschwindigkeit;
 // Wartezeiten (delay) und Schleifen, die nur Taster abfragen, überspringt er. loop() braucht hier keine Pause:
 // In den Stufen 0–2 würde sie das Prellen verdecken, in Stufe 3 zählt der Interrupt.
 //

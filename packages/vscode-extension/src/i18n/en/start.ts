@@ -1,9 +1,10 @@
-/** Startseite (elamview.ts) */
+/** Startseite (machinulaview.ts) */
 export const START = {
-  'Hallo, ich bin Elam!': 'Hi, I’m Elam!',
+  'Machinula – Die Mikrocontroller-Werkstatt': 'Machinula – The microcontroller workshop',
+  'Hallo, ich bin Machinula!': 'Hi, I’m Machinula!',
   'Womit baust du dein Programm?': 'What do you build your program with?',
   'Los geht’s': 'Let’s go',
-  'Elam, das Maskottchen': 'Elam, the mascot',
+  'Machinula, das Maskottchen': 'Machinula, the mascot',
   'Arbeitsvorlage öffnen und mit <b>✓ Build</b> bauen.': 'Open the template and press <b>✓&nbsp;Build</b>.',
   'Oben eine <b>Lernsituation</b> wählen.': 'Choose a <b>scenario</b> at the top.',
   '<b>▶ Start</b> drücken.': 'Press <b>▶ Start</b>.',

@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Schranke mit Servo (Szenario „Schranke mit Servo (PWM)“ in ELAM)
+// Schranke mit Servo (Szenario „Schranke mit Servo (PWM)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 // MUSTERLÖSUNG Schranke mit Servo.

@@ -144,7 +144,7 @@ test('Bibliothek: jedes Bauteil hat Bild, Anschlüsse und Gruppe; Zeichnen aller
 test('Pins in Sketch übernehmen: Block einfügen und ersetzen, Namen aus Bauteilen', () => {
   const config = cfg({ titel: 'Ampel', bauteile: [{ id: 'R1', typ: 'widerstand' }, { id: 'LED_ROT', typ: 'led' }, { id: 'S1', typ: 'taster' }, { id: 'P1', typ: 'poti' }],
     'drähte': [['Platine:D7', 'R1:1'], ['R1:2', 'LED_ROT:A'], ['LED_ROT:K', 'Platine:GND'], ['Platine:D2', 'S1:1'], ['S1:2', 'Platine:GND'], ['P1:1', 'Platine:GND'], ['P1:2', 'Platine:3V3'], ['P1:S', 'Platine:A0']] });
-  const b = pinBlock(config, 'aufbau.elam');
+  const b = pinBlock(config, 'aufbau.machinula');
   assert.match(b, /const uint32_t PIN_LED_ROT = PA15;/);
   assert.match(b, /const uint32_t PIN_S1 = PA10;/);
   assert.match(b, /const uint32_t PIN_P1_S = PA0;/);
@@ -159,7 +159,7 @@ test('Pins in Sketch übernehmen: Block einfügen und ersetzen, Namen aus Bautei
 });
 
 test('Editor-Dateiformat: neue Datei und Speichern ergeben wieder dieselbe Konfiguration', () => {
-  const e = loadAufbauText('a.elam', '/x/a.elam', newAufbauText('Mein Aufbau'));
+  const e = loadAufbauText('a.machinula', '/x/a.machinula', newAufbauText('Mein Aufbau'));
   assert.deepEqual(e.errors, []);
   assert.deepEqual(e.checks, []);
   const c = e.config!;

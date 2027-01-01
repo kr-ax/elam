@@ -333,7 +333,7 @@ export function crossingInfo(servo = false): ScenarioInfo {
 
 /** Halbschritt-Folge IN1 … IN4 (seit 0.18.0, auch im Handbuch) */
 export const HALFSTEP: ReadonlyArray<readonly [number, number, number, number]> = [[1, 0, 0, 0], [1, 0, 1, 0], [0, 0, 1, 0], [0, 1, 1, 0], [0, 1, 0, 0], [0, 1, 0, 1], [0, 0, 0, 1], [1, 0, 0, 1]];
-/** Beispielcode Halbschritt – gebaut mit PlatformIO + Core 3.1.0 und in ELAM geprüft (test/stepper-halfstep.test.ts) */
+/** Beispielcode Halbschritt – gebaut mit PlatformIO + Core 3.1.0 und in Machinula geprüft (test/stepper-halfstep.test.ts) */
 export const HALFSTEP_CODE = `const uint32_t IN1 = D3;    // PB3
 const uint32_t IN2 = D5;    // PB4
 const uint32_t IN3 = D6;    // PB5

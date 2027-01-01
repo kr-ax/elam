@@ -1,16 +1,16 @@
-# ELAM – Beispiel „Matrixanzeige“ (seit ELAM 0.24.0)
+# Machinula – Beispiel „Matrixanzeige“ (seit Version 0.24.0)
 
-PlatformIO-Projekt mit Aufbau-Datei `aufbau.elam`: Ein Poti liefert einen Wert, eine 8×8-LED-Matrix zeigt ihn an.
-Im Explorer **Doppelklick auf `aufbau.elam`**, dann **Im ELAM-Fenster öffnen**. Dateiformat, Bedienung und alle
+PlatformIO-Projekt mit Aufbau-Datei `aufbau.machinula`: Ein Poti liefert einen Wert, eine 8×8-LED-Matrix zeigt ihn an.
+Im Explorer **Doppelklick auf `aufbau.machinula`**, dann **Im Machinula-Fenster öffnen**. Dateiformat, Bedienung und alle
 Bauteile: siehe [`../aufbau-beispiel/LIESMICH.md`](../aufbau-beispiel/LIESMICH.md).
 
 | Datei | Zweck |
 |---|---|
-| `aufbau.elam` | Poti am A/D-Wandler MCP3008, DIP-Schalter am 74HC165, LED-Matrix mit MAX7219 über den Pegelwandler 74HCT125 |
+| `aufbau.machinula` | Poti am A/D-Wandler MCP3008, DIP-Schalter am 74HC165, LED-Matrix mit MAX7219 über den Pegelwandler 74HCT125 |
 | `src/main.cpp` | liest Poti und Schalter, schreibt das Bild direkt in die Register des MAX7219 (ohne Bibliothek) |
 | `platformio.ini`, `boards/` | wie in der Arbeitsvorlage Blinkly |
 
-Ausprobieren: Bauen, `aufbau.elam` öffnen, dann **▶** (Start). Zeiger auf das Poti setzen und den Regler verschieben,
+Ausprobieren: Bauen, `aufbau.machinula` öffnen, dann **▶** (Start). Zeiger auf das Poti setzen und den Regler verschieben,
 DIP-Schalter anklicken.
 
 | DIP 1 | DIP 2 | Ansicht |

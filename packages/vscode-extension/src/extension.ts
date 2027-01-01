@@ -10,10 +10,10 @@ import { SCENE_IDS } from './scenes/scene.ts';
 import { getWebviewHtml } from './webview.ts';
 import { SCENARIOS } from './scenarios.ts';
 import { partCodeText, partInfoBody, partInfoHtml } from './partinfo.ts';
-import { elamFileHtml, summarizeElam, type ElamOpen } from './elamfile.ts';
+import { machinulaFileHtml, summarizeMachinula, type MachinulaOpen } from './machinulafile.ts';
 import { ART_DEFS } from './aufbau-art.ts';
 import { PART_TYPES, PART_NAMES, type PartType } from './scenes/aufbau-model.ts';
-import { loadAufbauText, aufbauListe, memAufbauKey, pinBlock, applyPinBlock, newAufbauText, aufbauFileText, aufbauFileBase, type AufbauEntry, type MemAufbau } from './aufbau-info.ts';
+import { isAufbauFile, textForFile, loadAufbauText, aufbauListe, memAufbauKey, pinBlock, applyPinBlock, newAufbauText, aufbauFileText, aufbauFileBase, type AufbauEntry, type MemAufbau } from './aufbau-info.ts';
 
 let panel: vscode.WebviewPanel | undefined;
 /** Bauteilbeschreibung (seit 0.18.0): ein Fenster für alle Bauteile, wird wiederverwendet */
@@ -35,7 +35,8 @@ let solutionDir = '';
 let solutions: string[] = [];
 let solutionId: string | null = null;
 let solutionSeq = 0;
-// Eigener Aufbau (seit 0.17.0): *.elam-Dateien im Projektordner
+// Eigener Aufbau (seit 0.17.0): *.machinula-Dateien im Projektordner, dazu *.elam aus Versionen bis 0.36.1
+const AUFBAU_GLOB = '**/*.{machinula,elam}';
 let aufbau: AufbauEntry[] = [];
 // Versuchsaufbauten ohne Datei im Projekt (kein Projekt geöffnet oder nur geöffnet), seit 0.17.6
 const memAufbau: MemAufbau[] = [];
@@ -52,8 +53,8 @@ let panelReady = false;
 const command = (id: string, run: () => Promise<void>): vscode.Disposable[] => [id, id + '.en'].map((c) => vscode.commands.registerCommand(c, run));
 
 const configLang = (): Lang => (vscode.workspace.getConfiguration('m0plus').get<string>('language') === 'en' ? 'en' : 'de');
-/** offene Karten von .elam-Dateien, nach dem Umschalten neu zeichnen */
-const elamCards = new Set<() => void>();
+/** offene Karten von .machinula-Dateien, nach dem Umschalten neu zeichnen */
+const machinulaCards = new Set<() => void>();
 
 /** Sprache umschalten (seit 0.25.0), ohne die Simulation anzuhalten: Die Schaltung im Simulator bleibt, nur die Texte kommen neu */
 function applyLang(l: Lang): void {
@@ -65,7 +66,7 @@ function applyLang(l: Lang): void {
   if (panelReady) void panel?.webview.postMessage({ type: 'lang', lang: l, aufbau: aufbauMessage() });
   push();
   if (infoPanel && infoTyp) fillPartInfo(infoPanel, infoTyp);
-  for (const render of elamCards) render();
+  for (const render of machinulaCards) render();
 }
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -79,33 +80,33 @@ export function activate(context: vscode.ExtensionContext): void {
       await openSimulator(context);
     }),
     vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('m0plus.language')) applyLang(configLang()); }),
-    vscode.window.registerCustomEditorProvider('m0plus.elamFile', new ElamFileEditor(context), { webviewOptions: { retainContextWhenHidden: false } }),
+    vscode.window.registerCustomEditorProvider('m0plus.elamFile', new MachinulaFileEditor(context), { webviewOptions: { retainContextWhenHidden: false } }),
     { dispose: () => disposeAll() },
   );
 }
 
-/** Doppelklick auf *.elam (seit 0.18.1): Versuchsaufbau im ELAM-Fenster öffnen, im Tab eine Karte zeigen */
-class ElamFileEditor implements vscode.CustomTextEditorProvider {
+/** Doppelklick auf *.machinula (seit 0.18.1): Versuchsaufbau im Machinula-Fenster öffnen, im Tab eine Karte zeigen */
+class MachinulaFileEditor implements vscode.CustomTextEditorProvider {
   private readonly context: vscode.ExtensionContext;
   constructor(context: vscode.ExtensionContext) { this.context = context; }
   async resolveCustomTextEditor(doc: vscode.TextDocument, view: vscode.WebviewPanel): Promise<void> {
     view.webview.options = { enableScripts: true };
-    let opened: ElamOpen = 'frage';
+    let opened: MachinulaOpen = 'frage';
     const render = (): void => {
-      view.webview.html = elamFileHtml(randomBytes(16).toString('hex'), view.webview.cspSource, summarizeElam(doc.getText(), path.basename(doc.uri.fsPath)), opened);
+      view.webview.html = machinulaFileHtml(randomBytes(16).toString('hex'), view.webview.cspSource, summarizeMachinula(doc.getText(), path.basename(doc.uri.fsPath)), opened);
     };
     const sub = vscode.workspace.onDidChangeTextDocument((e) => { if (e.document.uri.toString() === doc.uri.toString()) render(); });
-    elamCards.add(render);
-    view.onDidDispose(() => { sub.dispose(); elamCards.delete(render); });
+    machinulaCards.add(render);
+    view.onDidDispose(() => { sub.dispose(); machinulaCards.delete(render); });
     view.webview.onDidReceiveMessage(async (m) => {
       if (m?.cmd === 'show') {
-        opened = await openElamFile(this.context, doc.uri.fsPath); render();
-        // Abfrage erledigt: Tab schließen (Entscheidung Nutzer 16.12.2026), nur wenn ELAM den Aufbau wirklich zeigt
+        opened = await openMachinulaFile(this.context, doc.uri.fsPath); render();
+        // Abfrage erledigt: Tab schließen (Entscheidung Nutzer 16.12.2026), nur wenn Machinula den Aufbau wirklich zeigt
         if (opened !== 'abbruch') closeTabOf(doc.uri, 'm0plus.elamFile');
       }
       if (m?.cmd === 'text') await vscode.commands.executeCommand('vscode.openWith', doc.uri, 'default');
     });
-    render();   // seit 0.18.2 kein automatisches Öffnen mehr – erst der Klick auf „Im ELAM-Fenster öffnen“
+    render();   // seit 0.18.2 kein automatisches Öffnen mehr – erst der Klick auf „Im Machinula-Fenster öffnen“
   }
 }
 
@@ -117,8 +118,8 @@ function closeTabOf(uri: vscode.Uri, viewType: string): void {
   }
 }
 
-/** ELAM-Fenster öffnen bzw. nach vorn holen und den Versuchsaufbau aus der Datei wählen */
-async function openElamFile(context: vscode.ExtensionContext, file: string): Promise<ElamOpen> {
+/** Machinula-Fenster öffnen bzw. nach vorn holen und den Versuchsaufbau aus der Datei wählen */
+async function openMachinulaFile(context: vscode.ExtensionContext, file: string): Promise<MachinulaOpen> {
   if (!panel) await openSimulator(context);
   else panel.reveal(vscode.ViewColumn.Beside, false);
   return aufbauOpenFile(file);
@@ -149,7 +150,7 @@ async function partCode(t: PartType, cmd: string): Promise<void> {
   } else if (cmd === 'copyCode') await vscode.env.clipboard.writeText(code);
 }
 
-/** Beschreibung als Blatt im ELAM-Fenster (seit 0.18.2): verdeckt nichts, die geteilte Ansicht bleibt bedienbar */
+/** Beschreibung als Blatt im Machinula-Fenster (seit 0.18.2): verdeckt nichts, die geteilte Ansicht bleibt bedienbar */
 function showPartSheet(typ: string): void {
   if (!(PART_TYPES as string[]).includes(typ) || !panel) return;
   const t = typ as PartType;
@@ -162,7 +163,7 @@ function openPartInfo(typ: string): void {
   const t = typ as PartType;
   infoTyp = t;
   if (!infoPanel) {
-    infoPanel = vscode.window.createWebviewPanel('elamPartInfo', '', { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, { enableScripts: true, retainContextWhenHidden: false });
+    infoPanel = vscode.window.createWebviewPanel('machinulaPartInfo', '', { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, { enableScripts: true, retainContextWhenHidden: false });
     infoPanel.onDidDispose(() => { infoPanel = undefined; infoTyp = null; });
     infoPanel.webview.onDidReceiveMessage((m) => { if (infoTyp) void partCode(infoTyp, String(m?.cmd ?? '')); });
   } else infoPanel.reveal(undefined, true);
@@ -189,7 +190,7 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
   sim.onWeb = (nr, antwort) => void panel?.webview.postMessage({ type: 'web', nr, antwort });
   sim.onListing = (listing, address) => void panel?.webview.postMessage({ type: 'listing', listing, address });
   panelReady = false;
-  panel = vscode.window.createWebviewPanel('m0plusSim', 'ELAM', vscode.ViewColumn.Beside, {
+  panel = vscode.window.createWebviewPanel('m0plusSim', 'Machinula', vscode.ViewColumn.Beside, {
     enableScripts: true,
     retainContextWhenHidden: true,
   });
@@ -249,7 +250,7 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
       case 'autoFind': { // seit 0.18.2: zurück zur automatischen Suche (eine gewählte Datei wird vergessen)
         const f = await findElf(true);
         if (f) { elfFile = f; elfManual = false; clearSolution(); setupWatcher(); await loadElf(false); }
-        else void vscode.window.showInformationMessage(T('ELAM: Keine gebaute Firmware im Projekt gefunden (.pio/build/…/firmware.elf bzw. build/…/*.ino.elf).'));
+        else void vscode.window.showInformationMessage(T('Machinula: Keine gebaute Firmware im Projekt gefunden (.pio/build/…/firmware.elf bzw. build/…/*.ino.elf).'));
         break;
       }
       case 'solution':
@@ -281,9 +282,9 @@ async function openSimulator(context: vscode.ExtensionContext): Promise<void> {
   setupAufbauWatcher();
 }
 
-/** Aufbau-Dateien (*.elam) im Projektordner lesen; sortiert nach Pfad. */
+/** Aufbau-Dateien (*.machinula, *.elam) im Projektordner lesen; sortiert nach Pfad. */
 async function loadAufbau(force = false): Promise<void> {
-  const found = vscode.workspace.workspaceFolders?.length ? await vscode.workspace.findFiles('**/*.elam', '**/{node_modules,.pio}/**', 30) : [];
+  const found = vscode.workspace.workspaceFolders?.length ? await vscode.workspace.findFiles(AUFBAU_GLOB, '**/{node_modules,.pio}/**', 30) : [];
   found.sort((a, b) => a.fsPath.localeCompare(b.fsPath));
   const texts = await Promise.all(found.map(async (u) => [u, await readFile(u.fsPath, 'utf8').catch((e: Error) => JSON.stringify({ __fehler: e.message }))] as const));
   const same = texts.length === aufbauText.size && texts.every(([u, t]) => aufbauText.get(u.fsPath) === t);
@@ -330,15 +331,15 @@ async function aufbauSave(key: string, raw: unknown): Promise<void> {
   const text = aufbauFileText(raw as Parameters<typeof aufbauFileText>[0]);
   const m = memAufbau.find((x) => x.key === key);
   if (m) { m.text = text; m.dirty = true; publishAufbau(); return; }
-  try { await writeFile(e.file, text, 'utf8'); }
-  catch (err) { void vscode.window.showErrorMessage(T('ELAM: Versuchsaufbau konnte nicht gespeichert werden: {0}', (err as Error).message)); return; }
+  try { await writeFile(e.file, textForFile(text, e.file), 'utf8'); }
+  catch (err) { void vscode.window.showErrorMessage(T('Machinula: Versuchsaufbau konnte nicht gespeichert werden: {0}', (err as Error).message)); return; }
   await loadAufbau();
 }
 
 /** Pinbelegung als Konstanten in src/main.cpp neben der Aufbau-Datei eintragen */
 async function aufbauPins(key: string): Promise<void> {
   const e = aufbau.find((a) => a.key === key);
-  if (!e?.config) { void vscode.window.showWarningMessage(T('ELAM: Die Aufbau-Datei enthält Fehler.')); return; }
+  if (!e?.config) { void vscode.window.showWarningMessage(T('Machinula: Die Aufbau-Datei enthält Fehler.')); return; }
   // PlatformIO: src/main.cpp · Arduino IDE: <Ordner>/<Ordner>.ino (seit 0.17.8)
   const sketchIn = (dir: string) => [path.join(dir, 'src', 'main.cpp'), path.join(dir, path.basename(dir) + '.ino')];
   const candidates = e.file ? sketchIn(path.dirname(e.file)) : [];
@@ -346,14 +347,14 @@ async function aufbauPins(key: string): Promise<void> {
   if (root) candidates.push(...sketchIn(root));
   let target: string | undefined;
   for (const c of candidates) { try { await readFile(c); target = c; break; } catch { /* weiter */ } }
-  if (!target) { void vscode.window.showWarningMessage(root ? T('ELAM: Kein Sketch gefunden (src/main.cpp bzw. <Ordner>.ino neben der Aufbau-Datei oder im Projektordner).') : T('ELAM: Ohne geöffneten Projekt- oder Sketch-Ordner gibt es keinen Sketch. Ordner öffnen (Datei → Ordner öffnen) und den Versuchsaufbau dorthin speichern.')); return; }
+  if (!target) { void vscode.window.showWarningMessage(root ? T('Machinula: Kein Sketch gefunden (src/main.cpp bzw. <Ordner>.ino neben der Aufbau-Datei oder im Projektordner).') : T('Machinula: Ohne geöffneten Projekt- oder Sketch-Ordner gibt es keinen Sketch. Ordner öffnen (Datei → Ordner öffnen) und den Versuchsaufbau dorthin speichern.')); return; }
   const doc = await vscode.workspace.openTextDocument(target);
-  const next = applyPinBlock(doc.getText(), pinBlock(e.config, e.file ? path.basename(e.file) : `${aufbauFileBase(e.title)}.elam`));
+  const next = applyPinBlock(doc.getText(), pinBlock(e.config, e.file ? path.basename(e.file) : `${aufbauFileBase(e.title)}.machinula`));
   const edit = new vscode.WorkspaceEdit();
   edit.replace(doc.uri, new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length)), next);
   await vscode.workspace.applyEdit(edit);
   await vscode.window.showTextDocument(doc, { preview: false, viewColumn: vscode.ViewColumn.One });
-  void vscode.window.showInformationMessage(T('ELAM: Pinbelegung in {0} eingetragen (noch nicht gespeichert).', path.basename(target)));
+  void vscode.window.showInformationMessage(T('Machinula: Pinbelegung in {0} eingetragen (noch nicht gespeichert).', path.basename(target)));
 }
 
 /** freier Schlüssel für einen Versuchsaufbau im Speicher */
@@ -363,7 +364,7 @@ const memKey = (title: string): string => memAufbauKey(title, [...aufbau, ...mem
 async function aufbauNew(): Promise<void> {
   const root = workspaceRoot();
   const title = (await vscode.window.showInputBox({
-    title: T('ELAM: Neuen Versuchsaufbau anlegen'),
+    title: T('Machinula: Neuen Versuchsaufbau anlegen'),
     prompt: root ? T('Name des Versuchsaufbaus') : T('Name des Versuchsaufbaus – kein Projekt geöffnet: gespeichert wird erst mit „Speichern unter …“'),
     value: T('Mein Versuchsaufbau'),
     validateInput: (v) => (v.trim() ? null : T('Bitte einen Namen eingeben.')),
@@ -377,8 +378,8 @@ async function aufbauNew(): Promise<void> {
     return;
   }
   const base = aufbauFileBase(title);
-  let name = `${base}.elam`;
-  for (let n = 2; ; n++) { try { await readFile(path.join(root, name)); name = `${base}-${n}.elam`; } catch { break; } }
+  let name = `${base}.machinula`;
+  for (let n = 2; ; n++) { try { await readFile(path.join(root, name)); name = `${base}-${n}.machinula`; } catch { break; } }
   const file = path.join(root, name);
   await writeFile(file, newAufbauText(title), 'utf8');
   aufbauSelect = name;
@@ -401,43 +402,43 @@ async function aufbauSaveAs(key: string): Promise<void> {
   const base = aufbauFileBase(e.title);
   const dir = m?.lastFile ? path.dirname(m.lastFile) : e.file ? path.dirname(e.file) : workspaceRoot() ?? path.join(os.homedir(), 'Documents');
   const target = await vscode.window.showSaveDialog({
-    title: T('ELAM: Versuchsaufbau speichern unter'),
+    title: T('Machinula: Versuchsaufbau speichern unter'),
     saveLabel: T('Speichern'),
-    defaultUri: vscode.Uri.file(path.join(dir, m ? (m.lastFile ? path.basename(m.lastFile) : `${base}.elam`) : `${base}${T('-kopie')}.elam`)),
-    filters: { [T('ELAM-Versuchsaufbau')]: ['elam'] },
+    defaultUri: vscode.Uri.file(path.join(dir, m ? (m.lastFile ? path.basename(m.lastFile).replace(/\.elam$/i, '.machinula') : `${base}.machinula`) : `${base}${T('-kopie')}.machinula`)),
+    filters: { [T('Machinula-Versuchsaufbau')]: ['machinula'] },
   });
   if (!target) return;
-  const file = target.fsPath.toLowerCase().endsWith('.elam') ? target.fsPath : target.fsPath + '.elam';
-  try { await writeFile(file, text, 'utf8'); }
-  catch (err) { void vscode.window.showErrorMessage(T('ELAM: Speichern fehlgeschlagen: {0}', (err as Error).message)); return; }
+  const file = isAufbauFile(target.fsPath) ? target.fsPath : target.fsPath + '.machinula';
+  try { await writeFile(file, textForFile(text, file), 'utf8'); }
+  catch (err) { void vscode.window.showErrorMessage(T('Machinula: Speichern fehlgeschlagen: {0}', (err as Error).message)); return; }
   if (m && inWorkspace(file)) {
     // ab jetzt eine Datei im Projekt: der Speicher-Eintrag entfällt, gespeichert wird wieder automatisch
     memAufbau.splice(memAufbau.indexOf(m), 1);
     const saved = aufbauSelect = path.relative(workspaceRoot()!, file).replace(/\\/g, '/');
     await loadAufbau(true);
-    void vscode.window.showInformationMessage(T('ELAM: Versuchsaufbau gespeichert ({0}). Änderungen werden ab jetzt automatisch gespeichert.', saved));
+    void vscode.window.showInformationMessage(T('Machinula: Versuchsaufbau gespeichert ({0}). Änderungen werden ab jetzt automatisch gespeichert.', saved));
     return;
   }
   if (m) { m.dirty = false; m.lastFile = file; publishAufbau(); }
   void vscode.window.showInformationMessage(inWorkspace(file)
-    ? T('ELAM: Kopie gespeichert ({0}) – sie erscheint im Menü unter „Versuchsaufbauten“.', path.relative(workspaceRoot()!, file))
-    : T('ELAM: Versuchsaufbau gespeichert unter {0}.', file));
+    ? T('Machinula: Kopie gespeichert ({0}) – sie erscheint im Menü unter „Versuchsaufbauten“.', path.relative(workspaceRoot()!, file))
+    : T('Machinula: Versuchsaufbau gespeichert unter {0}.', file));
 }
 
 /** Versuchsaufbau aus einer Datei öffnen, z. B. eine Vorlage (seit 0.17.6) */
 async function aufbauOpen(): Promise<void> {
-  const pick = await vscode.window.showOpenDialog({ title: T('ELAM: Versuchsaufbau öffnen'), canSelectMany: false, filters: { [T('ELAM-Versuchsaufbau')]: ['elam'] } });
+  const pick = await vscode.window.showOpenDialog({ title: T('Machinula: Versuchsaufbau öffnen'), canSelectMany: false, filters: { [T('Machinula-Versuchsaufbau')]: ['machinula', 'elam'] } });
   if (!pick?.length) return;
   await aufbauOpenFile(pick[0].fsPath);
 }
 
 /** Versuchsaufbau aus einer Datei wählen (Dialog oder Doppelklick, seit 0.18.1 eigene Funktion) */
-async function aufbauOpenFile(file: string): Promise<ElamOpen> {
+async function aufbauOpenFile(file: string): Promise<MachinulaOpen> {
   if (inWorkspace(file)) { aufbauSelect = path.relative(workspaceRoot()!, file).replace(/\\/g, '/'); await loadAufbau(true); return 'projekt'; }
   const had = memAufbau.find((m) => m.lastFile === file);
   if (had) { aufbauSelect = had.key; publishAufbau(); return 'speicher'; }
   let text: string;
-  try { text = await readFile(file, 'utf8'); } catch (err) { void vscode.window.showErrorMessage(T('ELAM: Datei nicht lesbar: {0}', (err as Error).message)); return 'abbruch'; }
+  try { text = await readFile(file, 'utf8'); } catch (err) { void vscode.window.showErrorMessage(T('Machinula: Datei nicht lesbar: {0}', (err as Error).message)); return 'abbruch'; }
   const title = loadAufbauText('x', file, text).title;
   const root = workspaceRoot();
   if (root) {
@@ -446,7 +447,8 @@ async function aufbauOpenFile(file: string): Promise<ElamOpen> {
     if (!how) return 'abbruch';
     if (how === copy) {
       let name = path.basename(file);
-      for (let n = 2; ; n++) { try { await readFile(path.join(root, name)); name = `${path.basename(file, '.elam')}-${n}.elam`; } catch { break; } }
+      const ext = path.extname(file);   // eine alte .elam-Datei behält ihre Endung
+      for (let n = 2; ; n++) { try { await readFile(path.join(root, name)); name = `${path.basename(file, ext)}-${n}${ext}`; } catch { break; } }
       await writeFile(path.join(root, name), text, 'utf8');
       aufbauSelect = name; await loadAufbau(true); return 'kopie';
     }
@@ -472,7 +474,7 @@ async function aufbauDelete(key: string): Promise<void> {
   if (m) memAufbau.splice(memAufbau.indexOf(m), 1);
   else {
     try { await vscode.workspace.fs.delete(vscode.Uri.file(e.file), { useTrash: true }); }
-    catch (err) { void vscode.window.showErrorMessage(T('ELAM: Versuchsaufbau konnte nicht gelöscht werden: {0}', (err as Error).message)); return; }
+    catch (err) { void vscode.window.showErrorMessage(T('Machinula: Versuchsaufbau konnte nicht gelöscht werden: {0}', (err as Error).message)); return; }
   }
   if (aufbauKey === key) { aufbauKey = null; sim?.setScene(null); }
   if (m) publishAufbau(); else await loadAufbau(true);
@@ -480,7 +482,7 @@ async function aufbauDelete(key: string): Promise<void> {
 
 function setupAufbauWatcher(): void {
   aufbauWatcher?.dispose();
-  const fsw = vscode.workspace.createFileSystemWatcher('**/*.elam');
+  const fsw = vscode.workspace.createFileSystemWatcher(AUFBAU_GLOB);
   const again = (): void => {
     if (aufbauTimer) clearTimeout(aufbauTimer);
     aufbauTimer = setTimeout(() => void loadAufbau(), 300);

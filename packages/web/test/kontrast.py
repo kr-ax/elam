@@ -6,7 +6,7 @@ import io, os, re, sys
 import numpy as np
 from PIL import Image
 from playwright.sync_api import sync_playwright
-HERE = os.path.dirname(os.path.abspath(__file__)); URL = 'file://' + os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'dist', 'elam.html'))
+HERE = os.path.dirname(os.path.abspath(__file__)); URL = 'file://' + os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'dist', 'machinula.html'))
 FIX = os.path.join(HERE, '..', '..', 'vscode-extension', 'test', 'fixtures')
 MODERN = {'light': '--vscode-foreground:#3b3b3b;--vscode-descriptionForeground:#3b3b3b;--vscode-errorForeground:#f85149;--vscode-editor-background:#ffffff;--vscode-editor-stackFrameHighlightBackground:#ffff6673;--vscode-dropdown-foreground:#3b3b3b;--vscode-input-foreground:#3b3b3b;',
           'dark': '--vscode-foreground:#cccccc;--vscode-descriptionForeground:#9d9d9d;--vscode-errorForeground:#f85149;--vscode-editor-background:#1f1f1f;--vscode-editor-stackFrameHighlightBackground:#ffff0033;--vscode-dropdown-background:#313131;--vscode-dropdown-foreground:#cccccc;--vscode-input-background:#313131;--vscode-input-foreground:#cccccc;'}

@@ -1,4 +1,4 @@
-// Beispiel für den Versuchsaufbau (ELAM 0.22.0): Frequenz und Tastgrad eines Timers TLC555 mit pulseIn messen.
+// Beispiel für den Versuchsaufbau (Version 0.22.0): Frequenz und Tastgrad eines Timers TLC555 mit pulseIn messen.
 #include <Arduino.h>
 
 // pulseIn misst mit STM32duino nur an Pins mit Nummer 0 … 7 richtig (z. B. PB2, nicht PA8)

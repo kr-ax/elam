@@ -1,11 +1,11 @@
 /**
- * „Eigener Aufbau“ (seit 0.17.0): Aufbau-Datei `*.elam` lesen und prüfen, Netze bilden und die Schaltung rechnen.
+ * „Eigener Aufbau“ (seit 0.17.0): Aufbau-Datei `*.machinula` (bis 0.36.1 `*.elam` mit dem Schlüssel "elam") lesen und prüfen, Netze bilden und die Schaltung rechnen.
  *
  * Datei (JSON):
- *   { "elam": 2, "titel": "…", "aufgabe": "…",
+ *   { "machinula": 2, "titel": "…", "aufgabe": "…",
  *     "bauteile": [ { "id": "LED1", "typ": "led", "x": 760, "y": 320, "drehung": 0, "eig": { "farbe": "rot" } }, … ],
  *     "draehte":  [ [ "Platine:D7", "R1:1", "gruen", [[x, y], …] ], … ],
- * Seit 0.18.2 (Format 2) schreibt ELAM nur ASCII (Schlüssel "draehte", Farben gruen/weiss/tuerkis, freie Texte als \uXXXX);
+ * Seit 0.18.2 (Format 2) schreibt Machinula nur ASCII (Schlüssel "draehte", Farben gruen/weiss/tuerkis, freie Texte als \uXXXX);
  * Format 1 mit "drähte", "grün", "weiß", "türkis" wird weiter gelesen und beim nächsten Speichern umgeschrieben.
  *     "texte":    [ { "text": "Ampel", "x": 600, "y": 80, "groesse": 16, "farbe": "#ffffff" } ] }   (seit 0.17.3)
  * Anschlüsse heißen `Bauteil:Pin`; an der Platine `Platine:<Leistenpin | Arduino-Name | Port-Pin | GND | 3V3 | 5V>`.
@@ -1100,7 +1100,7 @@ export function checkAufbau(c: Circuit): Problem[] {
       if (v5 !== null && net(p, 'VDD') === v5 && o.length) out.push({ level: 'warnung', text: T('{0} legt 5 V an {1} – besser 3,3 V verwenden.', p.id, o.join('/')), part: p.id, fix: T('VDD an 3V3 statt an 5V anschließen.') });
     }
     if (p.typ === 'hc595' || p.typ === 'pcf8574' || p.typ === 'at24c02') needs(p, 'VCC', 'GND', T('der Baustein {0}', p.typ === 'hc595' ? '74HC595' : p.typ === 'pcf8574' ? 'PCF8574' : '24C02'));
-    if (p.typ === 'ds3231' && mcuIn(net(p, '32K')).length) out.push({ level: 'hinweis', text: T('{0}: Der Ausgang 32K liefert in ELAM keinen Takt.', p.id), part: p.id, fix: T('Den Ausgang SQW verwenden (1 Hz bis 8,192 kHz).') });
+    if (p.typ === 'ds3231' && mcuIn(net(p, '32K')).length) out.push({ level: 'hinweis', text: T('{0}: Der Ausgang 32K liefert in Machinula keinen Takt.', p.id), part: p.id, fix: T('Den Ausgang SQW verwenden (1 Hz bis 8,192 kHz).') });
     // offene Eingänge an Bausteinen
     const inputs = p.typ === 'max7219' ? ['DIN', 'CS', 'CLK'] : p.typ === 'hc165' ? ['PL', 'CP', 'CE', 'DS'] : p.typ === 'mcp3008' ? ['CS', 'CLK', 'DIN'] : p.typ === 'hc595' ? ['DS', 'SHCP', 'STCP', 'OE', 'MR'] : p.typ === 'pcf8574' ? ['A0', 'A1', 'A2', 'SDA', 'SCL'] : p.typ === 'at24c02' ? ['A0', 'A1', 'A2', 'WP', 'SDA', 'SCL'] : p.typ === 'tlc555' ? ['TRIG', 'THRES', 'RESET'] : p.typ === 'ultraschall' ? ['Trig'] : p.typ === 'schrittmotor' ? ['IN1', 'IN2', 'IN3', 'IN4']
       : p.typ === 'bh1750' || p.typ === 'ds3231' || (p.typ === 'lm75' && partsIn(net(p, 'OS')).length <= 1 && !mcuIn(net(p, 'OS')).length) ? ['SDA', 'SCL'] : [];   // LM75 allein als Thermostat (nur OS) ist erlaubt

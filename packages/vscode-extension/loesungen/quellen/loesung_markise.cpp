@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Markise mit Windwächter (Szenario „Markise mit Windwächter (Interrupt + Capture)“ in ELAM)
+// Markise mit Windwächter (Szenario „Markise mit Windwächter (Interrupt + Capture)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //
@@ -31,7 +31,7 @@
 // (CHANGE), jede Flanke startet die 30 ms neu, und ein Druck zählt nur, wenn der Pin LOW ist und davor 30 ms
 // Ruhe war.
 //
-// ZUSATZ für ELAM (nicht Teil der Aufgabe): delay(10) am Ende von loop() als Abtastzeit (steht schon in der Vorlage).
+// ZUSATZ für Machinula (nicht Teil der Aufgabe): delay(10) am Ende von loop() als Abtastzeit (steht schon in der Vorlage).
 
 // ---------- Pins und Konstanten (gegeben) ----------
 const int P_TASTER    = PA10;  // D2

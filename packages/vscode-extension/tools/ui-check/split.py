@@ -59,7 +59,7 @@ with sync_playwright() as p:
         pg.click('#nav-pins'); feed(C['real'])
         check(pg.is_visible('#view-chip') and pg.is_visible('#view-parts') and pg.is_hidden('#view-timing'), f'{tag} Pins daneben')
         if width > 1000: pg.screenshot(path=os.path.join(OUT, f'split_pins_{theme}.png'))
-        # Beschreibung als Blatt im ELAM-Fenster (seit 0.18.2): beide Hälften bleiben sichtbar und scrollbar
+        # Beschreibung als Blatt im Machinula-Fenster (seit 0.18.2): beide Hälften bleiben sichtbar und scrollbar
         pg.evaluate('() => window.postMessage({type:"partInfo", typ:"led", title:"LED", html:"<h1>LED</h1><p class=kurz>Test</p><section><h2>Beispiel</h2><div class=cbar><button id=ps-open>Im Editor öffnen</button><button id=ps-copy>Kopieren</button><span id=ps-done></span></div></section>"}, "*")'); pg.wait_for_timeout(250)
         check(pg.is_visible('#psheet') and pg.inner_text('#ps-title') == 'LED' and pg.is_visible('#view-parts'), f'{tag} Blatt offen, Lernsituation sichtbar')
         pg.click('#ps-copy'); check(posted('partCode')[-1] == {'typ': 'led', 'cmd': 'copyCode'}, f'{tag} Kopieren aus dem Blatt')

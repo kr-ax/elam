@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Flaschen-Förderband mit Zähler (Szenario „Flaschen-Förderband mit Zähler (Interrupt + Timer)“ in ELAM)
+// Flaschen-Förderband mit Zähler (Szenario „Flaschen-Förderband mit Zähler (Interrupt + Timer)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //
@@ -16,10 +16,10 @@
 //   PA15 (D7)   Ausgang  WARNLEUCHTE    HIGH = an, blinkt mit 2 Hz (TIM14)
 //   PB0…PB6     Ausgang  ANZEIGE        7-Segment a…g, gemeinsame Kathode, Port B portweise
 //
-// ZUSATZ für ELAM (nicht Teil der Aufgabe, im Code markiert):
+// ZUSATZ für Machinula (nicht Teil der Aufgabe, im Code markiert):
 //   - Serial-Ausgabe jede Sekunde: Sollmenge, Flaschen, periodeUs und Drehzahl n → Aufgabe 6.3 nachprüfen
 //     (bei 240 1/min: periodeUs = 12500, n = 240 1/min).
-//   - delay(10) am Ende von loop(): Abtastzeit, damit ELAM in Echtzeit läuft.
+//   - delay(10) am Ende von loop(): Abtastzeit, damit Machinula in Echtzeit läuft.
 //   - Schalter ENTPRELLEN_LOSLASSEN (unten, Voreinstellung 0 = wie in der Aufgabe):
 //     Der Taster prellt auch beim LOSLASSEN. War START länger als 20 ms gedrückt, nimmt isr_Start() eine
 //     Prellflanke beim Loslassen als neuen Start an → Zähler wieder 0, zu viele Flaschen in der Kiste
@@ -136,7 +136,7 @@ void initCapture(void) {
 }
 
 void setup() {
-  Serial.begin(9600);      // ZUSATZ für ELAM
+  Serial.begin(9600);      // ZUSATZ für Machinula
   initIO();                // Aufgabe 1.2
   initInterrupts();        // Aufgabe 3.2
   initBlinkTimer();        // Aufgabe 5.2
@@ -163,7 +163,7 @@ void loop() {
   }
   zeigeZiffer(flaschenAnzahl);     // Aufgabe 2.1
 
-  // ---------- ZUSATZ für ELAM (nicht Teil der Aufgabe): jede Sekunde Werte ausgeben ----------
+  // ---------- ZUSATZ für Machinula (nicht Teil der Aufgabe): jede Sekunde Werte ausgeben ----------
   static unsigned long letzteAusgabe = 0;
   if (millis() - letzteAusgabe >= 1000) {
     letzteAusgabe = millis();
@@ -181,5 +181,5 @@ void loop() {
     if (digitalRead(P_MOTOR) == LOW) Serial.print(" (Band steht)");
     Serial.println();
   }
-  delay(10);   // ZUSATZ: Abtastzeit, damit ELAM in Echtzeit läuft
+  delay(10);   // ZUSATZ: Abtastzeit, damit Machinula in Echtzeit läuft
 }

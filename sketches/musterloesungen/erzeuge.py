@@ -1,15 +1,15 @@
-# ELAM – erzeugt aus packages/vscode-extension/loesungen/quellen/loesung_*.cpp fertige PlatformIO-Projekte:
+# Machinula – erzeugt aus packages/vscode-extension/loesungen/quellen/loesung_*.cpp fertige PlatformIO-Projekte:
 #   <Ziel>/<Szenario-ID>/   je Musterlösung ein eigenes Projekt (src/main.cpp = Lösung) – zum Ansehen, Ändern, Aufspielen
 #   <Ziel>/alle-bauen/      ein Projekt mit allen Umgebungen; baut alle Lösungs-ELFs nach elf/<Szenario-ID>.elf
 #                           (gleiche Namen wie packages/vscode-extension/loesungen/*.elf)
-# Aufruf:  python erzeuge.py [Zielordner]      (Standard: ./elam-musterloesungen)
+# Aufruf:  python erzeuge.py [Zielordner]      (Standard: ./machinula-musterloesungen)
 import os, sys, shutil
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 SK = os.path.dirname(HIER)
 VORLAGE = os.path.join(SK, 'vorlage-blinkly')
 QUELLEN = os.path.join(os.path.dirname(SK), 'packages', 'vscode-extension', 'loesungen', 'quellen')
-ZIEL = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HIER, 'elam-musterloesungen'))
+ZIEL = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HIER, 'machinula-musterloesungen'))
 
 # Szenario-ID (= Name der eingebauten ELF) → Quelldatei, Titel der Lernsituation (wie in src/scenarios.ts)
 LOESUNGEN = [
@@ -56,13 +56,13 @@ for sid, datei, titel in LOESUNGEN:
     shutil.copy(os.path.join(VORLAGE, '.gitignore'), p)
     schreib(os.path.join(p, 'src', 'main.cpp'), lies(os.path.join(QUELLEN, datei)))
     schreib(os.path.join(p, 'platformio.ini'),
-            f'; ELAM – Musterlösung „{titel}“ (Quelle: packages/vscode-extension/loesungen/quellen/{datei})\n'
+            f'; Machinula – Musterlösung „{titel}“ (Quelle: packages/vscode-extension/loesungen/quellen/{datei})\n'
             '; Den Ordner boards/ nicht löschen: ältere ststm32-Plattformen kennen das Board sonst nicht.\n\n'
             '[env:nucleo_c031c6]\n' + env_teil)
     schreib(os.path.join(p, 'LIESMICH.md'),
-            f'# ELAM – Musterlösung „{titel}“\n\n'
+            f'# Machinula – Musterlösung „{titel}“\n\n'
             'Bauen: oben rechts auf das Häkchen ✓ klicken → `.pio/build/nucleo_c031c6/firmware.elf`.\n'
-            f'Simulator: „ELAM: Simulator öffnen“, Lernsituation „{titel}“ wählen, ▶ Start.\n'
+            f'Simulator: „Machinula: Simulator öffnen“, Lernsituation „{titel}“ wählen, ▶ Start.\n'
             'Echtes Board: Upload (Pfeil → in der Statusleiste), Serial Monitor mit 9600 Baud.\n')
 
 # ---- Sammelprojekt: alle Lösungen auf einmal
@@ -70,7 +70,7 @@ a = os.path.join(ZIEL, 'alle-bauen')
 shutil.copytree(os.path.join(VORLAGE, 'boards'), os.path.join(a, 'boards'))
 for sid, datei, _ in LOESUNGEN:
     schreib(os.path.join(a, 'src', sid + '.cpp'), lies(os.path.join(QUELLEN, datei)))
-ini = ['; ELAM – alle Musterlösungen bauen. ELFs landen in elf/<Szenario-ID>.elf',
+ini = ['; Machinula – alle Musterlösungen bauen. ELFs landen in elf/<Szenario-ID>.elf',
        '; (gleiche Namen wie die eingebauten Lösungen in packages/vscode-extension/loesungen/).',
        '; Alles bauen: Häkchen ✓ bzw. im PlatformIO-Terminal  pio run', '',
        '[platformio]', 'build_cache_dir = .pio/cache', '', '[env]', env_teil.rstrip('\n'),
@@ -82,11 +82,11 @@ shutil.copy(os.path.join(SK, 'stufentest', 'elf_sammeln.py'), a)
 os.makedirs(os.path.join(a, 'elf'), exist_ok=True)
 
 schreib(os.path.join(ZIEL, 'LIESMICH.md'),
-        '# ELAM – Musterlösungen als PlatformIO-Projekte\n\n'
+        '# Machinula – Musterlösungen als PlatformIO-Projekte\n\n'
         'Je Lernsituation ein eigenes Projekt (Ordner = Szenario-ID, `src/main.cpp` = Musterlösung) – zum Ansehen,\n'
         'Ändern und Aufspielen auf das echte Board. Jedes Projekt einzeln in VS Code öffnen und mit ✓ bauen.\n\n'
         f'`alle-bauen/` baut alle {len(LOESUNGEN)} Lösungen auf einmal; die ELFs liegen danach in `alle-bauen/elf/` mit denselben\n'
-        'Namen wie die in ELAM eingebauten Musterlösungen (z. B. `wassertank.elf`).\n\n'
+        'Namen wie die in Machinula eingebauten Musterlösungen (z. B. `wassertank.elf`).\n\n'
         '| Ordner | Lernsituation |\n|---|---|\n'
         + ''.join(f'| `{sid}` | {titel} |\n' for sid, _, titel in LOESUNGEN)
         + '\nEinstellungen wie `sketches/vorlage-blinkly/` (Board-Datei in `boards/`, Baudrate 9600).\n')

@@ -1,4 +1,4 @@
-// Aufbau-Dateien (seit 0.27.0): beschädigte und unsinnige .elam-Dateien dürfen ELAM nicht zum Absturz bringen. Sie ergeben einen
+// Aufbau-Dateien (seit 0.27.0): beschädigte und unsinnige .machinula-Dateien dürfen Machinula nicht zum Absturz bringen. Sie ergeben einen
 // Aufbau oder eine verständliche Meldung. Was lesbar ist, übersteht Speichern und Laden unverändert und läuft im Simulator.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +9,7 @@ import { setLang } from '../src/i18n.ts';
 import { Simulator } from '../src/simulator.ts';
 
 const SK = new URL('../../../sketches/', import.meta.url);
-const DATEIEN = readdirSync(SK, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.elam')).map((f) => readFileSync(new URL(f.replace(/\\/g, '/'), SK), 'utf8'));
+const DATEIEN = readdirSync(SK, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.machinula')).map((f) => readFileSync(new URL(f.replace(/\\/g, '/'), SK), 'utf8'));
 const ELF = new Uint8Array(readFileSync(new URL('../loesungen/ampel.elf', import.meta.url)));
 
 const zufall = (seed: number) => {
@@ -48,7 +48,7 @@ function wild(z: Z): Record<string, unknown> {
     const p = z.aus(bauteile);
     return p.id + ':' + (p.typ === 'steckbrett' ? z.aus(['a1', 'j30', 'o+3', 'u-7', 'e12', 'f12']) : z.aus(PART_PINS[p.typ]));
   };
-  return { elam: 2, titel: z.aus(['Prüfung ÄÖÜ ß 5 Ω', '', 'x']), aufgabe: '„Aufgabe“ <b>\n\\n</b>', bauteile, draehte: Array.from({ length: z.i(16) }, () => [an(), an(), z.aus(['rot', 'grün', '#123456']), z.r() < 0.3 ? [[z.i(100), z.i(100)], [z.i(100), z.i(100)]] : []]), texte: z.r() < 0.5 ? [{ text: 'Größe', x: 3, y: 4, groesse: 20 }] : [] };
+  return { machinula: 2, titel: z.aus(['Prüfung ÄÖÜ ß 5 Ω', '', 'x']), aufgabe: '„Aufgabe“ <b>\n\\n</b>', bauteile, draehte: Array.from({ length: z.i(16) }, () => [an(), an(), z.aus(['rot', 'grün', '#123456']), z.r() < 0.3 ? [[z.i(100), z.i(100)], [z.i(100), z.i(100)]] : []]), texte: z.r() < 0.5 ? [{ text: 'Größe', x: 3, y: 4, groesse: 20 }] : [] };
 }
 const endlich = (o: unknown, pfad: string): void => {
   if (typeof o === 'number') assert.ok(Number.isFinite(o), `${pfad} = ${o}`);
@@ -67,7 +67,7 @@ test('800 beschädigte Dateien: Aufbau oder Meldung, nie ein Absturz; Speichern 
       setLang(n % 2 ? 'en' : 'de');
       const wo = `Datei ${n}: ${text.slice(0, 1500)}`;
       let e: ReturnType<typeof loadAufbauText>;
-      try { e = loadAufbauText('k', 'aufbau.elam', text); } catch (x) { assert.fail(`${(x as Error).stack}\n${wo}`); }
+      try { e = loadAufbauText('k', 'aufbau.machinula', text); } catch (x) { assert.fail(`${(x as Error).stack}\n${wo}`); }
       assert.ok(e.config || e.errors.length > 0, 'weder Aufbau noch Meldung: ' + wo);
       assert.doesNotMatch(JSON.stringify([e.errors, e.checks, e.render, e.info]), /undefined|NaN/, wo);
       endlich(e, 'eintrag');
@@ -78,7 +78,7 @@ test('800 beschädigte Dateien: Aufbau oder Meldung, nie ein Absturz; Speichern 
       assert.deepEqual(zweit.errors, [], wo);
       assert.deepEqual(zweit.config, parseAufbau(aufbauFileText(roh(zweit.config!))).config, 'zweites Speichern ändert den Aufbau: ' + wo);
       assert.equal(zweit.config!.bauteile.length, e.config.bauteile.length); assert.equal(zweit.config!.draehte.length, e.config.draehte.length);
-      assert.match(applyPinBlock('#include <Arduino.h>\nvoid setup() {}\n', pinBlock(e.config, 'aufbau.elam')), /#include <Arduino\.h>[\s\S]*void setup/);
+      assert.match(applyPinBlock('#include <Arduino.h>\nvoid setup() {}\n', pinBlock(e.config, 'aufbau.machinula')), /#include <Arduino\.h>[\s\S]*void setup/);
       if (n % 5) continue;
       gelaufen++;
       const s = new Simulator();

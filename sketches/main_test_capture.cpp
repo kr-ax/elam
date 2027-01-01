@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Testprogramm Input Capture (Szenario „Drehzahlmessung“ in ELAM)
+// Testprogramm Input Capture (Szenario „Drehzahlmessung“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 // Gabellichtschranke (Omron EE-SX672) an D5 = PB4 = TIM3_CH1, 1 Impuls je Umdrehung.

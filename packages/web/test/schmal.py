@@ -3,7 +3,7 @@
    node build.mjs && python3 test/schmal.py [chromium firefox webkit]"""
 import os, sys
 from playwright.sync_api import sync_playwright
-URL = 'file://' + os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', 'elam.html')
+URL = 'file://' + os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', 'machinula.html')
 FIX = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'vscode-extension', 'test', 'fixtures', 'gesperrt.elf')
 BEREICHE = [('nav-start', ()), ('nav-timing', ()), ('nav-pins', ()), ('nav-timer', ()), ('nav-cpu', ('sub-code-btn', 'sub-mem-btn', 'sub-stack-btn', 'sub-pipe-btn'))]
 GROESSEN = [(320, 640, False), (390, 780, False), (520, 800, False), (600, 900, True), (700, 900, True), (768, 1024, True), (860, 600, True), (1024, 768, True)]

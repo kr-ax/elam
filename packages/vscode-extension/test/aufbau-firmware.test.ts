@@ -80,7 +80,7 @@ test('Teil 2: 74HC595, Servo, Summer, Relais, TMP36, LDR, B1', () => {
 function near(a: number, b: number, tol: number): void { assert.ok(Math.abs(a - b) <= tol, `${a} statt ${b}`); }
 
 test('Beispiel sketches/aufbau-lcd: Temperatur auf dem LCD, B1 schaltet das Licht', () => {
-  const lcdCfg = parseAufbau(readFileSync(join(FIX, '..', '..', '..', '..', '..', 'sketches', 'aufbau-lcd', 'aufbau.elam'), 'utf8')).config!;
+  const lcdCfg = parseAufbau(readFileSync(join(FIX, '..', '..', '..', '..', '..', 'sketches', 'aufbau-lcd', 'aufbau.machinula'), 'utf8')).config!;
   assert.deepEqual(checkAufbau(buildCircuit(lcdCfg)), []);
   const sim = new Simulator();
   sim.load(new Uint8Array(readFileSync(join(FIX, 'aufbau-lcd.elf'))));
@@ -102,7 +102,7 @@ test('Beispiel sketches/aufbau-lcd: Temperatur auf dem LCD, B1 schaltet das Lich
 });
 
 test('Beispiel sketches/aufbau-555: 1,47 Hz und 48,9 % (Entladeschalter 30 Ω), keine Befunde', () => {
-  const c = parseAufbau(readFileSync(join(FIX, '..', '..', '..', '..', '..', 'sketches', 'aufbau-555', 'aufbau.elam'), 'utf8')).config!;
+  const c = parseAufbau(readFileSync(join(FIX, '..', '..', '..', '..', '..', 'sketches', 'aufbau-555', 'aufbau.machinula'), 'utf8')).config!;
   assert.deepEqual(checkAufbau(buildCircuit(c)), []);
   const sim = new Simulator();
   sim.load(new Uint8Array(readFileSync(join(FIX, 'aufbau-555.elf'))));
@@ -117,7 +117,7 @@ test('Beispiel sketches/aufbau-555: 1,47 Hz und 48,9 % (Entladeschalter 30 Ω), 
 });
 
 test('Beispiel sketches/aufbau-aktoren: Poti stellt Drehrichtung und Zeiger, LED über BC547, keine Befunde', () => {
-  const c = parseAufbau(readFileSync(join(FIX, '..', '..', '..', '..', '..', 'sketches', 'aufbau-aktoren', 'aufbau.elam'), 'utf8')).config!;
+  const c = parseAufbau(readFileSync(join(FIX, '..', '..', '..', '..', '..', 'sketches', 'aufbau-aktoren', 'aufbau.machinula'), 'utf8')).config!;
   assert.deepEqual(checkAufbau(buildCircuit(c)), []);
   const sim = new Simulator();
   sim.load(new Uint8Array(readFileSync(join(FIX, 'aufbau-aktoren.elf'))));

@@ -1,6 +1,6 @@
 /**
  * Netz hinter dem WLAN-Modul (`esp-at.ts`, seit 0.35.0).
- * `SimNet`: simulierter Broker und das Feld „Webseite“ in ELAM (seit 0.36.0) – fremde Webseiten, TCP und UDP antworten nicht.
+ * `SimNet`: simulierter Broker und das Feld „Webseite“ in Machinula (seit 0.36.0) – fremde Webseiten, TCP und UDP antworten nicht.
  * `RealNet`: echtes Netz über einen `NetPort`. Den gibt nur VS Code mit (`netport.ts`); im Browser fehlt er.
  */
 import { MqttBroker } from './mqtt-broker.ts';
@@ -10,10 +10,10 @@ import type { EspAt, EspHttp, EspMqttCfg, EspNet, EspProto } from './esp-at.ts';
 /** Netzlaufzeit je Paket (s) und so lange wartet das Modul auf eine Adresse, die nicht antwortet */
 const NET = 0.004, STUMM = 3;
 /** So lange wartet das Modul auf die Antwort des Brokers beim Verbinden und auf eine Quittung (s). Das muss kürzer sein als die Geduld der
- *  Bibliothek `ElamWlan` (bis 0.35.0: 15 s und 5 s), sonst gehört jede Antwort zum Befehl davor. Ohne Grenze hing das Modul an einer
+ *  Bibliothek `PinWlan` (bis 0.35.0: 15 s und 5 s), sonst gehört jede Antwort zum Befehl davor. Ohne Grenze hing das Modul an einer
  *  Gegenstelle, die schweigt, bis zum nächsten Reset (0.35.0). */
 const T_BROKER = 5, T_QUITTUNG = 4.5;
-/** größere MQTT-Nachrichten überspringt ELAM (Bytes) */
+/** größere MQTT-Nachrichten überspringt Machinula (Bytes) */
 const MAX_NACHRICHT = 65536;
 /** höchstens so viele Bytes bekommt das Modul auf einmal */
 const STUECK = 1460;
@@ -60,14 +60,14 @@ class Zulauf {
   }
 }
 
-/** Anfrage von ELAM selbst (Feld „Webseite“, seit 0.36.0) und ihr Ergebnis; `ok` = false: keine Antwort bekommen */
+/** Anfrage von Machinula selbst (Feld „Webseite“, seit 0.36.0) und ihr Ergebnis; `ok` = false: keine Antwort bekommen */
 export interface WebAnfrage { methode: 'GET' | 'POST' | 'PUT' | 'DELETE'; pfad: string; text: string }
 export interface WebAntwort { ok: boolean; status: number; typ: string; text: string }
 const KEINE: WebAntwort = { ok: false, status: 0, typ: '', text: '' };
 /** So lange wartet das Feld „Webseite“ auf das nächste Stück der Antwort (s, simulierte Zeit) und so groß darf sie sein (Bytes) */
 const T_WEB = 10, MAX_WEB = 262144;
 
-/** Browser am Server des Moduls, gemeinsam für beide Netze: echte Verbindungen und das Feld „Webseite“ in ELAM */
+/** Browser am Server des Moduls, gemeinsam für beide Netze: echte Verbindungen und das Feld „Webseite“ in Machinula */
 abstract class Gastgeber {
   /** das Modul an diesem Netz (gibt es erst nach dem Netz) */
   esp!: EspAt;
@@ -76,7 +76,7 @@ abstract class Gastgeber {
   /** Browser, für die gerade keine Verbindungsnummer frei ist (bis zu 50). Das echte Modul weist sie ab, hier warten sie. */
   protected schlange: Array<() => boolean> = [];
   protected gen = 0;
-  /** laufende Anfragen von ELAM; Aufruf = ohne Antwort beenden */
+  /** laufende Anfragen von Machinula; Aufruf = ohne Antwort beenden */
   private anfragen = new Set<() => void>();
   constructor(now: () => number) { this.now = now; }
 
@@ -114,7 +114,7 @@ abstract class Gastgeber {
     };
   }
   frei(): void { while (this.schlange.length && this.schlange[0]()) this.schlange.shift(); }
-  /** ELAM ruft eine Seite des Controllers ab, wie ein Browser im selben Netz: Die Anfrage geht über die UART zum Programm.
+  /** Machinula ruft eine Seite des Controllers ab, wie ein Browser im selben Netz: Die Anfrage geht über die UART zum Programm.
    *  Alle Zeiten sind simuliert, in der Pause wartet die Anfrage also mit. Liefert eine Funktion, die sie abbricht. Ist die Anfrage
    *  schon beim Programm, bleibt die Verbindung bis zu seiner Antwort offen: Sonst bekäme der nächste Browser die Nummer und die Antwort dazu. */
   web(r: WebAnfrage, fertig: (a: WebAntwort) => void): () => void {
@@ -146,7 +146,7 @@ abstract class Gastgeber {
     e.data(plus(new TextEncoder().encode(kopf), text));
     return () => { if (aus || egal) return; if (!drin) { abbruch(); return; } egal = true; fertig(KEINE); };
   }
-  /** Netz weg: alle Verbindungen fallen, Anfragen von ELAM enden ohne Antwort */
+  /** Netz weg: alle Verbindungen fallen, Anfragen von Machinula enden ohne Antwort */
   protected alleWeg(): void {
     this.gen++;
     for (const f of [...this.anfragen]) f();

@@ -1,4 +1,4 @@
-// Daten für die Sprachprüfung der Bauteilbeschreibungen (seit 0.25.0): Blatt im ELAM-Fenster und eigenes Fenster, wie die Erweiterung
+// Daten für die Sprachprüfung der Bauteilbeschreibungen (seit 0.25.0): Blatt im Machinula-Fenster und eigenes Fenster, wie die Erweiterung
 // sie schickt, deutsch und englisch. Aufruf: node tools/ui-check/gen-lang-teile.ts [Ausgabeordner]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

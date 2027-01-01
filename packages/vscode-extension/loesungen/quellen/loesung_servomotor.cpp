@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Servomotor (Szenario „Servomotor (PWM)“ in ELAM)
+// Servomotor (Szenario „Servomotor (PWM)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 // MUSTERLÖSUNG Servomotor – entspricht STUFE 3 aus main_servomotor.cpp.

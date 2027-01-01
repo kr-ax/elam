@@ -2,7 +2,7 @@
 #include <Keypad.h>   // platformio.ini: lib_deps = chris--a/Keypad@^3.1.1
 
 // =====================================================================================
-// Testprogramm Matrixtastatur (Szenario „Codeschloss mit Matrixtastatur“ in ELAM)
+// Testprogramm Matrixtastatur (Szenario „Codeschloss mit Matrixtastatur“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 // Tastatur: Parallax 4x4 Matrix Membrane Keypad #27899

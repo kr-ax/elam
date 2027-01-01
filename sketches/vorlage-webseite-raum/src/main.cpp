@@ -1,5 +1,5 @@
 #include <Arduino.h>
-#include <ElamWlan.h>
+#include <PinWlan.h>
 
 // Webseite auf dem Controller: Temperatur ansehen, Licht dimmen, Relais schalten, Servo stellen.
 // Mehrere Controller auf einem PC: Jeder bekommt einen eigenen Namen und einen eigenen Port.
@@ -13,7 +13,7 @@ const int P_RELAIS = D8;
 const int P_SERVO  = D9;    // Servo, PWM (TIM3)
 
 Uart Serial1(PB7, PB6);     // RX = PB7 an 7, TX = PB6 an 6 des Moduls
-ElamWlan wlan(Serial1);
+PinWlan wlan(Serial1);
 
 int licht = 0, relais = 0, servo = 90;
 String pfad;

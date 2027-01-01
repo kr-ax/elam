@@ -1,4 +1,4 @@
-# ELAM – Stufentest (alle Stufen aller Schüler-Sketche)
+# Machinula – Stufentest (alle Stufen aller Schüler-Sketche)
 
 Dieses PlatformIO-Projekt baut jede Stufe jedes Schüler-Sketches als eigene `firmware.elf`.
 `src/` enthält je Stufe eine Kopie des Sketches aus `sketches/main_*.cpp`; geändert ist **nur** die Zeile
@@ -8,7 +8,7 @@ Dieses PlatformIO-Projekt baut jede Stufe jedes Schüler-Sketches als eigene `fi
 
 0. Nur im Quelltext-Paket (`sketches/stufentest/`): zuerst `python erzeuge.py` ausführen – das legt `src/` und
    `platformio.ini` aus den aktuellen `main_*.cpp` an. Der Ordner `boards/` (Board-Datei) liegt schon bei.
-1. Ordner `elam-stufentest` in VS Code öffnen (PlatformIO-Erweiterung installiert).
+1. Ordner `machinula-stufentest` in VS Code öffnen (PlatformIO-Erweiterung installiert).
 2. Bauen: oben rechts auf das Häkchen ✓ (PlatformIO: Build) klicken – oder ein **PlatformIO-Terminal** öffnen
    (im normalen PowerShell-Terminal ist `pio` unbekannt) und eingeben:
 

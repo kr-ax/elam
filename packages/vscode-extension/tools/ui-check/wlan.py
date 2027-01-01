@@ -17,7 +17,7 @@ with sync_playwright() as p:
         pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
         pg.goto('file://' + os.path.join(OUT, f'page_{thema}.html'))
         pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib}, "*")', D); pg.wait_for_timeout(100)
-        pg.select_option('#scenario', 'aufbau:wlan.elam'); pg.wait_for_timeout(200)
+        pg.select_option('#scenario', 'aufbau:wlan.machinula'); pg.wait_for_timeout(200)
         def feed(k, state='running'):
             s = D[k]; s['state'] = state
             pg.evaluate('a => window.postMessage({type:"state", snapshot:a, file:"x.elf"}, "*")', s); pg.wait_for_timeout(250)
@@ -41,7 +41,7 @@ with sync_playwright() as p:
         klick(); check(pg.is_visible('#tab-web') and pg.is_visible('#stage'), f'{thema} Klick auf das Modul öffnet die Webseite')
         x = pg.evaluate('() => (window.__posted || []).filter(m => m.cmd === "web").map(m => m.value).pop()'); check(x['teil'] == 'WLAN1' and x['pfad'] == '/' and x['methode'] == 'GET', f'{thema} Anfrage: {x}')
         pg.evaluate('n => window.postMessage({type:"web", nr:n, antwort:{ok:true, status:200, typ:"text/html", text:"<p id=\'q\'>Hallo</p><script>parent.postMessage({type:\'partInfo\',title:\'x\',html:\'BOESE\',typ:\'led\'},\'*\')</script>"}}, "*")', x['nr']); pg.wait_for_timeout(300)
-        check(pg.frame_locator('#pg-view iframe').locator('#q').inner_text() == 'Hallo', f'{thema} Antwort erscheint'); check(not pg.is_visible('#psheet'), f'{thema} Nachricht der Seite an ELAM wird verworfen'); pg.click('#pg-x'); check(not pg.is_visible('#tab-web'), f'{thema} ✕ schließt')
+        check(pg.frame_locator('#pg-view iframe').locator('#q').inner_text() == 'Hallo', f'{thema} Antwort erscheint'); check(not pg.is_visible('#psheet'), f'{thema} Nachricht der Seite an Machinula wird verworfen'); pg.click('#pg-x'); check(not pg.is_visible('#tab-web'), f'{thema} ✕ schließt')
         feed('echt'); check(wert() == 'Echtes Netz · http://192.168.1.23:8080', f'{thema} echt: {wert()}')
         t = menue(); check(t == ['Simuliertes Netz', 'Echtes Netz✓'], f'{thema} Häkchen gewechselt: {t}'); pg.screenshot(path=os.path.join(OUT, f'wlan_menue_{thema}.png')); zu()
         r = pg.locator('#stage .ae-part[data-id="WLAN1"]').bounding_box(); pg.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); pg.wait_for_timeout(700)

@@ -1,7 +1,7 @@
 #include <Arduino.h>
 
 // =====================================================================================
-// Flaschen-Förderband mit Zähler (Szenario „Flaschen-Förderband mit Zähler (Interrupt + Timer)“ in ELAM)
+// Flaschen-Förderband mit Zähler (Szenario „Flaschen-Förderband mit Zähler (Interrupt + Timer)“ in Machinula)
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //
@@ -110,5 +110,5 @@ void loop() {
     digitalWrite(P_MOTOR, HIGH);
   }
   zeigeZiffer(flaschenAnzahl);     // Aufgabe 2.1
-  delay(10);   // nur für den Simulator: Abtastzeit, damit ELAM in Echtzeit läuft
+  delay(10);   // nur für den Simulator: Abtastzeit, damit Machinula in Echtzeit läuft
 }

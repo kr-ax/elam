@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Zufällige Befehlsfolgen aus einem unabhängigen Emulator (Unicorn/QEMU, Cortex-M0): ganze Programme statt einzelner Befehle (seit 0.31.1).
 Jedes Programm hat 40 bis 160 Befehle: Rechnen, Sprünge, Schleifen mit Zähler, Unterprogramme, Stack, Zugriffe auf RAM, Flash und Alias.
-Ausgabe: eine Zeile JSON je Programm (Code, Startwerte, Endwerte, Prüfsumme des RAM). tools/folgen.ts rechnet sie mit dem ELAM-Kern nach.
+Ausgabe: eine Zeile JSON je Programm (Code, Startwerte, Endwerte, Prüfsumme des RAM). tools/folgen.ts rechnet sie mit dem Machinula-Kern nach.
 
 Aufruf (im Ordner packages/core, braucht pip install unicorn):
   python3 tools/gen_folgen.py STARTWERT 10000 > /tmp/folgen.jsonl && node --no-warnings tools/folgen.ts /tmp/folgen.jsonl"""

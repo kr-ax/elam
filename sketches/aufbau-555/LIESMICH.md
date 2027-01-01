@@ -1,11 +1,11 @@
-# ELAM – Beispiel „Takt mit dem Timer TLC555“ (seit ELAM 0.22.0)
+# Machinula – Beispiel „Takt mit dem Timer TLC555“ (seit Version 0.22.0)
 
-PlatformIO-Projekt mit Aufbau-Datei `aufbau.elam`: Der TLC555 läuft astabil, der Sketch misst seinen Takt mit `pulseIn`.
+PlatformIO-Projekt mit Aufbau-Datei `aufbau.machinula`: Der TLC555 läuft astabil, der Sketch misst seinen Takt mit `pulseIn`.
 Dateiformat und Bedienung: siehe [`../aufbau-beispiel/LIESMICH.md`](../aufbau-beispiel/LIESMICH.md).
 
 | Datei | Zweck |
 |---|---|
-| `aufbau.elam` | TLC555 mit R1 = 1 kΩ, R2 = 47 kΩ, C1 = 10 µF an 3,3 V; OUT an PB2 (CN10-18) und LED1 |
+| `aufbau.machinula` | TLC555 mit R1 = 1 kΩ, R2 = 47 kΩ, C1 = 10 µF an 3,3 V; OUT an PB2 (CN10-18) und LED1 |
 | `src/main.cpp` | gibt Frequenz und Tastgrad auf der Konsole aus |
 | `platformio.ini`, `boards/` | wie in der Arbeitsvorlage Blinkly |
 

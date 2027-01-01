@@ -42,7 +42,7 @@ import { partInfoHtml, partInfoSvg, partInfoBody } from '../../src/partinfo.ts';
 import { ART_DEFS } from '../../src/aufbau-art.ts';
 import { PART_TYPES } from '../../src/scenes/aufbau-model.ts';
 const VARS = '<style>:root{--vscode-font-family:"Segoe UI",system-ui,sans-serif;--vscode-foreground:#333;--vscode-editor-background:#fff;--vscode-button-background:#007acc;--vscode-button-foreground:#fff;--vscode-button-secondaryBackground:#e5e5e5;--vscode-button-secondaryForeground:#333;--vscode-panel-border:#ddd;--vscode-textCodeBlock-background:#f3f3f3;--vscode-editor-font-family:Consolas,monospace}body{background:#fff}</style>';
-// seit 0.18.2: Beschreibung als Blatt im ELAM-Fenster (Inhalt wie im eigenen Fenster)
+// seit 0.18.2: Beschreibung als Blatt im Machinula-Fenster (Inhalt wie im eigenen Fenster)
 writeFileSync(join(OUT, 'partsheet-led.json'), JSON.stringify({ type: 'partInfo', typ: 'led', title: 'LED', html: partInfoBody('led', 'ps-') }));
 writeFileSync(join(OUT, 'partinfo_led.html'), partInfoHtml('led', 'n0', 'file:', ART_DEFS).replace('<head>', '<head>' + VARS).replace('<body', '<body class="vscode-light"'));
 for (const t of PART_TYPES) writeFileSync(join(OUT, 'pi_' + t + '.html'), '<html><body style="margin:0;background:#fff;color:#1f2937;font-family:sans-serif"><svg width="0" height="0">' + ART_DEFS + '</svg>' + partInfoSvg(t).replace('class="pi-img"', 'class="pi-img" id="img" style="width:' + (t === 'steckbrett' ? 640 : t === 'verteiler' ? 520 : 360) + 'px;display:block"') + '</body></html>');

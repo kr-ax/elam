@@ -31,8 +31,8 @@ with sync_playwright() as p:
         bits = lambda: ''.join(pg.evaluate("""() => [...document.querySelectorAll('#stage .dacbit')].filter(r => r.getAttribute('visibility') === 'visible').map(r => r.nextElementSibling.textContent)"""))
         # Deckkraft der Verdunkelung, sichtbare Bilder auf der Leinwand
         dark = lambda: pg.evaluate("""() => +[...document.querySelectorAll('#stage rect')].find(e => e.getAttribute('fill') === '#04060c').getAttribute('opacity')""")
-        vis = lambda w: pg.evaluate("""w => { const t = [...document.querySelectorAll('#stage text')].find(e => e.textContent === 'Elam auf dem Mond').parentNode; return (w === 'still' ? t : t.nextElementSibling).getAttribute('visibility') === 'visible'; }""", w)
-        hop = lambda: pg.evaluate("""() => { const t = [...document.querySelectorAll('#stage text')].find(e => e.textContent === 'Elam auf dem Mond').parentNode.nextElementSibling; return t.lastElementChild.getAttribute('transform'); }""")
+        vis = lambda w: pg.evaluate("""w => { const t = [...document.querySelectorAll('#stage text')].find(e => e.textContent === 'Machinula auf dem Mond').parentNode; return (w === 'still' ? t : t.nextElementSibling).getAttribute('visibility') === 'visible'; }""", w)
+        hop = lambda: pg.evaluate("""() => { const t = [...document.querySelectorAll('#stage text')].find(e => e.textContent === 'Machinula auf dem Mond').parentNode.nextElementSibling; return t.lastElementChild.getAttribute('transform'); }""")
         feed(D['start'])
         check(D['start']['scene']['x'] == 4095 and '4095' in text() and '3,30 V' in text(), f'{tag} Start: D/A-Wandler springt sofort auf 4095')
         feed(D['hell']); t = text()

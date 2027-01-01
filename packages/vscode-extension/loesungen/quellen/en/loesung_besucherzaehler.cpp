@@ -6,7 +6,7 @@
 // Task: Debounce the count button by interrupt (CHANGE) with a time stamp: a press only counts if the button
 //                was released for at least SPERRZEIT before; display, lamps “Vacant”/“Full”, reset button.
 //
-// Note on the simulator (ELAM): it calculates every instruction and reaches about 1/5 of the real speed;
+// Note on the simulator (Machinula): it calculates every instruction and reaches about 1/5 of the real speed;
 // it skips waiting times (delay) and loops that only poll buttons. If loop() measures or calculates without a pause,
 // the simulation runs slower than real time. Solution: a short pause (sampling time), e.g. delay(10).
 //

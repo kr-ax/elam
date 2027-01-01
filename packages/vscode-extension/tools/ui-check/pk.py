@@ -19,7 +19,7 @@ with sync_playwright() as p:
         pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.goto('file://' + os.path.join(OUT, f'page_{theme}.html'))
         pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib}, "*")', P); pg.wait_for_timeout(100)
-        pg.select_option('#scenario', 'aufbau:fehler.elam'); pg.wait_for_timeout(150)
+        pg.select_option('#scenario', 'aufbau:fehler.machinula'); pg.wait_for_timeout(150)
         pk = '.foot > details.ae-pk'
         check(pg.locator(pk).count() == 1 and pg.get_attribute(pk, 'open') is None, f'[{theme}] Prüfung in der Fußzeile, bei Warnungen zugeklappt')
         # seit 0.21.0: zugeklappt nur Symbole mit Anzahl, Text im Tooltip
@@ -48,7 +48,7 @@ with sync_playwright() as p:
         pg.screenshot(path=os.path.join(OUT, f'pk_{theme}.png'), full_page=True)
         # Aufbau ohne Warnung: kein Dreieck, nur Hinweis
         pg.evaluate('d => window.postMessage({type:"aufbau", list:d.list, lib:d.lib}, "*")', D); pg.wait_for_timeout(100)
-        pg.select_option('#scenario', 'aufbau:aufbau.elam'); pg.wait_for_timeout(150)
+        pg.select_option('#scenario', 'aufbau:aufbau.machinula'); pg.wait_for_timeout(150)
         check(pg.locator('#ae-tb .ae-warn').count() == 0 and pg.is_hidden('#hx-warn'), f'[{theme}] nur Hinweise: kein Warndreieck')
         pg.click(pk + ' > summary'); pg.wait_for_timeout(60)
         check('INPUT_PULLUP' in pg.inner_text(pk), f'[{theme}] Hinweis INPUT_PULLUP im Kasten')
