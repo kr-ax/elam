@@ -32,6 +32,21 @@
 </tr>
 </table>
 
+## Videos
+
+Ein Klick auf das Bild lädt das Video herunter. Mehr zu den Tutorials steht in der [Übersicht](docs/videos/README.md).
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="https://github.com/kr-ax/machinula/raw/main/docs/videos/Machinula-Trailer.mp4"><img src="docs/videos/Machinula-Trailer.webp" alt="Trailer: Machinula in 4 Minuten" width="100%"></a><br><b>Trailer: Machinula in 4 Minuten</b><br>4:16 min, 31 MB</td>
+<td width="50%" valign="top"><a href="https://github.com/kr-ax/machinula/raw/main/docs/videos/Machinula-Tutorial-1-Browser.mp4"><img src="docs/videos/Machinula-Tutorial-1-Browser.webp" alt="Tutorial: Machinula im Browser" width="100%"></a><br><b>Tutorial: Machinula im Browser</b><br>1:28 min, 4 MB</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="https://github.com/kr-ax/machinula/raw/main/docs/videos/Machinula-Tutorial-2-PlatformIO.mp4"><img src="docs/videos/Machinula-Tutorial-2-PlatformIO.webp" alt="Tutorial: Projekt mit PlatformIO" width="100%"></a><br><b>Tutorial: Projekt mit PlatformIO</b><br>3:22 min, 12 MB</td>
+<td width="50%" valign="top"><a href="https://github.com/kr-ax/machinula/raw/main/docs/videos/Machinula-Tutorial-3-Arduino-IDE.mp4"><img src="docs/videos/Machinula-Tutorial-3-Arduino-IDE.webp" alt="Tutorial: Machinula mit der Arduino IDE" width="100%"></a><br><b>Tutorial: Machinula mit der Arduino IDE</b><br>3:42 min, 13 MB</td>
+</tr>
+</table>
+
 ## Lernsituationen
 
 Jede Lernsituation hat anschauliche Hardware, bedienbare Eingänge und eine eingebaute Musterlösung.

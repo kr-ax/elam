@@ -32,6 +32,21 @@
 </tr>
 </table>
 
+## Videos (in German)
+
+Click a picture to download the video.
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="https://github.com/kr-ax/machinula/raw/main/docs/videos/Machinula-Trailer.mp4"><img src="docs/videos/Machinula-Trailer.webp" alt="Trailer: Machinula in 4 minutes" width="100%"></a><br><b>Trailer: Machinula in 4 minutes</b><br>4:16 min, 31 MB</td>
+<td width="50%" valign="top"><a href="https://github.com/kr-ax/machinula/raw/main/docs/videos/Machinula-Tutorial-1-Browser.mp4"><img src="docs/videos/Machinula-Tutorial-1-Browser.webp" alt="Tutorial: Machinula in the browser" width="100%"></a><br><b>Tutorial: Machinula in the browser</b><br>1:28 min, 4 MB</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="https://github.com/kr-ax/machinula/raw/main/docs/videos/Machinula-Tutorial-2-PlatformIO.mp4"><img src="docs/videos/Machinula-Tutorial-2-PlatformIO.webp" alt="Tutorial: project with PlatformIO" width="100%"></a><br><b>Tutorial: project with PlatformIO</b><br>3:22 min, 12 MB</td>
+<td width="50%" valign="top"><a href="https://github.com/kr-ax/machinula/raw/main/docs/videos/Machinula-Tutorial-3-Arduino-IDE.mp4"><img src="docs/videos/Machinula-Tutorial-3-Arduino-IDE.webp" alt="Tutorial: Machinula with the Arduino IDE" width="100%"></a><br><b>Tutorial: Machinula with the Arduino IDE</b><br>3:42 min, 13 MB</td>
+</tr>
+</table>
+
 ## Scenarios
 
 Each scenario has illustrated hardware, inputs you can operate and a built-in sample solution.
