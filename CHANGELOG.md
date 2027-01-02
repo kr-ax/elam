@@ -4,6 +4,18 @@ Kurzfassung je Version. Die Erweiterung gibt es im Ordner `download/` als `machi
 Releases auf Codeberg).
 **Bis 0.36.1 unter dem Namen ELAM**, die Einträge von damals sind unverändert.
 
+## 0.37.2 – 2027-01-02
+
+Fehler aus einem ausführlichen Test behoben:
+
+- **HTML-Version in mehreren Tabs:** Ist Machinula zweimal offen, gehen keine Versuchsaufbauten mehr verloren. Bisher überschrieb ein Tab, was im
+  anderen neu oder geändert war. Jetzt zeigen beide dieselben Aufbauten. Haben beide denselben Aufbau gleichzeitig geändert, bleiben beide Fassungen.
+- **Programm für einen Controller mit Bootloader:** Der Hinweis „Abgestürzt“ kommt sofort. Bisher reagierte Machinula vorher über 10 Sekunden nicht.
+- **Pins in Sketch übernehmen:** Heißt ein Bauteil zum Beispiel `A0`, entsteht `PIN_A0_2`. Den Namen `PIN_A0` vergibt schon der Arduino-Kern, das
+  Programm ließ sich damit nicht bauen.
+- **Aufbau-Dateien:** VS Code öffnet auch Dateien, die ein Editor als „UTF-8 mit BOM“ gespeichert hat.
+- **Werkzeugleiste im Versuchsaufbau:** In schmalen Fenstern ragt kein Tooltip mehr über den Rand.
+
 ## 0.37.1 – 2027-01-01
 
 - **Neuer Name:** ELAM heißt jetzt **Machinula** (lateinisch „kleine Maschine“), auch das Maskottchen. Die Figur ist dieselbe. Untertitel:

@@ -5,9 +5,9 @@
 <p align="center">Write a sketch in <b>PlatformIO</b> or the <b>Arduino IDE</b>, build it and try it out in Machinula.<br>Machinula simulates the <b>NUCLEO-C031C6</b> board and the connected hardware, in English and German.</p>
 
 <p align="center">
-  <a href="https://github.com/kr-ax/machinula/raw/main/download/machinula-0.37.1.vsix"><img src="docs/bilder/en/knopf-vscode.svg" alt="Download for VS Code" width="250"></a>
-  <a href="https://github.com/kr-ax/machinula/raw/main/download/machinula-html-0.37.1.zip"><img src="docs/bilder/en/knopf-browser.svg" alt="Download for the browser" width="250"></a>
-  <a href="https://github.com/kr-ax/machinula/raw/main/download/machinula-handbuch-html-0.37.1.zip"><img src="docs/bilder/en/knopf-handbuch.svg" alt="Download the manual" width="250"></a>
+  <a href="https://github.com/kr-ax/machinula/raw/main/download/machinula-0.37.2.vsix"><img src="docs/bilder/en/knopf-vscode.svg" alt="Download for VS Code" width="250"></a>
+  <a href="https://github.com/kr-ax/machinula/raw/main/download/machinula-html-0.37.2.zip"><img src="docs/bilder/en/knopf-browser.svg" alt="Download for the browser" width="250"></a>
+  <a href="https://github.com/kr-ax/machinula/raw/main/download/machinula-handbuch-html-0.37.2.zip"><img src="docs/bilder/en/knopf-handbuch.svg" alt="Download the manual" width="250"></a>
 </p>
 
 <p align="center"><img src="docs/bilder/en/machinula-in-aktion.webp" alt="Machinula in action: the barrier closes and a train passes the level crossing, then the lights go down in the cinema and the film starts" width="100%"></p>
@@ -104,7 +104,7 @@ The source code of the sample solutions with English comments is in
 <summary><b>In the browser, without VS Code</b></summary>
 
 1. Download the version for the **browser** above and unpack it.
-2. Double-click `machinula-0.37.1.html`. No installation and no internet connection needed.
+2. Double-click `machinula-0.37.2.html`. No installation and no internet connection needed.
 3. Build your program, drag `firmware.elf` (Arduino IDE: `.ino.elf`) into the window and press **▶**.
    Every scenario also has a built-in sample solution.
 

@@ -174,10 +174,11 @@ export function isReturnAddress(bus: Bus, symbols: ElfSymbols, v: number): boole
   return false;
 }
 
-/** Rücksprungadressen auf dem Stack von `from` (innen) bis vor `to`, höchstens `max` (seit 0.28.0, für den Absturz-Hinweis) */
+/** Rücksprungadressen auf dem Stack von `from` (innen) bis vor `to`, höchstens `max` (seit 0.28.0, für den Absturz-Hinweis).
+ *  `>>> 0`: Steht der Stackzeiger am Ende des Adressraums, wäre der Anfang sonst negativ und die Suche dauerte über 10 s. */
 export function stackReturns(bus: Bus, symbols: ElfSymbols, from: number, to: number, max = 32): number[] {
   const out: number[] = [];
-  for (let a = (from + 3) & ~3; a < to && out.length < max; a += 4) {
+  for (let a = ((from + 3) & ~3) >>> 0; a < to && out.length < max; a += 4) {
     const v = peek32(bus, a);
     if (v !== null && isReturnAddress(bus, symbols, v)) out.push(v);
   }

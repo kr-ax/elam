@@ -2,7 +2,7 @@
   "name": "m0plus-sim",
   "displayName": "%displayName%",
   "description": "Machinula: simuliert PlatformIO-Firmware für das NUCLEO-C031C6 (STM32C031, Cortex-M0+) direkt in VS Code – mit Lernsituationen und eigenem Versuchsaufbau.",
-  "version": "0.37.1",
+  "version": "0.37.2",
   "publisher": "m0plus",
   "license": "GPL-3.0-or-later",
   "private": true,

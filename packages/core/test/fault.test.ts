@@ -86,6 +86,7 @@ test('Rücksprungadressen auf dem Stack: ungerade, im Flash und direkt hinter ei
   assert.deepEqual(stackReturns(m.bus, symbols, RAM + 0x100, RAM + 0x114), [FLASH + 0x105, FLASH + 0x107, FLASH + 0x105]);
   assert.deepEqual(stackReturns(m.bus, symbols, RAM + 0x100, RAM + 0x114, 2), [FLASH + 0x105, FLASH + 0x107]);
   assert.deepEqual(stackReturns(m.bus, symbols, TOP - 8, TOP + 64), [], 'über dem RAM-Ende steht nichts');
+  const t0 = performance.now(); assert.deepEqual(stackReturns(m.bus, symbols, 0xffff_ffdc, TOP), [], 'Stackzeiger am Ende des Adressraums'); assert.ok(performance.now() - t0 < 1000, 'sucht nicht den ganzen Adressraum ab');
 });
 
 test('C++-Namen: Klassen, static, Konstruktoren, Operatoren, Templates', () => {

@@ -45,7 +45,7 @@ export const AUFBAU_CSS = String.raw`
   #ae-tb button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
   #ae-tb .ae-delbtn svg .x { stroke: #e5534b; }
   #ae-tb .ae-zoom { min-width: 54px; font-size: 12px; font-variant-numeric: tabular-nums; }
-  #ae-tb button[data-tip]:hover::after { content: attr(data-tip); position: absolute; top: calc(100% + 7px); left: 50%; transform: translateX(-50%); z-index: 30; white-space: nowrap; pointer-events: none; padding: 4px 8px; border-radius: 5px; font-size: 12px; line-height: 1.3; background: var(--vscode-editorHoverWidget-background, #252a36); color: var(--vscode-editorHoverWidget-foreground, #e5e7eb); border: 1px solid var(--vscode-editorHoverWidget-border, #454c5c); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+  #ae-tb button[data-tip]:hover::after { content: attr(data-tip); position: absolute; top: calc(100% + 7px); left: 50%; transform: translateX(calc(-50% + var(--tipx, 0px))); z-index: 30; white-space: nowrap; pointer-events: none; padding: 4px 8px; border-radius: 5px; font-size: 12px; line-height: 1.3; background: var(--vscode-editorHoverWidget-background, #252a36); color: var(--vscode-editorHoverWidget-foreground, #e5e7eb); border: 1px solid var(--vscode-editorHoverWidget-border, #454c5c); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
   body:has(#ae-ctx) #ae-tb button[data-tip]:hover::after { display: none; }
   #ae-tb button.tip-r[data-tip]:hover::after { left: auto; right: 0; transform: none; }
   #ae-tb .ae-unsaved { margin-left: auto; padding: 1px 8px; border-radius: 10px; font-size: 12px; color: #9fe3b6; border: 1px solid #22603c; }
@@ -622,6 +622,12 @@ export const AUFBAU_JS = String.raw`
     // ---------- Menüleiste über dem Aufbau ----------
     let running = false;
     const tb = document.createElement('div'); tb.id = 'ae-tb'; tb.setAttribute('role', 'toolbar');
+    // Tooltip im Fenster halten (seit 0.37.2): Breite aus der Textlänge geschätzt, 12 px Schrift
+    tb.addEventListener('pointerover', (e) => {
+      const b = e.target.closest && e.target.closest('button[data-tip]'); if (!b) return;
+      const r = b.getBoundingClientRect(), c = r.left + r.width / 2, w = b.getAttribute('data-tip').length * 3.6 + 12;
+      b.style.setProperty('--tipx', Math.round(Math.max(Math.min(0, innerWidth - 6 - c - w), 6 - c + w)) + 'px');
+    });
     box.insertBefore(tb, box.firstChild);
     const sep = () => { const s = document.createElement('span'); s.className = 'ae-sep'; tb.appendChild(s); };
     const tbBtn = (icon, tip, fn, cls) => {

@@ -3,7 +3,7 @@
 // Seit 0.18.2 öffnet erst der Klick Machinula (vorher sofort beim Doppelklick → zwei Fenster); danach schließt sich der Tab.
 
 import { T, getLang } from './i18n.ts';
-import { PART_NAMES, type PartType } from './scenes/aufbau-model.ts';
+import { ohneBom, PART_NAMES, type PartType } from './scenes/aufbau-model.ts';
 
 const esc = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -16,7 +16,7 @@ export interface MachinulaFileSummary { ok: boolean; title: string; aufgabe: str
 /** Kurzfassung des Datei-Inhalts für die Karte; fehlerhafte Dateien liefern ok = false. */
 export function summarizeMachinula(text: string, fileName: string): MachinulaFileSummary {
   try {
-    const j = JSON.parse(text) as { titel?: unknown; aufgabe?: unknown; bauteile?: unknown; draehte?: unknown; ['drähte']?: unknown };
+    const j = JSON.parse(ohneBom(text)) as { titel?: unknown; aufgabe?: unknown; bauteile?: unknown; draehte?: unknown; ['drähte']?: unknown };
     const parts = Array.isArray(j.bauteile) ? j.bauteile.map((b: { id?: unknown; typ?: unknown }) => {
       const typ = String(b?.typ ?? '');
       return `${String(b?.id ?? '?')} (${PART_NAMES[typ as PartType] ? T(PART_NAMES[typ as PartType]) : typ})`;

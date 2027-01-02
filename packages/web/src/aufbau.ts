@@ -17,7 +17,7 @@ export interface AufbauHost {
   publish(): void;
 }
 
-export function aufbauHost(sim: SimLink, toPage: (m: unknown) => void, start: MemAufbau[], keep: (mem: MemAufbau[]) => void, pickFile: () => void): AufbauHost {
+export function aufbauHost(sim: SimLink, toPage: (m: unknown) => void, start: MemAufbau[], keep: () => void, pickFile: () => void): AufbauHost {
   const mem = start;
   let list: AufbauEntry[] = [];
   let active: string | null = null;
@@ -29,7 +29,7 @@ export function aufbauHost(sim: SimLink, toPage: (m: unknown) => void, start: Me
     if (active) sim.setScene(e?.config ? 'aufbau' : null, undefined, e?.config ?? undefined, e?.key);
   };
   function publish(): void {
-    rebuild(); keep(mem);
+    keep(); rebuild();   // keep kann Aufbauten aus einem anderen Tab ergänzen
     toPage({ type: 'aufbau', select, ...aufbauListe(list, mem) });
     select = null;
     scene();

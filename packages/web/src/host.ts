@@ -6,6 +6,7 @@ import { SimLink } from '../../vscode-extension/src/simlink.ts';
 import { simCommand } from '../../vscode-extension/src/simcommand.ts';
 import './touch.ts';
 import { aufbauHost } from './aufbau.ts';
+import { zusammenfuehren } from './speicher.ts';
 import { isAufbauFile, type MemAufbau } from '../../vscode-extension/src/aufbau-info.ts';
 import type { FromWorker } from '../../vscode-extension/src/simloop.ts';
 
@@ -21,11 +22,33 @@ const { solutions, worker: workerText, elf } = window.MACHINULA;
 
 // ---------- Gemerktes (nur in diesem Browser; fehlt der Speicher, läuft alles ohne) ----------
 const STORE = 'machinula', STORE_ALT = 'elam';   // bis 0.36.1; bleibt liegen, damit auch die alte HTML-Datei ihre Aufbauten behält
-let saved: { state?: any; lang?: Lang; aufbau?: MemAufbau[] } = {};
+interface Gemerkt { state?: any; lang?: Lang; aufbau?: MemAufbau[] }
+let saved: Gemerkt = {};
 try { saved = JSON.parse(localStorage.getItem(STORE) ?? localStorage.getItem(STORE_ALT) ?? '{}') ?? {}; } catch { /* leer beginnen */ }
-function save(patch: typeof saved): void {
+const mem: MemAufbau[] = Array.isArray(saved.aufbau) ? saved.aufbau : [];
+saved.aufbau = mem;
+const kopie = (l: MemAufbau[]): MemAufbau[] => l.map((m) => ({ ...m }));
+/** Aufbauten, wie dieser Tab sie zuletzt im Speicher gesehen hat */
+let basis = kopie(mem);
+
+/** Was jetzt im Speicher steht, vielleicht von einem anderen Tab; null = nichts (Lesbares) da */
+function gespeichert(): Gemerkt | null {
+  try { const g = JSON.parse(localStorage.getItem(STORE) ?? 'null'); return g && typeof g === 'object' ? g : null; } catch { return null; }
+}
+/** Aufbauten anderer Tabs übernehmen; true = hier hat sich etwas geändert */
+function abgleichen(dort: Gemerkt | null): boolean {
+  if (!Array.isArray(dort?.aufbau)) return false;
+  const neu = zusammenfuehren(basis, mem, dort.aufbau), anders = JSON.stringify(neu) !== JSON.stringify(mem);
+  basis = kopie(dort.aufbau);
+  if (anders) mem.splice(0, mem.length, ...kopie(neu));
+  return anders;
+}
+/** Merken. Liefert true, wenn dabei Aufbauten eines anderen Tabs dazugekommen sind */
+function save(patch: Pick<Gemerkt, 'state' | 'lang'> = {}): boolean {
+  const dort = gespeichert(), anders = abgleichen(dort);
   saved = { ...saved, ...patch };
-  try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* gilt dann bis zum Schließen */ }
+  try { localStorage.setItem(STORE, JSON.stringify({ ...saved, ...dort, ...patch, aufbau: mem })); basis = kopie(mem); } catch { /* gilt dann bis zum Schließen */ }
+  return anders;
 }
 
 // ---------- Farbschema: wie im System, außer die umgebende Seite legt es mit data-theme fest ----------
@@ -121,7 +144,13 @@ input.type = 'file';
 input.onchange = () => { void openFile(input.files?.[0]); input.value = ''; };
 
 const pickFile = (ext: string): void => { if (matchMedia('(pointer: fine)').matches) input.accept = ext; input.click(); };
-const aufbau = aufbauHost(sim, toPage, saved.aufbau ?? [], (list) => save({ aufbau: list }), () => pickFile('.machinula,.elam'));
+const aufbau = aufbauHost(sim, toPage, mem, () => { save(); }, () => pickFile('.machinula,.elam'));
+
+// Ein anderer Tab hat etwas geändert: gleich übernehmen. Beim Wechsel in diesen Tab noch einmal, falls der Browser das Ereignis nicht meldet (file://)
+const nachsehen = (): void => { if (ready && abgleichen(gespeichert())) { aufbau.publish(); push(); } };
+window.addEventListener('storage', (e) => { if (e.key === STORE) nachsehen(); });
+window.addEventListener('focus', nachsehen);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) nachsehen(); });
 
 const hasFile = (e: DragEvent): boolean => !!e.dataTransfer?.types.includes('Files');
 const dropping = (on: boolean): void => { document.body.classList.toggle('dropping', on); };
@@ -140,7 +169,7 @@ function applyLang(l: Lang): void {
 function onCommand(m: { cmd: string; value?: any }): void {
   if (!simCommand(sim, m) && !aufbau.command(m)) switch (m.cmd) {
     case 'ready': ready = true; applyLang(saved.lang === 'en' ? 'en' : 'de'); aufbau.publish(); sim.requestListing(null); break;   // erster Start immer Deutsch
-    case 'lang': { const l: Lang = m.value === 'en' ? 'en' : 'de'; if (l !== getLang()) { applyLang(l); save({ lang: l }); } break; }
+    case 'lang': { const l: Lang = m.value === 'en' ? 'en' : 'de'; if (l !== getLang()) { save({ lang: l }); applyLang(l); } break; }
     case 'scene': sim.setScene(SCENE_IDS.includes(m.value?.id) ? m.value.id : null, Number(m.value?.intervalS) || undefined); break;
     case 'start': fresh = false; sim.start(); break;
     case 'reset': fresh = false; sim.reset(); break;
@@ -155,5 +184,5 @@ window.acquireVsCodeApi = () => ({
   // wie in VS Code erst nach dem laufenden Skript der Oberfläche; Dateiauswahl, Speichern und Kopieren sofort, das erlaubt der Browser nur direkt beim Klick
   postMessage: (m) => { if (['load', 'aufbauOpen', 'aufbauSaveAs', 'aufbauPins', 'partCode'].includes(m.cmd)) onCommand(m); else queueMicrotask(() => onCommand(m)); },
   getState: () => saved.state,
-  setState: (state) => save({ state }),
+  setState: (state) => { if (save({ state }) && ready) queueMicrotask(aufbau.publish); },
 });

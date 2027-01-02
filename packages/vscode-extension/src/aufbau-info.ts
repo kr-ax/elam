@@ -155,6 +155,9 @@ const PIN_BLOCK_EN = ['// ---------- Pins (by Machinula from the circuit file) -
 /** Anfang der Blöcke, die Versionen bis 0.36.1 (ELAM) in Sketche geschrieben haben: weiter erkennen und ersetzen, sonst stünden die Pins doppelt da */
 const PIN_BLOCK_ALT = [['// ---------- Pins (von ELAM aus der Aufbau-Datei) ----------', PIN_BLOCK_END], ['// ---------- Pins (by ELAM from the circuit file) ----------', PIN_BLOCK_EN[1]]];
 
+/** Namen, die der Arduino-Kern selbst als Makro vergibt (pins_arduino_analog.h, pins_arduino.h, Varianten): `const uint32_t PIN_A0` ließe sich nicht bauen */
+const PIN_VERGEBEN = /^PIN_(A\d*|SPI_(MOSI|MISO|SCK|SS\d?)|(WIRE|I3C)_(SDA|SCL)|SERIAL((LP)?\d*_(RX|TX))?|NOT_USED|UCPD_TCPP)$/;
+
 /** Konstanten-Block für die Pinbelegung im Stil der Arbeitsvorlage (`const uint32_t PIN_LED = PA5; // D13, …`) */
 export function pinBlock(cfg: AufbauConfig, file: string): string {
   const info = aufbauInfo(cfg);
@@ -180,7 +183,7 @@ export function pinBlock(cfg: AufbauConfig, file: string): string {
     }
     let name = ('PIN_' + (cand || (pin === 'PC13' ? 'B1' : pin))).toUpperCase().replace(/[^A-Z0-9_]/g, '_');
     let k = 2;
-    while (used.has(name)) name = `${name.replace(/_\d+$/, '')}_${k++}`;
+    while (used.has(name) || PIN_VERGEBEN.test(name)) name = `${name.replace(/_\d+$/, '')}_${k++}`;
     used.add(name);
     return name;
   };

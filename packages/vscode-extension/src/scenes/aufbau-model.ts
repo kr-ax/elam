@@ -295,9 +295,12 @@ export function normColor(c: unknown): string {
 export const NO_TITLE = 'Ohne Titel';
 
 /** Liest die Datei. `errors` = Fehler, wegen derer der Aufbau nicht benutzt werden kann. */
+/** Manche Editoren setzen beim Speichern ein unsichtbares Zeichen an den Anfang (UTF-8 mit BOM), JSON.parse lehnt es ab */
+export const ohneBom = (text: string): string => text.replace(/^\uFEFF/, '');
+
 export function parseAufbau(text: string): { config: AufbauConfig | null; errors: string[] } {
   let raw: any;
-  try { raw = JSON.parse(text); } catch (e) { return { config: null, errors: [T('Datei ist kein gültiges JSON: {0}', (e as Error).message)] }; }
+  try { raw = JSON.parse(ohneBom(text)); } catch (e) { return { config: null, errors: [T('Datei ist kein gültiges JSON: {0}', (e as Error).message)] }; }
   if (!raw || typeof raw !== 'object') return { config: null, errors: [T('Datei enthält kein JSON-Objekt.')] };
   const errors: string[] = [];
   const bauteile: AufbauPart[] = [];
