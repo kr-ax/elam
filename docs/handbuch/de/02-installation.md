@@ -12,25 +12,29 @@ Machinula gibt es als **Erweiterung für VS Code** und als **HTML-Datei für den
 
 - einen PC mit **Visual Studio Code** (kurz VS Code) – Windows, macOS oder Linux
 - eine Internetverbindung – beim ersten Mal lädt PlatformIO einiges herunter
-- etwa 2 GB freien Speicherplatz
 - die Erweiterung **machinula-{{version}}.vsix** (auf GitHub im Ordner **download**)
-- die Arbeitsvorlage: den Ordner `sketches/vorlage-blinkly` aus dem Repository (über **Code → ZIP herunterladen**)
 
-Eigene Programme baust du mit PlatformIO (Abschnitt 2.2 bis 2.4) oder mit der **Arduino IDE** (Abschnitt 2.8), für beide Fassungen gleich.
+**Eigene Programme** baust du mit PlatformIO (Abschnitt 2.2 bis 2.4) oder mit der **Arduino IDE** (Abschnitt 2.8), für beide Fassungen gleich. Dafür brauchst du:
+
+- die Arbeitsvorlage als ZIP-Datei, auf GitHub unter **Vorlagen und Beispiele**: **machinula-vorlage-blinkly.zip** für PlatformIO oder **machinula-vorlage-arduino.zip** für die Arduino IDE
+- freien Speicherplatz: rund 2,5 GB für PlatformIO oder rund 3 GB für das STM32-Paket der Arduino IDE
 
 ## 2.2 PlatformIO installieren
 
-1. VS Code öffnen und links auf **Extensions** (Erweiterungen) klicken.
+1. VS Code öffnen und links auf **Erweiterungen** (Extensions) klicken.
 2. Oben `platformio` eintippen und **PlatformIO IDE** auswählen (das Symbol ist eine orange Ameise).
-3. Auf **Install** klicken und warten. Das dauert beim ersten Mal einige Minuten. VS Code dabei nicht schließen.
-4. Fertig ist es, wenn links die Ameise erscheint. Falls VS Code danach fragt, neu starten.
+3. Auf **Installieren** (Install) klicken, dann auf **Herausgeber vertrauen und installieren** (Trust Publisher & Install).
+4. Warten, bis links die Ameise erscheint.
+
+Die eigentliche Einrichtung läuft erst, wenn du das erste Projekt öffnest (Abschnitt 2.3).
 
 ## 2.3 Arbeitsvorlage öffnen
 
-1. Den Ordner **vorlage-blinkly** zum Beispiel in den Ordner **Dokumente** kopieren.
-2. In VS Code: **File → Open Folder…** (Datei → Ordner öffnen), den Ordner **vorlage-blinkly** auswählen.
-3. Fragt VS Code, ob du dem Ordner vertraust: **Trust** bzw. **Yes** anklicken. Sonst kann PlatformIO nicht bauen.
-4. Kurz warten, bis PlatformIO das Projekt eingerichtet hat.
+1. Die Datei **machinula-vorlage-blinkly.zip** entpacken, zum Beispiel in den Ordner **Dokumente**. Darin liegt der Ordner **vorlage-blinkly**.
+2. In VS Code: **Datei → Ordner öffnen…** (File → Open Folder…), den Ordner **vorlage-blinkly** auswählen.
+3. Oben erscheint ein Balken. Dort auf **Verwalten** (Manage) klicken, dann auf **Vertrauen** (Trust). Sonst kann PlatformIO nicht bauen. Das Fenster danach mit **✕** schließen.
+4. Nur beim ersten Projekt: PlatformIO richtet sich jetzt ein. Das dauert einige Minuten. VS Code dabei nicht schließen. Zum Schluss auf **Reload Now** (neu laden) klicken.
+5. Bei jedem weiteren Projekt: kurz warten, bis PlatformIO es eingerichtet hat.
 
 Für jedes neue Programm kopierst du den Vorlagen-Ordner und gibst ihm einen eigenen Namen.
 
@@ -57,7 +61,7 @@ Das Ergebnis ist die Datei `.pio/build/nucleo_c031c6/firmware.elf`. Sie enthält
 
 Dieser Abschnitt gilt für VS Code. Machinula im Browser zeigt Abschnitt 2.10.
 
-1. Wieder links auf **Extensions** klicken, dann oben auf die drei Punkte **⋯** und **Install from VSIX…** wählen.
+1. Wieder links auf **Erweiterungen** (Extensions) klicken, dann oben auf die drei Punkte **⋯** und **Aus VSIX installieren…** (Install from VSIX…) wählen.
 2. Die Datei **machinula-{{version}}.vsix** auswählen.
 3. Links im Explorer **Doppelklick auf aufbau.machinula**, dann **Im Machinula-Fenster öffnen**. Machinula öffnet sich mit dem Versuchsaufbau der Vorlage. Ohne Versuchsaufbau geht es über die Befehlspalette: **Strg + Umschalt + P**, machinula tippen und **Machinula: Simulator öffnen** wählen.
 4. **► Start** drücken: Die LED an D13 blinkt mit LD4. Für eine Lernsituation wählst du sie oben aus.
@@ -68,7 +72,7 @@ Machinula findet deine firmware.elf von selbst und lädt sie nach jedem Bauen au
 
 | Teil | Wozu? |
 |---|---|
-| **Kopfleiste** | In drei Gruppen: links die Auswahl der Lernsituation oder des Versuchsaufbaus, in der Mitte ► Start (im Lauf ❚❚ Pause), ⟲ Reset und das Tempo, daneben ◫ ▾ für die geteilte Ansicht, rechts die Statusplakette (läuft, angehalten oder abgestürzt, mit der simulierten Zeit), die Taste Eigenes Programm ▾ (darin auch die Musterlösung) und ⤢ für den Fokus. Ein Klick auf die Statusplakette zeigt Zyklen, PC, Geschwindigkeit und die Programmdatei. |
+| **Kopfleiste** | In drei Gruppen: links die Auswahl der Lernsituation oder des Versuchsaufbaus, in der Mitte ► Start (im Lauf ❚❚ Pause), ⟲ Reset und das Tempo, daneben ◫ ▾ für die geteilte Ansicht, rechts die Statusplakette (läuft, angehalten oder abgestürzt, mit der simulierten Zeit), die Taste Programm wählen ▾ (darin auch die Musterlösung; mit deinem Programm heißt sie Eigenes Programm ▾) und ⤢ für den Fokus. Ein Klick auf die Statusplakette zeigt Zyklen, PC, Geschwindigkeit und die Programmdatei. |
 | **Linke Leiste** | Start und deine Lernsituation; unter „Beobachten“ Signale, Pins und Timer (bei der Wetterstation auch MQTT); unter „Für Fortgeschrittene“ der Prozessor; ganz unten die Weltkugel zum Umschalten zwischen Deutsch und Englisch |
 | **Mitte** | zeigt den gewählten Bereich, bei der Lernsituation die Zeichnung. Sie füllt das Fenster, ihre Bedienelemente stehen darunter. Aus Signale, Pins und Timer kommst du mit „Lernsituation“ in der linken Leiste zurück. |
 | **Konsole** | zeigt alles, was dein Programm mit Serial.print ausgibt. Sie steht eingeklappt unter der Zeichnung; ein Klick öffnet sie. |
@@ -85,7 +89,7 @@ Machinula findet deine firmware.elf von selbst und lädt sie nach jedem Bauen au
 | **Konsole bleibt leer** | Steht `Serial.begin(9600);` in `setup()`? |
 | **„Abgestürzt“ in der Plakette** | Dein Programm hat einen Fehler, an dem es nicht weiterkommt. Das Kärtchen darunter nennt Funktion und Grund. Mehr dazu in Kapitel 3.2. |
 | **Nichts bewegt sich** | Ist die richtige Lernsituation gewählt? Steht auf der Taste „Musterlösung ▾“? Dann im Menü **Eigenes Programm** wählen. |
-| **Machinula findet die .ino.elf nicht** | In VS Code den Sketch-Ordner öffnen (oder den Ordner, in dem die Sketch-Ordner liegen) und in der Arduino IDE noch einmal „Kompilierte Binärdatei exportieren“. Sonst **Eigenes Programm ▾ → Anderes Programm laden …**. |
+| **Machinula findet die .ino.elf nicht** | In VS Code den Sketch-Ordner öffnen (oder den Ordner, in dem die Sketch-Ordner liegen) und in der Arduino IDE noch einmal „Kompilierte Binärdatei exportieren“. Sonst **Programm wählen ▾ → Anderes Programm laden …**. |
 
 ## 2.8 Mit der Arduino IDE statt PlatformIO
 
@@ -93,15 +97,17 @@ Machinula läuft in VS Code oder im Browser (Abschnitt 2.10). Dein Programm kann
 
 ### Einmal einrichten
 
-1. In der Arduino IDE **Datei → Einstellungen** öffnen und bei „Zusätzliche Boardverwalter-URLs“ eintragen: `https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json`
-2. Im **Boardverwalter** nach `STM32` suchen und **STM32 MCU based boards** (STMicroelectronics) installieren.
-3. **Werkzeuge → Board → Nucleo-64** wählen, dann **Werkzeuge → Board part number → Nucleo C031C6**.
+1. Die Arduino IDE startet auf Englisch. **File → Preferences…** (Datei → Einstellungen…) öffnen und bei **Language** (Sprache) **Deutsch** wählen.
+2. Im selben Fenster bei **Additional Boards Manager URLs** (Zusätzliche Boardverwalter-URLs) eintragen: `https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json`
+3. Mit **OK** bestätigen. Die Arduino IDE startet neu, jetzt auf Deutsch.
+4. Links die **Board-Verwaltung** (Boards Manager) öffnen, nach `STM32` suchen und **STM32 MCU based boards** (STMicroelectronics) installieren. Das dauert einige Minuten.
+5. **Werkzeuge → Board → STM32 MCU based boards → Nucleo-64** (Tools → Board → …) wählen. Bei **Werkzeuge → Board part number** ist **Nucleo C031C6** schon eingestellt. Sonst wählst du es dort aus.
 
 ### Programm bauen und in Machinula laden
 
-1. Die Vorlage **Blinkly** aus `sketches/vorlage-arduino` öffnen oder einen eigenen Sketch anlegen. Ordner und `.ino`-Datei heißen gleich, z. B. `Ampel/Ampel.ino`.
-2. **Sketch → Kompilierte Binärdatei exportieren** (**Strg + Alt + S**). Im Sketch-Ordner entsteht `build/STMicroelectronics.stm32.Nucleo_64/Ampel.ino.elf`.
-3. In VS Code **File → Open Folder…** und den Sketch-Ordner öffnen, dann im Explorer **Doppelklick auf aufbau.machinula** und **Im Machinula-Fenster öffnen** (oder Befehlspalette → **Machinula: Simulator öffnen**).
+1. Die Datei **machinula-vorlage-arduino.zip** entpacken und `Blinkly/Blinkly.ino` öffnen oder einen eigenen Sketch anlegen. Ordner und `.ino`-Datei heißen gleich, z. B. `Ampel/Ampel.ino`.
+2. **Sketch → Kompilierte Binärdatei exportieren** (Export Compiled Binary, **Strg + Alt + S**) wählen. Im Sketch-Ordner entsteht `build/STMicroelectronics.stm32.Nucleo_64/Ampel.ino.elf`.
+3. In VS Code mit **Datei → Ordner öffnen…** (File → Open Folder…) den Sketch-Ordner öffnen und ihm vertrauen (Abschnitt 2.3, Schritt 3), dann im Explorer **Doppelklick auf aufbau.machinula** und **Im Machinula-Fenster öffnen** (oder Befehlspalette → **Machinula: Simulator öffnen**).
 4. Die Schritte zeigt dir auch die Startseite: **Arduino IDE** wählen und **Los geht’s** drücken.
 
 Machinula findet die .ino.elf von selbst und lädt sie nach jedem neuen Export automatisch neu; gestartet wird mit **► Start**.
@@ -161,7 +167,7 @@ analogWriteFrequency(50);
 
 ### Neu bauen, dann Start drücken
 
-Machinula findet die Programmdatei selbst und lädt sie nach jedem Bauen neu: `firmware.elf` bei PlatformIO, `build/…/Sketch.ino.elf` bei der Arduino IDE. Sonst hilft **Eigenes Programm ▾ → Anderes Programm laden …**.
+Machinula findet die Programmdatei selbst und lädt sie nach jedem Bauen neu: `firmware.elf` bei PlatformIO, `build/…/Sketch.ino.elf` bei der Arduino IDE. Sonst hilft **Programm wählen ▾ → Anderes Programm laden …**.
 
 ## 2.10 Machinula im Browser (ohne VS Code)
 
@@ -175,17 +181,17 @@ Die **HTML-Datei** läuft im Browser, ohne Installation und ohne Internet. Lerns
 ### Musterlösung starten
 
 1. Oben eine Lernsituation wählen. Zur Ampel führt auch die Tafel auf der Startseite (Abb. 1).
-2. Im Programm-Menü **▤** auf **Musterlösung** klicken.
+2. Auf **Programm wählen ▾** klicken, dann auf **Musterlösung**.
 3. **► Start** drücken.
 
-![Machinula im Browser: (1) Tafel zur Ampel, (2) Schritt zum Laden deines Programms, (3) Programm-Menü](../bilder/de/2.10-1.webp){w=78}
+![Machinula im Browser: (1) Tafel zur Ampel, (2) Schritt zum Laden deines Programms, (3) Taste „Programm wählen“](../bilder/de/2.10-1.webp){w=76}
 
-![Die Musterlösung der Ampel läuft: (1) Lernsituation, (2) Programm-Menü, (3) Start](../bilder/de/2.10-2.webp){w=78}
+![Die Musterlösung der Ampel läuft: (1) Lernsituation, (2) Programm-Menü, (3) Start](../bilder/de/2.10-2.webp){w=76}
 
 ### Eigenes Programm laden
 
 1. Programm mit PlatformIO (Abschnitt 2.4) oder der Arduino IDE (Abschnitt 2.8) bauen. Machinula selbst kann nicht bauen.
-2. Die Programmdatei ins Machinula-Fenster ziehen: **firmware.elf** aus `.pio/build/nucleo_c031c6` oder bei der Arduino IDE die **.ino.elf** aus `build/…`. Oder im Programm-Menü **▤** auf **Anderes Programm laden …** klicken.
+2. Die Programmdatei ins Machinula-Fenster ziehen: **firmware.elf** aus `.pio/build/nucleo_c031c6` oder bei der Arduino IDE die **.ino.elf** aus `build/…`. Oder **Programm wählen ▾ → Anderes Programm laden …** benutzen.
 3. Passende Lernsituation wählen und **► Start** drücken.
 
 **Nach jedem Bauen** lädst du die Datei noch einmal. Das geht im Browser nicht automatisch. Auch wenn du die Seite neu lädst oder schließt, ist dein Programm weg. Sprache und Versuchsaufbauten merkt sich der Browser.
