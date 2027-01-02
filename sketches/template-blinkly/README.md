@@ -18,14 +18,18 @@ and on the real board.
 ## New project from the template
 
 1. Copy and rename the folder (e.g. `traffic-light-miller`).
-2. Open the folder in VS Code (*File → Open Folder*).
-3. Edit `src/main.cpp` – fill in name, class and date.
-4. Build: click the check mark ✓ at the top right. The file is created at `.pio/build/nucleo_c031c6/firmware.elf`.
-5. Simulator: **double-click `aufbau.machinula`** in the Explorer, then **Open in Machinula window**. Machinula opens with the
+2. Open the folder in VS Code: **File → Open Folder…**.
+3. A bar appears at the top. Click **Manage** there, then **Trust**. Otherwise PlatformIO cannot build. Then close the window
+   with **✕**.
+4. Only with your first project: PlatformIO now sets itself up. This takes a few minutes. Do not close VS Code in the meantime.
+   At the end, click **Reload Now**. With every further project, just wait briefly until PlatformIO has set it up.
+5. Edit `src/main.cpp` – fill in name, class and date.
+6. Build: click the check mark ✓ at the top right. The file is created at `.pio/build/nucleo_c031c6/firmware.elf`.
+7. Simulator: **double-click `aufbau.machinula`** in the Explorer, then **Open in Machinula window**. Machinula opens with the
    circuit, finds the `firmware.elf` automatically and reloads it after every new build (without starting it).
    Press **▶** (Start) – LED1 blinks together with LD4.
    For a scenario: choose it at the top of Machinula (or Command Palette `Ctrl+Shift+P` → **Machinula: Open simulator**).
-6. Real board: connect the board via USB and click the arrow → (Upload) in the status bar at the bottom.
+8. Real board: connect the board via USB and click the arrow → (Upload) in the status bar at the bottom.
    Console: plug icon (Serial Monitor), baud rate 9600.
 
 Machinula starts in German: the first time, the two entries are called **Im Machinula-Fenster öffnen** and **Machinula: Simulator öffnen**.

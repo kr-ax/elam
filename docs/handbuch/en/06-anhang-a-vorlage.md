@@ -4,7 +4,7 @@
 
 This is what `src/main.cpp` looks like in the template. For your own programs, change the header and replace the rest.
 
-For the Arduino IDE, the same template is available as `Blinkly/Blinkly.ino` in the folder `sketches/template-arduino` (without the line `#include <Arduino.h>`, which the Arduino IDE adds itself). Setting up and loading: Section 2.8.
+For the Arduino IDE, the same template is available as the ZIP file **machinula-template-arduino.zip**. The program in it is called `Blinkly/Blinkly.ino` (without the line `#include <Arduino.h>`, which the Arduino IDE adds itself). Setting up and loading: Section 2.8.
 
 ```cpp
 #include <Arduino.h>

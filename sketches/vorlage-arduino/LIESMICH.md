@@ -5,11 +5,15 @@ Arduino-Sketch für das NUCLEO-C031C6 – Ausgangspunkt für eigene Programme im
 
 ## Einmal einrichten (Arduino IDE 2)
 
-1. **Datei → Einstellungen**, bei „Zusätzliche Boardverwalter-URLs“ eintragen:
+1. Die Arduino IDE startet auf Englisch. **File → Preferences…** (Datei → Einstellungen…) öffnen und bei **Language** (Sprache)
+   **Deutsch** wählen.
+2. Im selben Fenster bei **Additional Boards Manager URLs** (Zusätzliche Boardverwalter-URLs) eintragen:
    `https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json`
-2. **Boardverwalter** öffnen, nach `STM32` suchen und **„STM32 MCU based boards“** von STMicroelectronics installieren
-   (geprüft mit Version 3.1.0).
-3. **Werkzeuge → Board → STM32 boards groups → Nucleo-64**, dann **Werkzeuge → Board part number → Nucleo C031C6**.
+3. Mit **OK** bestätigen. Die Arduino IDE startet neu, jetzt auf Deutsch.
+4. Links die **Board-Verwaltung** (Boards Manager) öffnen, nach `STM32` suchen und **STM32 MCU based boards** von
+   STMicroelectronics installieren (geprüft mit Version 3.1.0). Das dauert einige Minuten.
+5. **Werkzeuge → Board → STM32 MCU based boards → Nucleo-64** (Tools → Board → …) wählen. Bei **Werkzeuge → Board part number**
+   ist **Nucleo C031C6** schon eingestellt. Sonst dort auswählen.
 
 ## Arbeiten
 
@@ -17,8 +21,10 @@ Arduino-Sketch für das NUCLEO-C031C6 – Ausgangspunkt für eigene Programme im
 2. Sketch in der Arduino IDE öffnen und schreiben.
 3. **Sketch → Kompilierte Binärdatei exportieren** (`Strg+Alt+S`). Es entsteht
    `build/STMicroelectronics.stm32.Nucleo_64/<Sketch>.ino.elf`.
-4. In **VS Code** den Sketch-Ordner öffnen (oder den Sketchbook-Ordner, in dem die Sketch-Ordner liegen) und im Explorer
-   **Doppelklick auf `aufbau.machinula`**, dann **Im Machinula-Fenster öffnen**: Machinula öffnet sich mit dem Versuchsaufbau „Blinkly mit
+4. In **VS Code** mit **Datei → Ordner öffnen…** (File → Open Folder…) den Sketch-Ordner öffnen (oder den Sketchbook-Ordner, in dem
+   die Sketch-Ordner liegen). Oben erscheint ein Balken: Dort auf **Verwalten** (Manage) klicken, dann auf **Vertrauen** (Trust).
+   Das Fenster danach mit **✕** schließen.
+5. Im Explorer **Doppelklick auf `aufbau.machinula`**, dann **Im Machinula-Fenster öffnen**: Machinula öffnet sich mit dem Versuchsaufbau „Blinkly mit
    LED an D13“ (LED mit 220 Ω an PA5). Machinula findet die `.ino.elf` selbst und lädt sie nach jedem neuen Export automatisch
    neu; gestartet wird mit **▶**. Liegen mehrere Sketche im
    Ordner, nimmt Machinula den zuletzt exportierten. Ohne Versuchsaufbau: Befehlspalette (`Strg+Umschalt+P`) →

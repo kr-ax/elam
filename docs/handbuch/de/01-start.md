@@ -53,7 +53,7 @@ Tabelle: Alle Lernsituationen im Überblick
 
 Zu jeder Lernsituation gibt es am Ende den Abschnitt **„Musterlösung“** mit Erklärungen und typischen Fehlern. Den vollständigen Quelltext findest du in **Anhang D**.
 
-Probiere es zuerst selbst! In Machinula kannst du im Menü **Eigenes Programm ▾** die **Musterlösung** wählen. Dann siehst du, wie sich die fertige Anlage verhält, aber nicht den Quelltext.
+Probiere es zuerst selbst! In Machinula kannst du die **Musterlösung** im Menü **Programm wählen ▾** laden. Dann siehst du, wie sich die fertige Anlage verhält, aber nicht den Quelltext.
 
 :::
 

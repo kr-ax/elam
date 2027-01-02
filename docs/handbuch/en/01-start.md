@@ -53,7 +53,7 @@ Table: Overview of all scenarios
 
 Every scenario ends with the section **“Sample solution”** with explanations and typical mistakes. You find the complete source code in **Appendix D**.
 
-Try it yourself first! In Machinula, you can choose the **sample solution** in the menu **My program ▾**. You then see how the finished system behaves, but not the source code.
+Try it yourself first! In Machinula, you can load the **sample solution** from the menu **Choose program ▾**. You then see how the finished system behaves, but not the source code.
 
 :::
 

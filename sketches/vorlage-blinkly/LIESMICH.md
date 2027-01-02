@@ -18,14 +18,18 @@ und auf dem echten Board.
 ## Neues Projekt aus der Vorlage
 
 1. Ordner kopieren und umbenennen (z. B. `ampel-mueller`).
-2. Ordner in VS Code öffnen (*Datei → Ordner öffnen*).
-3. `src/main.cpp` bearbeiten – Name, Klasse, Datum eintragen.
-4. Bauen: oben rechts auf das Häkchen ✓ klicken. Die Datei entsteht unter `.pio/build/nucleo_c031c6/firmware.elf`.
-5. Simulator: im Explorer **Doppelklick auf `aufbau.machinula`**, dann **Im Machinula-Fenster öffnen**. Machinula öffnet sich mit dem
+2. Ordner in VS Code öffnen: **Datei → Ordner öffnen…** (File → Open Folder…).
+3. Oben erscheint ein Balken. Dort auf **Verwalten** (Manage) klicken, dann auf **Vertrauen** (Trust). Sonst kann PlatformIO nicht
+   bauen. Das Fenster danach mit **✕** schließen.
+4. Nur beim ersten Projekt: PlatformIO richtet sich jetzt ein. Das dauert einige Minuten. VS Code dabei nicht schließen.
+   Zum Schluss auf **Reload Now** (neu laden) klicken. Bei jedem weiteren Projekt nur kurz warten, bis PlatformIO es eingerichtet hat.
+5. `src/main.cpp` bearbeiten – Name, Klasse, Datum eintragen.
+6. Bauen: oben rechts auf das Häkchen ✓ klicken. Die Datei entsteht unter `.pio/build/nucleo_c031c6/firmware.elf`.
+7. Simulator: im Explorer **Doppelklick auf `aufbau.machinula`**, dann **Im Machinula-Fenster öffnen**. Machinula öffnet sich mit dem
    Versuchsaufbau, findet die `firmware.elf` automatisch und lädt sie nach jedem neuen Build neu (ohne zu starten).
    **▶** (Start) drücken – LED1 blinkt mit LD4.
    Für eine Lernsituation: oben in Machinula auswählen (oder Befehlspalette `Strg+Umschalt+P` → **Machinula: Simulator öffnen**).
-6. Echtes Board: Board per USB anschließen, unten in der Statusleiste auf den Pfeil → (Upload) klicken.
+8. Echtes Board: Board per USB anschließen, unten in der Statusleiste auf den Pfeil → (Upload) klicken.
    Konsole: Stecker-Symbol (Serial Monitor), Baudrate 9600.
 
 Hinweis: Im normalen PowerShell-Terminal ist der Befehl `pio` unbekannt – Häkchen ✓ benutzen oder über

@@ -5,11 +5,15 @@ Arduino sketch for the NUCLEO-C031C6 – starting point for your own programs in
 
 ## Set up once (Arduino IDE 2)
 
-1. **File → Preferences**, enter under “Additional boards manager URLs”:
+1. In the Arduino IDE, open **File → Preferences…**. The Arduino IDE starts in English. You can choose another language under
+   **Language**.
+2. In the same window, enter under **Additional Boards Manager URLs**:
    `https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json`
-2. Open the **Boards Manager**, search for `STM32` and install **“STM32 MCU based boards”** by STMicroelectronics
-   (tested with version 3.1.0).
-3. **Tools → Board → STM32 boards groups → Nucleo-64**, then **Tools → Board part number → Nucleo C031C6**.
+3. Confirm with **OK**. If you chose another language, the Arduino IDE restarts.
+4. Open the **Boards Manager** on the left, search for `STM32` and install **STM32 MCU based boards** by STMicroelectronics
+   (tested with version 3.1.0). This takes a few minutes.
+5. Choose **Tools → Board → STM32 MCU based boards → Nucleo-64**. Under **Tools → Board part number**, **Nucleo C031C6** is
+   already set. If not, choose it there.
 
 ## Working with it
 
@@ -17,8 +21,9 @@ Arduino sketch for the NUCLEO-C031C6 – starting point for your own programs in
 2. Open the sketch in the Arduino IDE and write your program.
 3. **Sketch → Export Compiled Binary** (`Ctrl+Alt+S`). This creates
    `build/STMicroelectronics.stm32.Nucleo_64/<Sketch>.ino.elf`.
-4. In **VS Code**, open the sketch folder (or the sketchbook folder that contains the sketch folders). In the Explorer,
-   **double-click `aufbau.machinula`**, then **Open in Machinula window**: Machinula opens with the circuit “Blinkly with LED at D13”
+4. In **VS Code**, choose **File → Open Folder…** and open the sketch folder (or the sketchbook folder that contains the sketch
+   folders). A bar appears at the top: click **Manage** there, then **Trust**. Then close the window with **✕**.
+5. In the Explorer, **double-click `aufbau.machinula`**, then **Open in Machinula window**: Machinula opens with the circuit “Blinkly with LED at D13”
    (LED with 220 Ω at PA5). Machinula finds the `.ino.elf` by itself and reloads it after every new export; press **▶** to start.
    If there are several sketches in the folder, Machinula uses the one exported last. Without a circuit: Command Palette
    (`Ctrl+Shift+P`) → **Machinula: Open simulator**.

@@ -4,7 +4,7 @@
 
 So sieht `src/main.cpp` in der Arbeitsvorlage aus. Für eigene Programme änderst du den Kopf und ersetzt den Rest.
 
-Für die Arduino IDE gibt es dieselbe Vorlage als `Blinkly/Blinkly.ino` im Ordner `sketches/vorlage-arduino` (ohne die Zeile `#include <Arduino.h>`, die fügt die Arduino IDE selbst ein). Einrichten und Laden: Abschnitt 2.8.
+Für die Arduino IDE gibt es dieselbe Vorlage als ZIP-Datei **machinula-vorlage-arduino.zip**. Das Programm darin heißt `Blinkly/Blinkly.ino` (ohne die Zeile `#include <Arduino.h>`, die fügt die Arduino IDE selbst ein). Einrichten und Laden: Abschnitt 2.8.
 
 ```cpp
 #include <Arduino.h>
