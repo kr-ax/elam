@@ -51,7 +51,7 @@ Tabelle: Befehlsübersicht
 | `GPIOB->ODR = x` | ganzen Port B auf einmal ausgeben |
 | `GPIOD->IDR` | ganzen Port D auf einmal einlesen |
 
-## B.3 Damit dein Programm in ELAM flott läuft
+## B.3 Damit dein Programm in Machinula flott läuft
 
 1. Am Ende von `loop()` eine kurze Pause einbauen, z. B. `delay(10)`. Wartezeiten überspringt der Simulator, dauerndes Messen und Rechnen nicht.
 2. Mit `delay()` oder einem Timer warten, nie mit Zählschleifen (warum, steht in Kapitel 2.9).
@@ -80,13 +80,13 @@ void loop() {}
 
 `EEPROM.write()` löscht und schreibt immer die ganzen 2 KB. Das dauert rund 44 ms, so lange steht dein Programm still. Eine Flash-Seite hält außerdem nur etwa 10 000 Löschvorgänge aus. Speichere deshalb nur, wenn sich ein Wert geändert hat, und nie in jedem Durchlauf von `loop()`.
 
-In ELAM bleiben die Werte bei ⟲ Reset erhalten. Lädst du ein Programm neu, ist der Speicher wieder leer.
+In Machinula bleiben die Werte bei ⟲ Reset erhalten. Lädst du ein Programm neu, ist der Speicher wieder leer.
 
 :::
 
 ### Watchdog und Neustart
 
-Der Watchdog startet den Controller neu, wenn sich das Programm zu lange nicht meldet. `IWatchdog.begin(2000000);` in `setup()` stellt 2 s ein (Angabe in µs), `IWatchdog.reload();` in `loop()` ist die Meldung. Dazu gehört `#include <IWatchdog.h>`. Mit `NVIC_SystemReset();` startet sich ein Programm selbst neu. In ELAM läuft die Zeit dabei weiter, und die Ausgaben auf der Konsole bleiben stehen. Zeigst du auf die Statusplakette, siehst du den Zeitpunkt des letzten Neustarts.
+Der Watchdog startet den Controller neu, wenn sich das Programm zu lange nicht meldet. `IWatchdog.begin(2000000);` in `setup()` stellt 2 s ein (Angabe in µs), `IWatchdog.reload();` in `loop()` ist die Meldung. Dazu gehört `#include <IWatchdog.h>`. Mit `NVIC_SystemReset();` startet sich ein Programm selbst neu. In Machinula läuft die Zeit dabei weiter, und die Ausgaben auf der Konsole bleiben stehen. Zeigst du auf die Statusplakette, siehst du den Zeitpunkt des letzten Neustarts.
 
 ## B.5 Uhr und Tiefschlaf
 
@@ -120,4 +120,4 @@ Im Modus Standby schläft der Controller noch tiefer. Dabei verliert er seine Va
 
 ### Uhrzeit und Datum
 
-Die eingebaute Uhr zählt Uhrzeit und Datum, auch im Tiefschlaf. Mit `STM32RTC &uhr = STM32RTC::getInstance();` holst du sie dir, mit `uhr.begin();` und `uhr.setTime(8, 30, 0);` stellst du sie, mit `uhr.getHours()` liest du sie ab. Startet sich das Programm selbst neu, bleibt die Uhrzeit erhalten; ⟲ Reset in ELAM stellt sie zurück.
+Die eingebaute Uhr zählt Uhrzeit und Datum, auch im Tiefschlaf. Mit `STM32RTC &uhr = STM32RTC::getInstance();` holst du sie dir, mit `uhr.begin();` und `uhr.setTime(8, 30, 0);` stellst du sie, mit `uhr.getHours()` liest du sie ab. Startet sich das Programm selbst neu, bleibt die Uhrzeit erhalten; ⟲ Reset in Machinula stellt sie zurück.

@@ -51,7 +51,7 @@ Table: Command overview
 | `GPIOB->ODR = x` | output the whole port B at once |
 | `GPIOD->IDR` | read the whole port D at once |
 
-## B.3 How to make your program run fast in ELAM
+## B.3 How to make your program run fast in Machinula
 
 1. Add a short pause at the end of `loop()`, e.g. `delay(10)`. The simulator skips waiting times, but not constant measuring and calculating.
 2. Wait with `delay()` or a timer, never with counting loops (Chapter 2.9 explains why).
@@ -80,13 +80,13 @@ void loop() {}
 
 `EEPROM.write()` always erases and writes the whole 2 KB. This takes about 44 ms, and your program stands still for that time. Besides, a flash page only withstands about 10,000 erase cycles. So only store a value when it has changed, and never in every pass of `loop()`.
 
-In ELAM, the values survive ⟲ Reset. When you load a program again, the memory is empty.
+In Machinula, the values survive ⟲ Reset. When you load a program again, the memory is empty.
 
 :::
 
 ### Watchdog and restart
 
-The watchdog restarts the controller if the program does not report for too long. `IWatchdog.begin(2000000);` in `setup()` sets 2 s (given in µs), `IWatchdog.reload();` in `loop()` is the report. It needs `#include <IWatchdog.h>`. With `NVIC_SystemReset();`, a program restarts itself. In ELAM, time goes on meanwhile and the output on the console stays. If you point at the status badge, you see when the last restart happened.
+The watchdog restarts the controller if the program does not report for too long. `IWatchdog.begin(2000000);` in `setup()` sets 2 s (given in µs), `IWatchdog.reload();` in `loop()` is the report. It needs `#include <IWatchdog.h>`. With `NVIC_SystemReset();`, a program restarts itself. In Machinula, time goes on meanwhile and the output on the console stays. If you point at the status badge, you see when the last restart happened.
 
 ## B.5 Clock and deep sleep
 
@@ -120,4 +120,4 @@ In Standby mode, the controller sleeps even deeper. It loses its variables, and 
 
 ### Time and date
 
-The built-in clock counts the time and date, even in deep sleep. You get it with `STM32RTC &uhr = STM32RTC::getInstance();`, set it with `uhr.begin();` and `uhr.setTime(8, 30, 0);`, and read it with `uhr.getHours()`. If the program restarts itself, the time is kept; ⟲ Reset in ELAM sets it back.
+The built-in clock counts the time and date, even in deep sleep. You get it with `STM32RTC &uhr = STM32RTC::getInstance();`, set it with `uhr.begin();` and `uhr.setTime(8, 30, 0);`, and read it with `uhr.getHours()`. If the program restarts itself, the time is kept; ⟲ Reset in Machinula sets it back.

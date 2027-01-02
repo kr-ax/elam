@@ -1,11 +1,11 @@
 # 1 How to use this manual
 
-ELAM is your lab for automation and microcontrollers. The name stands for **E**ducational **L**ab for **A**utomation and **M**icrocontrollers. You write a program, and ELAM runs it on a **simulated NUCLEO-C031C6** – with traffic lights, motors, sensors and trains, without any real hardware. This manual is a reference book.
+Machinula is your microcontroller workshop. The name is Latin and means “little machine”. You write a program, and Machinula runs it on a **simulated NUCLEO-C031C6** – with traffic lights, motors, sensors and trains, without any real hardware. This manual is a reference book.
 
 | Chapter | What you find there |
 |---|---|
-| **2** | Installation and setup: set up PlatformIO and ELAM, build the first project |
-| **3** | The areas of ELAM, each explained with an example scenario |
+| **2** | Installation and setup: set up PlatformIO and Machinula, build the first project |
+| **3** | The areas of Machinula, each explained with an example scenario |
 | **4** | All 21 scenarios with setup, inputs and outputs, tasks, hints and explanations of the sample solution |
 | **5** | Circuits: connect your own circuits with parts on the NUCLEO and simulate them |
 | **App.** | Template, starter sketches, pin overview, commands, technical terms, the source code of the sample solutions and all parts for circuits with example programs |
@@ -53,8 +53,8 @@ Table: Overview of all scenarios
 
 Every scenario ends with the section **“Sample solution”** with explanations and typical mistakes. You find the complete source code in **Appendix D**.
 
-Try it yourself first! In ELAM, you can choose the **sample solution** in the menu **My program ▾**. You then see how the finished system behaves, but not the source code.
+Try it yourself first! In Machinula, you can choose the **sample solution** in the menu **My program ▾**. You then see how the finished system behaves, but not the source code.
 
 :::
 
-**Trademarks:** STM32, STM32duino and NUCLEO are trademarks or projects of STMicroelectronics; Arm and Cortex are trademarks of Arm Limited. ELAM is not a product of STMicroelectronics and is not connected with ST in any way. The board is a simplified drawing without manufacturer logos.
+**Trademarks:** STM32, STM32duino and NUCLEO are trademarks or projects of STMicroelectronics; Arm and Cortex are trademarks of Arm Limited. Machinula is not a product of STMicroelectronics and is not connected with ST in any way. The board is a simplified drawing without manufacturer logos.

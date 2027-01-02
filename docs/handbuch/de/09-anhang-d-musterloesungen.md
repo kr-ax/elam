@@ -1,9 +1,9 @@
 # Anhang D Musterlösungen (Quelltexte)
 
-Alle Musterlösungen wurden mit PlatformIO gebaut (STM32duino 3.x) und in ELAM geprüft. Sie kommen mit den Grundbefehlen aus Anhang B aus; `millis()` und fertige Bibliotheken wie `Keypad.h` werden nicht gebraucht.
+Alle Musterlösungen wurden mit PlatformIO gebaut (STM32duino 3.x) und in Machinula geprüft. Sie kommen mit den Grundbefehlen aus Anhang B aus; `millis()` und fertige Bibliotheken wie `Keypad.h` werden nicht gebraucht.
 
 - `#include <Arduino.h>` braucht nur PlatformIO.
-- Hinter der **Musterlösung** in ELAM (Menü Eigenes Programm ▾) laufen teilweise ältere Fassungen. Sie verhalten sich gleich, benutzen aber manchmal andere Befehle (zum Beispiel millis() oder Keypad.h).
+- Hinter der **Musterlösung** in Machinula (Menü Eigenes Programm ▾) laufen teilweise ältere Fassungen. Sie verhalten sich gleich, benutzen aber manchmal andere Befehle (zum Beispiel millis() oder Keypad.h).
 
 ## D.1 Blinkly
 

@@ -1,8 +1,8 @@
-# 3 The areas of ELAM
+# 3 The areas of Machinula
 
 You switch between the areas in the sidebar on the left. Start is at the top, below it the scenario (or the circuit). Under “Observe” follow Signals, Pins and Timer – with the weather station also MQTT. Under “Advanced” you find the Processor. Each area is explained here with an example scenario.
 
-Since ELAM 0.20.0, the interface shows as little text as possible: the pin labels show the pin and below it a word for its function (since 0.21.0, e.g. PA9 / Motor); explanations and operating hints are no longer in the drawings. What something means and how you operate it is described in this manual and under Description of each scenario.
+Since version 0.20.0, the interface shows as little text as possible: the pin labels show the pin and below it a word for its function (since 0.21.0, e.g. PA9 / Motor); explanations and operating hints are no longer in the drawings. What something means and how you operate it is described in this manual and under Description of each scenario.
 
 | Area | Question it answers | Example here |
 |---|---|---|
@@ -16,12 +16,12 @@ Since ELAM 0.20.0, the interface shows as little text as possible: the pin label
 
 ## 3.1 Start
 
-The start page welcomes you with Elam, the mascot. From here you start your first program. Tips for the simulator are in Chapter 2.9.
+The start page welcomes you with Machinula, the mascot. From here you start your first program. Tips for the simulator are in Chapter 2.9.
 
-![The start page of ELAM with the speech bubble open](../bilder/en/3.1-1.webp){w=78}
+![The start page of Machinula with the speech bubble open](../bilder/en/3.1-1.webp){w=68}
 
 ::: legende
-1. What do you build your program with? ELAM remembers your choice.
+1. What do you build your program with? Machinula remembers your choice.
 2. Let’s go opens the speech bubble. A second click or Esc closes it.
 3. The three steps to the first start, matching your choice.
 4. This board opens the scenario Traffic light.
@@ -37,7 +37,7 @@ Here you see and operate your system. The drawing shows the effect of your progr
 ::: legende
 1. **► Start** runs your program, and as **❚❚ Pause** the same button stops it again. Both also work with the space bar as long as no control is selected. **⟲ Reset** restarts the program. Next to it on the right are the speed (1× = real time) and ◫ ▾ for the split view (Chapter 3.6).
 2. **Choose the scenario.** It must match your program. Your circuits are also listed here (Chapter 5).
-3. **Status badge:** running or paused, with the simulated time. A click shows cycles, PC, speed and program file. If your program crashes, it says “Crashed” (see below). If ELAM cannot load a file, it says “Error”, and the message appears below it.
+3. **Status badge:** running or paused, with the simulated time. A click shows cycles, PC, speed and program file. If your program crashes, it says “Crashed” (see below). If Machinula cannot load a file, it says “Error”, and the message appears below it.
 4. **My program ▾:** which program is loaded (file and origin appear in the tooltip). In the menu you choose between **My program** and **Sample solution** (check mark ✓); it also contains Load another program … and Find automatically (see below).
 5. **⤢ Focus:** shows only the scenario, e.g. on a projector (see the tip below).
 6. **The sidebar:** Start, your scenario and below it what you can observe.
@@ -55,13 +55,13 @@ With the **speed** (1× ▾ to the right of ⟲ Reset) you can run the simulatio
 
 ### The button My program ▾
 
-The button **My program ▾** shows which program is loaded; file and origin (PlatformIO, Arduino IDE or chosen manually) appear in the tooltip and in the menu. If the scenario has a sample solution, it is listed in the menu below My program; the check mark shows which of the two is loaded, and the button is then called **Sample solution ▾**. **Load another program …** selects a program file (.elf) manually if ELAM does not find it by itself. **Find automatically** then goes back to the firmware.elf or .ino.elf that ELAM found. After every build, ELAM loads the new program but does not start it: the badge then says “Reloaded · press ▶ Start”. As long as no program is loaded, the button is called **Choose program ▾**.
+The button **My program ▾** shows which program is loaded; file and origin (PlatformIO, Arduino IDE or chosen manually) appear in the tooltip and in the menu. If the scenario has a sample solution, it is listed in the menu below My program; the check mark shows which of the two is loaded, and the button is then called **Sample solution ▾**. **Load another program …** selects a program file (.elf) manually if Machinula does not find it by itself. **Find automatically** then goes back to the firmware.elf or .ino.elf that Machinula found. After every build, Machinula loads the new program but does not start it: the badge then says “Reloaded · press ▶ Start”. As long as no program is loaded, the button is called **Choose program ▾**.
 
 ![The button My program ▾ with the menu open (My program or Sample solution)](../bilder/en/3.2-2.webp){w=56}
 
 ### When your program crashes
 
-If the processor cannot execute an instruction, the program crashes (HardFault). You see little of this on the board: the outputs stay as they are and nothing responds any more. In ELAM, the status badge turns red, and a card names the function, the reason and a common cause.
+If the processor cannot execute an instruction, the program crashes (HardFault). You see little of this on the board: the outputs stay as they are and nothing responds any more. In Machinula, the status badge turns red, and a card names the function, the reason and a common cause.
 
 ![The program has crashed: eintragen() has written outside an array](../bilder/en/3.2-3.webp){w=69}
 
@@ -75,7 +75,7 @@ A click next to it closes the card, a click on the badge opens it again. **Show 
 | **For 4 bytes, the address must be divisible by 4.** | Do not cast a pointer to single bytes to a pointer to `int`. Copy the bytes with `memcpy()`. |
 | **executes an invalid instruction.** | Look in this function for a pointer that has no value yet (`nullptr`). |
 | **Often, the program was built for another board.** | Select the board NUCLEO-C031C6 and build again: in PlatformIO with the template (chapter 2.3), in the Arduino IDE under **Tools** (chapter 2.8). |
-| **ELAM does not simulate this part of the controller.** | This is not caused by your program. Test it on the board. |
+| **Machinula does not simulate this part of the controller.** | This is not caused by your program. Test it on the board. |
 
 ::: tipp Tip
 
@@ -87,7 +87,7 @@ Are the last outputs missing on the console? They were still in the transmit buf
 
 ### When your program is stuck
 
-Sometimes a program does not crash but cannot get any further either. The badge then says “Stuck”, and the card names the reason. ELAM does not report a loop such as `while (1);` in your own program, because it may be intended.
+Sometimes a program does not crash but cannot get any further either. The badge then says “Stuck”, and the card names the reason. Machinula does not report a loop such as `while (1);` in your own program, because it may be intended.
 
 | The card says | This helps |
 |---|---|
@@ -115,11 +115,11 @@ At the top you only see the buttons that are useful right now. **Freeze view** s
 
 **◫ ▾** in the top bar shows the system and its signals side by side (Chapter 3.6).
 
-When you move the mouse over the diagram, the time appears right at the mouse pointer. The tooltip of the pin name shows whether a pin is an input or output. ELAM hides pins without level changes. The console (Serial = USART2 at PA2/PA3) has no pin signal in the simulator; its characters appear in the console.
+When you move the mouse over the diagram, the time appears right at the mouse pointer. The tooltip of the pin name shows whether a pin is an input or output. Machinula hides pins without level changes. The console (Serial = USART2 at PA2/PA3) has no pin signal in the simulator; its characters appear in the console.
 
 For a circuit, “Signals” also shows inputs with a connected part and the voltage at your probes as a curve (Chapter 5.9). In the cinema, it shows the voltage after the RC circuit (Chapter 4.17).
 
-ELAM remembers fast pulses only for a few seconds. Further back, the line is missing in this row.
+Machinula remembers fast pulses only for a few seconds. Further back, the line is missing in this row.
 
 ### The cursor
 
@@ -136,7 +136,7 @@ The cursor is an **orange time marker**. Use it to search for edges from a certa
 
 - A click **on** the cursor or on **Live** deletes it again.
 - If you only move the mouse over the diagram, the time appears at the mouse pointer; you read the levels from the diagram.
-- The cursor is not saved. After restarting ELAM, it is gone.
+- The cursor is not saved. After restarting Machinula, it is gone.
 
 ### How to measure a time
 
@@ -219,7 +219,7 @@ When a program calls a function, it must remember where to return afterwards. Th
 
 ### Pipeline
 
-The **pipeline** is the assembly line of the processor: while one instruction is being executed, the next one is already being prepared. ELAM shows the textbook model with five stages. The real Cortex-M0+ has only two.
+The **pipeline** is the assembly line of the processor: while one instruction is being executed, the next one is already being prepared. Machinula shows the textbook model with five stages. The real Cortex-M0+ has only two.
 
 ![Pipeline: the multi-cycle diagram at the top, the datapath below it](../bilder/en/3.4-5.webp){w=98}
 
@@ -311,8 +311,8 @@ Often you want to see the system and a diagram at the same time, for example the
 ::: legende
 1. **◫ ▾** opens the menu: a check mark shows what is currently in the second half; a click on another area changes it.
 2. **Divider:** dragging changes the width, a double-click splits the window half and half again.
-3. **⇄** swaps the sides: the two halves change places, e.g. signals on the left and the traffic light on the right. The button only appears while the view is split. ELAM remembers the order.
+3. **⇄** swaps the sides: the two halves change places, e.g. signals on the left and the traffic light on the right. The button only appears while the view is split. Machinula remembers the order.
 4. **✕** in the narrow bar above the second half closes it. The scenario or circuit stays, even if the sides are swapped.
 :::
 
-ELAM remembers the split. If the window is narrow (below about 1000 pixels), the two areas are one below the other; ⇄ then swaps top and bottom. On a small screen, it helps to make the sidebar narrow with **«**. In windows below 700 pixels, e.g. next to the code, ELAM does this by itself. On a projector, **⤢** (key F) shows only the scenario.
+Machinula remembers the split. If the window is narrow (below about 1000 pixels), the two areas are one below the other; ⇄ then swaps top and bottom. On a small screen, it helps to make the sidebar narrow with **«**. In windows below 700 pixels, e.g. next to the code, Machinula does this by itself. On a projector, **⤢** (key F) shows only the scenario.

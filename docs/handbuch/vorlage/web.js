@@ -3,9 +3,9 @@
   const merken = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   R.classList.add('js');
   // hell oder dunkel: wie das Gerät, bis man selbst wählt
-  const nacht = matchMedia('(prefers-color-scheme: dark)'), farbe = () => { R.dataset.hell = merken('elam-hb-hell') ?? (nacht.matches ? '0' : '1'); };
+  const nacht = matchMedia('(prefers-color-scheme: dark)'), farbe = () => { R.dataset.hell = merken('machinula-hb-hell') ?? (nacht.matches ? '0' : '1'); };
   farbe(); nacht.addEventListener('change', farbe);
-  $('#hell').onclick = () => { R.dataset.hell = R.dataset.hell === '0' ? '1' : '0'; merken('elam-hb-hell', R.dataset.hell); };
+  $('#hell').onclick = () => { R.dataset.hell = R.dataset.hell === '0' ? '1' : '0'; merken('machinula-hb-hell', R.dataset.hell); };
 
   const seiten = $$('.seite'), titel = (s) => s.id === 'start' ? '' : $('h1, h2', s).textContent, leiste = $('#leiste'), grund = document.title;
   const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; };
@@ -23,7 +23,7 @@
       if (a) { a.classList.add('an'); a.setAttribute('aria-current', 'page'); leiste.querySelectorAll(':scope > ul > li').forEach((l) => l.classList.toggle('offen', l.contains(a)));
         const r = a.getBoundingClientRect(), l = leiste.getBoundingClientRect(); if (r.top < l.top + 20 || r.bottom > l.bottom - 60) leiste.scrollTop += r.top - l.top - l.height / 3; }
       const b = $('#blaettern'); b.replaceChildren();
-      for (const [k, wort, kl] of [[i - 1, T.zurueck, ''], [i + 1, T.weiter, 'w']]) if (seiten[k]) { const n = neu('a', kl); n.href = '#' + seiten[k].id; n.append(neu('small', '', wort), titel(seiten[k]) || 'ELAM'); b.append(n); }
+      for (const [k, wort, kl] of [[i - 1, T.zurueck, ''], [i + 1, T.weiter, 'w']]) if (seiten[k]) { const n = neu('a', kl); n.href = '#' + seiten[k].id; n.append(neu('small', '', wort), titel(seiten[k]) || 'Machinula'); b.append(n); }
       const hier = $('#hier'), h3 = $$('h3', s); hier.replaceChildren(); sicht?.disconnect();
       if (h3.length > 1) { hier.append(neu('p', '', T.aufSeite)); for (const h of h3) { const n = neu('a', '', h.textContent); n.href = '#' + h.id; hier.append(n); }
         sicht = new IntersectionObserver(() => { let da = h3[0]; for (const h of h3) if (h.getBoundingClientRect().top < 140) da = h; $$('a', hier).forEach((n) => n.classList.toggle('an', n.hash === '#' + da.id)); }, { rootMargin: '-60px 0px -70% 0px', threshold: [0, 1] }); h3.forEach((h) => sicht.observe(h)); }

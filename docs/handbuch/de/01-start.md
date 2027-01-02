@@ -1,11 +1,11 @@
 # 1 So benutzt du dieses Handbuch
 
-ELAM ist dein Labor für Automatisierung und Mikrocontroller. Der Name steht für **E**ducational **L**ab for **A**utomation and **M**icrocontrollers. Du schreibst ein Programm, und ELAM führt es auf einem **simulierten NUCLEO-C031C6** aus – mit Ampeln, Motoren, Sensoren und Zügen, ganz ohne echte Hardware. Dieses Handbuch ist zum Nachschlagen gedacht.
+Machinula ist deine Mikrocontroller-Werkstatt. Der Name ist lateinisch und bedeutet „kleine Maschine“. Du schreibst ein Programm, und Machinula führt es auf einem **simulierten NUCLEO-C031C6** aus – mit Ampeln, Motoren, Sensoren und Zügen, ganz ohne echte Hardware. Dieses Handbuch ist zum Nachschlagen gedacht.
 
 | Kapitel | Was du dort findest |
 |---|---|
-| **2** | Installation und Aufbau: PlatformIO und ELAM einrichten, das erste Projekt bauen |
-| **3** | Die Bereiche von ELAM, jeweils an einer Beispiel-Lernsituation erklärt |
+| **2** | Installation und Aufbau: PlatformIO und Machinula einrichten, das erste Projekt bauen |
+| **3** | Die Bereiche von Machinula, jeweils an einer Beispiel-Lernsituation erklärt |
 | **4** | Alle 21 Lernsituationen mit Aufbau, Ein- und Ausgängen, Aufgaben, Tipps und Erläuterungen zur Musterlösung |
 | **5** | Versuchsaufbau: eigene Schaltungen mit Bauteilen am NUCLEO zusammenstecken und simulieren |
 | **Anhang** | Vorlage, Startgerüste, Pinübersicht, Befehle, Fachbegriffe, die Quelltexte der Musterlösungen und alle Bauteile des Versuchsaufbaus mit Beispielprogrammen |
@@ -53,8 +53,8 @@ Tabelle: Alle Lernsituationen im Überblick
 
 Zu jeder Lernsituation gibt es am Ende den Abschnitt **„Musterlösung“** mit Erklärungen und typischen Fehlern. Den vollständigen Quelltext findest du in **Anhang D**.
 
-Probiere es zuerst selbst! In ELAM kannst du im Menü **Eigenes Programm ▾** die **Musterlösung** wählen. Dann siehst du, wie sich die fertige Anlage verhält, aber nicht den Quelltext.
+Probiere es zuerst selbst! In Machinula kannst du im Menü **Eigenes Programm ▾** die **Musterlösung** wählen. Dann siehst du, wie sich die fertige Anlage verhält, aber nicht den Quelltext.
 
 :::
 
-**Marken:** STM32, STM32duino und NUCLEO sind Marken bzw. Projekte von STMicroelectronics; Arm und Cortex sind Marken von Arm Limited. ELAM ist kein Produkt von STMicroelectronics und steht in keiner Verbindung zu ST. Die Platine ist vereinfacht nachgezeichnet, ohne Hersteller-Logos.
+**Marken:** STM32, STM32duino und NUCLEO sind Marken bzw. Projekte von STMicroelectronics; Arm und Cortex sind Marken von Arm Limited. Machinula ist kein Produkt von STMicroelectronics und steht in keiner Verbindung zu ST. Die Platine ist vereinfacht nachgezeichnet, ohne Hersteller-Logos.

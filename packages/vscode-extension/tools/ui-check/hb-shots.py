@@ -1,4 +1,4 @@
-# Bilder für das Handbuch (seit 0.18.0): helles Theme, 950 px breit, doppelte Auflösung, orange Nummern.
+# Bilder für das Handbuch (seit 0.18.0): helles Theme, 990 px breit (bis 0.36.1 950; mit „Machinula“ passt die Kopfleiste dort nicht mehr in eine Zeile), doppelte Auflösung, orange Nummern.
 # Vorher: node tools/ui-check/gen.ts D && node tools/ui-check/gen-{adc,timing,nav,timer,weather,aufbau,555,pk,uhr,hb,hbspi,wlan}.ts D
 # Aufruf: M0_UI=D python3 tools/ui-check/hb-shots.py ZIELORDNER [en]
 # Englisch (seit 0.25.0): alle gen-Skripte mit `node --import ./tools/ui-check/en.ts` in einen eigenen Ordner, dann mit „en“ aufrufen.
@@ -56,7 +56,7 @@ def annotate(path, marks, clip=None, scale=2):
         d.text((cx, cy + 1), str(num), fill='white', font=f if num < 10 else ImageFont.truetype(FONT, 20), anchor='mm')
     im.save(path)
 
-def new(page='page_light.html', w=950, h=1000):
+def new(page='page_light.html', w=990, h=1000):
     pg = B.new_page(viewport={'width': w, 'height': h}, device_scale_factor=2)
     pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
     pg.on('console', lambda m: errors.append(m.text[:160]) if m.type == 'error' else None)
@@ -123,7 +123,7 @@ with sync_playwright() as P:
     pg.keyboard.press('Escape')
 
     # Abb. 3: Signale Ampel
-    pg = new(w=950, h=760)
+    pg = new(w=990, h=760)
     pg.select_option('#scenario', 'ampel')
     pg.click('#nav-timing')
     for s in TS: state(pg, s, 'ampel.elf', '20')
@@ -132,20 +132,20 @@ with sync_playwright() as P:
     shot(pg, 'abb03_signale', [
         (bb(pg, '#t-win'), 1, 'b'), (bb(pg, '#t-last'), 2, 'b'), (bb(pg, '#t-live'), 3, 'b'),
         (bb(pg, 'svg.timing text.tl', 1), 4, 'l'), (bb(pg, 'svg.timing'), 5, 'in')],   # seit 0.20.0 ohne Infozeile, seit 0.29.0 „Bytes anzeigen“ nur bei Bussignalen
-        clip={'x': 0, 'y': 0, 'width': 950, 'height': bb(pg, 'svg.timing')['y'] + bb(pg, 'svg.timing')['height'] + 50})
+        clip={'x': 0, 'y': 0, 'width': 990, 'height': bb(pg, 'svg.timing')['y'] + bb(pg, 'svg.timing')['height'] + 50})
     # Abb. 5: Cursor (seit 0.20.0 neu: Zeiten stehen im Diagramm statt in der Infozeile)
     sv = bb(pg, 'svg.timing'); pg.mouse.click(sv['x'] + sv['width'] * 0.78, b6['y'] + b6['height'] / 2 + 4); pg.wait_for_timeout(150)
     pg.click('#t-last'); pg.wait_for_timeout(200)
     shot(pg, 'abb04_cursor', [(bb(pg, 'svg.timing path.tzmf'), 1, 'r'), (bb(pg, 'svg.timing text.tzmt'), 2, 'b'),
         (bb(pg, 'svg.timing text.tmkt'), 3, 'b'), (union(bb(pg, '#t-prev'), bb(pg, '#t-next')), 4, 'b')],
-        clip={'x': 0, 'y': 0, 'width': 950, 'height': bb(pg, 'svg.timing')['y'] + bb(pg, 'svg.timing')['height'] + 50})
+        clip={'x': 0, 'y': 0, 'width': 990, 'height': bb(pg, 'svg.timing')['y'] + bb(pg, 'svg.timing')['height'] + 50})
 
     # Abb. 5: Pins (Blinkly)
     pg = new(h=1000)
     pg.select_option('#scenario', 'blinkly')
     state(pg, SN['blink']); pg.click('#nav-pins'); pg.evaluate("n => chipSelect(n)", 'PA5'); state(pg, SN['blink']); pg.wait_for_timeout(200)
     shot(pg, 'abb05_pins', [(bb(pg, '#nav-pins'), 1, 'r'), (pbx(pg, pg.locator('#chip text', has_text='PA5').first), 2, 'b'),
-        (bb(pg, '#pdet'), 3, 'in')], clip={'x': 0, 'y': 0, 'width': 950, 'height': bb(pg, '#pdet')['y'] + bb(pg, '#pdet')['height'] + 24})
+        (bb(pg, '#pdet'), 3, 'in')], clip={'x': 0, 'y': 0, 'width': 990, 'height': bb(pg, '#pdet')['y'] + bb(pg, '#pdet')['height'] + 24})
 
     # Abb. 6–8: Prozessor (Blinkly angehalten)
     def cpu(d, sub):
@@ -159,14 +159,14 @@ with sync_playwright() as P:
         return pg
     pg = cpu(HB['loop'], 'code')
     shot(pg, 'abb06_assembler', [(bb(pg, 'label:has(#dbg-on)'), 1, 't'), (bb(pg, '#step'), 2, 't'), (bb(pg, '#stepover'), 3, 't'),
-        (bb(pg, '#listing .ln.bp .g'), 4, 'l'), (bb(pg, '#listing .ln.pc'), 5, 'r'), (bb(pg, '#regs'), 6, 'l')], clip={'x': 0, 'y': 0, 'width': 950, 'height': bb(pg, '#regs')['y'] + bb(pg, '#regs')['height'] + 8})
+        (bb(pg, '#listing .ln.bp .g'), 4, 'l'), (bb(pg, '#listing .ln.pc'), 5, 'r'), (bb(pg, '#regs'), 6, 'l')], clip={'x': 0, 'y': 0, 'width': 990, 'height': bb(pg, '#regs')['y'] + bb(pg, '#regs')['height'] + 8})
     pg = cpu(HB['loop'], 'mem')
-    shot(pg, 'abb07_codespeicher', [(bb(pg, '#m-pc'), 1, 'b'), (bb(pg, '#m-hex'), 2, 'l')], clip={'x': 0, 'y': 0, 'width': 950, 'height': 700})
+    shot(pg, 'abb07_codespeicher', [(bb(pg, '#m-pc'), 1, 'b'), (bb(pg, '#m-hex'), 2, 'l')], clip={'x': 0, 'y': 0, 'width': 990, 'height': 700})
     pg = cpu(HB['delay'], 'stack')
-    shot(pg, 'abb08_stack', [(bb(pg, '#s-tab'), 1, 'l'), (bb(pg, '#s-calls'), 2, 'l')], clip={'x': 0, 'y': 0, 'width': 950, 'height': 700})
+    shot(pg, 'abb08_stack', [(bb(pg, '#s-tab'), 1, 'l'), (bb(pg, '#s-calls'), 2, 'l')], clip={'x': 0, 'y': 0, 'width': 990, 'height': 700})
     pg = cpu(HB['loop'], 'pipe')
     for s in NV['pipe'][:12]: state(pg, s, 'ampel.elf')
-    shot(pg, 'abb09_pipeline', [(pbx(pg, pg.locator('#sub-pipe button', has_text=L('Takt', 'Cycle')).first), 1, 'l'), (pbx(pg, pg.locator('#sub-pipe button', has_text=L('Einfach', 'Simple')).first), 2, 'b')], clip={'x': 0, 'y': 0, 'width': 950, 'height': 900})
+    shot(pg, 'abb09_pipeline', [(pbx(pg, pg.locator('#sub-pipe button', has_text=L('Takt', 'Cycle')).first), 1, 'l'), (pbx(pg, pg.locator('#sub-pipe button', has_text=L('Einfach', 'Simple')).first), 2, 'b')], clip={'x': 0, 'y': 0, 'width': 990, 'height': 900})
 
     # Abb. 10: Timer (Bahnübergang)
     pg = new(w=1250, h=1000)
@@ -179,7 +179,7 @@ with sync_playwright() as P:
     pg = new(h=1000)
     pg.select_option('#scenario', 'wetterstation-mqtt')
     state(pg, WX['run']); pg.click('#nav-mqtt'); state(pg, WX['run'])
-    u = bb(pg, '#mq-flow'); shot(pg, 'abb11_mqtt', [(bb(pg, '#nav-mqtt'), 1, 'in')], clip={'x': 0, 'y': 0, 'width': 950, 'height': min(860, u['y'] + u['height'] + 16)})
+    u = bb(pg, '#mq-flow'); shot(pg, 'abb11_mqtt', [(bb(pg, '#nav-mqtt'), 1, 'in')], clip={'x': 0, 'y': 0, 'width': 990, 'height': min(860, u['y'] + u['height'] + 16)})
 
     # MQTT, vier Bilder (seit 0.25.0 aus dem Skript): Ablauf, Pakete, Broker, AT-Befehle
     pg = new(w=1010, h=1100)
@@ -385,9 +385,9 @@ with sync_playwright() as P:
     pg.evaluate('m => window.postMessage(m, "*")', J('partsheet-led.json')); pg.wait_for_timeout(400)
     shot(pg, 'neu_beschreibung', [(bb(pg, '#ps-close'), 1, 'b'), (bb(pg, '#ps-win'), 2, 'b')], clip={'x': 0, 'y': 0, 'width': 1150, 'height': 900})
 
-    # Bauteilbilder für Anhang E
+    # Bauteilbilder und Innenschaltungen (in_*) für Anhang E
     import glob
-    for f in sorted(glob.glob(os.path.join(OUT, 'pi_*.html'))):
+    for f in sorted(glob.glob(os.path.join(OUT, 'pi_*.html')) + glob.glob(os.path.join(OUT, 'in_*.html'))):
         pg = B.new_page(viewport={'width': 700, 'height': 600}, device_scale_factor=2)
         pg.goto('file://' + f); pg.wait_for_timeout(80)
         pg.locator('#img').screenshot(path=os.path.join(DST, os.path.basename(f)[:-5] + '.png')); pg.close()

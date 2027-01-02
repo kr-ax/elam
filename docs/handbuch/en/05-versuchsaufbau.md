@@ -1,10 +1,10 @@
 # 5 Circuits
 
-In a **circuit** you connect parts yourself: parts from a library go onto the canvas, wires connect them to the pins of the NUCLEO-C031C6. ELAM calculates the circuit and, while running, shows the effect of your program.
+In a **circuit** you connect parts yourself: parts from a library go onto the canvas, wires connect them to the pins of the NUCLEO-C031C6. Machinula calculates the circuit and, while running, shows the effect of your program.
 
-Every circuit is stored in a file with the extension **.elam**. ELAM finds every such file in the project folder and shows it in the selection at the top in the group **Circuits**.
+Every circuit is stored in a file with the extension **.machinula**. Machinula finds every such file in the project folder and shows it in the selection at the top in the group **Circuits**. Older files with the extension `.elam` work the same way (Section 2.11).
 
-The quickest way to open a circuit is a **double-click on the .elam file** in the Explorer of VS Code. A small card appears in the tab of the file: “How would you like to open the circuit?” With **Open in ELAM window**, ELAM opens (or comes to the front) and selects the circuit; the tab then closes. **Edit as text** shows the file in the text editor. If the file is outside the project folder, ELAM asks whether to copy it to the project or only open it.
+The quickest way to open a circuit is a **double-click on the .machinula file** in the Explorer of VS Code. A small card appears in the tab of the file: “How would you like to open the circuit?” With **Open in Machinula window**, Machinula opens (or comes to the front) and selects the circuit; the tab then closes. **Edit as text** shows the file in the text editor. If the file is outside the project folder, Machinula asks whether to copy it to the project or only open it.
 
 ## 5.1 Trying out an example
 
@@ -21,7 +21,7 @@ The repository contains seven ready-made examples (their files and comments are 
 | `sketches/aufbau-wlan` | The Wi-Fi module ESP32-C3 sends the temperature via MQTT and switches an LED, in the real network if you like (Chapter 5.13). |
 
 1. Open the example folder in VS Code and build it (✓).
-2. Double-click aufbau.elam and choose **Open in ELAM window** – or open ELAM and choose **Circuit: …** at the top.
+2. Double-click aufbau.machinula and choose **Open in Machinula window** – or open Machinula and choose **Circuit: …** at the top.
 3. **Press ► Start**. Hold the button pressed; point at the pot or sensor and set the value with the slider.
 
 ![The example with LEDs, push button and pot while running](../bilder/en/5.1-1.webp){w=98}
@@ -30,7 +30,7 @@ The repository contains seven ready-made examples (their files and comments are 
 1. **Toolbar** above the circuit (Chapter 5.3).
 2. **B1** on the board can be operated (PC13 to GND, INPUT_PULLUP in the sketch). The button is pressed as long as you hold the mouse button. B2 next to it restarts the controller.
 3. **A part** from the library, here LED2. It is as bright as the current makes it.
-4. **Label at every pin:** outside and – since ELAM 0.18.2 – also at the inner rows of the Morpho headers CN7/CN10 (here PB4).
+4. **Label at every pin:** outside and – since version 0.18.2 – also at the inner rows of the Morpho headers CN7/CN10 (here PB4).
 5. **LD4 (USER)** on the board is on when PA5 (D13) is HIGH.
 6. **The value display** at the pot. It appears when you point at the part (see below).
 7. **Circuit check:** notes, warnings and errors, each with “How to fix it” (Chapter 5.6).
@@ -61,7 +61,7 @@ While running, each wire shows its level: orange = HIGH, blue = LOW, purple = vo
 
 ### Task and Pins live
 
-The row below the circuit contains the circuit check (Chapter 5.6), the console, the **Description** (task, inputs and outputs) and **Pins live** (mode, value and current of every pin in use). A click expands them. ELAM remembers which sections are open. Chapters 5.3 and 5.4 explain the operation. When opening, ELAM fits the whole circuit into the window.
+The row below the circuit contains the circuit check (Chapter 5.6), the console, the **Description** (task, inputs and outputs) and **Pins live** (mode, value and current of every pin in use). A click expands them. Machinula remembers which sections are open. Chapters 5.3 and 5.4 explain the operation. When opening, Machinula fits the whole circuit into the window.
 
 ![Pins live (expanded)](../bilder/en/5.1-3.webp){w=98}
 
@@ -123,11 +123,11 @@ Table: Parts for circuits
 | **ICs** | EEPROM 24C02 (I2C) | A0 … A2, GND, SDA, SCL, WP, VCC | – |
 | **ICs** | Wi-Fi module ESP32-C3 (UART) | 5V, GND, 3V3, 0 … 10, 20, 21 | – |
 
-Table: How ELAM calculates
+Table: How Machinula calculates
 
 | Part | Behavior in the simulator |
 |---|---|
-| **Port pin** | Output: 3.3 V or 0 V through 40 Ω. Input with pull-up/pull-down: 40 kΩ. Above 25 mA, ELAM reports “overloaded”. Input: reliably LOW up to 0.99 V, reliably HIGH from 2.31 V (Chapter 5.9). |
+| **Port pin** | Output: 3.3 V or 0 V through 40 Ω. Input with pull-up/pull-down: 40 kΩ. Above 25 mA, Machinula reports “overloaded”. Input: reliably LOW up to 0.99 V, reliably HIGH from 2.31 V (Chapter 5.9). |
 | **LED** | Forward voltage red 1.9 V, yellow 2.0 V, green 2.1 V, blue/white 2.9 V. Above 20 mA there is a warning. |
 | **Light sensor** | 1 MΩ (dark) to 1 kΩ (bright). With 10 kΩ to GND it forms a voltage divider. |
 | **TMP36** | U = 0.5 V + 10 mV/°C if + is at the supply and − at GND. |
@@ -144,7 +144,7 @@ Table: How ELAM calculates
 | **HC-SR04P** | Echo pulse 58.3 µs per cm. Without variation and always with an echo. |
 | **1N4148** | Forward voltage 0.7 V. Above 200 mA there is a warning. |
 | **BC547** | Base-emitter voltage 0.7 V, current gain 200, about 0.1 V between C and E when switched on. Above 100 mA there is a warning. |
-| **DC motor** | 7.5 Ω and back EMF, about 6900 rpm with propeller at 5 V. ELAM does not calculate voltage spikes when switching off. |
+| **DC motor** | 7.5 Ω and back EMF, about 6900 rpm with propeller at 5 V. Machinula does not calculate voltage spikes when switching off. |
 | **DRV8833** | IN1 HIGH: clockwise, IN2 HIGH: counterclockwise, both LOW: coast, both HIGH: brake. Needs at least 2.7 V. |
 | **28BYJ-48** | 4096 half steps per revolution. From standstill up to about 600 steps per second, otherwise steps are lost. Needs 5 V. |
 | **74HC595** | takes over the bit at DS on the rising edge at SHCP; on the rising edge at STCP, all bits go to Q0 … Q7. |
@@ -155,7 +155,7 @@ Table: How ELAM calculates
 | **DS3231** | runs with the simulation time; when paused, the clock stops. A reset does not change it. |
 | **24C02** | 256 bytes, pages of 8 bytes. After writing, the IC does not respond for 5 ms. |
 | **74HC165** | takes over D0 … D7 as long as PL is LOW. After that, every rising edge at CP shifts. Q7 is always active. |
-| **MCP3008** | 10 bits against VREF. With a supply below 4.5 V, ELAM warns above a clock of 1.35 MHz; the values stay correct. |
+| **MCP3008** | 10 bits against VREF. With a supply below 4.5 V, Machinula warns above a clock of 1.35 MHz; the values stay correct. |
 | **74HCT125** | recognizes HIGH from 2 V and outputs 5 V. Needs 5 V. |
 | **MAX7219** | recognizes HIGH only from 3.5 V. Connected directly to 3.3 V pins, the matrix stays dark. Needs 5 V and up to about 330 mA. |
 | **Matrix keypad** | connects one row to one column per key. Bounces for about 5 ms if you like. |
@@ -168,15 +168,15 @@ Table: How ELAM calculates
 
 ::: achtung Note
 
-ELAM deliberately calculates in a simple way: resistors, LEDs and sensors are treated as in class. This is enough for your own experiments; the limits of real parts are in their datasheets. How real parts behave differently from ELAM is described in Appendix E under “Good to know”.
+Machinula deliberately calculates in a simple way: resistors, LEDs and sensors use simple models. This is enough for your own experiments; the limits of real parts are in their datasheets. How real parts behave differently from Machinula is described in Appendix E under “Good to know”.
 
 :::
 
 ### The description of a part
 
-There is a description for every part: a picture with the terminals, the most important specifications, how it works, how to connect it, what ELAM calculates and an example program for STM32duino. Open it with **Description** in the toolbar at the part (Chapter 5.4) or with a right-click → **Description …**. While operating the circuit, point at the part and click the i in the value display. The description appears as a **sheet on the right in the ELAM window**; the circuit and a split view can still be operated. <span class="kreuz">✕</span> or Esc closes the sheet, **↗ In a separate window** opens the description in a VS Code window of its own. **Open in editor** opens the example as a new file, **Copy** puts it on the clipboard. All descriptions are also in Appendix E.
+There is a description for every part: a picture with the terminals, the most important specifications, how it works, how to connect it, what Machinula calculates and an example program for STM32duino. Open it with **Description** in the toolbar at the part (Chapter 5.4) or with a right-click → **Description …**. While operating the circuit, point at the part and click the i in the value display. The description appears as a **sheet on the right in the Machinula window**; the circuit and a split view can still be operated. <span class="kreuz">✕</span> or Esc closes the sheet, **↗ In a separate window** opens the description in a VS Code window of its own. **Open in editor** opens the example as a new file, **Copy** puts it on the clipboard. All descriptions are also in Appendix E.
 
-![The description of the LED as a sheet in the ELAM window: (1) close, (2) in a separate window](../bilder/en/5.2-2.webp){w=98}
+![The description of the LED as a sheet in the Machinula window: (1) close, (2) in a separate window](../bilder/en/5.2-2.webp){w=98}
 
 ## 5.3 The toolbar
 
@@ -200,7 +200,7 @@ Table: Icons of the toolbar
 
 In the browser, the commands in the menu ⋯ work slightly differently (Chapters 5.5 and 5.7).
 
-Change the size with the magnifiers in the toolbar. With a mouse, Ctrl + wheel works too. When opening a circuit, ELAM fits it into the window completely, like the frame in the toolbar – even if VS Code only enlarges the window afterwards, until you zoom or scroll yourself. When you zoom out, the canvas grows – this gives you more space for further parts; board, parts and wires become smaller evenly. Move the view with the scroll bars, with the middle mouse button held down or – while the simulation is running – by dragging an empty spot. Delete a part, a wire or a text with the Del key, with Delete in the toolbar at the part or in the context menu (right-click).
+Change the size with the magnifiers in the toolbar. With a mouse, Ctrl + wheel works too. When opening a circuit, Machinula fits it into the window completely, like the frame in the toolbar – even if VS Code only enlarges the window afterwards, until you zoom or scroll yourself. When you zoom out, the canvas grows – this gives you more space for further parts; board, parts and wires become smaller evenly. Move the view with the scroll bars, with the middle mouse button held down or – while the simulation is running – by dragging an empty spot. Delete a part, a wire or a text with the Del key, with Delete in the toolbar at the part or in the context menu (right-click).
 
 ## 5.4 Editing a circuit
 
@@ -211,7 +211,7 @@ The **pencil** in the toolbar starts editing. This only works while the simulati
 ::: legende
 1. **Library:** drag a part onto the canvas with the mouse. At the top you can search for a part; « collapses the library.
 2. **Toolbar** with the tools (Chapter 5.3).
-3. **Pins of the board:** all pins of the Morpho headers CN7/CN10 and all Arduino sockets can be connected. When you move the mouse over them, ELAM shows the port pin and header pin. Locked pins (🔒 console, programming interface) are gray.
+3. **Pins of the board:** all pins of the Morpho headers CN7/CN10 and all Arduino sockets can be connected. When you move the mouse over them, Machinula shows the port pin and header pin. Locked pins (🔒 console, programming interface) are gray.
 4. **Selected wire** with handles and its toolbar: **Color …**, **Straighten** and **Delete**. Handles: squares = bend points, dots in the middle = segments, yellow circles = ends.
 5. **Circuit check:** notes, warnings and errors for the circuit (Chapter 5.6).
 :::
@@ -256,14 +256,14 @@ In the breadboard, the holes **a to e** of a column are connected to each other,
 
 ## 5.5 New, open, save, delete
 
-- **New:** command **ELAM: Create new circuit** or “＋ Create new circuit …” in the selection. ELAM asks for the name and uses it for the file name, e.g. “Traffic light with button” → `circuit-traffic-light-with-button.elam`.
-- **Saving with a project:** if a PlatformIO project is open, ELAM writes every change to the .elam file in the project folder immediately. You do not need a save button then.
+- **New:** command **Machinula: Create new circuit** or “＋ Create new circuit …” in the selection. Machinula asks for the name and uses it for the file name, e.g. “Traffic light with button” → `circuit-traffic-light-with-button.machinula`.
+- **Saving with a project:** if a PlatformIO project is open, Machinula writes every change to the .machinula file in the project folder immediately. You do not need a save button then.
 - **Without a project:** the circuit stays in memory. After a change, the toolbar shows **● Save …**. A click on it or **Ctrl + S** asks for the location.
-- **Save as …** (in the menu ⋯) always asks for the location – this way you can store, for example, a template for your class separately from the PlatformIO project.
-- **Open …** (in the menu ⋯ or command **ELAM: Open circuit …**) loads an .elam file. If it is outside the project, you can copy it to the project or only open it.
+- **Save as …** (in the menu ⋯) always asks for the location – this way you can store, for example, a template of your own separately from the PlatformIO project.
+- **Open …** (in the menu ⋯ or command **Machinula: Open circuit …**) loads an .machinula file. If it is outside the project, you can copy it to the project or only open it.
 - **Name and task** can be changed in the menu ⋯ or by right-clicking an empty spot on the canvas.
 - **Delete circuit …** (in the menu ⋯) asks first and moves the file to the trash. If the circuit is only in memory, the command is called **Close circuit …**.
-- **In the browser** (Chapter 2.10), ELAM remembers your circuits until you close them (in the menu ⋯). **Save as …** downloads an .elam file. Save everything important this way: if you clear the browser data, the circuits are gone too. To open a file, you can also drag it into the window.
+- **In the browser** (Chapter 2.10), Machinula remembers your circuits until you close them (in the menu ⋯). **Save as …** downloads an .machinula file. Save everything important this way: if you clear the browser data, the circuits are gone too. To open a file, you can also drag it into the window.
 
 ## 5.6 Circuit check and current flow
 
@@ -278,7 +278,7 @@ Below the drawing is the circuit check. When collapsed, it only shows icons with
 - 3.3 V signal at the LED matrix (HIGH only from 3.5 V) → level shifter 74HCT125
 - two outputs on one wire
 
-While running, further messages can appear, such as an overloaded pin or an input without a pull resistor that is floating. ELAM also reports an input voltage between the level limits (Chapter 5.9), an SPI clock that is too fast and more than 500 mA from the 5 V terminal.
+While running, further messages can appear, such as an overloaded pin or an input without a pull resistor that is floating. Machinula also reports an input voltage between the level limits (Chapter 5.9), an SPI clock that is too fast and more than 500 mA from the 5 V terminal.
 
 ![Circuit check: LED1 has no series resistor](../bilder/en/5.6-1.webp){w=84}
 
@@ -302,8 +302,8 @@ The command **Copy pins to the sketch** (in the menu ⋯ of the toolbar) writes 
 In the browser (Chapter 2.10), the command is called **Copy pins for the sketch** and puts the block on the clipboard. Paste it at the top of your sketch and delete the old block first.
 
 ```cpp
-// ---------- Pins (by ELAM from the circuit file) ----------
-// Circuit: aufbau.elam, “Temperature on the LCD” – copy again after changes to the circuit
+// ---------- Pins (by Machinula from the circuit file) ----------
+// Circuit: aufbau.machinula, “Temperature on the LCD” – copy again after changes to the circuit
 const uint32_t PIN_T1_U = PB12;     // CN10-14, input: T1 TMP36 (U) – U = 0.5 V + 10 mV/°C (analogRead)
 const uint32_t PIN_LCD1_SCL = PB8;  // D15, I2C: LCD1 LCD 1602 (SCL) – I2C clock
 const uint32_t PIN_LCD1_SDA = PB9;  // D14, I2C: LCD1 LCD 1602 (SDA) – I2C data
@@ -313,11 +313,11 @@ const uint32_t PIN_B1 = PC13;       // B1, input: push button B1 USER on the boa
 
 ## 5.8 The circuit file
 
-The file is a text file in JSON format. Usually you edit it with the editor, but you can also write it by hand. ELAM redraws after every save. The keys are German and the same in both languages: **draehte** (wires), colors **gruen** (green), **weiss** (white), **tuerkis** (turquoise). The file only contains internationally common characters (ASCII). ELAM stores special characters in title, task and texts as \\u00e4 etc.; when read, they appear normally again.
+The file is a text file in JSON format. Usually you edit it with the editor, but you can also write it by hand. Machinula redraws after every save. The keys are German and the same in both languages: **draehte** (wires), colors **gruen** (green), **weiss** (white), **tuerkis** (turquoise). The file only contains internationally common characters (ASCII). Machinula stores special characters in title, task and texts as \\u00e4 etc.; when read, they appear normally again.
 
 ```json
 {
-  "elam": 2,
+  "machinula": 2,
   "titel": "LEDs, push button and pot",
   "aufgabe": "appears under Description",
   "bauteile": [
@@ -351,13 +351,13 @@ A probe shows the voltage of a wire against GND. This lets you see, for example,
 - Placing: while running, right-click the wire. While editing: right-click the wire → Place probe.
 - Reading: the label shows the number of the probe and, while running, the voltage. “open” means that the wire has no defined voltage.
 - Removing: while running, right-click the probe.
-- At most eight probes per circuit. They are not stored in the .elam file and are gone after restarting ELAM.
+- At most eight probes per circuit. They are not stored in the .machinula file and are gone after restarting Machinula.
 
 ![Probe 1 at the capacitor in the example with the timer TLC555](../bilder/en/5.9-1.webp){w=62}
 
 ### Curves and inputs in “Signals”
 
-Every probe gets its own row in “Signals”. It shows the voltage as a curve from 0 to 3.3 V. If the voltage is higher or negative, ELAM adjusts the range. The limits are shown at the left of the row; read the exact value from the label. Chapter 5.12 contains an example with an oscillation.
+Every probe gets its own row in “Signals”. It shows the voltage as a curve from 0 to 3.3 V. If the voltage is higher or negative, Machinula adjusts the range. The limits are shown at the left of the row; read the exact value from the label. Chapter 5.12 contains an example with an oscillation.
 
 “Signals” also shows the inputs to which a part is connected. After the pin, it lists the parts on the same wire, for example PB14 · S1 for a push button.
 
@@ -382,7 +382,7 @@ A digital input knows only two levels. According to the datasheet, these limits 
 | **0.99 V to 2.31 V** | not reliable: the input can read HIGH or LOW. |
 | **from 2.31 V** | reliably HIGH (70 % of the supply voltage) |
 
-The input has a hysteresis of 0.2 V. ELAM switches to HIGH at 1.75 V when the voltage rises and to LOW at 1.55 V when it falls. In between, the input keeps its level. On the real controller, the switching points can be elsewhere between 0.99 V and 2.31 V.
+The input has a hysteresis of 0.2 V. Machinula switches to HIGH at 1.75 V when the voltage rises and to LOW at 1.55 V when it falls. In between, the input keeps its level. On the real controller, the switching points can be elsewhere between 0.99 V and 2.31 V.
 
 If a digital input stays between 0.99 V and 2.31 V for longer than 1 ms, the circuit check reports it. Measure such a voltage with `analogRead` at an analog input.
 
@@ -401,7 +401,7 @@ The example `sketches/aufbau-datenlogger` stores time and temperature every 10 s
 
 ### Try it out
 
-- Build the example, open aufbau.elam and press ► Start.
+- Build the example, open aufbau.machinula and press ► Start.
 - Point at TS1 and change the temperature with the slider.
 - Press B1 on the NUCLEO: all stored readings appear on the console.
 - Press B2 (reset): the readings are kept, and counting continues.
@@ -419,7 +419,7 @@ Point at the EEPROM and click the table icon in the value display. Or: right-cli
 - In the example, address 0x00 contains the number of readings: 02. From 0x08, there are 4 bytes per reading: hours, minutes, seconds, temperature.
 - 0A 00 00 2D means 10:00:00 and 22.5 °C, because 0x2D = 45 steps of 0.5 °C.
 
-The content survives a reset and a new program until you close ELAM.
+The content survives a reset and a new program until you close Machinula.
 
 ### Start time of the clock
 
@@ -450,7 +450,7 @@ The example `sketches/aufbau-matrix` shows the position of a pot on an LED matri
 
 ### Try it out
 
-- Build the example, open aufbau.elam and press ► Start.
+- Build the example, open aufbau.machinula and press ► Start.
 - Point at P1 and move the pot with the slider.
 - Click DIP switches 1 and 2: they select the view.
 - Click DIP switches 3 and 4: they set the brightness in four levels.
@@ -476,7 +476,7 @@ This is how the bar in the figure above is created. The registers for brightness
 
 ### Why a level shifter?
 
-The matrix recognizes HIGH only from 3.5 V. The pins of the controller only supply 3.3 V. The 74HCT125 recognizes HIGH from 2 V and outputs 5 V. Without it, the matrix stays dark in ELAM, and the circuit check reports the reason.
+The matrix recognizes HIGH only from 3.5 V. The pins of the controller only supply 3.3 V. The 74HCT125 recognizes HIGH from 2 V and outputs 5 V. Without it, the matrix stays dark in Machinula, and the circuit check reports the reason.
 
 ### Why does the 74HC165 have its own pins?
 
@@ -542,7 +542,7 @@ The example in Appendix E.41 shows how to measure the oscillation with analogRea
 
 ## 5.13 Onto the network with the Wi-Fi module
 
-With the Wi-Fi module ESP32-C3 your program gets onto the network: it fetches web pages, sends messages via MQTT, talks to any TCP or UDP address and shows a web page of its own. You can see it without a network too: a click on the module opens it in ELAM. The example sketches/aufbau-wlan sends the temperature and switches an LED.
+With the Wi-Fi module ESP32-C3 your program gets onto the network: it fetches web pages, sends messages via MQTT, talks to any TCP or UDP address and shows a web page of its own. You can see it without a network too: a click on the module opens it in Machinula. The example sketches/aufbau-wlan sends the temperature and switches an LED.
 
 ![The example running with the real network](../bilder/en/5.13-1.webp){w=94}
 
@@ -554,12 +554,12 @@ With the Wi-Fi module ESP32-C3 your program gets onto the network: it fetches we
 
 ### Without or with a network
 
-ELAM always starts without a network: the network behind the module is simulated. In VS Code you can switch to the real network.
+Machinula always starts without a network: the network behind the module is simulated. In VS Code you can switch to the real network.
 
 |  | Without a network (simulated) | With a network (“Real network”) |
 |---|---|---|
 | **Where** | HTML version and VS Code | VS Code only |
-| **Your own web page** | in ELAM, click the module | in ELAM and in every browser in the same network |
+| **Your own web page** | in Machinula, click the module | in Machinula and in every browser in the same network |
 | **MQTT** | built-in broker, any address with port 1883 | real broker |
 | **Other web pages, TCP, UDP** | no answer | yes |
 | **Several controllers** | one per browser tab or VS Code window, separate from each other | one per VS Code window, each with its own port |
@@ -577,15 +577,15 @@ This works in the HTML version and in VS Code. The quickest way is one of the tw
 - Use links, buttons and sliders. Every request goes to the program via the UART, you can see it under “Signals” at PB6 and PB7.
 - The line above shows the path, e.g. /on. You can change it and call it with Enter. The button on its left reloads, the one on its right closes the web page.
 
-![The template “Room” with its web page in ELAM, without any network](../bilder/en/5.13-2.webp){w=100}
+![The template “Room” with its web page in Machinula, without any network](../bilder/en/5.13-2.webp){w=100}
 
-While paused, the page waits, and ► on the page lets the program continue. After a reset or a new program it reloads by itself as soon as the web server is running again. ELAM isolates the page: it cannot change ELAM and cannot send anything to the internet. That is why links to the internet do nothing. Images from the controller, cookies and windows such as alert() do not work, localStorage only lasts until the next load.
+While paused, the page waits, and ► on the page lets the program continue. After a reset or a new program it reloads by itself as soon as the web server is running again. Machinula isolates the page: it cannot change Machinula and cannot send anything to the internet. That is why links to the internet do nothing. Images from the controller, cookies and windows such as alert() do not work, localStorage only lasts until the next load.
 
 ### Why a browser is not a server
 
-A server waits at an address for someone to get in touch. A browser is the counterpart: it contacts servers itself, but for security reasons it may not accept connections. Otherwise every page you visit could open a service on your computer. ELAM as an HTML file runs in the browser and therefore has no address that another browser could call, not even on the same computer.
+A server waits at an address for someone to get in touch. A browser is the counterpart: it contacts servers itself, but for security reasons it may not accept connections. Otherwise every page you visit could open a service on your computer. Machinula as an HTML file runs in the browser and therefore has no address that another browser could call, not even on the same computer.
 
-Instead, ELAM displays the web page itself. If it is to appear on a phone or on another PC, use the extension for VS Code with “Real network”: VS Code is a program and may accept connections.
+Instead, Machinula displays the web page itself. If it is to appear on a phone or on another PC, use the extension for VS Code with “Real network”: VS Code is a program and may accept connections.
 
 ### Your own web page with a network
 
@@ -606,13 +606,13 @@ Both are available as ZIP files in the download folder, with instructions and a 
 
 In the simulated network every Wi-Fi works, and every broker address with port 1883 leads to a built-in broker. This is how you try the example:
 
-- Build the example, open aufbau.elam and press ► Start.
+- Build the example, open aufbau.machinula and press ► Start.
 - Press B1: the program sends “an” (on) to the broker. The LED only turns on when the message comes back.
 - Press B1 again: the message is “aus” (off).
 
 ### MQTT and web page with the real network
 
-This only works in VS Code. The module then uses the network connection of the computer. ELAM forgets the setting when it is closed.
+This only works in VS Code. The module then uses the network connection of the computer. Machinula forgets the setting when it is closed.
 
 - Right-click the module → Real network. This restarts the module, so press ⟲ afterwards or start only then.
 - Use speed 1×. While paused, the program does not answer, and the broker drops the connection after some time.
@@ -628,9 +628,9 @@ Test-NetConnection test.mosquitto.org -Port 1883
 
 On a public broker anyone can read along and send messages too. Do not send anything personal there, and do not let motors or relays react to messages unchecked.
 
-### The ElamWlan library
+### The PinWlan library
 
-It is in the template under lib/ElamWlan. For the Arduino IDE it is available as elam-wlan-arduino.zip in the download folder.
+It is in the template under lib/PinWlan. For the Arduino IDE it is available as machinula-wlan-arduino.zip in the download folder. Programs with the former library ElamWlan keep working (Section 2.11).
 
 | Function | Meaning |
 |---|---|
@@ -653,7 +653,7 @@ All functions except close tell you with true or false whether it worked. If pub
 | Area | Limit |
 |---|---|
 | **Web client** | The first 1500 characters of an answer arrive. The address may have 230 characters, 190 for post with JSON. With post you can send about 3000 characters. Headers of your own, e.g. for an API key, are not possible. The module does not follow redirects (status 301 and 302). With an error such as 404, get returns false, but the text of the answer still arrives. With https the certificate is not checked. |
-| **Web server** | A page that grows with += may have about 2500 characters. With page.reserve(5000) before that it is about 5000. Images do not fit. Up to 4 browsers can be connected at the same time, they are served one after another. In ELAM further ones wait a moment, the real module turns them away. The program only receives the path, e.g. /led?wert=50, no form data sent with POST. The library answers requests such as PUT and DELETE with 405. There is only http, no https. |
+| **Web server** | A page that grows with += may have about 2500 characters. With page.reserve(5000) before that it is about 5000. Images do not fit. Up to 4 browsers can be connected at the same time, they are served one after another. In Machinula further ones wait a moment, the real module turns them away. The program only receives the path, e.g. /led?wert=50, no form data sent with POST. The library answers requests such as PUT and DELETE with 405. There is only http, no https. |
 | **MQTT** | When sending, topic and text together may have 230 characters, a topic at most 128. Messages of up to about 1000 characters can be received, longer ones arrive in several parts. 8 messages are kept, after that the oldest one is dropped. One broker, QoS 0. With port 8883 the connection is encrypted: mqtt(broker, name, 8883, user, password). The certificate of the broker is not checked. |
 | **TCP and UDP** | One connection at a time. read returns up to 1500 characters, the rest waits in the module. |
 | **Wi-Fi** | 2.4 GHz with name and password. Networks with a user name (WPA2 Enterprise) or a login page do not work. |

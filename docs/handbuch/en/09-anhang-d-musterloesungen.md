@@ -1,9 +1,9 @@
 # Appendix D Sample solutions (source code)
 
-All sample solutions were built with PlatformIO (STM32duino 3.x) and tested in ELAM. They only use the basic commands from Appendix B; `millis()` and ready-made libraries such as `Keypad.h` are not needed. Variable and function names are German; the comments are in English.
+All sample solutions were built with PlatformIO (STM32duino 3.x) and tested in Machinula. They only use the basic commands from Appendix B; `millis()` and ready-made libraries such as `Keypad.h` are not needed. Variable and function names are German; the comments are in English.
 
 - `#include <Arduino.h>` is only needed for PlatformIO.
-- Some of the programs behind **Sample solution** in ELAM (menu My program ▾) are older versions. They behave in the same way but sometimes use other commands (for example millis() or Keypad.h). Their console output is in German.
+- Some of the programs behind **Sample solution** in Machinula (menu My program ▾) are older versions. They behave in the same way but sometimes use other commands (for example millis() or Keypad.h). Their console output is in German.
 
 ## D.1 Blinkly
 

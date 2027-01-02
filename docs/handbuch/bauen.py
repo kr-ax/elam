@@ -132,7 +132,7 @@ class Handbuch:
                     for feld in ('text', 'tail'):
                         w = getattr(x, feld)
                         if not w or (feld == 'tail' and x is e) or (feld == 'text' and x is not e) or e.tag == 'code' and e.getparent().tag == 'pre': continue
-                        m = re.search(r'https://[^\s,)]+[^\s,).;:]|github\.com/kr-ax/elam|docs\.espressif\.com|parallax\.com/product/\d+', w)
+                        m = re.search(r'https://[^\s,)]+[^\s,).;:]|github\.com/kr-ax/machinula|docs\.espressif\.com|parallax\.com/product/\d+', w)
                         if m:
                             a = LH.Element('a', {'href': m[0] if m[0].startswith('http') else 'https://' + m[0], 'class': 'ext'}); a.text = m[0]; a.tail = w[m.end():]; setattr(x, feld, w[:m.start()])
                             e.insert(0 if feld == 'text' else e.index(x) + 1, a)
@@ -155,8 +155,8 @@ def web(h):
         u = unter(nr); name = f'<span class="nr">{nr}</span><span>{esc(titel)}</span>'
         nav += f'<li><a href="#{nr}">{name}</a>' + ('<ul>' + ''.join(f'<li><a href="#{a}"><span class="nr">{a}</span><span>{esc(b)}</span></a></li>' for a, b, _, _ in u) + '</ul>' if u else '') + '</li>'
     kacheln = ''.join(f'<a href="#{nr}"><span class="nr">{nr}</span><span>{esc(titel)}</span></a>' for nr, titel, _, _ in kapitel)
-    teile.append(f'<section id="start" class="seite s0"><img class="elam" src="{daten(HIER + "/bilder/de/elam.webp")}" alt="Elam" width="624" height="593"><h1>ELAM</h1><p class="lang">Educational Lab for Automation and Microcontrollers</p>'
-                 f'<p class="unter">{esc(t["titel"])}</p><nav class="kacheln">{kacheln}</nav><p class="impr">ELAM {VERSION} · NUCLEO-C031C6 · {t["stand"]}<br>© 2026 Alexander Kramer · <a class="ext" href="https://github.com/kr-ax/elam">github.com/kr-ax/elam</a><br>{esc(t["lizenz"])}</p></section>')
+    teile.append(f'<section id="start" class="seite s0"><img class="figur" src="{daten(HIER + "/bilder/de/machinula.webp")}" alt="Machinula" width="624" height="593"><h1>Machinula</h1><p class="lang">{esc(t["slogan"])}</p>'
+                 f'<p class="unter">{esc(t["titel"])}</p><nav class="kacheln">{kacheln}</nav><p class="impr">Machinula {VERSION} · NUCLEO-C031C6 · {t["stand"]}<br>© 2026 Alexander Kramer · <a class="ext" href="https://github.com/kr-ax/machinula">github.com/kr-ax/machinula</a><br>{esc(t["lizenz"])}</p></section>')
     for nr, titel, stufe, s in h.seiten:
         s = LH.fromstring(aussen(s))
         for img in s.iter('img'):
@@ -171,8 +171,8 @@ def web(h):
         if stufe == 1 and unter(nr):
             x = x[:x.rindex('</section>')] + '<nav class="liste">' + ''.join(f'<a href="#{a}"><span class="nr">{a}</span><span>{esc(b)}</span></a>' for a, b, _, _ in unter(nr)) + '</nav></section>'
         teile.append(x)
-    werte = {'lang': h.sp, 'titel': f'ELAM – {t["kurz"]}', 'css': lies('vorlage/web.css'), 'js': lies('vorlage/web.js'), 'nav': nav, 'inhalt': '\n'.join(teile), 'version': VERSION,
-             'pdf': f'https://github.com/kr-ax/elam/raw/main/docs/{t["datei"]}.pdf', 'texte': json.dumps({k: t[k] for k in ('nichts', 'aufSeite', 'zurueck', 'weiter', 'kopieren', 'kopiert')}, ensure_ascii=False), **{k: esc(t[k]) for k in ('andere', 'sprache', 'kurz', 'suche', 'menue', 'hell', 'schliessen')}}
+    werte = {'lang': h.sp, 'titel': f'Machinula – {t["kurz"]}', 'css': lies('vorlage/web.css'), 'js': lies('vorlage/web.js'), 'nav': nav, 'inhalt': '\n'.join(teile), 'version': VERSION,
+             'pdf': f'https://github.com/kr-ax/machinula/raw/main/docs/{t["datei"]}.pdf', 'texte': json.dumps({k: t[k] for k in ('nichts', 'aufSeite', 'zurueck', 'weiter', 'kopieren', 'kopiert')}, ensure_ascii=False), **{k: esc(t[k]) for k in ('andere', 'sprache', 'kurz', 'suche', 'menue', 'hell', 'schliessen')}}
     return re.sub(r'\{\{(\w+)\}\}', lambda m: werte[m[1]], lies('vorlage/web.html'))
 
 def druckbild(pfad, ordner):   # als JPEG oder PNG, je nachdem, was kleiner ist
@@ -190,12 +190,14 @@ def pdf(h, ziel):
         for f in s.iter('figure'):
             v = f.getprevious()
             if v is not None and v.tag == 'p': v.set('class', 'vorbild')
+        for p in s.iter('p'):   # fette Zwischenüberschrift nicht allein am Seitenende
+            if len(p) == 1 and p[0].tag == 'strong' and not (p.text or '').strip() and not (p[0].tail or '').strip() and not p.get('class'): p.set('class', 'vorbild')
     t = h.t; esc = html.escape; toc = ''.join(f'<a class="t{st}" href="#{nr}"><span class="nr">{("Anhang " if h.sp == "de" else "Appendix ") if st == 1 and nr.isalpha() else ""}{nr}</span> {esc(ti)}</a>' for nr, ti, st, _ in h.seiten)
     koerper = re.sub(r'<details class="kasten loesung"[^>]*>', '<div class="kasten loesung">', ''.join(aussen(s) for *_, s in h.seiten)).replace('</details>', '</div>').replace('<summary>', '<p class="kt">').replace('</summary>', '</p>')
-    seite = f'''<!doctype html><html lang="{h.sp}"><head><meta charset="utf-8"><title>ELAM – {esc(t["titel"])}</title><meta name="author" content="Alexander Kramer"><style>{lies("vorlage/druck.css").replace("{{seite}}", t["seite"])}</style></head><body>
-<div class="deckblatt"><h1>ELAM</h1><p class="lang">Educational Lab for Automation and Microcontrollers</p><img src="{HIER}/bilder/de/elam.webp" alt=""><p class="titel">{esc(t["titel"])}</p><p class="ausgabe">{esc(t["ausgabe"])}</p><p class="umfang">{esc(t["umfang"])}</p>
-<p class="klein">ELAM {VERSION} · NUCLEO-C031C6 · {t["stand"]}<br>© 2026 Alexander Kramer · github.com/kr-ax/elam<br>{esc(t["lizenz"])}</p></div>
-<div class="fl">© 2026 Alexander Kramer · ELAM {VERSION}</div><div class="kl">ELAM – {esc(t["titel"])}</div>
+    seite = f'''<!doctype html><html lang="{h.sp}"><head><meta charset="utf-8"><title>Machinula – {esc(t["titel"])}</title><meta name="author" content="Alexander Kramer"><style>{lies("vorlage/druck.css").replace("{{seite}}", t["seite"])}</style></head><body>
+<div class="deckblatt"><h1>Machinula</h1><p class="lang">{esc(t["slogan"])}</p><img src="{HIER}/bilder/de/machinula.webp" alt=""><p class="titel">{esc(t["titel"])}</p><p class="ausgabe">{esc(t["ausgabe"])}</p><p class="umfang">{esc(t["umfang"])}</p>
+<p class="klein">Machinula {VERSION} · NUCLEO-C031C6 · {t["stand"]}<br>© 2026 Alexander Kramer · github.com/kr-ax/machinula<br>{esc(t["lizenz"])}</p></div>
+<div class="fl">© 2026 Alexander Kramer · Machinula {VERSION}</div><div class="kl">Machinula – {esc(t["titel"])}</div>
 <nav class="toc"><h1>{t["inhalt"]}</h1>{toc}</nav>{koerper}</body></html>'''
     HTML(string=seite, base_url=HIER).write_pdf(ziel); shutil.rmtree(tmp)
 
@@ -204,7 +206,7 @@ if __name__ == '__main__':
     a, b = H['de'].struktur(), H['en'].struktur()
     for nr in dict.fromkeys([*a, *b]):
         if a.get(nr) != b.get(nr): fehler('Deutsch und Englisch verschieden aufgebaut:', nr, a.get(nr), b.get(nr))
-    benutzt = {os.path.basename(i.get('src')) for h in H.values() for *_, s in h.seiten for i in s.iter('img')} | {'elam.webp'}
+    benutzt = {os.path.basename(i.get('src')) for h in H.values() for *_, s in h.seiten for i in s.iter('img')} | {'machinula.webp'}
     for sp in ('de', 'en'):
         for f in os.listdir(f'{HIER}/bilder/{sp}'):
             if f not in benutzt: fehler('Bild wird nicht benutzt:', sp, f)
@@ -216,7 +218,7 @@ if __name__ == '__main__':
         ziel = sys.argv[sys.argv.index('--nur-web') + 1]; os.makedirs(ziel, exist_ok=True)
         for f, x in seiten.items(): open(f'{ziel}/{f}', 'w', encoding='utf-8').write(x); print(f, f'{len(x) / 1e6:.1f} MB')
         sys.exit()
-    name = f'elam-handbuch-html-{VERSION}'
+    name = f'machinula-handbuch-html-{VERSION}'
     with zipfile.ZipFile(f'{REPO}/download/{name}.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for f, x in seiten.items(): i = zipfile.ZipInfo(f'{name}/{f}', time.localtime()[:6]); i.external_attr = 0o644 << 16; i.compress_type = zipfile.ZIP_DEFLATED; z.writestr(i, x)
         z.write(f'{REPO}/LICENSE', f'{name}/LICENSE.txt')

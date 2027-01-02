@@ -15,7 +15,7 @@
 | **D/A converter (DAC)** | turns a number into a voltage |
 | **Input** | pin with which the microcontroller reads something |
 | **debounce** | to prevent one press of a button from counting several times |
-| **firmware.elf** | the finished program that ELAM loads |
+| **firmware.elf** | the finished program that Machinula loads |
 | **Edge** | change of the level: rising (LOW → HIGH) or falling (HIGH → LOW) |
 | **GND** | ground, 0 V, negative terminal |
 | **H-bridge** | circuit that can send current through a motor in both directions |

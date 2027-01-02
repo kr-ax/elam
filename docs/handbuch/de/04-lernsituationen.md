@@ -5,7 +5,7 @@ Jede Lernsituation ist gleich aufgebaut: Zuerst erfährst du, worum es geht und 
 ::: tipp So gehst du am besten vor
 
 1. Lies die Lernsituation und schau dir das Bild an.
-2. Setze in ELAM den Haken **Musterlösung** und beobachte, wie es am Ende aussehen soll.
+2. Setze in Machinula den Haken **Musterlösung** und beobachte, wie es am Ende aussehen soll.
 3. Nimm das **Startgerüst** aus Anhang A als Ausgangspunkt.
 4. Arbeite die Stufen der Reihe nach ab. Baue und teste nach **jeder** Stufe.
 5. Prüfe zum Schluss alles mit der Checkliste. Erst dann lies die Musterlösung.
@@ -19,7 +19,7 @@ Im Bild **„So sieht es unter Signale aus“** siehst du, welche Signale ein ri
 ## 4.1 Blinkly
 
 ::: steckbrief
-- **Auswahl in ELAM** GPIOs → Blinkly
+- **Auswahl in Machinula** GPIOs → Blinkly
 - **Schwierigkeit** ●○○○○
 - **Das lernst du**
   - einen Pin als Ausgang einrichten (`pinMode`)
@@ -31,7 +31,7 @@ Im Bild **„So sieht es unter Signale aus“** siehst du, welche Signale ein ri
 
 ### Worum geht es?
 
-Blinkly ist das „Hallo Welt“ der Mikrocontroller: Eine LED blinkt. Wenn das klappt, weißt du, dass PlatformIO, das Bauen und ELAM richtig eingerichtet sind.
+Blinkly ist das „Hallo Welt“ der Mikrocontroller: Eine LED blinkt. Wenn das klappt, weißt du, dass PlatformIO, das Bauen und Machinula richtig eingerichtet sind.
 
 ### Aufbau
 
@@ -110,7 +110,7 @@ Die LED blinkt mit 1 Hz: 0,5 s an, 0,5 s aus.
 ## 4.2 Ampel
 
 ::: steckbrief
-- **Auswahl in ELAM** GPIOs → Ampel
+- **Auswahl in Machinula** GPIOs → Ampel
 - **Schwierigkeit** ●○○○○
 - **Das lernst du**
   - mehrere Ausgänge gleichzeitig steuern
@@ -210,7 +210,7 @@ Die Funktion `zeigePhase()` setzt alle drei Lampen und wartet danach. So kann ke
 ## 4.3 Ampel mit Kontaktschleife
 
 ::: steckbrief
-- **Auswahl in ELAM** GPIOs → Ampel mit Kontaktschleife
+- **Auswahl in Machinula** GPIOs → Ampel mit Kontaktschleife
 - **Schwierigkeit** ●●○○○
 - **Das lernst du**
   - einen Eingang abfragen (`digitalRead`)
@@ -311,7 +311,7 @@ Der Ablauf besteht aus drei Schritten: warten auf PA7 = HIGH, ein Zyklus, warten
 ## 4.4 Ampel mit Kontaktschleife und 7-Segment-Anzeige
 
 ::: steckbrief
-- **Auswahl in ELAM** GPIOs → Ampel mit Kontaktschleife und 7-Segment-Anzeige
+- **Auswahl in Machinula** GPIOs → Ampel mit Kontaktschleife und 7-Segment-Anzeige
 - **Schwierigkeit** ●●○○○
 - **Das lernst du**
   - eine 7-Segment-Anzeige ansteuern
@@ -434,7 +434,7 @@ Die Bitmuster lauten 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F;
 ## 4.5 Besucherzähler mit Taster
 
 ::: steckbrief
-- **Auswahl in ELAM** GPIOs → Besucherzähler mit Taster (Prellen)
+- **Auswahl in Machinula** GPIOs → Besucherzähler mit Taster (Prellen)
 - **Schwierigkeit** ●●○○○
 - **Das lernst du**
   - erklären, warum Taster prellen
@@ -549,7 +549,7 @@ TIM3 läuft als **Stoppuhr**: Vorteiler 48 000 → 1 Schritt = 1 ms. Jede Flanke
 ## 4.6 Schrittmotor mit H-Brücke
 
 ::: steckbrief
-- **Auswahl in ELAM** GPIOs → Schrittmotor mit H-Brücke (GPIO)
+- **Auswahl in Machinula** GPIOs → Schrittmotor mit H-Brücke (GPIO)
 - **Schwierigkeit** ●●○○○
 - **Das lernst du**
   - erklären, wie ein Schrittmotor funktioniert
@@ -618,7 +618,7 @@ Tabelle: Vollschritt-Folge (je eine Spule bestromt)
 
 ### Halbschritt
 
-Im Halbschritt werden zwischen zwei Vollschritten beide Spulen gleichzeitig bestromt. Dann steht der Rotor genau dazwischen. So entstehen 8 Stellungen je Umdrehung statt 4, der Motor läuft feiner und ruhiger. ELAM zeigt die Zwischenstellungen genauso an.
+Im Halbschritt werden zwischen zwei Vollschritten beide Spulen gleichzeitig bestromt. Dann steht der Rotor genau dazwischen. So entstehen 8 Stellungen je Umdrehung statt 4, der Motor läuft feiner und ruhiger. Machinula zeigt die Zwischenstellungen genauso an.
 
 Tabelle: Halbschritt-Folge (abwechselnd eine und zwei Spulen bestromt)
 
@@ -735,7 +735,7 @@ Der Motor macht 6 Schritte vorwärts und 6 Schritte rückwärts, je Schritt 300 
 ## 4.7 Codeschloss mit Matrixtastatur
 
 ::: steckbrief
-- **Auswahl in ELAM** GPIOs → Codeschloss mit Matrixtastatur (GPIO)
+- **Auswahl in Machinula** GPIOs → Codeschloss mit Matrixtastatur (GPIO)
 - **Schwierigkeit** ●●●○○
 - **Das lernst du**
   - erklären, wie eine Matrixtastatur funktioniert
@@ -879,7 +879,7 @@ Der Code lautet **1234**. Er wird mit **#** bestätigt, \* löscht die Eingabe. 
 ## 4.8 Bahnübergang mit Zug
 
 ::: steckbrief
-- **Auswahl in ELAM** Timer → Bahnübergang mit Zug (Timer + GPIO)
+- **Auswahl in Machinula** Timer → Bahnübergang mit Zug (Timer + GPIO)
 - **Schwierigkeit** ●●●○○
 - **Das lernst du**
   - einen Hardware-Timer einrichten
@@ -988,7 +988,7 @@ Fährt der Zug über E, blinken die Lampen abwechselnd im Takt von 0,5 s. Nach 3
 
 ### So sieht es unter Signale aus
 
-![Ein Zug im Zeitfenster 60 s: Die Lampen blinken abwechselnd, 3 s später senkt PA11 die Schranke.](../bilder/de/4.8-2.webp){w=98}
+![Ein Zug im Zeitfenster 60 s: Die Lampen blinken abwechselnd, 3 s später senkt PA11 die Schranke.](../bilder/de/4.8-2.webp){w=88}
 
 ::: pruefen Fertig? Prüfe dein Programm
 
@@ -1018,7 +1018,7 @@ Timer: 48 MHz / 48 000 = 1 kHz, 500 Schritte = 0,5 s. `setPrescaleFactor` und `s
 ## 4.9 Drehzahlmessung mit Capture-Compare
 
 ::: steckbrief
-- **Auswahl in ELAM** Timer → Drehzahlmessung mit Capture-Compare (Timer)
+- **Auswahl in Machinula** Timer → Drehzahlmessung mit Capture-Compare (Timer)
 - **Schwierigkeit** ●●●○○
 - **Das lernst du**
   - Input Capture erklären und einrichten
@@ -1114,7 +1114,7 @@ Das Programm gibt alle 500 ms die Drehzahl in 1/min auf der Konsole aus.
 
 ### So sieht es unter Signale aus
 
-![Das Signal an PB4 bei 1500 1/min im Zeitfenster 100 ms: Alle 40 ms kommt ein Puls.](../bilder/de/4.9-2.webp){w=98}
+![Das Signal an PB4 bei 1500 1/min im Zeitfenster 100 ms: Alle 40 ms kommt ein Puls.](../bilder/de/4.9-2.webp){w=88}
 
 ::: pruefen Fertig? Prüfe dein Programm
 
@@ -1144,7 +1144,7 @@ Die ★-Stufe ist gleich mit gelöst: Im Datentyp `uint16_t` stimmt die Differen
 ## 4.10 Flaschen-Förderband mit Zähler
 
 ::: steckbrief
-- **Auswahl in ELAM** Timer → Flaschen-Förderband mit Zähler (Interrupt + Timer)
+- **Auswahl in Machinula** Timer → Flaschen-Förderband mit Zähler (Interrupt + Timer)
 - **Schwierigkeit** ●●●●○
 - **Das lernst du**
   - externe Interrupts, Timer und Capture in einem Programm verbinden
@@ -1296,7 +1296,7 @@ START wird wie beim Besucherzähler mit einem Timer als Stoppuhr entprellt (TIM1
 ## 4.11 Markise mit Windwächter
 
 ::: steckbrief
-- **Auswahl in ELAM** Timer → Markise mit Windwächter (Interrupt + Capture)
+- **Auswahl in Machinula** Timer → Markise mit Windwächter (Interrupt + Capture)
 - **Schwierigkeit** ●●●●○
 - **Das lernst du**
   - einen Ablauf mit Zuständen programmieren
@@ -1454,7 +1454,7 @@ AUSFAHREN und EINFAHREN gleichzeitig HIGH: Der Motor blockiert.
 ## 4.12 Servomotor
 
 ::: steckbrief
-- **Auswahl in ELAM** PWM → Servomotor (PWM)
+- **Auswahl in Machinula** PWM → Servomotor (PWM)
 - **Schwierigkeit** ●●○○○
 - **Das lernst du**
   - Pulsweitenmodulation (PWM) erklären
@@ -1568,7 +1568,7 @@ Der Servo schwenkt langsam von 0° nach 180° und zurück, 1° alle 20 ms.
 ## 4.13 Schranke mit Servo
 
 ::: steckbrief
-- **Auswahl in ELAM** PWM → Schranke mit Servo (PWM)
+- **Auswahl in Machinula** PWM → Schranke mit Servo (PWM)
 - **Schwierigkeit** ●○○○○
 - **Das lernst du**
   - PWM-Werte für zwei Stellungen berechnen
@@ -1669,7 +1669,7 @@ Die Schranke ist immer abwechselnd 3 s oben und 3 s unten.
 ## 4.14 Flaschen-Förderband
 
 ::: steckbrief
-- **Auswahl in ELAM** PWM → Flaschen-Förderband (PWM)
+- **Auswahl in Machinula** PWM → Flaschen-Förderband (PWM)
 - **Schwierigkeit** ●●○○○
 - **Das lernst du**
   - mit PWM die Geschwindigkeit eines Motors steuern
@@ -1763,7 +1763,7 @@ Start schaltet den Motor auf 30 %, Stop schaltet ihn aus. „schneller“ und �
 
 - `analogWrite(pin, wert)` erwartet 0 bis 255. Wie rechnest du Prozent um?
 - Ein Druck soll nur **einmal** wirken. Reagiere also auf den Wechsel von HIGH nach LOW.
-- Steht `analogWrite()` in jeder Runde von `loop()`, hält ein `delay(10)` ELAM in Echtzeit.
+- Steht `analogWrite()` in jeder Runde von `loop()`, hält ein `delay(10)` Machinula in Echtzeit.
 
 :::
 
@@ -1800,7 +1800,7 @@ Stufe 4 (Sanftanlauf): Eine zweite Variable `ist` läuft in jedem Durchlauf mit 
 ## 4.15 Wassertank mit Füllstandssensor
 
 ::: steckbrief
-- **Auswahl in ELAM** ADC → Wassertank mit Füllstandssensor (ADC)
+- **Auswahl in Machinula** ADC → Wassertank mit Füllstandssensor (ADC)
 - **Schwierigkeit** ●●○○○
 - **Das lernst du**
   - eine analoge Spannung einlesen (`analogRead`)
@@ -1897,7 +1897,7 @@ Die Pumpe hält den Füllstand zwischen 40 % und 60 %. Rohwert, Spannung und Fü
 
 ### So sieht es unter Signale aus
 
-![Die Pumpe (PA6) im Zeitfenster 60 s: Dank Hysterese schaltet sie nur wenige Male.](../bilder/de/4.15-2.webp){w=98}
+![Die Pumpe (PA6) im Zeitfenster 60 s: Dank Hysterese schaltet sie nur wenige Male.](../bilder/de/4.15-2.webp){w=88}
 
 ::: pruefen Fertig? Prüfe dein Programm
 
@@ -1926,7 +1926,7 @@ Zwei getrennte `if`-Abfragen ohne `else`: unter 40 % ein, über 60 % aus. Dazwis
 ## 4.16 Dämmerungsschalter
 
 ::: steckbrief
-- **Auswahl in ELAM** ADC → Dämmerungsschalter (ADC)
+- **Auswahl in Machinula** ADC → Dämmerungsschalter (ADC)
 - **Schwierigkeit** ●●○○○
 - **Das lernst du**
   - einen Schwellwert festlegen und berechnen
@@ -2044,7 +2044,7 @@ Die Straßenlampe geht an, wenn die Sensorspannung unter 1,0 V sinkt. In der Dä
 ## 4.17 Kinosaal mit dimmbarem Licht
 
 ::: steckbrief
-- **Auswahl in ELAM** DAC → Kinosaal mit dimmbarem Licht (DAC)
+- **Auswahl in Machinula** DAC → Kinosaal mit dimmbarem Licht (DAC)
 - **Schwierigkeit** ●●○○○
 - **Das lernst du**
   - mit analogWrite eine Spannung ausgeben
@@ -2168,7 +2168,7 @@ Tabelle: Helligkeit, Spannung, Ausgabewert und Bitmuster bei 12 Bit (Beispiele)
 ## 4.18 Zutritt mit RFID-Karte
 
 ::: steckbrief
-- **Auswahl in ELAM** UART → Zutritt mit RFID-Karte (UART)
+- **Auswahl in Machinula** UART → Zutritt mit RFID-Karte (UART)
 - **Schwierigkeit** ●●●○○
 - **Das lernst du**
   - die serielle Schnittstelle UART erklären
@@ -2296,7 +2296,7 @@ Stufe 4: Bedingung erweitern mit `|| telegramm.equals("0A003F7B5E")`.
 ## 4.19 Wetterstation mit MQTT
 
 ::: steckbrief
-- **Auswahl in ELAM** MQTT → Wetterstation mit MQTT (UART + WLAN-Modul)
+- **Auswahl in Machinula** MQTT → Wetterstation mit MQTT (UART + WLAN-Modul)
 - **Schwierigkeit** ●●●●●
 - **Das lernst du**
   - das Prinzip von MQTT erklären (Broker, Topic, publish, subscribe)
@@ -2450,7 +2450,7 @@ Die Musterlösung ist Stufe 5. Für Stufe 1 bis 4 einfach die späteren Teile we
 ## 4.20 Meldeleuchten mit Schieberegister
 
 ::: steckbrief
-- **Auswahl in ELAM** SPI → Meldeleuchten mit Schieberegister (SPI)
+- **Auswahl in Machinula** SPI → Meldeleuchten mit Schieberegister (SPI)
 - **Schwierigkeit** ●●●○○
 - **Das lernst du**
   - den SPI-Bus erklären
@@ -2579,7 +2579,7 @@ Lauflicht (Stufe 2): `sende(1 << i)` in einer `for`-Schleife von 0 bis 7.
 ## 4.21 Ampel über I2C-Portexpander
 
 ::: steckbrief
-- **Auswahl in ELAM** I2C → Ampel über I2C-Portexpander (I2C)
+- **Auswahl in Machinula** I2C → Ampel über I2C-Portexpander (I2C)
 - **Schwierigkeit** ●●●○○
 - **Das lernst du**
   - den I²C-Bus erklären (Adresse, ACK, Start, Stopp)

@@ -5,7 +5,7 @@ All scenarios have the same structure: first you learn what it is about and what
 ::: tipp The best way to proceed
 
 1. Read the scenario and look at the picture.
-2. Choose the **sample solution** in ELAM and watch what the result should look like.
+2. Choose the **sample solution** in Machinula and watch what the result should look like.
 3. Use the **starter sketch** from Appendix A as your starting point.
 4. Work through the stages in order. Build and test after **every** stage.
 5. Finally, check everything with the checklist. Only then read the sample solution.
@@ -19,7 +19,7 @@ The picture **“What it looks like under Signals”** shows the signals of a co
 ## 4.1 Blinkly
 
 ::: steckbrief
-- **Selection in ELAM** GPIOs → Blinkly
+- **Selection in Machinula** GPIOs → Blinkly
 - **Difficulty** ●○○○○
 - **What you learn**
   - configuring a pin as an output (`pinMode`)
@@ -31,7 +31,7 @@ The picture **“What it looks like under Signals”** shows the signals of a co
 
 ### What is it about?
 
-Blinkly is the “Hello World” of microcontrollers: an LED blinks. If this works, you know that PlatformIO, building and ELAM are set up correctly.
+Blinkly is the “Hello World” of microcontrollers: an LED blinks. If this works, you know that PlatformIO, building and Machinula are set up correctly.
 
 ### Setup
 
@@ -110,7 +110,7 @@ The LED blinks at 1 Hz: 0.5 s on, 0.5 s off.
 ## 4.2 Traffic light
 
 ::: steckbrief
-- **Selection in ELAM** GPIOs → Traffic light
+- **Selection in Machinula** GPIOs → Traffic light
 - **Difficulty** ●○○○○
 - **What you learn**
   - controlling several outputs at the same time
@@ -210,7 +210,7 @@ The function `zeigePhase()` sets all three lamps and then waits. This way no lam
 ## 4.3 Traffic light with induction loop
 
 ::: steckbrief
-- **Selection in ELAM** GPIOs → Traffic light with induction loop
+- **Selection in Machinula** GPIOs → Traffic light with induction loop
 - **Difficulty** ●●○○○
 - **What you learn**
   - reading an input (`digitalRead`)
@@ -311,7 +311,7 @@ The sequence consists of three steps: wait for PA7 = HIGH, one cycle, wait for P
 ## 4.4 Traffic light with induction loop and 7-segment display
 
 ::: steckbrief
-- **Selection in ELAM** GPIOs → Traffic light with induction loop and 7-segment display
+- **Selection in Machinula** GPIOs → Traffic light with induction loop and 7-segment display
 - **Difficulty** ●●○○○
 - **What you learn**
   - controlling a 7-segment display
@@ -434,7 +434,7 @@ The bit patterns are 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F;
 ## 4.5 Visitor counter with push button
 
 ::: steckbrief
-- **Selection in ELAM** GPIOs → Visitor counter with push button (bouncing)
+- **Selection in Machinula** GPIOs → Visitor counter with push button (bouncing)
 - **Difficulty** ●●○○○
 - **What you learn**
   - explaining why push buttons bounce
@@ -549,7 +549,7 @@ TIM3 runs as a **stopwatch**: prescaler 48,000 → 1 step = 1 ms. Every edge at 
 ## 4.6 Stepper motor with H-bridge
 
 ::: steckbrief
-- **Selection in ELAM** GPIOs → Stepper motor with H-bridge (GPIO)
+- **Selection in Machinula** GPIOs → Stepper motor with H-bridge (GPIO)
 - **Difficulty** ●●○○○
 - **What you learn**
   - explaining how a stepper motor works
@@ -618,7 +618,7 @@ Table: Full-step sequence (one coil energized at a time)
 
 ### Half step
 
-In half-step mode, both coils are energized at the same time between two full steps. The rotor then stands exactly in between. This gives 8 positions per revolution instead of 4, and the motor runs more finely and smoothly. ELAM shows the intermediate positions in the same way.
+In half-step mode, both coils are energized at the same time between two full steps. The rotor then stands exactly in between. This gives 8 positions per revolution instead of 4, and the motor runs more finely and smoothly. Machinula shows the intermediate positions in the same way.
 
 Table: Half-step sequence (one and two coils energized in turn)
 
@@ -735,7 +735,7 @@ The motor makes 6 steps forward and 6 steps backward, 300 ms per step. A step co
 ## 4.7 Code lock with matrix keypad
 
 ::: steckbrief
-- **Selection in ELAM** GPIOs → Code lock with matrix keypad (GPIO)
+- **Selection in Machinula** GPIOs → Code lock with matrix keypad (GPIO)
 - **Difficulty** ●●●○○
 - **What you learn**
   - explaining how a matrix keypad works
@@ -879,7 +879,7 @@ The code is **1234**. Confirm it with **#**; \* deletes the input. Correct: gree
 ## 4.8 Level crossing with train
 
 ::: steckbrief
-- **Selection in ELAM** Timer → Level crossing with train (timer + GPIO)
+- **Selection in Machinula** Timer → Level crossing with train (timer + GPIO)
 - **Difficulty** ●●●○○
 - **What you learn**
   - setting up a hardware timer
@@ -988,7 +988,7 @@ When the train passes over E, the lamps flash alternately every 0.5 s. After 3 s
 
 ### What it looks like under Signals
 
-![One train in the time window 60 s: the lamps flash alternately; 3 s later PA11 lowers the barrier.](../bilder/en/4.8-2.webp){w=98}
+![One train in the time window 60 s: the lamps flash alternately; 3 s later PA11 lowers the barrier.](../bilder/en/4.8-2.webp){w=88}
 
 ::: pruefen Finished? Check your program
 
@@ -1018,7 +1018,7 @@ Timer: 48 MHz / 48,000 = 1 kHz, 500 steps = 0.5 s. `setPrescaleFactor` and `setO
 ## 4.9 Speed measurement with capture/compare
 
 ::: steckbrief
-- **Selection in ELAM** Timer → Speed measurement with capture/compare (timer)
+- **Selection in Machinula** Timer → Speed measurement with capture/compare (timer)
 - **Difficulty** ●●●○○
 - **What you learn**
   - explaining and setting up input capture
@@ -1114,7 +1114,7 @@ The program prints the speed in rpm on the console every 500 ms.
 
 ### What it looks like under Signals
 
-![The signal at PB4 at 1500 rpm in the time window 100 ms: one pulse every 40 ms.](../bilder/en/4.9-2.webp){w=98}
+![The signal at PB4 at 1500 rpm in the time window 100 ms: one pulse every 40 ms.](../bilder/en/4.9-2.webp){w=88}
 
 ::: pruefen Finished? Check your program
 
@@ -1144,7 +1144,7 @@ This also solves the ★ stage: with the data type `uint16_t`, the difference is
 ## 4.10 Bottle conveyor with counter
 
 ::: steckbrief
-- **Selection in ELAM** Timer → Bottle conveyor with counter (interrupt + timer)
+- **Selection in Machinula** Timer → Bottle conveyor with counter (interrupt + timer)
 - **Difficulty** ●●●●○
 - **What you learn**
   - combining external interrupts, timers and capture in one program
@@ -1296,7 +1296,7 @@ As in the visitor counter, START is debounced with a timer as a stopwatch (TIM16
 ## 4.11 Awning with wind sensor
 
 ::: steckbrief
-- **Selection in ELAM** Timer → Awning with wind sensor (interrupt + capture)
+- **Selection in Machinula** Timer → Awning with wind sensor (interrupt + capture)
 - **Difficulty** ●●●●○
 - **What you learn**
   - programming a sequence with states
@@ -1454,7 +1454,7 @@ EXTEND and RETRACT HIGH at the same time: the motor is blocked.
 ## 4.12 Servo motor
 
 ::: steckbrief
-- **Selection in ELAM** PWM → Servo motor (PWM)
+- **Selection in Machinula** PWM → Servo motor (PWM)
 - **Difficulty** ●●○○○
 - **What you learn**
   - explaining pulse width modulation (PWM)
@@ -1568,7 +1568,7 @@ The servo sweeps slowly from 0° to 180° and back, 1° every 20 ms.
 ## 4.13 Barrier with servo
 
 ::: steckbrief
-- **Selection in ELAM** PWM → Barrier with servo (PWM)
+- **Selection in Machinula** PWM → Barrier with servo (PWM)
 - **Difficulty** ●○○○○
 - **What you learn**
   - calculating PWM values for two positions
@@ -1669,7 +1669,7 @@ The barrier is always up for 3 s and down for 3 s, alternating.
 ## 4.14 Bottle conveyor
 
 ::: steckbrief
-- **Selection in ELAM** PWM → Bottle conveyor (PWM)
+- **Selection in Machinula** PWM → Bottle conveyor (PWM)
 - **Difficulty** ●●○○○
 - **What you learn**
   - controlling the speed of a motor with PWM
@@ -1763,7 +1763,7 @@ Start switches the motor to 30 %, Stop switches it off. “faster” and “slow
 
 - `analogWrite(pin, wert)` expects 0 to 255. How do you convert percent?
 - A press should only work **once**. So react to the change from HIGH to LOW.
-- If `analogWrite()` runs in every pass of `loop()`, a `delay(10)` keeps ELAM in real time.
+- If `analogWrite()` runs in every pass of `loop()`, a `delay(10)` keeps Machinula in real time.
 
 :::
 
@@ -1800,7 +1800,7 @@ Stage 4 (soft start): a second variable `ist` (actual) approaches `soll` (target
 ## 4.15 Water tank with level sensor
 
 ::: steckbrief
-- **Selection in ELAM** ADC → Water tank with level sensor (ADC)
+- **Selection in Machinula** ADC → Water tank with level sensor (ADC)
 - **Difficulty** ●●○○○
 - **What you learn**
   - reading an analog voltage (`analogRead`)
@@ -1897,7 +1897,7 @@ The pump keeps the level between 40 % and 60 %. Raw value, voltage and level app
 
 ### What it looks like under Signals
 
-![The pump (PA6) in the time window 60 s: thanks to hysteresis, it switches only a few times.](../bilder/en/4.15-2.webp){w=98}
+![The pump (PA6) in the time window 60 s: thanks to hysteresis, it switches only a few times.](../bilder/en/4.15-2.webp){w=88}
 
 ::: pruefen Finished? Check your program
 
@@ -1926,7 +1926,7 @@ Two separate `if` statements without `else`: on below 40 %, off above 60 %. In b
 ## 4.16 Twilight switch
 
 ::: steckbrief
-- **Selection in ELAM** ADC → Twilight switch (ADC)
+- **Selection in Machinula** ADC → Twilight switch (ADC)
 - **Difficulty** ●●○○○
 - **What you learn**
   - defining and calculating a threshold
@@ -2044,7 +2044,7 @@ The street lamp switches on when the sensor voltage falls below 1.0 V. It should
 ## 4.17 Cinema with dimmable light
 
 ::: steckbrief
-- **Selection in ELAM** DAC → Cinema with dimmable light (DAC)
+- **Selection in Machinula** DAC → Cinema with dimmable light (DAC)
 - **Difficulty** ●●○○○
 - **What you learn**
   - outputting a voltage with analogWrite
@@ -2168,7 +2168,7 @@ Table: Brightness, voltage, output value and bit pattern at 12 bits (examples)
 ## 4.18 Access with RFID card
 
 ::: steckbrief
-- **Selection in ELAM** UART → Access with RFID card (UART)
+- **Selection in Machinula** UART → Access with RFID card (UART)
 - **Difficulty** ●●●○○
 - **What you learn**
   - explaining the serial interface UART
@@ -2296,7 +2296,7 @@ Stage 4: extend the condition with `|| telegramm.equals("0A003F7B5E")`.
 ## 4.19 Weather station with MQTT
 
 ::: steckbrief
-- **Selection in ELAM** MQTT → Weather station with MQTT (UART + Wi-Fi module)
+- **Selection in Machinula** MQTT → Weather station with MQTT (UART + Wi-Fi module)
 - **Difficulty** ●●●●●
 - **What you learn**
   - explaining the principle of MQTT (broker, topic, publish, subscribe)
@@ -2450,7 +2450,7 @@ The sample solution is stage 5. For stages 1 to 4, simply leave out the later pa
 ## 4.20 Indicator lights with shift register
 
 ::: steckbrief
-- **Selection in ELAM** SPI → Indicator lights with shift register (SPI)
+- **Selection in Machinula** SPI → Indicator lights with shift register (SPI)
 - **Difficulty** ●●●○○
 - **What you learn**
   - explaining the SPI bus
@@ -2579,7 +2579,7 @@ Running light (stage 2): `sende(1 << i)` in a `for` loop from 0 to 7.
 ## 4.21 Traffic light via I2C port expander
 
 ::: steckbrief
-- **Selection in ELAM** I2C → Traffic light via I2C port expander (I2C)
+- **Selection in Machinula** I2C → Traffic light via I2C port expander (I2C)
 - **Difficulty** ●●●○○
 - **What you learn**
   - explaining the I²C bus (address, ACK, start, stop)

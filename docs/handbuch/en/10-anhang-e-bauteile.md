@@ -1,6 +1,6 @@
 # Appendix E Parts for circuits
 
-Here are all parts of the library with the same descriptions as in ELAM (Description at the part, Chapter 5.2). Every example program was built with PlatformIO and the STM32 core 3.1.0 and tested with the part in ELAM. The pins are constants at the beginning – adapt them to your circuit.
+Here are all parts of the library with the same descriptions as in Machinula (Description at the part, Chapter 5.2). Every example program was built with PlatformIO and the STM32 core 3.1.0 and tested with the part in Machinula. The pins are constants at the beginning – adapt them to your circuit.
 
 ## E.1 Resistor
 
@@ -33,11 +33,11 @@ Series resistor: output → resistor → LED → GND.
 
 Pull-up: input → resistor → 3V3, push button from the input to GND.
 
-### Using it in ELAM
+### Using it in Machinula
 
 Set the value while editing in the context menu (right-click) or with “Properties …”; the color bands change with it.
 
-ELAM uses the value to calculate currents and voltages; in the current flow view, yellow dots show the direction.
+Machinula uses the value to calculate currents and voltages; in the current flow view, yellow dots show the direction.
 
 ### Example (STM32duino)
 
@@ -84,7 +84,7 @@ Controller output → series resistor (e.g. 220 Ω) → anode, cathode → GND. 
 
 The other way round (3V3 → resistor → anode, cathode → pin) it is on when LOW (“active LOW”).
 
-### Using it in ELAM
+### Using it in Machinula
 
 The LED is as bright as the calculated current makes it; with PWM according to the duty cycle.
 
@@ -137,7 +137,7 @@ Each color is a separate LED. PWM (analogWrite) sets the brightness of each colo
 
 R, G, B each through a series resistor to a PWM-capable pin (D3, D5, D6, D9, D10, D11), K to GND.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The LED lights up in the mixed color; the brightness follows the duty cycle of the PWM.
 
@@ -200,7 +200,7 @@ Usual: input ↔ push button ↔ GND and INPUT_PULLUP in the sketch. The input i
 
 Switched to 3.3 V, the input needs INPUT_PULLDOWN (pressed = HIGH).
 
-### Using it in ELAM
+### Using it in Machinula
 
 While running, press the push button with the mouse and hold it; releasing the mouse opens it again.
 
@@ -256,7 +256,7 @@ Unlike a push button, the switch stays in the position you slide it to: in one p
 
 Middle to an input, one outer contact to GND, leave the other one open; INPUT_PULLUP in the sketch. The input then reads LOW in one position and HIGH in the other.
 
-### Using it in ELAM
+### Using it in Machinula
 
 While running, click the switch: it slides over.
 
@@ -310,7 +310,7 @@ Depending on the position, the wiper carries a voltage between 0 V and 3.3 V. Th
 
 1 to GND, 2 to 3V3, S to an analog input. Swapping 1 and 2 only reverses the direction.
 
-### Using it in ELAM
+### Using it in Machinula
 
 While running, point at the pot and turn it with the slider or with − and +. Dragging up/down and the mouse wheel work too.
 
@@ -362,7 +362,7 @@ All holes of a rail are electrically connected. This gives you GND and 3.3 V in 
 
 Connect the − rail to GND and the + rail to 3V3 of the board, one wire each; then connect the parts to the rails.
 
-### Using it in ELAM
+### Using it in Machinula
 
 Wires snap to the nearest hole of the rail. If a rail in use is not connected to GND or 3V3, the circuit check shows a note.
 
@@ -412,7 +412,7 @@ Inside, spring contacts connect the holes: within a column a–e (or f–j) and 
 
 Connect the rails to GND and 3V3 of the board. Never plug two legs of a part into the same column – that would short them.
 
-### Using it in ELAM
+### Using it in Machinula
 
 If the legs of a part are on holes when you drop it, it is plugged in there (invisible connections). All holes are on the grid.
 
@@ -459,7 +459,7 @@ Together with a fixed resistor, the LDR forms a voltage divider. The brighter it
 
 3V3 → LDR → analog input → 10 kΩ → GND.
 
-### Using it in ELAM
+### Using it in Machinula
 
 While running, point at the LDR and set the brightness (0 … 100 %) with the slider or with − and +. Dragging up/down and the mouse wheel work too.
 
@@ -514,7 +514,7 @@ The other way round: ϑ = (U − 0.5 V) · 100 °C/V. The ADC of the STM32C031 m
 
 Mind the polarity: a reversed supply makes the real sensor hot and destroys it.
 
-### Using it in ELAM
+### Using it in Machinula
 
 While running, point at the sensor and set the temperature with the slider or with − and +. Dragging up/down and the mouse wheel work too.
 
@@ -567,7 +567,7 @@ The magnetic field attracts two iron contact reeds until they touch. Without a m
 
 Input ↔ reed switch ↔ GND, INPUT_PULLUP in the sketch: magnet present = LOW.
 
-### Using it in ELAM
+### Using it in Machinula
 
 While running, click the reed switch: the magnet comes or goes.
 
@@ -620,7 +620,7 @@ The pitch is the frequency of the square wave. tone(pin, f) generates it with a 
 
 \+ to an output, − to GND.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The buzzer shows sound waves; point at it to see the frequency in Hz as well. The sound cannot be heard.
 
@@ -667,7 +667,7 @@ Inside the servo, a small circuit controls the motor until the arm matches the p
 
 GND to GND, V+ to 5V, PWM to an output. With 1 kHz PWM (analogWrite without analogWriteFrequency(50)) the servo does not recognize any pulses.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The arm turns to the angle; without a valid signal it stays where it is. If 5 V is missing at V+, the circuit check shows a warning.
 
@@ -720,7 +720,7 @@ Current through the coil creates a magnetic field that attracts an armature and 
 
 \+ to 5V, − to GND, S to an output. At 3.3 V the relay does not switch reliably.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The relay shows “on” and the lamp lights up. If + is not at 5 V, the circuit check shows a warning.
 
@@ -771,7 +771,7 @@ With a common anode, COM goes to 3V3 and a segment lights up when LOW.
 
 a … g each through a series resistor to an output, COM to GND.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The segments are as bright as the current makes them. Set the color and “common anode/cathode” in the context menu while editing.
 
@@ -824,7 +824,7 @@ Each LED is switched like a single LED. If you switch on as many LEDs from the l
 
 Ai through a series resistor to an output, Ki to GND (e.g. the − rail of the power rail).
 
-### Using it in ELAM
+### Using it in Machinula
 
 Each LED lights up according to its calculated current. The circuit check reports missing series resistors.
 
@@ -877,7 +877,7 @@ With every rising edge at SHCP, the bits move on by one position and DS enters a
 
 DS, SHCP, STCP to three outputs; OE to GND, MR to 3V3, VCC to 3V3, GND to GND; at Q0 … Q7 e.g. LEDs with series resistors.
 
-### Using it in ELAM
+### Using it in Machinula
 
 Point at the IC to see what is in Q7 … Q0. The circuit check reports open inputs (e.g. OE, MR).
 
@@ -933,7 +933,7 @@ A written byte sets P0 … P7 (1 = HIGH, 0 = LOW). A pin that is set to 1 can al
 
 SDA to D14, SCL to D15 with pull-ups, A0 … A2 to GND, VCC to 3V3; LED: 3V3 → series resistor → LED → P0.
 
-### Using it in ELAM
+### Using it in Machinula
 
 Point at the IC to see the address and the state of P7 … P0. The circuit check reports wrong I2C pins or missing pull-ups.
 
@@ -988,7 +988,7 @@ The controller sends commands and characters over I2C to the PCF8574 on the modu
 
 VCC to 5V, GND to GND, SDA to D14, SCL to D15. The module has its own pull-up resistors.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The display shows the text from the firmware. Point at the part to see the I2C address. Set the address in the context menu while editing.
 
@@ -1007,7 +1007,7 @@ void setup() {
   lcd.init();
   lcd.backlight();
   lcd.setCursor(0, 0);
-  lcd.print("Hello ELAM");
+  lcd.print("Hello Machinula");
 }
 
 void loop() {
@@ -1050,7 +1050,7 @@ RC circuit: output → resistor → capacitor → GND; measure the voltage at th
 
 Never connect it to an output without a resistor: the charging current overloads the pin.
 
-### Using it in ELAM
+### Using it in Machinula
 
 Choose the capacitance in the context menu (right-click) while editing, 1 nF to 1000 µF.
 
@@ -1123,7 +1123,7 @@ Astable: VDD → R1 → DISCH → R2 → THRES and TRIG → capacitor → GND. R
 
 Monostable: VDD → R → THRES and DISCH → capacitor → GND; push button from TRIG to GND and 10 kΩ from TRIG to VDD.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The operating mode depends only on the wiring.
 
@@ -1183,7 +1183,7 @@ Read as a binary number, eight switches give the values 0 … 255.
 
 One row together to GND, the other one to inputs, INPUT_PULLUP in the sketch: ON = LOW.
 
-### Using it in ELAM
+### Using it in Machinula
 
 While running, click a slider.
 
@@ -1191,7 +1191,7 @@ Initial position in the context menu while editing: number 0 … 255, switch 1 h
 
 ### Good to know
 
-- Real switches bounce when switching, in ELAM they switch cleanly.
+- Real switches bounce when switching, in Machinula they switch cleanly.
 
 ### Example (STM32duino)
 
@@ -1252,7 +1252,7 @@ COM to GND, NC to the input, INPUT_PULLUP in the sketch: LOW when not actuated, 
 
 With NO instead of NC it is the other way round: actuated = LOW.
 
-### Using it in ELAM
+### Using it in Machinula
 
 While running, click to actuate, click again to release.
 
@@ -1260,7 +1260,7 @@ Set the initial state in the context menu while editing.
 
 ### Good to know
 
-- A real limit switch bounces for a few milliseconds when switching, in ELAM it switches cleanly. For real machines, debounce it in the sketch.
+- A real limit switch bounces for a few milliseconds when switching, in Machinula it switches cleanly. For real machines, debounce it in the sketch.
 
 ### Example (STM32duino)
 
@@ -1312,7 +1312,7 @@ The comparator turns this into a clean digital signal. It has an open-collector 
 
 VCC to 3V3, GND to GND, DO directly to an input (INPUT).
 
-### Using it in ELAM
+### Using it in Machinula
 
 While running, click: the blade moves into the slot; click again: it moves out.
 
@@ -1320,7 +1320,7 @@ The green LED on the module is on while the light path is clear.
 
 ### Good to know
 
-- In ELAM: interrupted = HIGH. Some modules work the other way round. Measure the real module first.
+- In Machinula: interrupted = HIGH. Some modules work the other way round. Measure the real module first.
 - The output has the level of the supply: at 5 V also 5 V.
 
 ### Example (STM32duino)
@@ -1376,7 +1376,7 @@ After a movement, OUT stays HIGH for the hold time. Every further movement resta
 
 VCC to 5V, GND to GND, OUT directly to an input (INPUT).
 
-### Using it in ELAM
+### Using it in Machinula
 
 While running, click: one movement.
 
@@ -1384,10 +1384,10 @@ Hold time in the context menu while editing (default 3 s).
 
 ### Good to know
 
-- After power-on, the real sensor needs about one minute. During this time it can trigger up to three times without movement. In ELAM it is ready immediately.
-- After the hold time, the real sensor is blocked briefly, usually for 2.5 s. ELAM does not have this blocking time.
-- ELAM assumes the jumper is set to H: every movement restarts the hold time. Set to L, only the first movement counts.
-- The default of 3 s is shorter than on many real modules, so that nobody has to wait long in class.
+- After power-on, the real sensor needs about one minute. During this time it can trigger up to three times without movement. In Machinula it is ready immediately.
+- After the hold time, the real sensor is blocked briefly, usually for 2.5 s. Machinula does not have this blocking time.
+- Machinula assumes the jumper is set to H: every movement restarts the hold time. Set to L, only the first movement counts.
+- The default of 3 s is shorter than on many real modules, so that nobody has to wait long.
 
 ### Example (STM32duino)
 
@@ -1445,14 +1445,14 @@ This turns two offset signals (quadrature) into a position with a direction.
 
 CLK is best connected to an interrupt: one detent takes only a few milliseconds.
 
-### Using it in ELAM
+### Using it in Machinula
 
 While running, point at the encoder: the arrows (or the mouse wheel) turn it by one detent per step. Press the knob by holding the mouse button.
 
 ### Good to know
 
-- Real contacts bounce, in ELAM they switch cleanly. With the real encoder, the example therefore sometimes counts too much; if so, debounce in the interrupt.
-- In ELAM a detent always takes 8 ms, with the edges 2 ms apart.
+- Real contacts bounce, in Machinula they switch cleanly. With the real encoder, the example therefore sometimes counts too much; if so, debounce in the interrupt.
+- In Machinula a detent always takes 8 ms, with the edges 2 ms apart.
 - SW has no pull-up on the module: without INPUT_PULLUP the input is floating.
 
 ### Example (STM32duino)
@@ -1524,7 +1524,7 @@ Speed of sound 343 m/s at 20 °C: 1 cm distance is a 2 cm path, i.e. about 58.3 
 
 VCC to 3V3, GND to GND, Trig to an output, Echo to an input.
 
-### Using it in ELAM
+### Using it in Machinula
 
 While running, point at the sensor and set the distance with the slider or with − and +. Dragging up/down and the mouse wheel work too.
 
@@ -1535,8 +1535,8 @@ Set the initial distance in the context menu while editing.
 - With STM32duino, pulseIn only measures correctly on pins with number 0 … 7, e.g. D6 (PB5) or PB2. On the other pins, e.g. D7 (PA15), it measures incorrectly.
 - Wait at least 60 ms between two measurements so that no old echo interferes.
 - Only use the version for 3.3 V (HC-SR04P). The older HC-SR04 needs 5 V and outputs 5 V at Echo.
-- ELAM measures exactly and always gets an echo. Real readings vary slightly. Slanted or soft surfaces reflect the sound poorly; then the echo is missing and pulseIn returns 0.
-- In ELAM, Echo starts 0.45 ms after the Trig pulse. This is an assumed value.
+- Machinula measures exactly and always gets an echo. Real readings vary slightly. Slanted or soft surfaces reflect the sound poorly; then the echo is missing and pulseIn returns 0.
+- In Machinula, Echo starts 0.45 ms after the Trig pulse. This is an assumed value.
 
 ### Example (STM32duino)
 
@@ -1594,16 +1594,16 @@ Flyback diode: cathode (band) to the supply, anode to the collector of the trans
 
 Otherwise always in series with a resistor that limits the current.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The yellow arrow shows that current is flowing.
 
 ### Good to know
 
-- ELAM shows the effect of a flyback diode only for the inductor part. For the motor, ELAM does not calculate any inductance. If the diode is missing at a motor or inductor with a BC547, the circuit check shows a note.
-- Installed the wrong way round, a flyback diode shorts the supply through the transistor. ELAM then warns of too much current.
+- Machinula shows the effect of a flyback diode only for the inductor part. For the motor, Machinula does not calculate any inductance. If the diode is missing at a motor or inductor with a BC547, the circuit check shows a note.
+- Installed the wrong way round, a flyback diode shorts the supply through the transistor. Machinula then warns of too much current.
 - The 1N4148 is too weak for larger motors. Use e.g. a 1N4001 or 1N5819 there.
-- The forward voltage drops when the diode gets warm (about 2 mV per °C). ELAM does not take temperature into account.
+- The forward voltage drops when the diode gets warm (about 2 mV per °C). Machinula does not take temperature into account.
 
 ### Example (STM32duino)
 
@@ -1660,7 +1660,7 @@ Load between supply and C, E to GND, B through 1 kΩ to an output.
 
 This also allows you to switch loads at 5 V. The pin only sees the 0.7 V at the base.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The yellow arrow shows that collector current is flowing.
 
@@ -1670,9 +1670,9 @@ The value display on the part shows the current; a probe shows the voltage at th
 
 - The transistor inverts: output HIGH pulls the collector LOW. The load is on in this case.
 - Never connect it without a base resistor, otherwise too much current flows from the pin.
-- Inductive loads (including motors and relays) need a flyback diode. Otherwise the voltage spike when switching off destroys the transistor. ELAM only calculates it for the inductor part.
-- Above 100 mA, ELAM only shows a warning. A real BC547 would be destroyed. The DC motor draws several 100 mA when starting and is too large for the BC547.
-- ELAM always uses B = 200. Real transistors vary widely, so choose a generous base current.
+- Inductive loads (including motors and relays) need a flyback diode. Otherwise the voltage spike when switching off destroys the transistor. Machinula only calculates it for the inductor part.
+- Above 100 mA, Machinula only shows a warning. A real BC547 would be destroyed. The DC motor draws several 100 mA when starting and is too large for the BC547.
+- Machinula always uses B = 200. Real transistors vary widely, so choose a generous base current.
 - The order of the legs (C, B, E) applies to the BC547. Other types have a different pinout, e.g. the 2N2222.
 
 ### Example (STM32duino)
@@ -1723,7 +1723,7 @@ Never directly to a pin: it supplies at most about 25 mA.
 
 Connect it to OUT1 and OUT2 of the DRV8833 motor driver.
 
-### Using it in ELAM
+### Using it in Machinula
 
 Point at the motor to see speed and current. The arrow shows the direction of rotation.
 
@@ -1733,9 +1733,9 @@ The propeller is drawn 60 times slower than it turns.
 
 - Small duty cycle: the motor does not start because the static friction is too large. Output a larger value briefly to get it going.
 - After switching off, the motor coasts for a moment. Stop it before reversing, otherwise a very large current flows.
-- Power a real motor from its own supply and connect the GND terminals. On the USB port, the voltage easily drops when the motor starts, and the controller restarts. In ELAM the supply always stays stable.
+- Power a real motor from its own supply and connect the GND terminals. On the USB port, the voltage easily drops when the motor starts, and the controller restarts. In Machinula the supply always stays stable.
 - Real motors cause interference with their brushes. A 100 nF capacitor directly at the motor helps.
-- Resistance, no-load current and speed come from the data of a type 130 motor. The load of the propeller, the breakaway current (0.15 A) and the start-up time (time constant 0.1 s) are assumed. ELAM calculates without inductance.
+- Resistance, no-load current and speed come from the data of a type 130 motor. The load of the propeller, the breakaway current (0.15 A) and the start-up time (time constant 0.1 s) are assumed. Machinula calculates without inductance.
 
 ### Example (STM32duino)
 
@@ -1801,7 +1801,7 @@ To set the speed, output PWM on one input.
 
 VCC to 5V, GND to GND, IN1 and IN2 to PWM-capable pins, the motor to OUT1 and OUT2.
 
-### Using it in ELAM
+### Using it in Machinula
 
 For each bridge, the yellow arrow shows the direction of the current in the motor.
 
@@ -1811,10 +1811,10 @@ Point at the driver: “sleep mode” appears when EEP is LOW. The circuit check
 
 - PWM at IN1 with IN2 = LOW: the motor coasts during the off times. Even small values give a high speed. PWM at IN2 with IN1 = HIGH: the motor brakes during the off times. The speed follows the duty cycle almost evenly, but the value counts in reverse (0 = full speed).
 - For both directions with PWM, the motor needs two pins with separate timer channels, e.g. D5 and D9. D6 and D9, D3 and D10, and D7 and D11 do not work together because each pair shares one channel.
-- After waking it up with EEP, wait 1 ms. ELAM switches immediately.
-- Inside the IC, EEP is pulled to GND. On many modules a solder jumper keeps EEP HIGH, on some it is missing. In that case connect EEP to 3V3. ELAM assumes a 47 kΩ pull-up.
+- After waking it up with EEP, wait 1 ms. Machinula switches immediately.
+- Inside the IC, EEP is pulled to GND. On many modules a solder jumper keeps EEP HIGH, on some it is missing. In that case connect EEP to 3V3. Machinula assumes a 47 kΩ pull-up.
 - The modules are labeled EEP and ULT. The datasheet calls them nSLEEP and nFAULT. On other modules the terminals are arranged differently.
-- ELAM never reports a fault at ULT and does not limit the current.
+- Machinula never reports a fault at ULT and does not limit the current.
 
 ### Example (STM32duino)
 
@@ -1886,11 +1886,11 @@ In reverse order, the motor turns back.
 
 \+ to 5V, − to GND, IN1 to IN4 to four outputs. The motor is already plugged into the board.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The pointer sits on the output shaft; the display on the part shows the angle. The LEDs A to D show the energized coils.
 
-ELAM reports steps that are too fast: the motor loses steps.
+Machinula reports steps that are too fast: the motor loses steps.
 
 ### Good to know
 
@@ -1898,7 +1898,7 @@ ELAM reports steps that are too fast: the motor loses steps.
 - Wait 2 ms between two steps. If the waiting time is too short, the motor hums and stands still.
 - The Stepper library expects the pins in the order IN1, IN3, IN2, IN4.
 - At standstill, set all four outputs LOW, otherwise current keeps flowing and the motor gets warm. The gearbox holds the position.
-- The real gearbox has a ratio of 63.68 : 1, so one turn is about 4076 half steps. ELAM uses 4096 like the datasheet. A real gearbox also has some play.
+- The real gearbox has a ratio of 63.68 : 1, so one turn is about 4076 half steps. Machinula uses 4096 like the datasheet. A real gearbox also has some play.
 - Assumptions: clockwise for the order A, B, C, D, and a coil pattern must be applied for 0.2 ms for the rotor to follow. Real motors often manage more than the rates in the datasheet.
 
 ### Example (STM32duino)
@@ -1973,7 +1973,7 @@ VCC to 3V3, GND to GND, SDA to D14, SCL to D15. The module has its own pull-up r
 
 OS to an input (e.g. D2) if the program is to evaluate the alarm.
 
-### Using it in ELAM
+### Using it in Machinula
 
 While running, point at the sensor and set the temperature with the slider or with − and +. The display also shows the I2C address. Dragging up/down and the mouse wheel work too.
 
@@ -1986,11 +1986,11 @@ The circuit check reports identical I2C addresses on the same bus.
 ### Good to know
 
 - Every access aborts the measurement in progress. If you read more often than every 100 ms (real: up to 300 ms), you always get the old value.
-- Until the first measurement after power-on is finished, the sensor returns 0 °C in ELAM (assumed, the datasheet gives no value).
+- Until the first measurement after power-on is finished, the sensor returns 0 °C in Machinula (assumed, the datasheet gives no value).
 - The example code calculates with integers: Wire, Serial and float together do not fit into the 32 KB flash of the STM32C031C6.
-- Modules with the LM75A by NXP have a finer resolution (0.125 °C, 11 bits). ELAM simulates the LM75 with 0.5 °C; the lower 7 bits are always 0.
+- Modules with the LM75A by NXP have a finer resolution (0.125 °C, 11 bits). Machinula simulates the LM75 with 0.5 °C; the lower 7 bits are always 0.
 - On the real module, all three solder jumpers must be set; open address inputs are not allowed.
-- In ELAM, B2 (reset) also resets the sensor. In reality it keeps TOS, THYST and the configuration as long as it is powered.
+- In Machinula, B2 (reset) also resets the sensor. In reality it keeps TOS, THYST and the configuration as long as it is powered.
 
 ### Example (STM32duino)
 
@@ -2060,7 +2060,7 @@ VCC to 3V3, GND to GND, SCL to D15, SDA to D14. The module has its own pull-up r
 
 Two sensors on the same bus: ADDR of the second one to 3V3.
 
-### Using it in ELAM
+### Using it in Machinula
 
 While running, point at the sensor and set the brightness (0 … 100,000 lx) with the slider or with − and +; the steps grow with the value. The display also shows the I2C address. Dragging up/down and the mouse wheel work too.
 
@@ -2073,8 +2073,8 @@ The circuit check reports identical I2C addresses on the same bus.
 - Above 54,612 lx, the sensor always returns 65,535 and no error message. For sunlight, shorten the measurement time: with MTreg = 31 (commands 0x40, then 0x7F) the range extends to about 121,000 lx.
 - The measurement command 0x10 belongs in setup(). If it is in loop() right before reading, the measurement starts again every time and the value stays old.
 - Only one command is allowed per transmission, followed by endTransmission().
-- ELAM uses the typical measurement times and no measurement error (real: up to ±20 %). At 4 lx resolution, the raw value is a multiple of 4 (assumed).
-- In ELAM, B2 (reset) also resets the sensor. In reality it keeps measuring as long as it is powered.
+- Machinula uses the typical measurement times and no measurement error (real: up to ±20 %). At 4 lx resolution, the raw value is a multiple of 4 (assumed).
+- In Machinula, B2 (reset) also resets the sensor. In reality it keeps measuring as long as it is powered.
 
 ### Example (STM32duino)
 
@@ -2111,7 +2111,7 @@ The DS3231 is an accurate clock with a calendar. The controller reads and sets i
 
 | Terminal | Meaning |
 |---|---|
-| **32K** | clock output 32.768 kHz – no function in ELAM |
+| **32K** | clock output 32.768 kHz – no function in Machinula |
 | **SQW** | alarm output or square wave (open drain): LOW on alarm; can be left open |
 | **SCL** | I2C clock – to D15 (PB8) |
 | **SDA** | I2C data – to D14 (PB9) |
@@ -2142,7 +2142,7 @@ VCC to 3V3, GND to GND, SCL to D15, SDA to D14. The module has its own pull-up r
 
 SQW to an input (e.g. D2) if the program is to evaluate the alarm or the one-second clock.
 
-### Using it in ELAM
+### Using it in Machinula
 
 Point at the module to see the time and the I2C address. A click on the value keeps the display open.
 
@@ -2158,9 +2158,9 @@ The LED on the module shows the supply.
 - B2 (reset) and a new program do not change the clock. If the start time is PC time and the program has not set the clock, the current PC time applies again afterwards. After the circuit is edited, the clock begins with the start time.
 - The OSF bit (status bit 7) is 1 if the clock had stopped. This tells the program that the clock still has to be set; the program then clears the bit itself.
 - When setting the clock, write all time registers in one transmission. Writing the seconds starts a new second.
-- The day of the week is only counted up, not calculated from the date. ELAM starts with Monday = 1.
-- The AT24C32 EEPROM on the module responds to 0x57 and needs two address bytes, the upper one first. A page has 32 bytes; writing takes 10 ms in ELAM (older version, newer ones at most 5 ms). The content is kept until ELAM is closed. The solder jumpers A0 … A2 are open.
-- The 32K output and the aging offset (register 0x10) have no effect in ELAM.
+- The day of the week is only counted up, not calculated from the date. Machinula starts with Monday = 1.
+- The AT24C32 EEPROM on the module responds to 0x57 and needs two address bytes, the upper one first. A page has 32 bytes; writing takes 10 ms in Machinula (older version, newer ones at most 5 ms). The content is kept until Machinula is closed. The solder jumpers A0 … A2 are open.
+- The 32K output and the aging offset (register 0x10) have no effect in Machinula.
 - On the real ZS-042 module, a circuit charges the LIR2032 rechargeable battery. With a non-rechargeable CR2032 battery, this charging circuit must not be in operation.
 
 ### Example (STM32duino)
@@ -2243,11 +2243,11 @@ Connect A0, A1 and A2 permanently to GND or 3V3.
 
 SDA and SCL each need a pull-up resistor (e.g. 4.7 kΩ to 3V3) unless a module on the bus already has them.
 
-### Using it in ELAM
+### Using it in Machinula
 
 Point at the IC to see the I2C address. The table icon next to it (or right-click, “View contents”) shows all 256 bytes. The bytes written last are orange, empty ones (0xFF) gray. “Clear contents” sets all bytes to 0xFF.
 
-The content survives a reset, a new program and editing the circuit until ELAM is closed.
+The content survives a reset, a new program and editing the circuit until Machinula is closed.
 
 The circuit check reports identical I2C addresses on the same bus. The clock module with the DS3231 also uses 0x57.
 
@@ -2257,8 +2257,8 @@ The circuit check reports identical I2C addresses on the same bus. The clock mod
 - If you write past the end of a page, the bytes land at the beginning of the same page and overwrite the data there. Pages start at 0x00, 0x08, 0x10 and so on.
 - delay(5) can take slightly less than 5 ms because the millisecond in progress already counts. Better use delay(6), or keep asking as in the example code.
 - Do not write constantly in loop(): with one write cycle per second, 1 million is reached after 12 days.
-- ELAM always uses a write time of 5 ms. With WP = HIGH, the IC acknowledges the bytes but does not store them.
-- In ELAM, open inputs A0 … A2 and WP count as LOW; the circuit check reports them.
+- Machinula always uses a write time of 5 ms. With WP = HIGH, the IC acknowledges the bytes but does not store them.
+- In Machinula, open inputs A0 … A2 and WP count as LOW; the circuit check reports them.
 
 ### Example (STM32duino)
 
@@ -2336,7 +2336,7 @@ Push buttons or DIP switches: 10 kΩ to 3V3 at each input, the contact to GND. U
 
 With SPI: Q7 to D12, CP to D13, SPI_MODE0, wert = SPI.transfer(0).
 
-### Using it in ELAM
+### Using it in Machinula
 
 The value display shows the levels at D7 … D0.
 
@@ -2346,7 +2346,7 @@ The value display shows the levels at D7 … D0.
 - Q7 is always active, there is no high-impedance state. If the IC shares MISO with others, the circuit check shows an error. Solution: read with shiftIn on separate pins.
 - CE also acts as a clock: change CE only while CP is HIGH.
 - After power-on, the register contains 0; in reality the content is random.
-- ELAM does not calculate propagation delays inside the IC.
+- Machinula does not calculate propagation delays inside the IC.
 
 ### Example (STM32duino)
 
@@ -2417,17 +2417,17 @@ VDD and VREF to 3V3, AGND and DGND to GND, CLK to D13, DOUT to D12, DIN to D11, 
 
 Pot: ends to 3V3 and GND, wiper to CH0.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The value display shows the channels read last and their values.
 
 ### Good to know
 
-- The datasheet gives no maximum clock for 3.3 V. ELAM therefore warns above 1.35 MHz, or above 3.6 MHz with a supply of at least 4.5 V. The values stay correct in ELAM.
+- The datasheet gives no maximum clock for 3.3 V. Machinula therefore warns above 1.35 MHz, or above 3.6 MHz with a supply of at least 4.5 V. The values stay correct in Machinula.
 - With a clock below 10 kHz, the measurement becomes inaccurate in reality.
-- An open input gives 0 in ELAM, in reality a random value.
-- ELAM does not take the internal resistance of the source into account when sampling. In reality, the sampling capacitor (20 pF through 1 kΩ) needs a low-impedance source.
-- In a differential measurement, the datasheet allows the negative input to differ from AGND by only ±100 mV. ELAM does not check this; negative differences give 0.
+- An open input gives 0 in Machinula, in reality a random value.
+- Machinula does not take the internal resistance of the source into account when sampling. In reality, the sampling capacitor (20 pF through 1 kΩ) needs a low-impedance source.
+- In a differential measurement, the datasheet allows the negative input to differ from AGND by only ±100 mV. Machinula does not check this; negative differences give 0.
 - If more than 24 clock pulses are sent, the bits follow again starting with the lowest bit, then zeros.
 
 ### Example (STM32duino)
@@ -2500,7 +2500,7 @@ VCC to 5V, GND to GND. One channel per signal: controller pin to A, Y to the 5 V
 
 Unused channels: A to GND, OE to 5V. Y stays open.
 
-### Using it in ELAM
+### Using it in Machinula
 
 With one probe at A and one at Y, “Signals” shows 3.3 V and 5 V.
 
@@ -2508,9 +2508,9 @@ With one probe at A and one at Y, “Signals” shows 3.3 V and 5 V.
 
 - It only converts from 3.3 V to 5 V. Do not connect output Y to a controller pin.
 - The 74HC125 (without T) does not help: at 5 V it needs about 3.5 V for HIGH.
-- The datasheet does not define levels between 0.8 V and 2 V. ELAM reads them as LOW, and open inputs too.
-- Below a supply of 4.5 V, the IC does not work in ELAM.
-- ELAM does not calculate propagation delays inside the IC (about 10 ns).
+- The datasheet does not define levels between 0.8 V and 2 V. Machinula reads them as LOW, and open inputs too.
+- Below a supply of 4.5 V, the IC does not work in Machinula.
+- Machinula does not calculate propagation delays inside the IC (about 10 ns).
 
 ### Example (STM32duino)
 
@@ -2570,19 +2570,19 @@ VCC to 5V, GND to GND. Connect DIN, CLK and CS through a 74HCT125, because 3.3 V
 
 Several modules: DOUT to DIN of the next one, pass CLK, CS, VCC and GND through. Then send 16 bits per module, the last module first, and set CS HIGH only at the end.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The value display shows the set brightness and the current.
 
 ### Good to know
 
-- Connected directly to 3.3 V pins, the matrix stays dark in ELAM because the datasheet guarantees HIGH only from 3.5 V. In reality it may happen to work.
+- Connected directly to 3.3 V pins, the matrix stays dark in Machinula because the datasheet guarantees HIGH only from 3.5 V. In reality it may happen to work.
 - After power-on, the IC is shut down: nothing lights up until register 0x0C is set to 0x01.
-- The datasheet says nothing about the content of the row registers after power-on. ELAM starts with 0.
+- The datasheet says nothing about the content of the row registers after power-on. Machinula starts with 0.
 - CLK shifts even when CS is HIGH. Other ICs on the same SPI still do no harm: only the last 16 bits before the rising edge at CS are latched.
-- ELAM calculates the current with 40 mA per LED (datasheet, R_SET = 9.53 kΩ), scaled by brightness and number of rows. The modules usually have 10 kΩ.
-- ELAM shows the average brightness, no flicker. Fewer rows (register 0x0B) are brighter.
-- Some modules have a differently wired matrix that rotates or mirrors the image. ELAM shows the FC-16 module with DIN on the right.
+- Machinula calculates the current with 40 mA per LED (datasheet, R_SET = 9.53 kΩ), scaled by brightness and number of rows. The modules usually have 10 kΩ.
+- Machinula shows the average brightness, no flicker. Fewer rows (register 0x0B) are brighter.
+- Some modules have a differently wired matrix that rotates or mirrors the image. Machinula shows the FC-16 module with DIN on the right.
 
 ### Example (STM32duino)
 
@@ -2663,7 +2663,7 @@ Series resonant circuit: D7 → 220 Ω → inductor → capacitor → GND, measu
 
 In addition, 220 Ω each from the node before the inductor to 3V3 and to GND: the voltage then only jumps between 1.1 V and 2.2 V, and the oscillation stays between 0 V and 3.3 V.
 
-### Using it in ELAM
+### Using it in Machinula
 
 Choose the inductance in the context menu (right-click) while editing, 100 µH to 100 mH.
 
@@ -2673,8 +2673,8 @@ While running, right-click the wire to place a probe: the oscillation appears un
 
 - Resistance, current, Q and self-resonance come from the datasheet (limits). Real inductors usually have slightly less resistance.
 - The self-capacitance is calculated from the self-resonance and the core losses from Q. They limit the switch-off spike.
-- In ELAM the core does not saturate; a warning reports too much current.
-- ELAM does not calculate the protection diodes in the pins. A warning reports voltages below −0.3 V or above 5.5 V at a pin.
+- In Machinula the core does not saturate; a warning reports too much current.
+- Machinula does not calculate the protection diodes in the pins. A warning reports voltages below −0.3 V or above 5.5 V at a pin.
 - In the example, analogRead itself takes about 0.2 ms. The measured curve therefore starts that much later after the step.
 - Fast oscillations need many calculation steps. If the circuit oscillates all the time, the simulation runs more slowly.
 
@@ -2733,7 +2733,7 @@ The controller pulls only one column LOW at a time and then reads the four rows.
 
 Rows to four pins with INPUT_PULLUP, columns to four more pins. No resistors are needed then.
 
-### Using it in ELAM
+### Using it in Machinula
 
 While running, press and hold a key; releasing it opens the contact again.
 
@@ -2819,7 +2819,7 @@ VCC and RES to 3V3, GND and FORM to GND, D0 of the reader to PB7 (D0 on the NUCL
 
 PA2 and PA3 belong to the console. The reader therefore needs a second UART: Serial1 at PB7 (RX) and PB6 (TX).
 
-### Using it in ELAM
+### Using it in Machinula
 
 While running, three cards are shown next to the reader. A click holds a card in front of it, a second click takes it away.
 
@@ -2828,8 +2828,8 @@ They are the same cards as in the scenario “Access with RFID card”.
 ### Good to know
 
 - The reader has a pin spacing of 2 mm and does not fit into the breadboard. It is drawn on an adapter board with 2.54 mm.
-- READ, CP and ANT have no function in ELAM. Only the text format is available (FORM to GND).
-- ELAM does not simulate reading range or reading errors.
+- READ, CP and ANT have no function in Machinula. Only the text format is available (FORM to GND).
+- Machinula does not simulate reading range or reading errors.
 
 ### Example (STM32duino)
 
@@ -2882,7 +2882,7 @@ The characteristic is curved. Approximation with T in kelvin: R = 10 kΩ · e^(B
 
 3V3 → NTC → analog input → 10 kΩ → GND. Then warmer = higher voltage.
 
-### Using it in ELAM
+### Using it in Machinula
 
 While running, point at the NTC and set the temperature with the slider or with − and +.
 
@@ -2890,8 +2890,8 @@ Set the initial value in the context menu while editing.
 
 ### Good to know
 
-- ELAM uses the exact formula from the datasheet. The approximation with the B value deviates from it by less than 1 °C between 0 °C and 100 °C.
-- In ELAM the NTC takes on the temperature immediately, in reality it needs several seconds. ELAM does not simulate heating by the measuring current.
+- Machinula uses the exact formula from the datasheet. The approximation with the B value deviates from it by less than 1 °C between 0 °C and 100 °C.
+- In Machinula the NTC takes on the temperature immediately, in reality it needs several seconds. Machinula does not simulate heating by the measuring current.
 
 ### Example (STM32duino)
 
@@ -2952,14 +2952,14 @@ VCC to 3V3, GND to GND. Inputs to pins of the controller or to push buttons with
 
 Connect all unused inputs to GND or VCC.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The chip works by itself. You can see the levels on the wires and with the probe.
 
 ### Good to know
 
-- An open input counts as LOW in ELAM. In reality its level is random, so the circuit check warns.
-- ELAM does not simulate delays in the chip (about 10 ns). A circuit that oscillates only because of the delay does not oscillate in ELAM.
+- An open input counts as LOW in Machinula. In reality its level is random, so the circuit check warns.
+- Machinula does not simulate delays in the chip (about 10 ns). A circuit that oscillates only because of the delay does not oscillate in Machinula.
 
 ### Example (STM32duino)
 
@@ -3027,14 +3027,14 @@ VCC to 3V3, GND to GND. Inputs to pins of the controller or to push buttons with
 
 Connect all unused inputs to GND or VCC.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The chip works by itself. You can see the levels on the wires and with the probe.
 
 ### Good to know
 
-- An open input counts as LOW in ELAM. In reality its level is random, so the circuit check warns.
-- ELAM does not simulate delays in the chip (about 10 ns). A circuit that oscillates only because of the delay does not oscillate in ELAM.
+- An open input counts as LOW in Machinula. In reality its level is random, so the circuit check warns.
+- Machinula does not simulate delays in the chip (about 10 ns). A circuit that oscillates only because of the delay does not oscillate in Machinula.
 
 ### Example (STM32duino)
 
@@ -3100,14 +3100,14 @@ VCC to 3V3, GND to GND. Inputs to pins of the controller or to push buttons with
 
 Connect all unused inputs to GND or VCC.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The chip works by itself. You can see the levels on the wires and with the probe.
 
 ### Good to know
 
-- An open input counts as LOW in ELAM. In reality its level is random, so the circuit check warns.
-- ELAM does not simulate delays in the chip (about 10 ns). A circuit that oscillates only because of the delay does not oscillate in ELAM.
+- An open input counts as LOW in Machinula. In reality its level is random, so the circuit check warns.
+- Machinula does not simulate delays in the chip (about 10 ns). A circuit that oscillates only because of the delay does not oscillate in Machinula.
 
 ### Example (STM32duino)
 
@@ -3175,14 +3175,14 @@ VCC to 3V3, GND to GND. Inputs to pins of the controller or to push buttons with
 
 Connect all unused inputs to GND or VCC.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The chip works by itself. You can see the levels on the wires and with the probe.
 
 ### Good to know
 
-- An open input counts as LOW in ELAM. In reality its level is random, so the circuit check warns.
-- ELAM does not simulate delays in the chip (about 10 ns). A circuit that oscillates only because of the delay does not oscillate in ELAM.
+- An open input counts as LOW in Machinula. In reality its level is random, so the circuit check warns.
+- Machinula does not simulate delays in the chip (about 10 ns). A circuit that oscillates only because of the delay does not oscillate in Machinula.
 
 ### Example (STM32duino)
 
@@ -3252,14 +3252,14 @@ Debouncing a push button: 10 kΩ from 1A to 3V3, 1 µF and the push button from 
 
 Connect all unused inputs to GND or VCC.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The chip works by itself. You can see the levels on the wires and with the probe.
 
 ### Good to know
 
-- The datasheet gives no thresholds for 3.3 V. ELAM uses values in between: about 1.80 V and 0.98 V. Real chips deviate from this considerably.
-- An open input counts as LOW in ELAM. In reality its level is random, so the circuit check warns.
+- The datasheet gives no thresholds for 3.3 V. Machinula uses values in between: about 1.80 V and 0.98 V. Real chips deviate from this considerably.
+- An open input counts as LOW in Machinula. In reality its level is random, so the circuit check warns.
 
 ### Example (STM32duino)
 
@@ -3328,15 +3328,15 @@ VCC, /1RD and /1SD to 3V3, GND to GND. In the example, /1Q is connected to 1D.
 
 The second flip-flop needs defined levels too: /2RD and /2SD to 3V3, 2D and 2CP to GND.
 
-### Using it in ELAM
+### Using it in Machinula
 
 The chip works by itself. You can see the levels on the wires and with the probe.
 
 ### Good to know
 
-- After switching on, Q is LOW in ELAM, in reality it is random. If you need a defined start, reset with /1RD.
+- After switching on, Q is LOW in Machinula, in reality it is random. If you need a defined start, reset with /1RD.
 - A bouncing push button at the clock delivers several edges, the flip-flop then toggles several times. Debounce it first with a 74HC14 and an RC element.
-- An open input counts as LOW in ELAM. In reality its level is random, so the circuit check warns.
+- An open input counts as LOW in Machinula. In reality its level is random, so the circuit check warns.
 
 ### Example (STM32duino)
 
@@ -3368,7 +3368,7 @@ void loop() {
 
 The Wi-Fi module ESP32-C3 connects the controller to the network: fetching web pages, MQTT, TCP, UDP and a small web server of its own.
 
-![](../bilder/de/E.51-1.webp){w=34}
+![](../bilder/de/E.51-1.webp){w=26}
 
 ### Terminals
 
@@ -3392,7 +3392,7 @@ The Wi-Fi module ESP32-C3 connects the controller to the network: fetching web p
 
 The controller sends lines of text (AT commands) to the module; the module handles Wi-Fi and networking and answers with text.
 
-The ElamWlan library takes care of the AT commands for you. It is in the project template under lib/ElamWlan.
+The PinWlan library takes care of the AT commands for you. It is in the project template under lib/PinWlan.
 
 Web: get, post. MQTT: mqtt, publish, subscribe, receive. Free connection: connect, connectUdp, send, read, close. Your own web server: server, request, answer.
 
@@ -3402,13 +3402,13 @@ Web: get, post. MQTT: mqtt, publish, subscribe, receive. Free connection: connec
 
 The RFID reader needs the same UART. The two do not work together.
 
-### Using it in ELAM
+### Using it in Machinula
 
 Simulated network (default): every Wi-Fi works, and every broker address with port 1883 leads to a built-in broker. Other web pages, TCP and UDP do not answer.
 
 Your own web page: once the web server is running, a click on the module opens it next to the circuit. This works without a network and in the HTML version too.
 
-Real network (VS Code only): right-click the module → Real network. The module then uses the network connection of the computer. ELAM forgets the setting when it is closed.
+Real network (VS Code only): right-click the module → Real network. The module then uses the network connection of the computer. Machinula forgets the setting when it is closed.
 
 Pointer on the module: the display shows the state and, in the real network, the address for other browsers.
 
@@ -3419,8 +3419,8 @@ Use the real network only at speed 1×. While paused, the program does not answe
 - You have to load the AT firmware onto the real module once via USB. The manual explains how (chapter 5.13).
 - Unplug the USB cable from the module before applying 5V from the NUCLEO.
 - Limits: about 2500 characters for a web page of your own, 1500 for an answer from the web, 230 for an MQTT message with its topic. The manual lists all limits (Chapter 5.13).
-- Web server with port 80: if the port is blocked or in use on the computer, ELAM takes 8080 or the next free one. The real module always has port 80.
-- Up to 4 browsers can be connected at the same time. In ELAM further ones wait a moment, the real module turns them away.
+- Web server with port 80: if the port is blocked or in use on the computer, Machinula takes 8080 or the next free one. The real module always has port 80.
+- Up to 4 browsers can be connected at the same time. In Machinula further ones wait a moment, the real module turns them away.
 - If the broker goes down, the module reconnects by itself after about 10 s and subscribes again.
 - The module does not check certificates, neither with https nor with MQTT on port 8883 (encrypted). On public brokers anyone can read along, so do not send anything personal.
 - A command may be at most 256 characters long. Longer messages with publish fail.
@@ -3428,9 +3428,9 @@ Use the real network only at speed 1×. While paused, the program does not answe
 ### Example (STM32duino)
 
 ```cpp
-#include <ElamWlan.h>
+#include <PinWlan.h>
 Uart Serial1(PB7, PB6);         // RX = PB7 to 7, TX = PB6 to 6
-ElamWlan wlan(Serial1);
+PinWlan wlan(Serial1);
 String topic, text;
 
 void setup() {

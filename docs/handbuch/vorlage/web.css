@@ -97,7 +97,7 @@ td:first-child { min-width: 5.5em; } .kompakt td:first-child { min-width: 0; }
 .steckbrief > ul { list-style: none; margin: 0; padding: 0; } .steckbrief > ul > li { padding: 8px 0; margin: 0; display: grid; grid-template-columns: 210px 1fr; gap: 2px 16px; }
 .steckbrief li + li { border-top: 1px solid var(--linie); } .steckbrief ul ul { margin: 0; padding-left: 1.1em; grid-column: 2; } .steckbrief ul ul li { border: 0; margin: 2px 0; }
 
-.s0 { text-align: center; } .s0 .elam { width: 190px; height: auto; margin: 6px auto 0; display: block; } .s0 h1 { font-size: 52px; margin: 8px 0 0; letter-spacing: .01em; } .s0 .lang { color: var(--leise); margin: 0 0 18px; } .s0 .unter { font-size: 21px; font-weight: 600; margin-bottom: 26px; }
+.s0 { text-align: center; } .s0 .figur { width: 190px; height: auto; margin: 6px auto 0; display: block; } .s0 h1 { font-size: 52px; margin: 8px 0 0; letter-spacing: .01em; } .s0 .lang { color: var(--leise); margin: 0 0 18px; } .s0 .unter { font-size: 21px; font-weight: 600; margin-bottom: 26px; }
 .kacheln, .liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; text-align: left; margin: 8px 0 34px; }
 .kacheln a, .liste a { display: flex; gap: 10px; padding: 13px 15px; border: 1px solid var(--linie); border-radius: 11px; color: var(--text); text-decoration: none; line-height: 1.4; } .kacheln a { font-weight: 600; }
 .kacheln a:hover, .liste a:hover { border-color: var(--link); background: var(--leiste); } .kacheln .nr, .liste .nr { color: var(--link); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -117,8 +117,11 @@ td:first-child { min-width: 5.5em; } .kompakt td:first-child { min-width: 0; }
   .menue #leiste { visibility: visible; transform: none; box-shadow: 0 0 40px #0005; } .menue #decke { display: block; position: fixed; inset: 56px 0 0; background: #0006; z-index: 15; } .marke { margin-right: 4px; }
 }
 @media (max-width: 640px) {
-  header { padding: 0 8px; gap: 0; } #menue { margin: 0; } .marke { font-size: 0; margin: 0 6px 0 0; } .marke b { font-size: 17px; } .suche kbd { display: none; } header button, .knopf { padding: 0 8px; min-width: 38px; } #sprache { font-size: 0; } #sprache::before { content: attr(data-kurz); font-size: 15px; line-height: 40px; } #sprache { line-height: 0; display: block; }
+  header { padding: 0 8px; gap: 0; } #menue { margin: 0; } .marke { font-size: 0; margin: 0 6px 0 0; } .marke b { font-size: 17px; } .suche kbd { display: none; } .suche input { padding: 0 8px 0 34px; } header button, .knopf { padding: 0 8px; min-width: 38px; } #sprache { font-size: 0; } #sprache::before { content: attr(data-kurz); font-size: 15px; line-height: 40px; } #sprache { line-height: 0; display: block; }
   #treffer { position: fixed; top: 60px; left: 8px; right: 8px; } h1, h2 { font-size: 25px; } .steckbrief > ul > li { grid-template-columns: 1fr; } .steckbrief ul ul { grid-column: 1; } figure .bild { width: 100% !important; } figure .bild.klein { width: 62% !important; } #leiste a { padding: 9px 10px; } #leiste ul ul a { padding: 8px 10px; } th, td { padding: 7px 8px; } .s0 h1 { font-size: 42px; }
+}
+@media (max-width: 420px) {
+  .marke b { font-size: 15px; letter-spacing: 0; } .suche > svg { left: 8px; } .suche input { padding-left: 29px; } header button, .knopf { padding: 0 6px; min-width: 34px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media print { header, #leiste, #hier, #blaettern, .kop { display: none !important; } main { margin: 0; padding: 0; } .code, figure, .kasten { break-inside: avoid; } pre { white-space: pre-wrap; } }

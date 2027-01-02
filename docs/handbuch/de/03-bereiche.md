@@ -1,8 +1,8 @@
-# 3 Die Bereiche von ELAM
+# 3 Die Bereiche von Machinula
 
 Links in der Leiste wechselst du die Bereiche. Ganz oben steht Start, darunter die Lernsituation (oder der Versuchsaufbau). Unter „Beobachten“ folgen Signale, Pins und Timer – bei der Wetterstation auch MQTT. Unter „Für Fortgeschrittene“ steht der Prozessor. Jeder Bereich wird hier an einer Beispiel-Lernsituation erklärt.
 
-Seit ELAM 0.20.0 zeigt die Oberfläche möglichst wenig Text: An den Pin-Schildern steht der Pin und darunter ein Funktionswort (seit 0.21.0, z. B. PA9 / Motor), Erklärungen und Bedienhinweise stehen nicht mehr in den Zeichnungen. Was etwas bedeutet und wie du es bedienst, steht in diesem Handbuch und unter Beschreibung der jeweiligen Lernsituation.
+Seit Version 0.20.0 zeigt die Oberfläche möglichst wenig Text: An den Pin-Schildern steht der Pin und darunter ein Funktionswort (seit 0.21.0, z. B. PA9 / Motor), Erklärungen und Bedienhinweise stehen nicht mehr in den Zeichnungen. Was etwas bedeutet und wie du es bedienst, steht in diesem Handbuch und unter Beschreibung der jeweiligen Lernsituation.
 
 | Bereich | Frage, die er beantwortet | Beispiel hier |
 |---|---|---|
@@ -16,12 +16,12 @@ Seit ELAM 0.20.0 zeigt die Oberfläche möglichst wenig Text: An den Pin-Schilde
 
 ## 3.1 Start
 
-Die Startseite begrüßt dich mit Elam, dem Maskottchen. Von hier aus startest du dein erstes Programm. Tipps für den Simulator stehen in Kapitel 2.9.
+Die Startseite begrüßt dich mit Machinula, dem Maskottchen. Von hier aus startest du dein erstes Programm. Tipps für den Simulator stehen in Kapitel 2.9.
 
-![Die Startseite von ELAM mit geöffneter Sprechblase](../bilder/de/3.1-1.webp){w=78}
+![Die Startseite von Machinula mit geöffneter Sprechblase](../bilder/de/3.1-1.webp){w=68}
 
 ::: legende
-1. Womit baust du dein Programm? ELAM merkt sich deine Wahl.
+1. Womit baust du dein Programm? Machinula merkt sich deine Wahl.
 2. Los geht’s öffnet die Sprechblase. Ein zweiter Klick oder Esc schließt sie.
 3. Die drei Schritte bis zum ersten Start, passend zu deiner Wahl.
 4. Diese Tafel öffnet die Lernsituation Ampel.
@@ -37,7 +37,7 @@ Hier siehst und bedienst du deine Anlage. Die Zeichnung zeigt, was dein Programm
 ::: legende
 1. **► Start** lässt dein Programm laufen, dieselbe Taste hält es als **❚❚ Pause** wieder an. Beides geht auch mit der Leertaste, solange kein Bedienelement ausgewählt ist. **⟲ Reset** startet neu. Rechts daneben das Tempo (1× = Echtzeit) und ◫ ▾ für die geteilte Ansicht (Kapitel 3.6).
 2. **Lernsituation** auswählen. Sie muss zu deinem Programm passen. Hier stehen auch deine Versuchsaufbauten (Kapitel 5).
-3. **Statusplakette:** läuft oder angehalten, dazu die simulierte Zeit. Ein Klick zeigt Zyklen, PC, Geschwindigkeit und Programmdatei. Stürzt dein Programm ab, steht hier „Abgestürzt“ (siehe unten). Kann ELAM eine Datei nicht laden, steht hier „Fehler“, und darunter erscheint die Meldung.
+3. **Statusplakette:** läuft oder angehalten, dazu die simulierte Zeit. Ein Klick zeigt Zyklen, PC, Geschwindigkeit und Programmdatei. Stürzt dein Programm ab, steht hier „Abgestürzt“ (siehe unten). Kann Machinula eine Datei nicht laden, steht hier „Fehler“, und darunter erscheint die Meldung.
 4. **Eigenes Programm ▾:** welches Programm geladen ist (Datei und Herkunft stehen im Hinweis beim Überfahren). Im Menü wählst du zwischen **Eigenes Programm** und **Musterlösung** (Häkchen ✓), dazu Anderes Programm laden … und Automatisch suchen (siehe unten).
 5. **⤢ Fokus:** zeigt nur noch die Lernsituation, z. B. am Beamer (siehe Tipp unten).
 6. **Die linke Leiste:** Start, deine Lernsituation und darunter, was du beobachten kannst.
@@ -55,13 +55,13 @@ Mit dem **Tempo** (1× ▾ rechts neben ⟲ Reset) kannst du die Simulation lang
 
 ### Die Taste Eigenes Programm ▾
 
-Die Taste **Eigenes Programm ▾** zeigt, welches Programm geladen ist; Datei und Herkunft (PlatformIO, Arduino IDE oder selbst gewählt) stehen im Hinweis und im Menü. Gibt es zur Lernsituation eine Musterlösung, steht sie im Menü unter Eigenes Programm; das Häkchen zeigt, welches der beiden geladen ist, und die Taste heißt dann **Musterlösung ▾**. **Anderes Programm laden …** wählt eine Programmdatei (.elf) von Hand, falls ELAM sie nicht selbst findet. **Automatisch suchen** kehrt danach zur selbst gefundenen firmware.elf bzw. .ino.elf zurück. Nach jedem Bauen lädt ELAM das neue Programm, startet es aber nicht: In der Plakette steht dann „Neu geladen · ▶ Start drücken“. Solange kein Programm geladen ist, heißt die Taste **Programm wählen ▾**.
+Die Taste **Eigenes Programm ▾** zeigt, welches Programm geladen ist; Datei und Herkunft (PlatformIO, Arduino IDE oder selbst gewählt) stehen im Hinweis und im Menü. Gibt es zur Lernsituation eine Musterlösung, steht sie im Menü unter Eigenes Programm; das Häkchen zeigt, welches der beiden geladen ist, und die Taste heißt dann **Musterlösung ▾**. **Anderes Programm laden …** wählt eine Programmdatei (.elf) von Hand, falls Machinula sie nicht selbst findet. **Automatisch suchen** kehrt danach zur selbst gefundenen firmware.elf bzw. .ino.elf zurück. Nach jedem Bauen lädt Machinula das neue Programm, startet es aber nicht: In der Plakette steht dann „Neu geladen · ▶ Start drücken“. Solange kein Programm geladen ist, heißt die Taste **Programm wählen ▾**.
 
 ![Die Taste Eigenes Programm ▾ mit geöffnetem Menü (Eigenes Programm oder Musterlösung)](../bilder/de/3.2-2.webp){w=56}
 
 ### Wenn dein Programm abstürzt
 
-Kann der Prozessor einen Befehl nicht ausführen, stürzt das Programm ab (HardFault). Auf der Platine siehst du davon wenig: Die Ausgänge bleiben, wie sie sind, und nichts reagiert mehr. In ELAM wird die Statusplakette rot, und ein Kärtchen nennt die Funktion, den Grund und eine häufige Ursache.
+Kann der Prozessor einen Befehl nicht ausführen, stürzt das Programm ab (HardFault). Auf der Platine siehst du davon wenig: Die Ausgänge bleiben, wie sie sind, und nichts reagiert mehr. In Machinula wird die Statusplakette rot, und ein Kärtchen nennt die Funktion, den Grund und eine häufige Ursache.
 
 ![Das Programm ist abgestürzt: eintragen() hat neben ein Array geschrieben](../bilder/de/3.2-3.webp){w=69}
 
@@ -75,7 +75,7 @@ Ein Klick daneben schließt das Kärtchen, ein Klick auf die Plakette öffnet es
 | **Für 4 Bytes muss die Adresse durch 4 teilbar sein.** | Wandle keinen Zeiger auf einzelne Bytes in einen Zeiger auf `int` um. Kopiere die Bytes mit `memcpy()`. |
 | **führt einen ungültigen Befehl aus.** | Suche in dieser Funktion nach einem Zeiger, der noch keinen Wert hat (`nullptr`). |
 | **Oft ist das Programm für ein anderes Board gebaut.** | Stelle das Board NUCLEO-C031C6 ein und baue neu: in PlatformIO mit der Arbeitsvorlage (Kapitel 2.3), in der Arduino IDE unter **Werkzeuge** (Kapitel 2.8). |
-| **Diesen Teil des Controllers bildet ELAM nicht nach.** | Das liegt nicht an deinem Programm. Teste es auf der Platine. |
+| **Diesen Teil des Controllers bildet Machinula nicht nach.** | Das liegt nicht an deinem Programm. Teste es auf der Platine. |
 
 ::: tipp Tipp
 
@@ -87,7 +87,7 @@ Fehlen auf der Konsole die letzten Ausgaben? Sie standen beim Absturz noch im Se
 
 ### Wenn dein Programm hängt
 
-Manchmal stürzt ein Programm nicht ab, kommt aber auch nicht mehr weiter. Dann steht in der Plakette „Hängt“, und das Kärtchen nennt den Grund. Eine Schleife wie `while (1);` in deinem eigenen Programm meldet ELAM nicht, denn sie kann Absicht sein.
+Manchmal stürzt ein Programm nicht ab, kommt aber auch nicht mehr weiter. Dann steht in der Plakette „Hängt“, und das Kärtchen nennt den Grund. Eine Schleife wie `while (1);` in deinem eigenen Programm meldet Machinula nicht, denn sie kann Absicht sein.
 
 | Im Kärtchen steht | Das hilft |
 |---|---|
@@ -115,11 +115,11 @@ Oben stehen nur die Tasten, die gerade nützlich sind. **Anzeige halten** friert
 
 **◫ ▾** in der Kopfleiste zeigt die Anlage und ihre Signale nebeneinander (Kapitel 3.6).
 
-Fährst du mit der Maus über das Diagramm, steht die Zeit direkt an der Maus. Ob ein Pin Eingang oder Ausgang ist, zeigt der Hinweis am Pin-Namen. Pins ohne Pegelwechsel blendet ELAM aus. Die Konsole (Serial = USART2 an PA2/PA3) hat im Simulator kein Pinsignal; ihre Zeichen stehen in der Konsole.
+Fährst du mit der Maus über das Diagramm, steht die Zeit direkt an der Maus. Ob ein Pin Eingang oder Ausgang ist, zeigt der Hinweis am Pin-Namen. Pins ohne Pegelwechsel blendet Machinula aus. Die Konsole (Serial = USART2 an PA2/PA3) hat im Simulator kein Pinsignal; ihre Zeichen stehen in der Konsole.
 
 Im Versuchsaufbau zeigt „Signale“ auch Eingänge mit angeschlossenem Bauteil und die Spannung an deinen Messspitzen als Kurve (Kapitel 5.9). Im Kinosaal steht dort die Spannung nach dem RC-Glied (Kapitel 4.17).
 
-Schnelle Pulse merkt sich ELAM nur für einige Sekunden. Weiter zurück fehlt in dieser Zeile die Linie.
+Schnelle Pulse merkt sich Machinula nur für einige Sekunden. Weiter zurück fehlt in dieser Zeile die Linie.
 
 ### Der Cursor
 
@@ -136,7 +136,7 @@ Der Cursor ist eine **orange Zeitmarke**. Mit ihm suchst du Flanken von einer be
 
 - Ein Klick **auf** den Cursor oder auf **Live** löscht ihn wieder.
 - Fährst du nur mit der Maus über das Diagramm, steht die Zeit an der Maus; die Pegel liest du am Diagramm ab.
-- Der Cursor wird nicht gespeichert. Nach einem Neustart von ELAM ist er weg.
+- Der Cursor wird nicht gespeichert. Nach einem Neustart von Machinula ist er weg.
 
 ### So misst du eine Zeit
 
@@ -219,7 +219,7 @@ Ruft ein Programm eine Funktion auf, muss es sich merken, wohin es danach zurüc
 
 ### Pipeline
 
-Die **Pipeline** ist das Fließband des Prozessors: Während ein Befehl ausgeführt wird, wird der nächste schon vorbereitet. ELAM zeigt das Lehrbuchmodell mit fünf Stufen. Der echte Cortex-M0+ hat nur zwei.
+Die **Pipeline** ist das Fließband des Prozessors: Während ein Befehl ausgeführt wird, wird der nächste schon vorbereitet. Machinula zeigt das Lehrbuchmodell mit fünf Stufen. Der echte Cortex-M0+ hat nur zwei.
 
 ![Pipeline: oben das Mehrtaktdiagramm, darunter das Schaltbild](../bilder/de/3.4-5.webp){w=98}
 
@@ -311,8 +311,8 @@ Oft willst du die Anlage und ein Diagramm gleichzeitig sehen, zum Beispiel die A
 ::: legende
 1. **◫ ▾** öffnet das Menü: Ein Häkchen zeigt, was gerade in der zweiten Hälfte steht; ein Klick auf einen anderen Bereich wechselt sie.
 2. **Trennlinie:** Ziehen ändert die Breite, ein Doppelklick teilt wieder halbe-halbe.
-3. **⇄** tauscht die Seiten: Die beiden Hälften wechseln die Seite, z. B. Signale links und die Ampel rechts. Die Taste erscheint nur, solange die Ansicht geteilt ist. ELAM merkt sich die Reihenfolge.
+3. **⇄** tauscht die Seiten: Die beiden Hälften wechseln die Seite, z. B. Signale links und die Ampel rechts. Die Taste erscheint nur, solange die Ansicht geteilt ist. Machinula merkt sich die Reihenfolge.
 4. **✕** in der schmalen Leiste über der zweiten Hälfte schließt sie. Die Lernsituation bzw. der Versuchsaufbau bleibt, auch wenn die Seiten getauscht sind.
 :::
 
-ELAM merkt sich die Aufteilung. Ist das Fenster schmal (unter etwa 1000 Bildpunkten), stehen beide Bereiche untereinander; ⇄ tauscht dann oben und unten. Auf einem kleinen Bildschirm hilft es, die Leiste mit **«** schmal zu machen. In Fenstern unter 700 Bildpunkten, z. B. neben dem Code, macht ELAM das selbst. Am Beamer zeigt **⤢** (Taste F) nur die Lernsituation.
+Machinula merkt sich die Aufteilung. Ist das Fenster schmal (unter etwa 1000 Bildpunkten), stehen beide Bereiche untereinander; ⇄ tauscht dann oben und unten. Auf einem kleinen Bildschirm hilft es, die Leiste mit **«** schmal zu machen. In Fenstern unter 700 Bildpunkten, z. B. neben dem Code, macht Machinula das selbst. Am Beamer zeigt **⤢** (Taste F) nur die Lernsituation.

@@ -15,7 +15,7 @@
 | **D/A-Wandler (DAC)** | macht aus einer Zahl eine Spannung |
 | **Eingang** | Pin, mit dem der Mikrocontroller etwas abfragt |
 | **entprellen** | verhindern, dass ein Tastendruck mehrfach zählt |
-| **firmware.elf** | das fertig gebaute Programm, das ELAM lädt |
+| **firmware.elf** | das fertig gebaute Programm, das Machinula lädt |
 | **Flanke** | Wechsel des Pegels: steigend (LOW → HIGH) oder fallend (HIGH → LOW) |
 | **GND** | Masse, 0 V, Minuspol |
 | **H-Brücke** | Schaltung, die Strom in beide Richtungen durch einen Motor schicken kann |

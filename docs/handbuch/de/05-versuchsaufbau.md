@@ -1,10 +1,10 @@
 # 5 Versuchsaufbau
 
-Im **Versuchsaufbau** steckst du selbst eine Schaltung zusammen: Bauteile aus einer Bibliothek kommen auf die Zeichenfläche, Drähte verbinden sie mit den Stiften des NUCLEO-C031C6. ELAM rechnet die Schaltung und zeigt im Lauf, was dein Programm bewirkt.
+Im **Versuchsaufbau** steckst du selbst eine Schaltung zusammen: Bauteile aus einer Bibliothek kommen auf die Zeichenfläche, Drähte verbinden sie mit den Stiften des NUCLEO-C031C6. Machinula rechnet die Schaltung und zeigt im Lauf, was dein Programm bewirkt.
 
-Jeder Versuchsaufbau steht in einer Datei mit der Endung **.elam**. ELAM findet jede solche Datei im Projektordner und zeigt sie in der Auswahl oben in der Gruppe **Versuchsaufbauten**. Bis Version 0.17.5 hieß der Versuchsaufbau „Eigener Aufbau“.
+Jeder Versuchsaufbau steht in einer Datei mit der Endung **.machinula**. Machinula findet jede solche Datei im Projektordner und zeigt sie in der Auswahl oben in der Gruppe **Versuchsaufbauten**. Ältere Dateien mit der Endung `.elam` funktionieren genauso (Abschnitt 2.11). Bis Version 0.17.5 hieß der Versuchsaufbau „Eigener Aufbau“.
 
-Am schnellsten öffnest du einen Versuchsaufbau mit einem **Doppelklick auf die .elam-Datei** im Explorer von VS Code. Im Tab der Datei erscheint eine kleine Karte: „Wie möchtest du den Versuchsaufbau öffnen?“ Mit **Im ELAM-Fenster öffnen** öffnet sich ELAM (oder kommt nach vorn) und wählt den Aufbau; der Tab schließt sich danach. **Als Text bearbeiten** zeigt die Datei im Texteditor. Liegt die Datei außerhalb des Projektordners, fragt ELAM, ob es sie ins Projekt kopieren oder nur öffnen soll.
+Am schnellsten öffnest du einen Versuchsaufbau mit einem **Doppelklick auf die .machinula-Datei** im Explorer von VS Code. Im Tab der Datei erscheint eine kleine Karte: „Wie möchtest du den Versuchsaufbau öffnen?“ Mit **Im Machinula-Fenster öffnen** öffnet sich Machinula (oder kommt nach vorn) und wählt den Aufbau; der Tab schließt sich danach. **Als Text bearbeiten** zeigt die Datei im Texteditor. Liegt die Datei außerhalb des Projektordners, fragt Machinula, ob es sie ins Projekt kopieren oder nur öffnen soll.
 
 ## 5.1 Ein Beispiel ausprobieren
 
@@ -21,7 +21,7 @@ Im Repository liegen sieben fertige Beispiele:
 | `sketches/aufbau-wlan` | Das WLAN-Modul ESP32-C3 sendet die Temperatur über MQTT und schaltet eine LED, auf Wunsch im echten Netz (Kapitel 5.13). |
 
 1. Den Beispielordner in VS Code öffnen und bauen (✓).
-2. Doppelklick auf aufbau.elam und **Im ELAM-Fenster öffnen** – oder ELAM öffnen und oben **Versuchsaufbau: …** wählen.
+2. Doppelklick auf aufbau.machinula und **Im Machinula-Fenster öffnen** – oder Machinula öffnen und oben **Versuchsaufbau: …** wählen.
 3. **► Start** drücken. Taster gedrückt halten, auf Poti oder Sensor zeigen und den Wert am Regler einstellen.
 
 ![Das Beispiel „LEDs, Taster und Poti“ im Lauf](../bilder/de/5.1-1.webp){w=98}
@@ -30,7 +30,7 @@ Im Repository liegen sieben fertige Beispiele:
 1. **Menüleiste** über dem Aufbau (Kapitel 5.3).
 2. **B1** auf der Platine ist bedienbar (PC13 gegen GND, im Sketch INPUT_PULLUP). Solange du die Maustaste hältst, ist der Taster gedrückt. B2 daneben startet den Controller neu.
 3. **Ein Bauteil** aus der Bibliothek, hier LED2. Sie leuchtet so hell, wie es der Strom ergibt.
-4. **Beschriftung an jedem Stift:** außen und – seit ELAM 0.18.2 – auch an den inneren Reihen der Morpho-Leisten CN7/CN10 (hier PB4).
+4. **Beschriftung an jedem Stift:** außen und – seit Version 0.18.2 – auch an den inneren Reihen der Morpho-Leisten CN7/CN10 (hier PB4).
 5. **LD4 (USER)** auf der Platine leuchtet, wenn PA5 (D13) HIGH ist.
 6. **Die Wertanzeige** am Poti. Sie erscheint, wenn du auf das Bauteil zeigst (siehe unten).
 7. **Prüfung des Aufbaus:** Hinweise, Warnungen und Fehler, jeweils mit „So behebst du es“ (Kapitel 5.6).
@@ -61,7 +61,7 @@ Im Lauf zeigt jede Leitung ihren Pegel: orange = HIGH, blau = LOW, violett = Spa
 
 ### Aufgabe und Pins live
 
-In der Zeile unter dem Aufbau stehen die Prüfung des Aufbaus (Kapitel 5.6), die Konsole, die **Beschreibung** (Aufgabe, Ein- und Ausgänge) und **Pins live** (Modus, Wert und Strom jedes benutzten Pins). Ein Klick klappt sie auf. ELAM merkt sich, welche Felder offen sind. Die Bedienung steht in Kapitel 5.3 und 5.4. Beim Öffnen passt ELAM den ganzen Aufbau ins Fenster ein.
+In der Zeile unter dem Aufbau stehen die Prüfung des Aufbaus (Kapitel 5.6), die Konsole, die **Beschreibung** (Aufgabe, Ein- und Ausgänge) und **Pins live** (Modus, Wert und Strom jedes benutzten Pins). Ein Klick klappt sie auf. Machinula merkt sich, welche Felder offen sind. Die Bedienung steht in Kapitel 5.3 und 5.4. Beim Öffnen passt Machinula den ganzen Aufbau ins Fenster ein.
 
 ![Pins live (aufgeklappt)](../bilder/de/5.1-3.webp){w=98}
 
@@ -123,11 +123,11 @@ Tabelle: Bauteile im Versuchsaufbau
 | **Bausteine** | EEPROM 24C02 (I2C) | A0 … A2, GND, SDA, SCL, WP, VCC | – |
 | **Bausteine** | WLAN-Modul ESP32-C3 (UART) | 5V, GND, 3V3, 0 … 10, 20, 21 | – |
 
-Tabelle: So rechnet ELAM
+Tabelle: So rechnet Machinula
 
 | Bauteil | Verhalten im Simulator |
 |---|---|
-| **Port-Pin** | Ausgang: 3,3 V bzw. 0 V über 40 Ω. Eingang mit Pull-up/Pull-down: 40 kΩ. Über 25 mA meldet ELAM „überlastet“. Eingang: bis 0,99 V sicher LOW, ab 2,31 V sicher HIGH (Kapitel 5.9). |
+| **Port-Pin** | Ausgang: 3,3 V bzw. 0 V über 40 Ω. Eingang mit Pull-up/Pull-down: 40 kΩ. Über 25 mA meldet Machinula „überlastet“. Eingang: bis 0,99 V sicher LOW, ab 2,31 V sicher HIGH (Kapitel 5.9). |
 | **LED** | Durchlassspannung rot 1,9 V, gelb 2,0 V, grün 2,1 V, blau/weiß 2,9 V. Über 20 mA kommt eine Warnung. |
 | **Lichtsensor** | 1 MΩ (dunkel) bis 1 kΩ (hell). Mit 10 kΩ nach GND entsteht ein Spannungsteiler. |
 | **TMP36** | U = 0,5 V + 10 mV/°C, wenn + an Versorgung und − an GND liegen. |
@@ -144,7 +144,7 @@ Tabelle: So rechnet ELAM
 | **HC-SR04P** | Echo-Puls 58,3 µs je cm. Ohne Streuung und immer mit Echo. |
 | **1N4148** | Durchlassspannung 0,7 V. Über 200 mA kommt eine Warnung. |
 | **BC547** | Basis-Emitter-Spannung 0,7 V, Stromverstärkung 200, eingeschaltet etwa 0,1 V zwischen C und E. Über 100 mA kommt eine Warnung. |
-| **Kleinmotor** | 7,5 Ω und Gegenspannung, bei 5 V etwa 6900 1/min mit Flügel. Spannungsspitzen beim Abschalten rechnet ELAM nicht. |
+| **Kleinmotor** | 7,5 Ω und Gegenspannung, bei 5 V etwa 6900 1/min mit Flügel. Spannungsspitzen beim Abschalten rechnet Machinula nicht. |
 | **DRV8833** | IN1 HIGH: rechts, IN2 HIGH: links, beide LOW: Leerlauf, beide HIGH: bremsen. Braucht mindestens 2,7 V. |
 | **28BYJ-48** | 4096 Halbschritte je Umdrehung. Aus dem Stand bis etwa 600 Schritte je Sekunde, sonst gehen Schritte verloren. Braucht 5 V. |
 | **74HC595** | übernimmt bei steigender Flanke an SHCP das Bit an DS, bei steigender Flanke an STCP gehen alle Bits an Q0 … Q7. |
@@ -155,7 +155,7 @@ Tabelle: So rechnet ELAM
 | **DS3231** | läuft mit der Simulationszeit, in der Pause steht die Uhr. Reset verstellt sie nicht. |
 | **24C02** | 256 Bytes, Seiten zu 8 Bytes. Nach dem Schreiben antwortet der Baustein 5 ms lang nicht. |
 | **74HC165** | übernimmt D0 … D7, solange PL LOW ist. Danach schiebt jede steigende Flanke an CP. Q7 ist immer aktiv. |
-| **MCP3008** | 10 Bit gegen VREF. Unter 4,5 V Versorgung warnt ELAM ab 1,35 MHz Takt, die Werte bleiben richtig. |
+| **MCP3008** | 10 Bit gegen VREF. Unter 4,5 V Versorgung warnt Machinula ab 1,35 MHz Takt, die Werte bleiben richtig. |
 | **74HCT125** | erkennt HIGH ab 2 V und gibt 5 V aus. Braucht 5 V. |
 | **MAX7219** | erkennt HIGH erst ab 3,5 V. Direkt an 3,3-V-Pins bleibt die Matrix dunkel. Braucht 5 V und bis etwa 330 mA. |
 | **Matrixtastatur** | verbindet je Taste eine Zeile mit einer Spalte. Prellt auf Wunsch etwa 5 ms lang. |
@@ -168,15 +168,15 @@ Tabelle: So rechnet ELAM
 
 ::: achtung Beachte
 
-ELAM rechnet bewusst einfach: Widerstände, LEDs und Sensoren werden wie im Unterricht gerechnet. Für eigene Versuche reicht das; Grenzwerte echter Bauteile stehen in ihren Datenblättern. Worin sich echte Bauteile anders verhalten als in ELAM, steht in Anhang E unter „Besonderheiten“.
+Machinula rechnet bewusst einfach: Widerstände, LEDs und Sensoren haben einfache Modelle. Für eigene Versuche reicht das; Grenzwerte echter Bauteile stehen in ihren Datenblättern. Worin sich echte Bauteile anders verhalten als in Machinula, steht in Anhang E unter „Besonderheiten“.
 
 :::
 
 ### Die Beschreibung eines Bauteils
 
-Zu jedem Bauteil gibt es eine Beschreibung: ein Bild mit den Anschlüssen, die wichtigsten Daten, wie es funktioniert, wie du es anschließt, was ELAM dabei rechnet und ein Beispielprogramm für STM32duino. Du öffnest sie mit **Beschreibung** in der Werkzeugleiste am Bauteil (Kapitel 5.4) oder mit einem Rechtsklick → **Beschreibung …**. Beim Bedienen zeigst du auf das Bauteil und klickst in der Wertanzeige auf das i. Die Beschreibung erscheint als **Blatt rechts im ELAM-Fenster**; der Aufbau und eine geteilte Ansicht bleiben bedienbar. <span class="kreuz">✕</span> oder Esc schließt das Blatt, **↗ In eigenem Fenster** öffnet die Beschreibung in einem eigenen VS-Code-Fenster. **Im Editor öffnen** öffnet das Beispiel als neue Datei, **Kopieren** legt es in die Zwischenablage. Alle Beschreibungen stehen auch in Anhang E.
+Zu jedem Bauteil gibt es eine Beschreibung: ein Bild mit den Anschlüssen, die wichtigsten Daten, wie es funktioniert, wie du es anschließt, was Machinula dabei rechnet und ein Beispielprogramm für STM32duino. Du öffnest sie mit **Beschreibung** in der Werkzeugleiste am Bauteil (Kapitel 5.4) oder mit einem Rechtsklick → **Beschreibung …**. Beim Bedienen zeigst du auf das Bauteil und klickst in der Wertanzeige auf das i. Die Beschreibung erscheint als **Blatt rechts im Machinula-Fenster**; der Aufbau und eine geteilte Ansicht bleiben bedienbar. <span class="kreuz">✕</span> oder Esc schließt das Blatt, **↗ In eigenem Fenster** öffnet die Beschreibung in einem eigenen VS-Code-Fenster. **Im Editor öffnen** öffnet das Beispiel als neue Datei, **Kopieren** legt es in die Zwischenablage. Alle Beschreibungen stehen auch in Anhang E.
 
-![Die Beschreibung der LED als Blatt im ELAM-Fenster: (1) schließen, (2) in eigenem Fenster](../bilder/de/5.2-2.webp){w=98}
+![Die Beschreibung der LED als Blatt im Machinula-Fenster: (1) schließen, (2) in eigenem Fenster](../bilder/de/5.2-2.webp){w=98}
 
 ## 5.3 Die Menüleiste
 
@@ -200,7 +200,7 @@ Tabelle: Symbole der Menüleiste
 
 Im Browser wirken die Befehle im Menü ⋯ etwas anders (Kapitel 5.5 und 5.7).
 
-Mit den Lupen in der Menüleiste änderst du die Größe. Mit einer Maus geht auch Strg + Mausrad. Beim Öffnen eines Versuchsaufbaus passt ELAM ihn ganz ins Fenster ein, wie der Rahmen in der Menüleiste – auch wenn VS Code das Fenster erst danach vergrößert, bis du selbst zoomst oder scrollst. Beim Herauszoomen wächst die Zeichenfläche mit – so hast du mehr Platz für weitere Bauteile; Platine, Bauteile und Drähte werden dabei gleichmäßig kleiner. Die Ansicht verschiebst du mit den Bildlaufleisten, mit gedrückter mittlerer Maustaste oder – während die Simulation läuft – durch Ziehen auf einer freien Stelle. Ein Bauteil, einen Draht oder eine Beschriftung löschst du mit der Taste Entf, mit Löschen in der Werkzeugleiste am Bauteil oder im Kontextmenü (Rechtsklick).
+Mit den Lupen in der Menüleiste änderst du die Größe. Mit einer Maus geht auch Strg + Mausrad. Beim Öffnen eines Versuchsaufbaus passt Machinula ihn ganz ins Fenster ein, wie der Rahmen in der Menüleiste – auch wenn VS Code das Fenster erst danach vergrößert, bis du selbst zoomst oder scrollst. Beim Herauszoomen wächst die Zeichenfläche mit – so hast du mehr Platz für weitere Bauteile; Platine, Bauteile und Drähte werden dabei gleichmäßig kleiner. Die Ansicht verschiebst du mit den Bildlaufleisten, mit gedrückter mittlerer Maustaste oder – während die Simulation läuft – durch Ziehen auf einer freien Stelle. Ein Bauteil, einen Draht oder eine Beschriftung löschst du mit der Taste Entf, mit Löschen in der Werkzeugleiste am Bauteil oder im Kontextmenü (Rechtsklick).
 
 ## 5.4 Aufbau bearbeiten
 
@@ -211,7 +211,7 @@ Mit dem **Stift** in der Menüleiste beginnt das Bearbeiten. Es geht nur bei ang
 ::: legende
 1. **Bibliothek:** Bauteil mit der Maus auf die Zeichenfläche ziehen. Oben kannst du nach einem Bauteil suchen; mit « klappst du die Bibliothek ein.
 2. **Menüleiste** mit den Werkzeugen (Kapitel 5.3).
-3. **Stifte der Platine:** Alle Stifte der Morpho-Leisten CN7/CN10 und alle Arduino-Buchsen sind anschließbar. Fährst du mit der Maus darüber, zeigt ELAM Port-Pin und Leistenpin. Gesperrte Stifte (🔒 Konsole, Programmieranschluss) sind grau.
+3. **Stifte der Platine:** Alle Stifte der Morpho-Leisten CN7/CN10 und alle Arduino-Buchsen sind anschließbar. Fährst du mit der Maus darüber, zeigt Machinula Port-Pin und Leistenpin. Gesperrte Stifte (🔒 Konsole, Programmieranschluss) sind grau.
 4. **Ausgewählte Leitung** mit Griffen und ihrer Werkzeugleiste: **Farbe …**, **Knicke weg** und **Löschen**. Griffe: Quadrate = Knickpunkte, Punkte in der Mitte = Teilstücke, gelbe Kreise = Enden.
 5. **Prüfung des Aufbaus:** Hinweise, Warnungen und Fehler zur Schaltung (Kapitel 5.6).
 :::
@@ -256,14 +256,14 @@ Im Steckbrett sind die Löcher **a bis e** einer Spalte miteinander verbunden, e
 
 ## 5.5 Neu, Öffnen, Speichern, Löschen
 
-- **Neu:** Befehl **ELAM: Neuen Versuchsaufbau anlegen** oder in der Auswahl „＋ Neuen Versuchsaufbau anlegen …“. ELAM fragt nach dem Namen und bildet daraus den Dateinamen, z. B. „Ampel mit Taster“ → `aufbau-ampel-mit-taster.elam`.
-- **Speichern mit Projekt:** Ist ein PlatformIO-Projekt geöffnet, schreibt ELAM jede Änderung sofort in die .elam-Datei im Projektordner. Einen Speichern-Knopf brauchst du dann nicht.
+- **Neu:** Befehl **Machinula: Neuen Versuchsaufbau anlegen** oder in der Auswahl „＋ Neuen Versuchsaufbau anlegen …“. Machinula fragt nach dem Namen und bildet daraus den Dateinamen, z. B. „Ampel mit Taster“ → `aufbau-ampel-mit-taster.machinula`.
+- **Speichern mit Projekt:** Ist ein PlatformIO-Projekt geöffnet, schreibt Machinula jede Änderung sofort in die .machinula-Datei im Projektordner. Einen Speichern-Knopf brauchst du dann nicht.
 - **Ohne Projekt:** Der Versuchsaufbau bleibt im Speicher. Nach einer Änderung zeigt die Menüleiste **● Speichern …**. Ein Klick darauf oder **Strg + S** fragt nach dem Ort.
-- **Speichern unter …** (im Menü ⋯) fragt immer nach dem Ort – so legst du z. B. eine Vorlage für deine Klasse ab, getrennt vom PlatformIO-Projekt.
-- **Öffnen …** (im Menü ⋯ oder Befehl **ELAM: Versuchsaufbau öffnen …**) lädt eine .elam-Datei. Liegt sie außerhalb des Projekts, kannst du sie in das Projekt kopieren oder nur öffnen.
+- **Speichern unter …** (im Menü ⋯) fragt immer nach dem Ort – so legst du z. B. eine eigene Vorlage ab, getrennt vom PlatformIO-Projekt.
+- **Öffnen …** (im Menü ⋯ oder Befehl **Machinula: Versuchsaufbau öffnen …**) lädt eine .machinula-Datei. Liegt sie außerhalb des Projekts, kannst du sie in das Projekt kopieren oder nur öffnen.
 - **Name und Aufgabe** änderst du im Menü ⋯ oder mit einem Rechtsklick auf eine freie Stelle der Fläche.
 - **Versuchsaufbau löschen …** (im Menü ⋯) fragt nach und verschiebt die Datei in den Papierkorb. Liegt der Aufbau nur im Speicher, heißt der Befehl **Versuchsaufbau schließen …**.
-- **Im Browser** (Kapitel 2.10) merkt sich ELAM deine Versuchsaufbauten, bis du sie schließt (im Menü ⋯). **Speichern unter …** lädt eine .elam-Datei herunter. Sichere so alles Wichtige: Löschst du die Browserdaten, sind auch die Aufbauten weg. Zum Öffnen kannst du die Datei auch ins Fenster ziehen.
+- **Im Browser** (Kapitel 2.10) merkt sich Machinula deine Versuchsaufbauten, bis du sie schließt (im Menü ⋯). **Speichern unter …** lädt eine .machinula-Datei herunter. Sichere so alles Wichtige: Löschst du die Browserdaten, sind auch die Aufbauten weg. Zum Öffnen kannst du die Datei auch ins Fenster ziehen.
 
 ## 5.6 Prüfung des Aufbaus und Stromfluss
 
@@ -278,7 +278,7 @@ Unter der Zeichnung steht die Prüfung des Aufbaus. Zugeklappt zeigt sie nur Sym
 - 3,3-V-Signal an der LED-Matrix (HIGH erst ab 3,5 V) → Pegelwandler 74HCT125
 - zwei Ausgänge an einer Leitung
 
-Im Lauf kommen Meldungen dazu, etwa ein überlasteter Pin oder ein Eingang ohne Pull-Widerstand, der in der Luft hängt. Auch eine Eingangsspannung zwischen den Pegelgrenzen meldet ELAM (Kapitel 5.9), ebenso einen zu schnellen SPI-Takt und mehr als 500 mA aus dem 5-V-Anschluss.
+Im Lauf kommen Meldungen dazu, etwa ein überlasteter Pin oder ein Eingang ohne Pull-Widerstand, der in der Luft hängt. Auch eine Eingangsspannung zwischen den Pegelgrenzen meldet Machinula (Kapitel 5.9), ebenso einen zu schnellen SPI-Takt und mehr als 500 mA aus dem 5-V-Anschluss.
 
 ![Prüfung des Aufbaus: LED1 hat keinen Vorwiderstand](../bilder/de/5.6-1.webp){w=84}
 
@@ -302,8 +302,8 @@ Der Befehl **Pins in Sketch übernehmen** (im Menü ⋯ der Menüleiste) schreib
 Im Browser (Kapitel 2.10) heißt der Befehl **Pins für den Sketch kopieren** und legt den Block in die Zwischenablage. Füge ihn oben in deinen Sketch ein und lösche vorher den alten Block.
 
 ```cpp
-// ---------- Pins (von ELAM aus der Aufbau-Datei) ----------
-// Aufbau: aufbau.elam, „Temperatur auf dem LCD“ – bei Änderungen im Aufbau neu übernehmen
+// ---------- Pins (von Machinula aus der Aufbau-Datei) ----------
+// Aufbau: aufbau.machinula, „Temperatur auf dem LCD“ – bei Änderungen im Aufbau neu übernehmen
 const uint32_t PIN_T1_U = PB12;     // CN10-14, Eingang: T1 TMP36 (U) – U = 0,5 V + 10 mV/°C (analogRead)
 const uint32_t PIN_LCD1_SCL = PB8;  // D15, I2C: LCD1 LCD 1602 (SCL) – I2C-Takt
 const uint32_t PIN_LCD1_SDA = PB9;  // D14, I2C: LCD1 LCD 1602 (SDA) – I2C-Daten
@@ -313,11 +313,11 @@ const uint32_t PIN_B1 = PC13;       // B1, Eingang: Taster B1 USER auf der Plati
 
 ## 5.8 Die Versuchsaufbau-Datei
 
-Die Datei ist eine Textdatei im JSON-Format. Meist bearbeitest du sie mit dem Editor; du kannst sie aber auch von Hand schreiben. ELAM zeichnet nach jedem Speichern neu. Seit ELAM 0.18.2 (Format "elam": 2) enthält sie nur international übliche Zeichen (ASCII): Schlüssel **draehte**, Farben **gruen**, **weiss**, **tuerkis**. Umlaute in Titel, Aufgabe und Beschriftungen speichert ELAM als \\u00e4 usw.; beim Lesen erscheinen sie wieder normal. Ältere Dateien mit „drähte“ und „grün“ liest ELAM weiter und schreibt sie beim nächsten Speichern um.
+Die Datei ist eine Textdatei im JSON-Format. Meist bearbeitest du sie mit dem Editor; du kannst sie aber auch von Hand schreiben. Machinula zeichnet nach jedem Speichern neu. Seit Version 0.18.2 enthält sie nur international übliche Zeichen (ASCII): Schlüssel **draehte**, Farben **gruen**, **weiss**, **tuerkis**. Umlaute in Titel, Aufgabe und Beschriftungen speichert Machinula als \\u00e4 usw.; beim Lesen erscheinen sie wieder normal. Ältere Dateien mit „drähte“ und „grün“ liest Machinula weiter und schreibt sie beim nächsten Speichern um.
 
 ```json
 {
-  "elam": 2,
+  "machinula": 2,
   "titel": "LEDs, Taster und Poti",
   "aufgabe": "steht unter Beschreibung",
   "bauteile": [
@@ -351,13 +351,13 @@ Eine Messspitze zeigt die Spannung einer Leitung gegen GND. So siehst du zum Bei
 - Setzen: im Lauf mit der rechten Maustaste auf die Leitung klicken. Beim Bearbeiten: Rechtsklick auf die Leitung → Messspitze setzen.
 - Ablesen: Das Schild zeigt die Nummer der Messspitze und im Lauf die Spannung. „offen“ heißt, dass die Leitung keine feste Spannung hat.
 - Entfernen: im Lauf Rechtsklick auf die Messspitze.
-- Höchstens acht Messspitzen je Versuchsaufbau. Sie stehen nicht in der .elam-Datei und sind nach einem Neustart von ELAM weg.
+- Höchstens acht Messspitzen je Versuchsaufbau. Sie stehen nicht in der .machinula-Datei und sind nach einem Neustart von Machinula weg.
 
 ![Messspitze 1 am Kondensator im Beispiel „Takt mit dem Timer TLC555“](../bilder/de/5.9-1.webp){w=62}
 
 ### Kurven und Eingänge in „Signale“
 
-Jede Messspitze bekommt in „Signale“ eine eigene Zeile. Sie zeigt die Spannung als Kurve von 0 bis 3,3 V. Ist die Spannung höher oder negativ, passt ELAM den Bereich an. Die Grenzen stehen links an der Zeile, den genauen Wert liest du am Schild ab. Ein Beispiel mit einer Schwingung steht in Kapitel 5.12.
+Jede Messspitze bekommt in „Signale“ eine eigene Zeile. Sie zeigt die Spannung als Kurve von 0 bis 3,3 V. Ist die Spannung höher oder negativ, passt Machinula den Bereich an. Die Grenzen stehen links an der Zeile, den genauen Wert liest du am Schild ab. Ein Beispiel mit einer Schwingung steht in Kapitel 5.12.
 
 „Signale“ zeigt auch die Eingänge, an denen ein Bauteil angeschlossen ist. Hinter dem Pin stehen die Bauteile an derselben Leitung, zum Beispiel PB14 · S1 für einen Taster.
 
@@ -382,7 +382,7 @@ Ein digitaler Eingang kennt nur zwei Pegel. Bei 3,3 V Versorgung gelten laut Dat
 | **0,99 V bis 2,31 V** | nicht sicher: Der Eingang kann HIGH oder LOW lesen. |
 | **ab 2,31 V** | sicher HIGH (70 % der Versorgungsspannung) |
 
-Der Eingang hat eine Hysterese von 0,2 V. ELAM schaltet bei steigender Spannung ab 1,75 V auf HIGH und bei fallender Spannung ab 1,55 V auf LOW. Dazwischen behält der Eingang seinen Pegel. Beim echten Controller können die Schaltpunkte an anderer Stelle zwischen 0,99 V und 2,31 V liegen.
+Der Eingang hat eine Hysterese von 0,2 V. Machinula schaltet bei steigender Spannung ab 1,75 V auf HIGH und bei fallender Spannung ab 1,55 V auf LOW. Dazwischen behält der Eingang seinen Pegel. Beim echten Controller können die Schaltpunkte an anderer Stelle zwischen 0,99 V und 2,31 V liegen.
 
 Liegt ein digitaler Eingang länger als 1 ms zwischen 0,99 V und 2,31 V, meldet das die Prüfung des Aufbaus. Miss eine solche Spannung mit `analogRead` an einem Analogeingang.
 
@@ -401,7 +401,7 @@ Das Beispiel `sketches/aufbau-datenlogger` speichert alle 10 s Uhrzeit und Tempe
 
 ### Ausprobieren
 
-- Beispiel bauen, aufbau.elam öffnen und ► Start drücken.
+- Beispiel bauen, aufbau.machinula öffnen und ► Start drücken.
 - Auf TS1 zeigen und die Temperatur am Regler ändern.
 - B1 auf dem NUCLEO drücken: Alle gespeicherten Messungen erscheinen auf der Konsole.
 - B2 (Reset) drücken: Die Messungen bleiben erhalten, die Zählung geht weiter.
@@ -419,7 +419,7 @@ Zeige auf das EEPROM und klicke in der Wertanzeige auf das Tabellensymbol. Oder:
 - Im Beispiel steht an Adresse 0x00 die Zahl der Messungen: 02. Ab 0x08 folgen je Messung 4 Bytes: Stunde, Minute, Sekunde, Temperatur.
 - 0A 00 00 2D bedeutet 10:00:00 Uhr und 22,5 °C, denn 0x2D = 45 Schritte zu 0,5 °C.
 
-Der Inhalt bleibt bei Reset und bei einem neuen Programm erhalten, bis du ELAM schließt.
+Der Inhalt bleibt bei Reset und bei einem neuen Programm erhalten, bis du Machinula schließt.
 
 ### Startzeit der Uhr
 
@@ -450,7 +450,7 @@ Das Beispiel `sketches/aufbau-matrix` zeigt die Stellung eines Potis auf einer L
 
 ### Ausprobieren
 
-- Beispiel bauen, aufbau.elam öffnen und ► Start drücken.
+- Beispiel bauen, aufbau.machinula öffnen und ► Start drücken.
 - Auf P1 zeigen und das Poti am Regler verstellen.
 - DIP-Schalter 1 und 2 anklicken: Sie wählen die Ansicht.
 - DIP-Schalter 3 und 4 anklicken: Sie stellen die Helligkeit in vier Stufen ein.
@@ -476,7 +476,7 @@ So entsteht der Balken in der Abbildung oben. Die Register für Helligkeit und B
 
 ### Warum ein Pegelwandler?
 
-Die Matrix erkennt HIGH erst ab 3,5 V. Die Pins des Controllers liefern nur 3,3 V. Der 74HCT125 erkennt HIGH schon ab 2 V und gibt 5 V aus. Ohne ihn bleibt die Matrix in ELAM dunkel, und die Prüfung meldet den Grund.
+Die Matrix erkennt HIGH erst ab 3,5 V. Die Pins des Controllers liefern nur 3,3 V. Der 74HCT125 erkennt HIGH schon ab 2 V und gibt 5 V aus. Ohne ihn bleibt die Matrix in Machinula dunkel, und die Prüfung meldet den Grund.
 
 ### Warum hat der 74HC165 eigene Pins?
 
@@ -542,7 +542,7 @@ Wie du die Schwingung mit analogRead misst, zeigt das Beispiel in Anhang E.41.
 
 ## 5.13 Ins Netz mit dem WLAN-Modul
 
-Mit dem WLAN-Modul ESP32-C3 kommt dein Programm ins Netz: Es ruft Webseiten ab, schickt Nachrichten über MQTT, spricht mit jeder TCP- oder UDP-Adresse und zeigt eine eigene Webseite. Die siehst du auch ohne Netz: Ein Klick auf das Modul öffnet sie in ELAM. Das Beispiel sketches/aufbau-wlan sendet die Temperatur und schaltet eine LED.
+Mit dem WLAN-Modul ESP32-C3 kommt dein Programm ins Netz: Es ruft Webseiten ab, schickt Nachrichten über MQTT, spricht mit jeder TCP- oder UDP-Adresse und zeigt eine eigene Webseite. Die siehst du auch ohne Netz: Ein Klick auf das Modul öffnet sie in Machinula. Das Beispiel sketches/aufbau-wlan sendet die Temperatur und schaltet eine LED.
 
 ![Das Beispiel im Lauf mit echtem Netz](../bilder/de/5.13-1.webp){w=94}
 
@@ -554,12 +554,12 @@ Mit dem WLAN-Modul ESP32-C3 kommt dein Programm ins Netz: Es ruft Webseiten ab, 
 
 ### Ohne Netz oder mit Netz
 
-ELAM startet immer ohne Netz: Das Netz hinter dem Modul ist simuliert. In VS Code schaltest du auf das echte Netz um.
+Machinula startet immer ohne Netz: Das Netz hinter dem Modul ist simuliert. In VS Code schaltest du auf das echte Netz um.
 
 |  | Ohne Netz (simuliert) | Mit Netz („Echtes Netz“) |
 |---|---|---|
 | **Wo** | HTML-Version und VS Code | nur VS Code |
-| **Eigene Webseite** | in ELAM, Klick auf das Modul | in ELAM und in jedem Browser im selben Netz |
+| **Eigene Webseite** | in Machinula, Klick auf das Modul | in Machinula und in jedem Browser im selben Netz |
 | **MQTT** | eingebauter Broker, jede Adresse mit Port 1883 | echter Broker |
 | **Andere Webseiten, TCP, UDP** | keine Antwort | ja |
 | **Mehrere Controller** | einer je Browser-Tab oder VS-Code-Fenster, voneinander getrennt | einer je VS-Code-Fenster, jeder mit eigenem Port |
@@ -577,15 +577,15 @@ Das geht in der HTML-Version und in VS Code. Am schnellsten mit einer der beiden
 - Links, Knöpfe und Regler bedienen. Jede Anfrage läuft über die UART zum Programm, du siehst sie unter „Signale“ an PB6 und PB7.
 - In der Zeile darüber steht der Pfad, z. B. /an. Du kannst ihn ändern und mit der Eingabetaste aufrufen. Links daneben lädst du neu, rechts schließt du die Webseite.
 
-![Die Vorlage „Raum“ mit ihrer Webseite in ELAM, ganz ohne Netz](../bilder/de/5.13-2.webp){w=100}
+![Die Vorlage „Raum“ mit ihrer Webseite in Machinula, ganz ohne Netz](../bilder/de/5.13-2.webp){w=100}
 
-In der Pause wartet die Seite, und ► auf der Seite lässt das Programm weiterlaufen. Nach einem Reset oder einem neuen Programm lädt sie von selbst neu, sobald der Webserver wieder läuft. ELAM schottet die Seite ab: Sie kann ELAM nicht verändern und nichts ins Internet schicken. Links ins Internet tun deshalb nichts. Bilder vom Controller, Cookies und Fenster wie alert() gehen nicht, localStorage gilt nur bis zum nächsten Laden.
+In der Pause wartet die Seite, und ► auf der Seite lässt das Programm weiterlaufen. Nach einem Reset oder einem neuen Programm lädt sie von selbst neu, sobald der Webserver wieder läuft. Machinula schottet die Seite ab: Sie kann Machinula nicht verändern und nichts ins Internet schicken. Links ins Internet tun deshalb nichts. Bilder vom Controller, Cookies und Fenster wie alert() gehen nicht, localStorage gilt nur bis zum nächsten Laden.
 
 ### Warum ein Browser kein Server ist
 
-Ein Server wartet an einer Adresse darauf, dass sich jemand meldet. Ein Browser ist das Gegenstück: Er meldet sich selbst bei Servern, darf aber aus Sicherheitsgründen keine Verbindungen annehmen. Sonst könnte jede besuchte Seite auf deinem Rechner einen Dienst öffnen. ELAM als HTML-Datei läuft im Browser und hat deshalb keine Adresse, die ein anderer Browser aufrufen könnte, auch nicht am selben Rechner.
+Ein Server wartet an einer Adresse darauf, dass sich jemand meldet. Ein Browser ist das Gegenstück: Er meldet sich selbst bei Servern, darf aber aus Sicherheitsgründen keine Verbindungen annehmen. Sonst könnte jede besuchte Seite auf deinem Rechner einen Dienst öffnen. Machinula als HTML-Datei läuft im Browser und hat deshalb keine Adresse, die ein anderer Browser aufrufen könnte, auch nicht am selben Rechner.
 
-Stattdessen zeigt ELAM die Webseite selbst an. Soll sie auf dem Handy oder am Nachbar-PC erscheinen, nimm die Erweiterung für VS Code mit „Echtes Netz“: VS Code ist ein Programm und darf Verbindungen annehmen.
+Stattdessen zeigt Machinula die Webseite selbst an. Soll sie auf dem Handy oder am Nachbar-PC erscheinen, nimm die Erweiterung für VS Code mit „Echtes Netz“: VS Code ist ein Programm und darf Verbindungen annehmen.
 
 ### Eigene Webseite mit Netz
 
@@ -606,13 +606,13 @@ Beide liegen als ZIP im Ordner download, mit Anleitung und fertig gebauter firmw
 
 Im simulierten Netz klappt jedes WLAN, und jede Broker-Adresse mit Port 1883 führt zu einem eingebauten Broker. So probierst du das Beispiel aus:
 
-- Beispiel bauen, aufbau.elam öffnen und ► Start drücken.
+- Beispiel bauen, aufbau.machinula öffnen und ► Start drücken.
 - B1 drücken: Das Programm schickt „an“ an den Broker. Die LED geht erst an, wenn die Nachricht zurückkommt.
 - Noch einmal B1: Die Nachricht heißt „aus“.
 
 ### MQTT und Webseite mit echtem Netz
 
-Das geht nur in VS Code. Das Modul benutzt dann die Netzverbindung des Rechners. ELAM vergisst die Einstellung beim Schließen.
+Das geht nur in VS Code. Das Modul benutzt dann die Netzverbindung des Rechners. Machinula vergisst die Einstellung beim Schließen.
 
 - Rechtsklick auf das Modul → Echtes Netz. Das Modul startet dabei neu, also danach ⟲ drücken oder erst dann starten.
 - Tempo 1× benutzen. In der Pause antwortet das Programm nicht, und der Broker trennt die Verbindung nach einiger Zeit.
@@ -628,9 +628,9 @@ Test-NetConnection test.mosquitto.org -Port 1883
 
 Auf einem öffentlichen Broker kann jeder mitlesen und auch selbst senden. Schickt dort nichts Persönliches und lasst keine Motoren oder Relais ungeprüft auf Nachrichten reagieren.
 
-### Die Bibliothek ElamWlan
+### Die Bibliothek PinWlan
 
-Sie liegt in der Arbeitsvorlage unter lib/ElamWlan. Für die Arduino IDE gibt es sie als elam-wlan-arduino.zip im Ordner download.
+Sie liegt in der Arbeitsvorlage unter lib/PinWlan. Für die Arduino IDE gibt es sie als machinula-wlan-arduino.zip im Ordner download. Programme mit der früheren Bibliothek ElamWlan laufen weiter (Abschnitt 2.11).
 
 | Funktion | Bedeutung |
 |---|---|
@@ -653,7 +653,7 @@ Alle Funktionen außer close sagen mit true oder false, ob es geklappt hat. Meld
 | Bereich | Grenze |
 |---|---|
 | **Web-Client** | Von einer Antwort kommen die ersten 1500 Zeichen an. Die Adresse darf 230 Zeichen lang sein, bei post mit JSON 190. Mit post gehen etwa 3000 Zeichen hinaus. Eigene Kopfzeilen, z. B. für einen API-Schlüssel, gehen nicht. Weiterleitungen (Status 301 und 302) folgt das Modul nicht. Bei einem Fehler wie 404 meldet get false, der Text der Antwort kommt trotzdem an. Bei https wird das Zertifikat nicht geprüft. |
-| **Webserver** | Eine Seite, die mit += wächst, darf etwa 2500 Zeichen lang sein. Mit seite.reserve(5000) davor sind es etwa 5000. Bilder passen nicht. Bis zu 4 Browser können gleichzeitig verbunden sein, sie werden nacheinander bedient. Weitere warten in ELAM kurz, das echte Modul weist sie ab. Beim Programm kommt nur der Pfad an, z. B. /led?wert=50, keine Formulardaten mit POST. Anfragen wie PUT und DELETE beantwortet die Bibliothek mit 405. Es gibt nur http, kein https. |
+| **Webserver** | Eine Seite, die mit += wächst, darf etwa 2500 Zeichen lang sein. Mit seite.reserve(5000) davor sind es etwa 5000. Bilder passen nicht. Bis zu 4 Browser können gleichzeitig verbunden sein, sie werden nacheinander bedient. Weitere warten in Machinula kurz, das echte Modul weist sie ab. Beim Programm kommt nur der Pfad an, z. B. /led?wert=50, keine Formulardaten mit POST. Anfragen wie PUT und DELETE beantwortet die Bibliothek mit 405. Es gibt nur http, kein https. |
 | **MQTT** | Beim Senden dürfen Topic und Text zusammen 230 Zeichen haben, ein Topic höchstens 128. Empfangen werden Nachrichten bis etwa 1000 Zeichen, längere kommen in mehreren Teilen an. 8 Nachrichten werden gemerkt, danach fällt die älteste weg. Ein Broker, QoS 0. Verschlüsselt geht es mit Port 8883: mqtt(broker, name, 8883, benutzer, passwort). Das Zertifikat des Brokers wird dabei nicht geprüft. |
 | **TCP und UDP** | Eine Verbindung gleichzeitig. read liefert bis zu 1500 Zeichen, der Rest wartet im Modul. |
 | **WLAN** | 2,4 GHz mit Name und Passwort. Netze mit Benutzername (WPA2-Enterprise) oder Anmeldeseite gehen nicht. |

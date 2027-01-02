@@ -7,17 +7,17 @@
 <p align="center">
   <a href="https://github.com/kr-ax/machinula/raw/main/download/machinula-0.37.1.vsix"><img src="docs/bilder/en/knopf-vscode.svg" alt="Download for VS Code" width="250"></a>
   <a href="https://github.com/kr-ax/machinula/raw/main/download/machinula-html-0.37.1.zip"><img src="docs/bilder/en/knopf-browser.svg" alt="Download for the browser" width="250"></a>
-  <a href="https://github.com/kr-ax/machinula/raw/main/download/elam-handbuch-html-0.36.1.zip"><img src="docs/bilder/en/knopf-handbuch.svg" alt="Download the manual" width="250"></a>
+  <a href="https://github.com/kr-ax/machinula/raw/main/download/machinula-handbuch-html-0.37.1.zip"><img src="docs/bilder/en/knopf-handbuch.svg" alt="Download the manual" width="250"></a>
 </p>
 
 <p align="center"><img src="docs/bilder/en/machinula-in-aktion.webp" alt="Machinula in action: the barrier closes and a train passes the level crossing, then the lights go down in the cinema and the film starts" width="100%"></p>
 
 <p align="center">
   📦 <b><a href="download/README.en.md">Templates</a></b> &nbsp;·&nbsp;
-  📄 <b><a href="docs/ELAM-Manual.pdf">Manual as PDF</a></b>
+  📄 <b><a href="docs/Machinula-Manual.pdf">Manual as PDF</a></b>
 </p>
 
-<p align="center">Up to version 0.36.1 Machinula was called <b>ELAM</b>. Your <code>.elam</code> files and programs keep working.<br>The manual still has the old name and will be updated next.</p>
+<p align="center">Up to version 0.36.1 Machinula was called <b>ELAM</b>. Your <code>.elam</code> files and programs keep working.</p>
 
 ## What Machinula can do
 

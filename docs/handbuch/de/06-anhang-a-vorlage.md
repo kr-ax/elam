@@ -10,7 +10,7 @@ Für die Arduino IDE gibt es dieselbe Vorlage als `Blinkly/Blinkly.ino` im Ordne
 #include <Arduino.h>
 
 // =====================================================================================
-// Blinkly – Arbeitsvorlage für ELAM
+// Blinkly – Arbeitsvorlage für Machinula
 // Board: NUCLEO-C031C6, PlatformIO, Arduino-Framework (STM32duino)
 // =====================================================================================
 //
@@ -23,9 +23,9 @@ Für die Arduino IDE gibt es dieselbe Vorlage als `Blinkly/Blinkly.ino` im Ordne
 //
 //   PA5  (D13)  Ausgang  LED LD4      HIGH = an
 //
-// So testest du im Simulator ELAM:
+// So testest du im Simulator Machinula:
 //   1. Bauen: oben rechts auf das Häkchen ✓ klicken (PlatformIO: Build).
-//   2. ELAM öffnen (Befehlspalette: „ELAM: Simulator öffnen“) – die firmware.elf wird automatisch gefunden.
+//   2. Machinula öffnen (Befehlspalette: „Machinula: Simulator öffnen“) – die firmware.elf wird automatisch gefunden.
 //   3. Lernsituation „Blinkly“ wählen und ► Start drücken.
 
 // ---------- Pins ----------
@@ -54,7 +54,7 @@ void loop() {
 Und das steht in der `platformio.ini` (normalerweise nicht ändern):
 
 ```ini
-; ELAM – Arbeitsvorlage (NUCLEO-C031C6, PlatformIO, Arduino/STM32duino)
+; Machinula – Arbeitsvorlage (NUCLEO-C031C6, PlatformIO, Arduino/STM32duino)
 ; Den Ordner boards/ nicht löschen: ältere ststm32-Plattformen kennen das Board sonst nicht.
 
 [env:nucleo_c031c6]
@@ -66,7 +66,7 @@ framework = arduino
 board_build.mcu = stm32c031c6tx
 board_build.variant = STM32C0xx/C031C(4-6)(T-U)
 board_build.arduino.variant_h = variant_NUCLEO_C031C6.h
-; SERIAL_RX_BUFFER_SIZE: Empfangspuffer der UART, braucht das WLAN-Modul (lib/ElamWlan)
+; SERIAL_RX_BUFFER_SIZE: Empfangspuffer der UART, braucht das WLAN-Modul (lib/PinWlan)
 build_flags =
     -DSTM32C031xx
     -DSERIAL_RX_BUFFER_SIZE=256

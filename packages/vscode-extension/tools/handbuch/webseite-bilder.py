@@ -1,4 +1,4 @@
-"""Bilder zum Feld „Webseite“ (seit 0.36.0): vorschau.png und preview.png der vier Webseiten-Vorlagen, dazu hb036_webseite.png für das Handbuch in beiden Sprachen.
+"""Bilder zum Feld „Webseite“ (seit 0.36.0): vorschau.png und preview.png der vier Webseiten-Vorlagen, dazu webseite.png für das Handbuch in beiden Sprachen.
    Vorher packages/web bauen (node build.mjs). Aufruf: webseite-bilder.py ZIELORDNER_FÜR_DAS_HANDBUCH (legt DE/ und EN/ an)"""
 import math, os, sys
 from playwright.sync_api import sync_playwright
@@ -20,6 +20,6 @@ with sync_playwright() as p:
         else: f.locator('a').first.click(); g.wait_for_timeout(800)
         g.mouse.move(5, 690); g.wait_for_timeout(700); r = g.locator('#main').bounding_box()
         g.screenshot(path=os.path.join(R, 'sketches', ordner, bild + '.png'), clip={'x': 0, 'y': 0, 'width': 1240, 'height': 672})
-        if raum: os.makedirs(os.path.join(ZIEL, sprache), exist_ok=True); g.screenshot(path=os.path.join(ZIEL, sprache, 'hb036_webseite.png'), clip={'x': 0, 'y': 0, 'width': 1240, 'height': 672})
+        if raum: os.makedirs(os.path.join(ZIEL, sprache), exist_ok=True); g.screenshot(path=os.path.join(ZIEL, sprache, 'webseite.png'), clip={'x': 0, 'y': 0, 'width': 1240, 'height': 672})
         g.close()
     b.close()
